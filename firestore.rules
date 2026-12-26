@@ -41,6 +41,54 @@ service cloud.firestore {
       return v is string && v.size() <= max;
     }
 
+    // Chat file attachments: allowlisted document/image/audio
+    // types only (no executables, scripts or active web content),
+    // <=700 KB so base64 stays under the 1 MiB doc limit. Mirrors
+    // kChatFileTypes in lib/core/chat_file.dart.
+    function isAllowedFileMime(mime) {
+      return mime in [
+                   'application/msword',
+                   'application/pdf',
+                   'application/rtf',
+                   'application/vnd.ms-excel',
+                   'application/vnd.ms-powerpoint',
+                   'application/vnd.oasis.opendocument.presentation',
+                   'application/vnd.oasis.opendocument.spreadsheet',
+                   'application/vnd.oasis.opendocument.text',
+                   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                   'application/zip',
+                   'audio/mp4',
+                   'audio/mpeg',
+                   'audio/ogg',
+                   'audio/wav',
+                   'image/jpeg',
+                   'image/png',
+                   'image/webp',
+                   'text/csv',
+                   'text/markdown',
+                   'text/plain'];
+    }
+
+    function isAllowedFileName(name) {
+      return name is string && name.size() > 0 && name.size() <= 120
+        && name.matches('.*\\.(pdf|txt|md|csv|rtf|doc|docx|xls|xlsx|ppt|pptx|odt|ods|odp|zip|png|jpg|jpeg|webp|mp3|m4a|ogg|wav)');
+    }
+
+    // File metadata on a message doc: required and capped for
+    // kind=file, absent for text/photo.
+    function validFileMeta(data) {
+      return (data.get('kind', 'text') == 'file'
+            && isAllowedFileName(data.get('fileName', ''))
+            && isAllowedFileMime(data.get('fileMime', ''))
+            && data.get('fileSize', 0) is int
+            && data.get('fileSize', 0) > 0
+            && data.get('fileSize', 0) <= 700000)
+        || (data.get('kind', 'text') != 'file'
+            && !data.keys().hasAny(['fileName', 'fileSize', 'fileMime']));
+    }
+
     // Display/order dates stay ISO strings for compatibility with
     // existing documents (mixed string/timestamp ordering would
     // bury new docs under legacy ones in the feed and thread
@@ -459,16 +507,19 @@ service cloud.firestore {
         allow create: if isParticipant() && !isBanned()
           && request.resource.data.keys().hasOnly([
                'applicationId', 'senderId', 'senderName', 'text',
-               'createdAt', 'createdAtTs', 'read', 'kind'])
+               'createdAt', 'createdAtTs', 'read', 'kind',
+               'fileName', 'fileSize', 'fileMime'])
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.applicationId == requestId
           && !blockedEither(request.auth.uid, listing().ownerId)
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 2000
           && (request.resource.data.text.size() > 0
-              || request.resource.data.get('kind', 'text') == 'photo')
+              || request.resource.data.get('kind', 'text')
+                   in ['photo', 'file'])
           && request.resource.data.get('kind', 'text')
-               in ['text', 'photo']
+               in ['text', 'photo', 'file']
+          && validFileMeta(request.resource.data)
           && isBoundedString(request.resource.data.get('senderName', ''), 80)
           && isIsoDateString(request.resource.data.get('createdAt', ''))
           && request.resource.data.createdAtTs == request.time
@@ -640,15 +691,18 @@ service cloud.firestore {
              parentApplication().applicantId)
         && request.resource.data.keys().hasOnly([
              'applicationId', 'senderId', 'senderName', 'text',
-             'createdAt', 'createdAtTs', 'read', 'kind'])
+             'createdAt', 'createdAtTs', 'read', 'kind',
+             'fileName', 'fileSize', 'fileMime'])
         && request.resource.data.senderId == request.auth.uid
         && request.resource.data.applicationId == applicationId
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 2000
         && (request.resource.data.text.size() > 0
-            || request.resource.data.get('kind', 'text') == 'photo')
+            || request.resource.data.get('kind', 'text')
+                 in ['photo', 'file'])
         && request.resource.data.get('kind', 'text')
-             in ['text', 'photo']
+             in ['text', 'photo', 'file']
+        && validFileMeta(request.resource.data)
         && isBoundedString(request.resource.data.get('senderName', ''), 80)
         && isIsoDateString(request.resource.data.get('createdAt', ''))
         && request.resource.data.createdAtTs == request.time
@@ -721,6 +775,79 @@ service cloud.firestore {
         && isBoundedString(request.resource.data.scopeId, 200)
         && request.resource.data.data is string
         && request.resource.data.data.size() <= 400000
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn()
+        && (resource == null
+            || resource.data.senderId == request.auth.uid || isAdmin());
+    }
+
+    // Chat file bytes (base64, <=700 KB raw), one doc per file
+    // message, separate so message streams stay light. Same party/
+    // participant + block + ban gating as chatPhotos; fetchable by
+    // id only, never listable. Name/size/type caps mirror the
+    // client allowlist (see validFileMeta above).
+    match /chatFiles/{messageId} {
+      function fileParty(data) {
+        return isSignedIn() && (
+          (data.scope == 'application'
+            && get(/databases/$(database)/documents/applications/$(data.scopeId))
+                 .data.status in ['chatting', 'active', 'completed']
+            && (get(/databases/$(database)/documents/applications/$(data.scopeId))
+                  .data.ownerId == request.auth.uid
+                || get(/databases/$(database)/documents/applications/$(data.scopeId))
+                     .data.applicantId == request.auth.uid))
+          || (data.scope == 'group'
+            && request.auth.uid in
+               get(/databases/$(database)/documents/requests/$(data.scopeId))
+                 .data.get('participants', []))
+        );
+      }
+      function fileBlocked(data) {
+        return (data.scope == 'application'
+            && blockedEither(
+                 get(/databases/$(database)/documents/applications/$(data.scopeId)).data.ownerId,
+                 get(/databases/$(database)/documents/applications/$(data.scopeId)).data.applicantId))
+          || (data.scope == 'group'
+            && blockedEither(request.auth.uid,
+                 get(/databases/$(database)/documents/requests/$(data.scopeId)).data.ownerId));
+      }
+      function fileReader(data) {
+        return isSignedIn() && (
+          (data.scope == 'application'
+            && get(/databases/$(database)/documents/applications/$(data.scopeId))
+                 .data.status in ['chatting', 'active', 'completed',
+                                  'waitlisted', 'not_selected']
+            && (get(/databases/$(database)/documents/applications/$(data.scopeId))
+                  .data.ownerId == request.auth.uid
+                || get(/databases/$(database)/documents/applications/$(data.scopeId))
+                     .data.applicantId == request.auth.uid))
+          || (data.scope == 'group'
+            && request.auth.uid in
+               get(/databases/$(database)/documents/requests/$(data.scopeId))
+                 .data.get('participants', []))
+        );
+      }
+      allow get: if fileReader(resource.data) || isAdmin();
+      allow list: if false;
+      allow create: if fileParty(request.resource.data)
+        && !isBanned()
+        && !fileBlocked(request.resource.data)
+        && request.resource.data.keys().hasOnly([
+             'senderId', 'scope', 'scopeId', 'name', 'size', 'mime',
+             'data', 'createdAt'])
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.scope in ['application', 'group']
+        && isBoundedString(request.resource.data.scopeId, 200)
+        && isAllowedFileName(request.resource.data.name)
+        && isAllowedFileMime(request.resource.data.mime)
+        && request.resource.data.size is int
+        && request.resource.data.size > 0
+        && request.resource.data.size <= 700000
+        && request.resource.data.data is string
+        // base64 of 700000 bytes is 933336 chars; cap with slack
+        // still under the 1 MiB document limit.
+        && request.resource.data.data.size() <= 933400
         && request.resource.data.createdAt == request.time;
       allow update: if false;
       allow delete: if isSignedIn()

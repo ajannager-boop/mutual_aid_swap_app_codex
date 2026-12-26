@@ -148,6 +148,22 @@ class DemoStore {
     _loadList('demo_notifications', (m, {id}) => AppNotification.fromJson(m),
         notifications);
     _loadList('demo_ratings', RewardModel.fromJson, ratings);
+    final chatFilesRaw = _prefs!.getString('demo_chat_files');
+    if (chatFilesRaw != null) {
+      try {
+        final decoded = jsonDecode(chatFilesRaw);
+        if (decoded is Map) {
+          decoded.forEach((k, v) {
+            if (v is Map) {
+              chatFiles[k.toString()] = Map<String, dynamic>.from(v);
+            }
+          });
+        }
+      } catch (_) {}
+    }
+    // Block mirror is per account: it starts empty on cold start
+    // and is filled for the signed-in uid by loadBlocks (or the
+    // demo uid in demo mode), never carried across accounts.
     final blockedRaw = _prefs!.getString('blocked_users');
     final photosRaw = _prefs!.getString('demo_listing_photos');
     if (photosRaw != null) {
@@ -165,10 +181,15 @@ class DemoStore {
         });
       } catch (_) {}
     }
-    if (blockedRaw != null) {
+    if (blockedRaw != null && demoMode) {
+      // Legacy single-list mirror: only the demo account may adopt
+      // it. Real accounts load their own list from Firestore.
+      _blockOwnerUid = demoUid;
       try {
-        (jsonDecode(blockedRaw) as Map<String, dynamic>)
-            .forEach((k, v) => blockedUsers[k] = v.toString());
+        final decoded = jsonDecode(blockedRaw);
+        if (decoded is Map) {
+          decoded.forEach((k, v) => blockedUsers[k.toString()] = v.toString());
+        }
       } catch (_) {}
     }
     final bannedRaw = _prefs!.getString('banned_users');
@@ -196,17 +217,8 @@ class DemoStore {
         });
       } catch (_) {}
     }
-    final msgRaw = _prefs!.getString('demo_messages');
-    if (msgRaw != null) {
-      try {
-        final map = jsonDecode(msgRaw) as Map<String, dynamic>;
-        map.forEach((k, v) {
-          messages[k] = (v as List<dynamic>)
-              .map((e) => MessageModel.fromJson(e as Map<String, dynamic>))
-              .toList();
-        });
-      } catch (_) {}
-    }
+    _loadMessageMap('demo_messages', messages);
+    _loadMessageMap('demo_group_messages', groupMessages);
 
     // Eski (bozuk karakterli) demo verilerini bir kez yenile.
     final schema = _prefs!.getInt('demo_schema') ?? 1;
@@ -636,10 +648,41 @@ class DemoStore {
     final raw = _prefs!.getString(key);
     if (raw == null) return;
     try {
-      final list = jsonDecode(raw) as List<dynamic>;
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return;
+      // Per-entry isolation: one corrupt/legacy record must not
+      // wipe the whole list (previously any bad entry emptied it).
+      final loaded = <T>[];
+      for (final e in decoded) {
+        if (e is! Map) continue;
+        try {
+          loaded.add(fromJson(Map<String, dynamic>.from(e)));
+        } catch (_) {}
+      }
       target
         ..clear()
-        ..addAll(list.map((e) => fromJson(e as Map<String, dynamic>)));
+        ..addAll(loaded);
+    } catch (_) {}
+  }
+
+  void _loadMessageMap(
+      String key, Map<String, List<MessageModel>> target) {
+    final raw = _prefs!.getString(key);
+    if (raw == null) return;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      decoded.forEach((k, v) {
+        if (v is! List) return;
+        final list = <MessageModel>[];
+        for (final e in v) {
+          if (e is! Map) continue;
+          try {
+            list.add(MessageModel.fromJson(Map<String, dynamic>.from(e)));
+          } catch (_) {}
+        }
+        target[k.toString()] = list;
+      });
     } catch (_) {}
   }
 
@@ -653,10 +696,16 @@ class DemoStore {
   void _persistApplications() => _saveString('demo_applications',
       jsonEncode(applications.map((a) => a.toJson()).toList()));
 
-  void _persistMessages() => _saveString(
-      'demo_messages',
-      jsonEncode(messages
-          .map((k, v) => MapEntry(k, v.map((m) => m.toJson()).toList()))));
+  void _persistMessages() {
+    _saveString(
+        'demo_messages',
+        jsonEncode(messages
+            .map((k, v) => MapEntry(k, v.map((m) => m.toJson()).toList()))));
+    _saveString(
+        'demo_group_messages',
+        jsonEncode(groupMessages
+            .map((k, v) => MapEntry(k, v.map((m) => m.toJson()).toList()))));
+  }
 
   void _persistNotifications() => _saveString('demo_notifications',
       jsonEncode(notifications.map((n) => n.toJson()).toList()));
@@ -665,17 +714,59 @@ class DemoStore {
       'demo_ratings', jsonEncode(ratings.map((r) => r.toJson()).toList()));
 
   // ---- Safety: blocks + reports ----
+  /// Whose block list [blockedUsers] currently mirrors. The mirror
+  /// is per account: switching accounts (or signing out) clears it
+  /// and loads that account's own persisted list, so one user's
+  /// blocks never filter another user's feed on a shared device.
+  String _blockOwnerUid = '';
+  String get blockOwnerUid => _blockOwnerUid;
+
+  String get _blockedPrefsKey =>
+      _blockOwnerUid.isEmpty ? 'blocked_users' : 'blocked_users_$_blockOwnerUid';
+
   bool isBlocked(String userId) => blockedUsers.containsKey(userId);
+
+  /// Points the mirror at [uid]'s list ('' = signed out: empty).
+  void setBlockOwner(String uid) {
+    if (uid == _blockOwnerUid) return;
+    _blockOwnerUid = uid;
+    blockedUsers.clear();
+    if (uid.isNotEmpty) {
+      final raw = _prefs?.getString(_blockedPrefsKey) ??
+          (uid == demoUid ? _prefs?.getString('blocked_users') : null);
+      if (raw != null) {
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map) {
+            decoded
+                .forEach((k, v) => blockedUsers[k.toString()] = v.toString());
+          }
+        } catch (_) {}
+      }
+    }
+    _notify();
+  }
+
+  /// Replaces the mirror with the authoritative list for [uid]
+  /// (Firestore load after sign-in).
+  void replaceBlockedUsers(String uid, Map<String, String> blocks) {
+    _blockOwnerUid = uid;
+    blockedUsers
+      ..clear()
+      ..addAll(blocks);
+    _saveString(_blockedPrefsKey, jsonEncode(blockedUsers));
+    _notify();
+  }
 
   void blockUser(String userId, String name) {
     blockedUsers[userId] = name;
-    _saveString('blocked_users', jsonEncode(blockedUsers));
+    _saveString(_blockedPrefsKey, jsonEncode(blockedUsers));
     _notify();
   }
 
   void unblockUser(String userId) {
     blockedUsers.remove(userId);
-    _saveString('blocked_users', jsonEncode(blockedUsers));
+    _saveString(_blockedPrefsKey, jsonEncode(blockedUsers));
     _notify();
   }
 
@@ -723,7 +814,9 @@ class DemoStore {
     final map = scope == 'group' ? groupMessages : messages;
     map[scopeId]?.removeWhere((m) => m.id == messageId);
     chatPhotos.remove(messageId);
+    chatFiles.remove(messageId);
     _saveString('demo_chat_photos', jsonEncode(chatPhotos));
+    _saveString('demo_chat_files', jsonEncode(chatFiles));
     _persistMessages();
     _notify();
   }
@@ -782,6 +875,7 @@ class DemoStore {
   void setDemoMode(bool value) {
     demoMode = value;
     _prefs?.setBool('demo_mode', value);
+    setBlockOwner(value ? demoUid : '');
   }
 
   void setThemeMode(String value) {
@@ -922,6 +1016,13 @@ class DemoStore {
     requests.removeWhere((r) => r.id == id);
     applications.removeWhere((a) => a.requestId == id);
     messages.remove(id);
+    final group = groupMessages.remove(id) ?? const <MessageModel>[];
+    for (final m in group) {
+      chatPhotos.remove(m.id);
+      chatFiles.remove(m.id);
+    }
+    _saveString('demo_chat_photos', jsonEncode(chatPhotos));
+    _saveString('demo_chat_files', jsonEncode(chatFiles));
     _persistRequests();
     _persistApplications();
     _persistMessages();
@@ -936,6 +1037,15 @@ class DemoStore {
   void setChatPhoto(String messageId, String base64) {
     chatPhotos[messageId] = base64;
     _prefs?.setString('demo_chat_photos', jsonEncode(chatPhotos));
+  }
+
+  /// Chat file payloads by message id (demo mirror of chatFiles):
+  /// {name, mime, data(base64)}.
+  final Map<String, Map<String, dynamic>> chatFiles = {};
+
+  void setChatFile(String messageId, String name, String mime, String base64) {
+    chatFiles[messageId] = {'name': name, 'mime': mime, 'data': base64};
+    _saveString('demo_chat_files', jsonEncode(chatFiles));
   }
 
   void setListingPhoto(String requestId, String? base64) {
@@ -1263,7 +1373,10 @@ class DemoStore {
       {required String senderId,
       required String senderName,
       required String text,
-      String kind = 'text'}) {
+      String kind = 'text',
+      String fileName = '',
+      int fileSize = 0,
+      String fileMime = ''}) {
     final msg = MessageModel(
       id: 'gm-${DateTime.now().microsecondsSinceEpoch}',
       applicationId: requestId,
@@ -1271,8 +1384,12 @@ class DemoStore {
       senderName: senderName,
       text: text,
       kind: kind,
+      fileName: fileName,
+      fileSize: fileSize,
+      fileMime: fileMime,
     );
     groupMessages.putIfAbsent(requestId, () => []).add(msg);
+    _persistMessages();
     _notify();
     return msg;
   }
@@ -1285,6 +1402,9 @@ class DemoStore {
     required String senderId,
     required String text,
     String kind = 'text',
+    String fileName = '',
+    int fileSize = 0,
+    String fileMime = '',
   }) {
     final msg = MessageModel(
       id: 'm-${DateTime.now().microsecondsSinceEpoch}',
@@ -1292,6 +1412,9 @@ class DemoStore {
       senderId: senderId,
       text: text,
       kind: kind,
+      fileName: fileName,
+      fileSize: fileSize,
+      fileMime: fileMime,
     );
     messages.putIfAbsent(applicationId, () => []).add(msg);
     _persistMessages();
@@ -1415,6 +1538,9 @@ class DemoStore {
     readState.clear();
     listingPhotos.clear();
     chatPhotos.clear();
+    chatFiles.clear();
+    groupMessages.clear();
+    _blockOwnerUid = '';
     profileName = 'Demo Kullanıcı';
     profileEmail = 'demo@paylas.app';
     profileLocation = 'Eindhoven';

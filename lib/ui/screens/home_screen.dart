@@ -2006,7 +2006,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final who = last.senderId == _uid
         ? l10n.previewYou
         : (last.senderName.isNotEmpty ? last.senderName : null);
-    final body = last.isPhoto ? l10n.photoPreview : last.text;
+    final body = last.isPhoto
+        ? l10n.photoPreview
+        : last.isFile
+            ? '${l10n.filePreview} ${last.fileName}'
+            : last.text;
     return who == null ? body : '$who: $body';
   }
 

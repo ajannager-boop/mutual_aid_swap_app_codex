@@ -893,5 +893,19 @@
         "type": "int"
       }
     }
-  }
+  },
+  "sendFile": "Datei senden",
+  "filePreview": "📎 Datei",
+  "fileTooLarge": "Datei ist zu groß. Chat-Dateien dürfen höchstens 700 KB groß sein.",
+  "fileTypeNotAllowed": "Dieser Dateityp kann nicht gesendet werden. Dokumente, Bilder, Audio und Zip bis 700 KB sind erlaubt.",
+  "fileOpenFailed": "Datei konnte nicht geöffnet werden.",
+  "fileDownloadHint": "Tippen zum Öffnen oder Herunterladen",
+  "mapZoomIn": "Vergrößern",
+  "mapZoomOut": "Verkleinern",
+  "mapClusterCount": "{count} Anzeigen hier. Tippen zum Vergrößern.",
+  "mapPinLabel": "{title}, {location}",
+  "chatPhotoLabel": "Fotonachricht. Tippen für Vollbild.",
+  "messageActionsHint": "Lang drücken für Nachrichtenaktionen",
+  "exportTruncatedNote": "Hinweis: Einige Listen wurden für den Export begrenzt; die Zahlen zeigen, was enthalten ist.",
+  "resultsCappedNote": "Die neuesten {count} werden angezeigt. Ältere Einträge werden nicht geladen."
 }

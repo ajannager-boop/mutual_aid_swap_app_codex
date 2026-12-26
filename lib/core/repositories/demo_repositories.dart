@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../chat_file.dart';
 import '../demo/demo_store.dart';
 import '../models/application_model.dart';
 import '../models/message_model.dart';
@@ -179,6 +180,57 @@ class DemoMessageRepository implements MessageRepository {
   Future<Uint8List?> getChatPhoto(String messageId) async {
     final raw = _store.chatPhotos[messageId];
     return raw == null ? null : base64Decode(raw);
+  }
+
+  @override
+  Future<void> sendFileMessage({
+    required String applicationId,
+    required String senderId,
+    required PickedChatFile file,
+  }) async {
+    final problem = validateChatFile(file.name, file.size);
+    if (problem != null) throw problem;
+    final msg = _store.addMessage(applicationId,
+        senderId: senderId,
+        text: '',
+        kind: 'file',
+        fileName: file.name,
+        fileSize: file.size,
+        fileMime: file.mime);
+    _store.setChatFile(msg.id, file.name, file.mime, base64Encode(file.bytes));
+  }
+
+  @override
+  Future<void> sendGroupFileMessage({
+    required String requestId,
+    required String senderId,
+    required String senderName,
+    required PickedChatFile file,
+  }) async {
+    final problem = validateChatFile(file.name, file.size);
+    if (problem != null) throw problem;
+    final msg = _store.addGroupMessage(requestId,
+        senderId: senderId,
+        senderName: senderName,
+        text: '',
+        kind: 'file',
+        fileName: file.name,
+        fileSize: file.size,
+        fileMime: file.mime);
+    _store.setChatFile(msg.id, file.name, file.mime, base64Encode(file.bytes));
+  }
+
+  @override
+  Future<ChatFileData?> getChatFile(String messageId) async {
+    final raw = _store.chatFiles[messageId];
+    if (raw == null) return null;
+    final name = sanitizeChatFileName((raw['name'] ?? '').toString());
+    final mime = chatFileMimeForName(name);
+    final data = raw['data'];
+    if (mime == null || data is! String) return null;
+    final bytes = base64Decode(data);
+    if (bytes.length > kChatFileMaxBytes) return null;
+    return ChatFileData(name: name, mime: mime, bytes: bytes);
   }
 
   @override

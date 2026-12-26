@@ -1937,4 +1937,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String charCount(int count, int max) {
     return '$count/$max';
   }
+
+  @override
+  String get sendFile => 'Send file';
+
+  @override
+  String get filePreview => '📎 File';
+
+  @override
+  String get fileTooLarge =>
+      'File is too large. Chat files can be at most 700 KB.';
+
+  @override
+  String get fileTypeNotAllowed =>
+      'That file type cannot be sent. Documents, images, audio and zip up to 700 KB are allowed.';
+
+  @override
+  String get fileOpenFailed => 'Could not open that file.';
+
+  @override
+  String get fileDownloadHint => 'Tap to open or download';
+
+  @override
+  String get mapZoomIn => 'Zoom in';
+
+  @override
+  String get mapZoomOut => 'Zoom out';
+
+  @override
+  String mapClusterCount(int count) {
+    return '$count listings here. Tap to zoom in.';
+  }
+
+  @override
+  String mapPinLabel(String title, String location) {
+    return '$title, $location';
+  }
+
+  @override
+  String get chatPhotoLabel => 'Photo message. Tap to view full screen.';
+
+  @override
+  String get messageActionsHint => 'Long-press for message actions';
+
+  @override
+  String get exportTruncatedNote =>
+      'Note: some lists were capped for export; counts show what is included.';
+
+  @override
+  String resultsCappedNote(int count) {
+    return 'Showing the newest $count. Older entries are not loaded.';
+  }
 }

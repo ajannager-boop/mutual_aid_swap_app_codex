@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/chat_file.dart';
+import '../../core/chat_file_bridge.dart';
 import '../../core/chat_format.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
@@ -167,15 +169,24 @@ Future<Uint8List?> pickChatPhoto(BuildContext context) async {
 }
 
 /// Photo inside a chat bubble: lazy thumbnail, tap = fullscreen
-/// with pinch zoom.
-class ChatPhotoBubble extends ConsumerWidget {
+/// with pinch zoom. The fetch future is created once in state,
+/// not on every build.
+class ChatPhotoBubble extends ConsumerStatefulWidget {
   final String messageId;
   const ChatPhotoBubble({super.key, required this.messageId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ChatPhotoBubble> createState() => _ChatPhotoBubbleState();
+}
+
+class _ChatPhotoBubbleState extends ConsumerState<ChatPhotoBubble> {
+  late final Future<Uint8List?> _future =
+      ref.read(messageRepositoryProvider).getChatPhoto(widget.messageId);
+
+  @override
+  Widget build(BuildContext context) {
     return FutureBuilder<Uint8List?>(
-      future: ref.read(messageRepositoryProvider).getChatPhoto(messageId),
+      future: _future,
       builder: (context, snap) {
         final bytes = snap.data;
         if (bytes == null) {
@@ -185,7 +196,10 @@ class ChatPhotoBubble extends ConsumerWidget {
             child: Center(child: CircularProgressIndicator()),
           );
         }
-        return GestureDetector(
+        return Semantics(
+          button: true,
+          label: AppLocalizations.of(context)!.chatPhotoLabel,
+          child: GestureDetector(
           onTap: () => showDialog<void>(
             context: context,
             builder: (ctx) => Dialog.fullscreen(
@@ -219,10 +233,156 @@ class ChatPhotoBubble extends ConsumerWidget {
               height: 170,
               fit: BoxFit.cover,
               cacheWidth: 440,
+              semanticLabel:
+                  AppLocalizations.of(context)!.chatPhotoLabel,
             ),
+          ),
           ),
         );
       },
+    );
+  }
+}
+
+/// Picks a small chat file (<=700 KB, allowlisted types) via the
+/// platform bridge. Returns null on cancel; explains oversize /
+/// disallowed type / unsupported platform with a snackbar.
+Future<PickedChatFile?> pickChatFileWithFeedback(
+    BuildContext context) async {
+  final l10n = AppLocalizations.of(context)!;
+  try {
+    return await pickChatFile();
+  } on ChatFileProblem catch (problem) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(problem == ChatFileProblem.tooLarge
+              ? l10n.fileTooLarge
+              : l10n.fileTypeNotAllowed)));
+    }
+    return null;
+  } on PlatformException catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e.code == 'too_large'
+              ? l10n.fileTooLarge
+              : l10n.fileOpenFailed)));
+    }
+    return null;
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.fileOpenFailed)));
+    }
+    return null;
+  }
+}
+
+IconData chatFileIcon(String name) {
+  return switch (chatFileExtension(name)) {
+    'pdf' => Icons.picture_as_pdf_rounded,
+    'png' || 'jpg' || 'jpeg' || 'webp' => Icons.image_rounded,
+    'mp3' || 'm4a' || 'ogg' || 'wav' => Icons.audio_file_rounded,
+    'zip' => Icons.folder_zip_rounded,
+    'xls' || 'xlsx' || 'csv' || 'ods' => Icons.table_chart_rounded,
+    'ppt' || 'pptx' || 'odp' => Icons.slideshow_rounded,
+    _ => Icons.description_rounded,
+  };
+}
+
+/// File inside a chat bubble: icon, name, size; tap fetches the
+/// bytes and opens/downloads them (web download, Android viewer
+/// with share-sheet fallback).
+class ChatFileBubble extends ConsumerStatefulWidget {
+  final MessageModel message;
+  final bool mine;
+  const ChatFileBubble({super.key, required this.message, required this.mine});
+
+  @override
+  ConsumerState<ChatFileBubble> createState() => _ChatFileBubbleState();
+}
+
+class _ChatFileBubbleState extends ConsumerState<ChatFileBubble> {
+  bool _busy = false;
+
+  Future<void> _open() async {
+    if (_busy) return;
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _busy = true);
+    try {
+      final file =
+          await ref.read(messageRepositoryProvider).getChatFile(widget.message.id);
+      if (file == null) throw StateError('missing file');
+      await openChatFile(file);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.fileOpenFailed)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final m = widget.message;
+    final fg = widget.mine ? Colors.white : AppColors.textOf(context);
+    final sub = widget.mine
+        ? Colors.white.withOpacity(0.85)
+        : AppColors.mutedOf(context);
+    final size = formatChatFileSize(m.fileSize);
+    return Semantics(
+      button: true,
+      label: '${m.fileName}, $size. ${l10n.fileDownloadHint}',
+      child: InkWell(
+        onTap: _open,
+        borderRadius: BorderRadius.circular(12),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 180),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: widget.mine
+                      ? Colors.white.withOpacity(0.18)
+                      : AppColors.softOf(context),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: _busy
+                    ? Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2.5, color: fg),
+                      )
+                    : Icon(chatFileIcon(m.fileName), color: fg, size: 24),
+              ),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(m.fileName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: fg)),
+                    const SizedBox(height: 2),
+                    Text('$size · ${l10n.fileDownloadHint}',
+                        style: TextStyle(fontSize: 11.5, color: sub)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -248,7 +408,7 @@ Future<void> showMessageActions(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (!message.isPhoto)
+          if (!message.isPhoto && !message.isFile)
             ListTile(
               leading: const Icon(Icons.copy_rounded),
               title: Text(l10n.copyMessage),

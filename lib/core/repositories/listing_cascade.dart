@@ -45,6 +45,9 @@ Future<void> deleteListingCascade(
       await deleteRefs(mine
           .where((d) => d.data()['kind'] == 'photo')
           .map((d) => db.collection('chatPhotos').doc(d.id)));
+      await deleteRefs(mine
+          .where((d) => d.data()['kind'] == 'file')
+          .map((d) => db.collection('chatFiles').doc(d.id)));
       await deleteRefs(mine.map((d) => d.reference));
     } catch (_) {
       // Thread already inaccessible (e.g. application not in a chat

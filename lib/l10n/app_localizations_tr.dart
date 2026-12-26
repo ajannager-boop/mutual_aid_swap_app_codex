@@ -1938,4 +1938,55 @@ class AppLocalizationsTr extends AppLocalizations {
   String charCount(int count, int max) {
     return '$count/$max';
   }
+
+  @override
+  String get sendFile => 'Dosya gönder';
+
+  @override
+  String get filePreview => '📎 Dosya';
+
+  @override
+  String get fileTooLarge =>
+      'Dosya çok büyük. Sohbet dosyaları en fazla 700 KB olabilir.';
+
+  @override
+  String get fileTypeNotAllowed =>
+      'Bu dosya türü gönderilemez. 700 KB’a kadar belge, görsel, ses ve zip gönderilebilir.';
+
+  @override
+  String get fileOpenFailed => 'Dosya açılamadı.';
+
+  @override
+  String get fileDownloadHint => 'Açmak veya indirmek için dokun';
+
+  @override
+  String get mapZoomIn => 'Yakınlaştır';
+
+  @override
+  String get mapZoomOut => 'Uzaklaştır';
+
+  @override
+  String mapClusterCount(int count) {
+    return 'Burada $count ilan var. Yakınlaştırmak için dokun.';
+  }
+
+  @override
+  String mapPinLabel(String title, String location) {
+    return '$title, $location';
+  }
+
+  @override
+  String get chatPhotoLabel => 'Fotoğraf mesajı. Tam ekran için dokun.';
+
+  @override
+  String get messageActionsHint => 'Mesaj işlemleri için uzun bas';
+
+  @override
+  String get exportTruncatedNote =>
+      'Not: bazı listeler dışa aktarımda sınırlandırıldı; sayılar dahil edilenleri gösterir.';
+
+  @override
+  String resultsCappedNote(int count) {
+    return 'En yeni $count kayıt gösteriliyor. Daha eskiler yüklenmiyor.';
+  }
 }

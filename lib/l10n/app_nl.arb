@@ -893,5 +893,19 @@
         "type": "int"
       }
     }
-  }
+  },
+  "sendFile": "Bestand versturen",
+  "filePreview": "📎 Bestand",
+  "fileTooLarge": "Bestand is te groot. Chatbestanden mogen maximaal 700 KB zijn.",
+  "fileTypeNotAllowed": "Dit bestandstype kan niet worden verstuurd. Documenten, afbeeldingen, audio en zip tot 700 KB zijn toegestaan.",
+  "fileOpenFailed": "Kon dat bestand niet openen.",
+  "fileDownloadHint": "Tik om te openen of te downloaden",
+  "mapZoomIn": "Inzoomen",
+  "mapZoomOut": "Uitzoomen",
+  "mapClusterCount": "{count} advertenties hier. Tik om in te zoomen.",
+  "mapPinLabel": "{title}, {location}",
+  "chatPhotoLabel": "Fotobericht. Tik voor volledig scherm.",
+  "messageActionsHint": "Houd ingedrukt voor berichtacties",
+  "exportTruncatedNote": "Let op: sommige lijsten zijn begrensd voor export; aantallen tonen wat is opgenomen.",
+  "resultsCappedNote": "De nieuwste {count} worden getoond. Oudere items worden niet geladen."
 }

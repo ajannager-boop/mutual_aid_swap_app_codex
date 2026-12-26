@@ -147,6 +147,9 @@ class AuthRepositoryImpl implements AuthRepository {
       await deleteDocs(snap.docs
           .where((d) => d.data()['kind'] == 'photo')
           .map((d) => _db.collection('chatPhotos').doc(d.id)));
+      await deleteDocs(snap.docs
+          .where((d) => d.data()['kind'] == 'file')
+          .map((d) => _db.collection('chatFiles').doc(d.id)));
       await deleteDocs(snap.docs.map((d) => d.reference));
     }
 

@@ -1030,5 +1030,43 @@
         "type": "int"
       }
     }
+  },
+  "sendFile": "Send file",
+  "filePreview": "📎 File",
+  "fileTooLarge": "File is too large. Chat files can be at most 700 KB.",
+  "fileTypeNotAllowed": "That file type cannot be sent. Documents, images, audio and zip up to 700 KB are allowed.",
+  "fileOpenFailed": "Could not open that file.",
+  "fileDownloadHint": "Tap to open or download",
+  "mapZoomIn": "Zoom in",
+  "mapZoomOut": "Zoom out",
+  "mapClusterCount": "{count} listings here. Tap to zoom in.",
+  "mapPinLabel": "{title}, {location}",
+  "chatPhotoLabel": "Photo message. Tap to view full screen.",
+  "messageActionsHint": "Long-press for message actions",
+  "exportTruncatedNote": "Note: some lists were capped for export; counts show what is included.",
+  "resultsCappedNote": "Showing the newest {count}. Older entries are not loaded.",
+  "@mapClusterCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@mapPinLabel": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "@resultsCappedNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

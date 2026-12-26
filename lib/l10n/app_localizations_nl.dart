@@ -1953,4 +1953,55 @@ class AppLocalizationsNl extends AppLocalizations {
   String charCount(int count, int max) {
     return '$count/$max';
   }
+
+  @override
+  String get sendFile => 'Bestand versturen';
+
+  @override
+  String get filePreview => '📎 Bestand';
+
+  @override
+  String get fileTooLarge =>
+      'Bestand is te groot. Chatbestanden mogen maximaal 700 KB zijn.';
+
+  @override
+  String get fileTypeNotAllowed =>
+      'Dit bestandstype kan niet worden verstuurd. Documenten, afbeeldingen, audio en zip tot 700 KB zijn toegestaan.';
+
+  @override
+  String get fileOpenFailed => 'Kon dat bestand niet openen.';
+
+  @override
+  String get fileDownloadHint => 'Tik om te openen of te downloaden';
+
+  @override
+  String get mapZoomIn => 'Inzoomen';
+
+  @override
+  String get mapZoomOut => 'Uitzoomen';
+
+  @override
+  String mapClusterCount(int count) {
+    return '$count advertenties hier. Tik om in te zoomen.';
+  }
+
+  @override
+  String mapPinLabel(String title, String location) {
+    return '$title, $location';
+  }
+
+  @override
+  String get chatPhotoLabel => 'Fotobericht. Tik voor volledig scherm.';
+
+  @override
+  String get messageActionsHint => 'Houd ingedrukt voor berichtacties';
+
+  @override
+  String get exportTruncatedNote =>
+      'Let op: sommige lijsten zijn begrensd voor export; aantallen tonen wat is opgenomen.';
+
+  @override
+  String resultsCappedNote(int count) {
+    return 'De nieuwste $count worden getoond. Oudere items worden niet geladen.';
+  }
 }

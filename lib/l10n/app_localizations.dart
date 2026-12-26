@@ -3542,6 +3542,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count}/{max}'**
   String charCount(int count, int max);
+
+  /// No description provided for @sendFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Send file'**
+  String get sendFile;
+
+  /// No description provided for @filePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'📎 File'**
+  String get filePreview;
+
+  /// No description provided for @fileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'File is too large. Chat files can be at most 700 KB.'**
+  String get fileTooLarge;
+
+  /// No description provided for @fileTypeNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'That file type cannot be sent. Documents, images, audio and zip up to 700 KB are allowed.'**
+  String get fileTypeNotAllowed;
+
+  /// No description provided for @fileOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open that file.'**
+  String get fileOpenFailed;
+
+  /// No description provided for @fileDownloadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to open or download'**
+  String get fileDownloadHint;
+
+  /// No description provided for @mapZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get mapZoomIn;
+
+  /// No description provided for @mapZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get mapZoomOut;
+
+  /// No description provided for @mapClusterCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} listings here. Tap to zoom in.'**
+  String mapClusterCount(int count);
+
+  /// No description provided for @mapPinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {location}'**
+  String mapPinLabel(String title, String location);
+
+  /// No description provided for @chatPhotoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo message. Tap to view full screen.'**
+  String get chatPhotoLabel;
+
+  /// No description provided for @messageActionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press for message actions'**
+  String get messageActionsHint;
+
+  /// No description provided for @exportTruncatedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: some lists were capped for export; counts show what is included.'**
+  String get exportTruncatedNote;
+
+  /// No description provided for @resultsCappedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the newest {count}. Older entries are not loaded.'**
+  String resultsCappedNote(int count);
 }
 
 class _AppLocalizationsDelegate

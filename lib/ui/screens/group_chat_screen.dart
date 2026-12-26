@@ -368,6 +368,53 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     }
   }
 
+  Future<void> _sendFile() async {
+    if (!_canWrite || _sending) return;
+    if (DemoStore.instance.isBlocked(_req.ownerId) && _uid != _req.ownerId) {
+      return;
+    }
+    final file = await pickChatFileWithFeedback(context);
+    if (file == null || !mounted) return;
+    if (!await RateLimiter.tryAcquire('messages', kMessageLimit)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppLocalizations.of(context)!.rateLimitReached)));
+      return;
+    }
+    _sending = true;
+    try {
+      await ref.read(messageRepositoryProvider).sendGroupFileMessage(
+            requestId: _req.id,
+            senderId: _uid,
+            senderName: _myName,
+            file: file,
+          );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppLocalizations.of(context)!.errorStateHint)));
+      }
+      return;
+    } finally {
+      _sending = false;
+    }
+    final day = DateTime.now();
+    final stamp =
+        '${day.year}${day.month.toString().padLeft(2, '0')}${day.day.toString().padLeft(2, '0')}';
+    for (final uid in _participants) {
+      if (uid == _uid) continue;
+      ref.read(notificationRepositoryProvider).notify(
+            recipientId: uid,
+            type: NotificationType.groupMessage,
+            actorId: _uid,
+            actorName: _myName,
+            listingId: _req.id,
+            listingTitle: _req.title,
+            dedupeKey: 'gm_${_req.id}_${uid}_$stamp',
+          );
+    }
+  }
+
   Future<void> _loadRated(List<ApplicationModel> apps) async {
     for (final app in apps) {
       if (app.requestId != _req.id || app.status != 'completed') continue;
@@ -671,7 +718,10 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
             onPressed: _showMembers,
           ),
         ],
-        title: GestureDetector(
+        title: Semantics(
+          button: true,
+          label: req.title,
+          child: GestureDetector(
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => RequestDetailScreen(request: req),
@@ -700,6 +750,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                 overflow: TextOverflow.ellipsis,
               ),
             ],
+          ),
           ),
         ),
       ),
@@ -747,7 +798,9 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                           alignment: mine
                               ? Alignment.centerRight
                               : Alignment.centerLeft,
-                          child: GestureDetector(
+                          child: Semantics(
+                            hint: l10n.messageActionsHint,
+                            child: GestureDetector(
                             onLongPress: () => showMessageActions(
                               context,
                               message: m,
@@ -782,6 +835,8 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                                     ),
                                   if (m.isPhoto)
                                     ChatPhotoBubble(messageId: m.id)
+                                  else if (m.isFile)
+                                    ChatFileBubble(message: m, mine: mine)
                                   else if (mine ||
                                       !DemoStore.instance.translateMessages)
                                     LinkifiedText(
@@ -805,6 +860,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                                     ),
                                 ],
                               ),
+                            ),
                             ),
                           ),
                         ),
@@ -876,6 +932,11 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                     tooltip: l10n.sendPhoto,
                     icon: const Icon(Icons.photo_outlined),
                     onPressed: _canWrite ? _sendPhoto : null,
+                  ),
+                  IconButton(
+                    tooltip: l10n.sendFile,
+                    icon: const Icon(Icons.attach_file_rounded),
+                    onPressed: _canWrite ? _sendFile : null,
                   ),
                   Expanded(
                     child: TextField(

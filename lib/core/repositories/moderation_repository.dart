@@ -147,7 +147,7 @@ class ModerationRepository {
     } catch (_) {}
   }
 
-  /// Removes a reported message and its chat-photo bytes, if any.
+  /// Removes a reported message and its chat-photo/file bytes, if any.
   Future<void> deleteMessage({
     required String scope,
     required String scopeId,
@@ -159,6 +159,9 @@ class ModerationRepository {
     }
     try {
       await _db.collection('chatPhotos').doc(messageId).delete();
+    } catch (_) {}
+    try {
+      await _db.collection('chatFiles').doc(messageId).delete();
     } catch (_) {}
     final messages = scope == 'group'
         ? _db.collection('requests').doc(scopeId).collection('groupMessages')

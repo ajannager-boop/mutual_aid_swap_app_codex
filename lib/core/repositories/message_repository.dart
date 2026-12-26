@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../chat_file.dart';
 import '../models/message_model.dart';
 
 /// Chat is scoped to one application (one accepted connection), never
@@ -30,6 +31,22 @@ abstract class MessageRepository {
     required Uint8List bytes,
   });
   Future<Uint8List?> getChatPhoto(String messageId);
+
+  /// Small file message (<=700 KB, allowlisted types): bytes in
+  /// chatFiles/{messageId}, metadata on the message doc, written
+  /// atomically. See core/chat_file.dart for the caps.
+  Future<void> sendFileMessage({
+    required String applicationId,
+    required String senderId,
+    required PickedChatFile file,
+  });
+  Future<void> sendGroupFileMessage({
+    required String requestId,
+    required String senderId,
+    required String senderName,
+    required PickedChatFile file,
+  });
+  Future<ChatFileData?> getChatFile(String messageId);
 
   Stream<List<MessageModel>> watchGroupMessages(String requestId, {int? limit});
   Future<void> sendGroupMessage({

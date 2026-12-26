@@ -354,6 +354,51 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         );
   }
 
+  Future<void> _sendFile() async {
+    if (!_canWrite || _sending) return;
+    final file = await pickChatFileWithFeedback(context);
+    if (file == null || !mounted) return;
+    if (!await RateLimiter.tryAcquire('messages', kMessageLimit)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppLocalizations.of(context)!.rateLimitReached)));
+      return;
+    }
+    _sending = true;
+    try {
+      await ref.read(messageRepositoryProvider).sendFileMessage(
+            applicationId: widget.application.id,
+            senderId: _uid,
+            file: file,
+          );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppLocalizations.of(context)!.errorStateHint)));
+      }
+      return;
+    } finally {
+      _sending = false;
+    }
+    final otherUid = _uid == widget.application.ownerId
+        ? widget.application.applicantId
+        : widget.application.ownerId;
+    final now = DateTime.now();
+    final day =
+        '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+    await ref.read(notificationRepositoryProvider).notify(
+          recipientId: otherUid,
+          type: NotificationType.messageReceived,
+          actorId: _uid,
+          actorName: currentFirebaseUser()?.displayName ??
+              DemoStore.instance.profileName,
+          listingId: widget.request.id,
+          listingTitle: widget.request.title,
+          applicationId: widget.application.id,
+          dedupeKey: 'msg_${widget.application.id}_${otherUid}_$day',
+        );
+  }
+
   Future<void> _complete() async {
     final commentController = TextEditingController();
     final stars = await showDialog<int>(
@@ -499,7 +544,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       appBar: AppBar(
         title: Column(
           children: [
-            GestureDetector(
+            Semantics(
+              button: true,
+              label: _partnerName.isEmpty
+                  ? AppLocalizations.of(context)!.chat
+                  : AppLocalizations.of(context)!
+                      .chatWithPartner(_partnerName),
+              child: GestureDetector(
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => PublicProfileScreen(
@@ -516,8 +567,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+              ),
             ),
-            GestureDetector(
+            Semantics(
+              button: true,
+              label: '${widget.request.title} · ${_statusLine(context)}',
+              child: GestureDetector(
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => RequestDetailScreen(request: widget.request),
@@ -531,6 +586,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+              ),
               ),
             ),
           ],
@@ -627,7 +683,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           alignment: mine
                               ? Alignment.centerRight
                               : Alignment.centerLeft,
-                          child: GestureDetector(
+                          child: Semantics(
+                            hint: AppLocalizations.of(context)!
+                                .messageActionsHint,
+                            child: GestureDetector(
                             onLongPress: () => showMessageActions(
                               context,
                               message: m,
@@ -658,6 +717,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                 children: [
                                   if (m.isPhoto)
                                     ChatPhotoBubble(messageId: m.id)
+                                  else if (m.isFile)
+                                    ChatFileBubble(message: m, mine: mine)
                                   else if (!mine &&
                                       DemoStore.instance.translateMessages)
                                     TranslatableText(
@@ -684,6 +745,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                     ),
                                 ],
                               ),
+                            ),
                             ),
                           ),
                         ),
@@ -730,6 +792,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     tooltip: AppLocalizations.of(context)!.sendPhoto,
                     icon: const Icon(Icons.photo_outlined),
                     onPressed: _canWrite ? _sendPhoto : null,
+                  ),
+                  IconButton(
+                    tooltip: AppLocalizations.of(context)!.sendFile,
+                    icon: const Icon(Icons.attach_file_rounded),
+                    onPressed: _canWrite ? _sendFile : null,
                   ),
                   Expanded(
                     child: TextField(

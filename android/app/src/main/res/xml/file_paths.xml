@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the chat-file cache dir is exposed through FileProvider,
+     one file at a time, with a read grant to the viewer app. -->
+<paths>
+    <cache-path name="chat_files" path="chat_files/" />
+</paths>
