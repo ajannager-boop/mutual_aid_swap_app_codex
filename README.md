@@ -15,16 +15,19 @@ Privacy: https://paylas-yardimlasma.web.app/privacy.html
 
 - **Listings**: requests and offers, 12 categories + 66 sub-skills,
   capacity 1–20 (group activities), optional event date/time, weekly
-  auto-republish for offers/groups, one optional photo (compressed
-  on-device, EXIF stripped), expiry with one-tap republish
+  auto-republish for offers/groups, up to 4 photos (compressed
+  on-device, EXIF stripped, first = cover), expiry with one-tap
+  republish, add group events to your calendar (.ics)
 - **Selection flow**: express interest with a short intro, owner chats
   with several people, selects up to capacity; others waitlist,
   withdraw anytime, spot-opened notifications
-- **Chat**: 1:1 and group chat, unread badges + last-message previews,
+- **Chat**: 1:1 and group chat, typing indicator + read receipts
+  (privacy toggle), unread badges + last-message previews,
   on-device translation (ML Kit on Android, Chrome Translator on PWA)
   with one-tap original
 - **Discovery**: search, category filters, radius + nearest sorting,
-  favorites, skill/request match labels, OpenStreetMap map with
+  favorites, saved searches with new-listing alerts on app open,
+  skill/request match labels, OpenStreetMap map with
   approximate pins (exact location is never stored or shown)
 - **Trust & safety**: public profiles with ratings/reviews, verified
   badge, report (incl. photo reports) / block enforced in Firestore
@@ -32,7 +35,14 @@ Privacy: https://paylas-yardimlasma.web.app/privacy.html
   deletion in-app
 - **Notifications**: in-app notification centre; Android local
   reminders for expiry/events (no push/FCM — that needs Blaze)
-- **4 languages**: English, Turkish, Dutch, German (UI + demo content)
+- **4 languages**: English, Turkish, Dutch, German (UI + demo
+  content), first-launch language picker
+- **Invite & pilot**: invite link + QR, landing page at `/get`
+  (share links point there), optional referral source on signup,
+  admin pilot metrics, invite templates in docs/PILOT_INVITES.md
+- **Data continuity**: updates never lose user data — additive
+  schema, tolerant parsers, prefs migration, old-version fixtures
+  (docs/DATA_CONTINUITY.md); product decisions in docs/DECISIONS.md
 - **Demo mode**: full app with seeded multilingual content, no account
 
 ## Architecture

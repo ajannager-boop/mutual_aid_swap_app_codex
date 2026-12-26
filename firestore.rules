@@ -104,7 +104,9 @@ service cloud.firestore {
                'name', 'photoUrl', 'skills', 'bio', 'languages',
                'locationLabel', 'countryCode', 'city', 'latitude',
                'longitude', 'rating', 'helpGiven', 'helpReceived',
-               'emailVerified', 'createdAt', 'createdAtTs'])
+               'emailVerified', 'createdAt', 'createdAtTs',
+               'referralSource'])
+        && isBoundedString(data.get('referralSource', ''), 40)
         && isBoundedString(data.get('name', ''), 80)
         && isBoundedString(data.get('photoUrl', ''), 500)
         && isBoundedString(data.get('bio', ''), 240)
@@ -136,7 +138,9 @@ service cloud.firestore {
     // account and data (account deletion must keep working).
     match /users/{userId} {
       allow get: if isSignedIn();
-      allow list: if isOwner(userId);
+      // Admins may list profiles for pilot metrics (counts and
+      // referral sources; private contact stays owner-only).
+      allow list: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId) && !isBanned()
         && validProfileFields(request.resource.data)
         && request.resource.data.createdAtTs == request.time
@@ -160,7 +164,13 @@ service cloud.firestore {
         && request.resource.data.get('helpGiven', 0)
              == resource.data.get('helpGiven', 0)
         && request.resource.data.get('helpReceived', 0)
-             == resource.data.get('helpReceived', 0);
+             == resource.data.get('helpReceived', 0)
+        // Referral source is set once at signup and never edited;
+        // it may only be filled in while still empty (Google
+        // first sign-in creates the doc without the signup form).
+        && (request.resource.data.get('referralSource', '')
+              == resource.data.get('referralSource', '')
+            || resource.data.get('referralSource', '') == '');
       allow delete: if isOwner(userId) || resource == null;
 
       match /private/{docId} {
@@ -195,6 +205,28 @@ service cloud.firestore {
         allow create, update: if isOwner(userId) && !isBanned()
           && request.resource.data.keys().hasOnly(['lastReadAt'])
           && request.resource.data.lastReadAt == request.time;
+        allow delete: if isOwner(userId) || resource == null;
+      }
+
+      // Saved searches: private per user, checked on app open for
+      // new-listing alerts (no push sender on Spark).
+      match /savedSearches/{searchId} {
+        allow get, list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && !isBanned()
+          && request.resource.data.keys().hasOnly([
+               'query', 'category', 'kind', 'radiusKm',
+               'createdAt', 'lastCheckedAt'])
+          && isBoundedString(request.resource.data.get('query', ''), 120)
+          && (request.resource.data.get('category', 'all') == 'all'
+              || isValidCategory(request.resource.data.get('category', '')))
+          && request.resource.data.get('kind', 'all')
+               in ['all', 'request', 'offer']
+          && (request.resource.data.get('radiusKm', null) == null
+              || (request.resource.data.radiusKm is int
+                  && request.resource.data.radiusKm >= 1
+                  && request.resource.data.radiusKm <= 500))
+          && isIsoDateString(request.resource.data.get('createdAt', ''))
+          && isIsoDateString(request.resource.data.get('lastCheckedAt', ''));
         allow delete: if isOwner(userId) || resource == null;
       }
 
@@ -321,7 +353,13 @@ service cloud.firestore {
                     && listingData().ownerId == actor)
                   || (d.type == 'event_reminder'
                     && (listingData().ownerId == actor
-                        || actor in listingData().get('participants', [])))));
+                        || actor in listingData().get('participants', [])))
+                  // Saved-search alert: generated on app open for
+                  // a real listing that is not the user's own.
+                  || (d.type == 'saved_search_match'
+                    && d.applicationId == ''
+                    && listingData().ownerId != actor
+                    && listingData().status == 'open')));
         }
         allow read: if isOwner(userId);
         // Recipient deletes own; the actor may retract a notice
@@ -374,8 +412,8 @@ service cloud.firestore {
                  'status', 'locationLabel', 'countryCode', 'city',
                  'latitude', 'longitude', 'rewardNote', 'createdAt',
                  'createdAtTs', 'expiresAt', 'capacity', 'eventAt',
-                 'participants', 'hasPhoto', 'repeatWeekly',
-                 'repeatDays'])
+                 'participants', 'hasPhoto', 'photoCount',
+                 'repeatWeekly', 'repeatDays'])
           && isBoundedString(data.get('ownerName', ''), 80)
           && data.get('kind', 'request') in ['request', 'offer']
           && isValidCategory(data.get('offerCategory', 'other'))
@@ -401,6 +439,9 @@ service cloud.firestore {
           && (data.get('eventAt', null) == null
               || isIsoDateString(data.get('eventAt', '')))
           && data.get('hasPhoto', false) is bool
+          && data.get('photoCount', 0) is int
+          && data.get('photoCount', 0) >= 0
+          && data.get('photoCount', 0) <= 4
           && data.get('participants', []) is list
           && data.get('participants', []).size() <= 51
           && isApproxCoord(data.get('latitude', null), 90)
@@ -471,11 +512,12 @@ service cloud.firestore {
           && request.resource.data.participants
                == resource.data.participants
                     .removeAll([request.auth.uid]))
-        // Moderation photo removal also clears the hasPhoto flag.
+        // Moderation photo removal also clears the photo flags.
         || (isAdmin()
           && request.resource.data.diff(resource.data)
-               .affectedKeys().hasOnly(['hasPhoto'])
-          && request.resource.data.hasPhoto == false)
+               .affectedKeys().hasOnly(['hasPhoto', 'photoCount'])
+          && request.resource.data.hasPhoto == false
+          && request.resource.data.get('photoCount', 0) == 0)
       );
       allow delete: if isSignedIn()
         && (resource == null
@@ -529,9 +571,35 @@ service cloud.firestore {
           && (resource == null
               || resource.data.senderId == request.auth.uid || isAdmin());
       }
+
+      // Group typing/read presence: participants read each other's,
+      // write only their own; typing signal expires by timestamp.
+      match /groupPresence/{uid} {
+        function listing() {
+          return get(/databases/$(database)/documents/requests/$(requestId)).data;
+        }
+        function isParticipant() {
+          return isSignedIn()
+            && request.auth.uid in listing().get('participants', []);
+        }
+        allow read: if isParticipant() || isAdmin();
+        allow create, update: if isParticipant() && !isBanned()
+          && uid == request.auth.uid
+          && request.resource.data.keys()
+               .hasOnly(['name', 'typingUntil', 'lastReadAt'])
+          && isBoundedString(request.resource.data.get('name', ''), 80)
+          && (request.resource.data.get('typingUntil', null) == null
+              || (request.resource.data.typingUntil is timestamp
+                  && request.resource.data.typingUntil
+                       <= request.time + duration.value(15, 's')))
+          && (request.resource.data.get('lastReadAt', null) == null
+              || (request.resource.data.lastReadAt is timestamp
+                  && request.resource.data.lastReadAt <= request.time));
+        allow delete: if isOwner(uid) || resource == null;
+      }
     }
 
-    // One optional listing photo (compressed JPEG base64). Separate
+    // Up to 4 listing photos (compressed JPEG base64). Separate
     // doc so feed streams never carry image data. Only the listing
     // owner writes; any signed-in user may fetch one photo by id,
     // but the collection is not listable (no bulk photo harvest).
@@ -545,10 +613,21 @@ service cloud.firestore {
       allow create, update: if isSignedIn() && !isBanned()
         && request.auth.uid == listingOwner()
         && request.resource.data.keys()
-             .hasOnly(['ownerId', 'data', 'updatedAt'])
+             .hasOnly(['ownerId', 'data', 'photo2', 'photo3',
+                       'photo4', 'updatedAt'])
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.data is string
+        && request.resource.data.data.size() > 0
         && request.resource.data.data.size() <= 400000
+        && isBoundedString(request.resource.data.get('photo2', ''), 400000)
+        && isBoundedString(request.resource.data.get('photo3', ''), 400000)
+        && isBoundedString(request.resource.data.get('photo4', ''), 400000)
+        // Total cap keeps the doc under Firestore's 1 MiB limit.
+        && request.resource.data.data.size()
+             + request.resource.data.get('photo2', '').size()
+             + request.resource.data.get('photo3', '').size()
+             + request.resource.data.get('photo4', '').size()
+             <= 980000
         && request.resource.data.updatedAt == request.time;
       // resource == null: deleting a photo doc that never existed
       // (account deletion batches every own listing) must not fail.
@@ -713,6 +792,36 @@ service cloud.firestore {
       allow delete: if isSignedIn()
         && (resource == null
             || resource.data.senderId == request.auth.uid || isAdmin());
+    }
+
+    // 1:1 typing/read presence: the two parties read each other's,
+    // write only their own; typing signal expires by timestamp.
+    match /applications/{applicationId}/presence/{uid} {
+      function parentApplication() {
+        return get(/databases/$(database)/documents/applications/$(applicationId)).data;
+      }
+      function isParty() {
+        return isSignedIn()
+          && parentApplication().status
+               in ['chatting', 'active', 'completed',
+                   'waitlisted', 'not_selected']
+          && (parentApplication().ownerId == request.auth.uid
+              || parentApplication().applicantId == request.auth.uid);
+      }
+      allow read: if isParty() || isAdmin();
+      allow create, update: if isParty() && !isBanned()
+        && uid == request.auth.uid
+        && request.resource.data.keys()
+             .hasOnly(['name', 'typingUntil', 'lastReadAt'])
+        && isBoundedString(request.resource.data.get('name', ''), 80)
+        && (request.resource.data.get('typingUntil', null) == null
+            || (request.resource.data.typingUntil is timestamp
+                && request.resource.data.typingUntil
+                     <= request.time + duration.value(15, 's')))
+        && (request.resource.data.get('lastReadAt', null) == null
+            || (request.resource.data.lastReadAt is timestamp
+                && request.resource.data.lastReadAt <= request.time));
+      allow delete: if isOwner(uid) || resource == null;
     }
 
     // Chat photo bytes (compressed JPEG base64), one doc per photo

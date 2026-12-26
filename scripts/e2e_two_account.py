@@ -972,6 +972,98 @@ try:
         ok = ok and st == 200
     check('other 5 waitlisted + not_selected notified after selection', ok)
 
+    # --- 2026-12-26 batch: multi-photo, presence, saved searches,
+    # referral source (rules-level, mirroring the app client) ---
+    st = create_doc('A', f'listingPhotos/{req5}', track=True,
+        ts_fields=('updatedAt',), fields={
+        'ownerId': users['A']['uid'], 'data': 'aGVsbG8=',
+        'photo2': 'aGVsbG8=', 'photo3': 'aGVsbG8=', 'photo4': 'aGVsbG8='})
+    check('owner sets 4 listing photos', st == 200, f'http {st}')
+    st, doc = get_doc('B', f'listingPhotos/{req5}')
+    check('signed-in user reads photo4 field',
+          st == 200 and 'photo4' in doc.get('fields', {}), f'http {st}')
+    st = update_doc('A', f'requests/{req5}', {'hasPhoto': True, 'photoCount': 4})
+    check('listing photoCount 4', st == 200, f'http {st}')
+    st = update_doc('A', f'requests/{req5}', {'photoCount': 5})
+    check('photoCount above 4 denied', st == 403, f'http {st}')
+    st = create_doc('A', f'listingPhotos/{req2}', track=False,
+        ts_fields=('updatedAt',), fields={
+        'ownerId': users['A']['uid'], 'data': 'x' * 260000,
+        'photo2': 'x' * 260000, 'photo3': 'x' * 260000,
+        'photo4': 'x' * 260000})
+    check('photos over total size cap denied', st == 403, f'http {st}')
+    st = set_doc('A', f'listingPhotos/{req5}', {
+        'ownerId': users['A']['uid'], 'data': 'aGVsbG8=',
+        'photo5': 'aGVsbG8='}, track=False)
+    check('fifth photo field denied', st == 403, f'http {st}')
+
+    # Typing + read presence (1:1): B is active on req5.
+    appB5 = apps5['B']
+    typing_until = (datetime.now(timezone.utc) + timedelta(seconds=6)).strftime('%Y-%m-%dT%H:%M:%SZ')
+    read_at = (datetime.now(timezone.utc) - timedelta(seconds=5)).strftime('%Y-%m-%dT%H:%M:%SZ')
+    st = set_doc('B', f"applications/{appB5}/presence/{users['B']['uid']}", {
+        'name': 'E2E Helper', 'typingUntil': {'_ts': typing_until},
+        'lastReadAt': {'_ts': read_at}})
+    check('party writes own typing/read presence', st == 200, f'http {st}')
+    st, _ = get_doc('A', f"applications/{appB5}/presence/{users['B']['uid']}")
+    check('other party reads presence', st == 200, f'http {st}')
+    st, _ = get_doc('C', f"applications/{appB5}/presence/{users['B']['uid']}")
+    check('outsider cannot read presence', st == 403, f'http {st}')
+    st = set_doc('B', f"applications/{appB5}/presence/{users['A']['uid']}", {
+        'name': 'forged', 'typingUntil': {'_ts': typing_until}}, track=False)
+    check('cannot write presence for the other party', st == 403, f'http {st}')
+    far = (datetime.now(timezone.utc) + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
+    st = set_doc('B', f"applications/{appB5}/presence/{users['B']['uid']}", {
+        'name': 'E2E Helper', 'typingUntil': {'_ts': far}}, track=False)
+    check('typing signal far in future denied', st == 403, f'http {st}')
+    # Group presence on req2 (participants A+B+C).
+    st = set_doc('B', f"requests/{req2}/groupPresence/{users['B']['uid']}", {
+        'name': 'E2E Helper', 'typingUntil': {'_ts': typing_until},
+        'lastReadAt': {'_ts': read_at}})
+    check('group participant writes presence', st == 200, f'http {st}')
+    st, _ = get_doc('A', f"requests/{req2}/groupPresence/{users['B']['uid']}")
+    check('organizer reads group presence', st == 200, f'http {st}')
+    st = set_doc('D', f"requests/{req2}/groupPresence/{users['D']['uid']}", {
+        'name': 'outsider', 'typingUntil': {'_ts': typing_until}}, track=False)
+    check('non-participant cannot write group presence', st == 403, f'http {st}')
+
+    # Saved searches: owner-only CRUD + shape validation.
+    ss_id = f'e2e{ts}ss1'
+    st = set_doc('B', f"users/{users['B']['uid']}/savedSearches/{ss_id}", {
+        'query': 'bike', 'category': 'vehicle', 'kind': 'offer',
+        'radiusKm': 10, 'createdAt': now_iso(), 'lastCheckedAt': now_iso()})
+    check('user saves a search', st == 200, f'http {st}')
+    st, _ = get_doc('A', f"users/{users['B']['uid']}/savedSearches/{ss_id}")
+    check('other user cannot read saved search', st == 403, f'http {st}')
+    st = set_doc('B', f"users/{users['B']['uid']}/savedSearches/{ss_id}x", {
+        'query': 'x', 'category': 'not-a-category', 'kind': 'all',
+        'radiusKm': None, 'createdAt': now_iso(),
+        'lastCheckedAt': now_iso()}, track=False)
+    check('saved search with bad category denied', st == 403, f'http {st}')
+    st = notify('B', users['B']['uid'], f'e2e{ts}nss', {
+        'type': 'saved_search_match', 'actorId': users['B']['uid'],
+        'actorName': '', 'listingId': req5,
+        'listingTitle': 'E2E five chats listing', 'applicationId': '',
+        'stars': 0, 'read': False})
+    if st == 200:
+        created.append(('B', f"users/{users['B']['uid']}/notifications/e2e{ts}nss"))
+    check('saved_search_match self-notification for other listing',
+          st == 200, f'http {st}')
+    st = notify('A', users['A']['uid'], f'e2e{ts}nssown', {
+        'type': 'saved_search_match', 'actorId': users['A']['uid'],
+        'actorName': '', 'listingId': req5,
+        'listingTitle': 'E2E five chats listing', 'applicationId': '',
+        'stars': 0, 'read': False})
+    check('saved_search_match for own listing denied', st == 403, f'http {st}')
+
+    # Referral source: set once, then immutable.
+    st = update_doc('C', f"users/{users['C']['uid']}", {'referralSource': 'qr'})
+    check('referral source set once', st == 200, f'http {st}')
+    st = update_doc('C', f"users/{users['C']['uid']}", {'referralSource': 'poster'})
+    check('referral source change denied', st == 403, f'http {st}')
+    st = update_doc('C', f"users/{users['C']['uid']}", {'referralSource': 'x' * 41})
+    check('oversize referral source denied', st == 403, f'http {st}')
+
 
 finally:
     residue = []

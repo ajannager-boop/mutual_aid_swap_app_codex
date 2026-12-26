@@ -25,6 +25,8 @@ dependencies:
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
   image_picker: ^1.1.2
+  # Invite QR codes (pure Dart, iOS-compatible, no native code).
+  qr_flutter: ^4.1.0
 
 flutter:
   generate: true
