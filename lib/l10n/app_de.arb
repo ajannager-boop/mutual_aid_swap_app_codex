@@ -801,6 +801,7 @@
   "fileOpenFailed": "Datei konnte nicht geöffnet werden.",
   "fileDownloadHint": "Tippen zum Öffnen oder Herunterladen",
   "mapZoomIn": "Vergrößern",
+  "mapResetNorth": "Norden zurücksetzen",
   "mapZoomOut": "Verkleinern",
   "mapClusterCount": "{count} Anzeigen hier. Tippen zum Vergrößern.",
   "mapPinLabel": "{title}, {location}",

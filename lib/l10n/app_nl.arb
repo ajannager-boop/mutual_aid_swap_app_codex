@@ -801,6 +801,7 @@
   "fileOpenFailed": "Kon dat bestand niet openen.",
   "fileDownloadHint": "Tik om te openen of te downloaden",
   "mapZoomIn": "Inzoomen",
+  "mapResetNorth": "Noord resetten",
   "mapZoomOut": "Uitzoomen",
   "mapClusterCount": "{count} advertenties hier. Tik om in te zoomen.",
   "mapPinLabel": "{title}, {location}",

@@ -801,6 +801,7 @@
   "fileOpenFailed": "Dosya açılamadı.",
   "fileDownloadHint": "Açmak veya indirmek için dokun",
   "mapZoomIn": "Yakınlaştır",
+  "mapResetNorth": "Kuzeyi sıfırla",
   "mapZoomOut": "Uzaklaştır",
   "mapClusterCount": "Burada {count} ilan var. Yakınlaştırmak için dokun.",
   "mapPinLabel": "{title}, {location}",

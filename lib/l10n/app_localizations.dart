@@ -3357,6 +3357,12 @@ abstract class AppLocalizations {
   /// **'Zoom in'**
   String get mapZoomIn;
 
+  /// No description provided for @mapResetNorth.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset north'**
+  String get mapResetNorth;
+
   /// No description provided for @mapZoomOut.
   ///
   /// In en, this message translates to:

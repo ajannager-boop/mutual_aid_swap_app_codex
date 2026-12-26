@@ -874,6 +874,105 @@ try:
     st, _ = get_doc('B', f"banned/{users['B']['uid']}")
     check('own ban doc readable (absent=404)', st == 404, f'http {st}')
 
+    # --- five open chats cap (Ercan 2026-12-26) ---
+    # 6 applicants on a capacity-1 listing; owner chats with 5,
+    # listing stays open, the 6th start is blocked by the client
+    # cap (my_requests _startChat: chatting >= 5 -> chatLimitReached
+    # snackbar; Firestore rules cannot count, so the cap is
+    # client-enforced by design), then selecting 1 waitlists and
+    # notifies the other 5.
+    for key in 'DEFG':
+        email = f'e2e-{ts}-{key.lower()}@example.com'
+        st, r = http('POST', f'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={API_KEY}',
+                     {'email': email, 'password': pw, 'returnSecureToken': True})
+        assert st == 200, (key, st)
+        users[key] = {'uid': r['localId'], 'token': r['idToken'],
+                      'name': f'E2E Applicant {key}', 'email': email}
+        u = users[key]
+        create_doc(key, f"users/{u['uid']}", {
+            'name': u['name'], 'photoUrl': '', 'skills': [], 'bio': 'e2e',
+            'languages': ['en'], 'locationLabel': 'Eindhoven', 'countryCode': 'NL',
+            'city': 'Eindhoven', 'latitude': 51.44, 'longitude': 5.48, 'rating': 0.0,
+            'helpGiven': 0, 'helpReceived': 0, 'emailVerified': False,
+            'createdAt': now_iso()})
+    check('4 extra applicant accounts created (6 applicants total)',
+          len(users) == 7)
+    req5 = f'e2e{ts}req5'
+    st = create_doc('A', f'requests/{req5}', {
+        'ownerId': users['A']['uid'], 'ownerName': 'E2E Owner', 'ownerVerified': False,
+        'title': 'E2E five chats listing', 'description': 'five chats e2e',
+        'offerCategory': 'food', 'subcategory': 'home_cooking', 'kind': 'offer',
+        'status': 'open', 'locationLabel': 'Eindhoven', 'countryCode': 'NL',
+        'city': 'Eindhoven', 'latitude': 51.44, 'longitude': 5.48,
+        'rewardNote': '', 'createdAt': now_iso(), 'expiresAt': now_iso(14),
+        'capacity': 1, 'eventAt': None, 'participants': [users['A']['uid']]})
+    check('A creates five-chats listing (capacity 1)', st == 200, f'http {st}')
+    applicants = list('BCDEFG')
+    apps5 = {}
+    ok = True
+    for key in applicants:
+        app = f"{req5}_{users[key]['uid']}"
+        apps5[key] = app
+        st = create_doc(key, f'applications/{app}', {
+            'requestId': req5, 'ownerId': users['A']['uid'],
+            'applicantId': users[key]['uid'], 'status': 'pending',
+            'intro': f'Hi from {key}', 'createdAt': now_iso()})
+        ok = ok and st == 200
+    check('6 applicants show interest (all pending)', ok)
+    ok = True
+    for key in applicants[:5]:
+        st = update_doc('A', f'applications/{apps5[key]}', {'status': 'chatting'})
+        ok = ok and st == 200
+        st = notify('A', users[key]['uid'], f'e2e{ts}nchat{key}', {
+            'type': 'chat_started', 'actorId': users['A']['uid'],
+            'actorName': 'E2E Owner', 'listingId': req5,
+            'listingTitle': 'E2E five chats listing',
+            'applicationId': apps5[key], 'stars': 0, 'read': False})
+        if st == 200:
+            created.append((key, f"users/{users[key]['uid']}/notifications/e2e{ts}nchat{key}"))
+        ok = ok and st == 200
+    check('owner starts chat with 5 applicants (+chat_started notices)', ok)
+    ok = True
+    for key in applicants[:5]:
+        st = create_doc(key, f'applications/{apps5[key]}/messages/e2e{ts}m5{key}', {
+            'applicationId': apps5[key], 'senderId': users[key]['uid'],
+            'senderName': '', 'text': f'Hello from {key}',
+            'createdAt': now_iso(), 'read': False})
+        ok = ok and st == 200
+    check('all 5 chatting applicants can message', ok)
+    st, doc = get_doc('A', f'requests/{req5}')
+    status = doc.get('fields', {}).get('status', {}).get('stringValue')
+    check('listing stays open with 5 chats, capacity unfilled',
+          st == 200 and status == 'open', f'status={status}')
+    chatting = 0
+    for key in applicants:
+        st, doc = get_doc('A', f'applications/{apps5[key]}')
+        if doc.get('fields', {}).get('status', {}).get('stringValue') == 'chatting':
+            chatting += 1
+    st, doc = get_doc('A', f'applications/{apps5[applicants[5]]}')
+    sixth = doc.get('fields', {}).get('status', {}).get('stringValue')
+    check('6th start-chat blocked by client cap (chatting=5, 6th pending)',
+          chatting == 5 and sixth == 'pending',
+          f'chatting={chatting} sixth={sixth}')
+    st = update_doc('A', f'applications/{apps5["B"]}', {'status': 'active'})
+    check('owner selects 1 of the 5', st == 200, f'http {st}')
+    update_doc('A', f'requests/{req5}',
+               {'participants': [users['A']['uid'], users['B']['uid']]})
+    ok = True
+    for key in applicants[1:]:
+        st = update_doc('A', f'applications/{apps5[key]}', {'status': 'waitlisted'})
+        ok = ok and st == 200
+        st = notify('A', users[key]['uid'], f'e2e{ts}nns{key}', {
+            'type': 'not_selected', 'actorId': users['A']['uid'],
+            'actorName': 'E2E Owner', 'listingId': req5,
+            'listingTitle': 'E2E five chats listing',
+            'applicationId': apps5[key], 'stars': 0, 'read': False})
+        if st == 200:
+            created.append((key, f"users/{users[key]['uid']}/notifications/e2e{ts}nns{key}"))
+        ok = ok and st == 200
+    check('other 5 waitlisted + not_selected notified after selection', ok)
+
+
 finally:
     residue = []
     for actor, path in reversed(created):

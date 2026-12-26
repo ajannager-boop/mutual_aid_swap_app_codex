@@ -1854,6 +1854,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mapZoomIn => 'Vergrößern';
 
   @override
+  String get mapResetNorth => 'Norden zurücksetzen';
+
+  @override
   String get mapZoomOut => 'Verkleinern';
 
   @override

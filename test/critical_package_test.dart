@@ -114,7 +114,7 @@ void main() {
   group('moderation demo repository', () {
     test('demo admin, ban and unban mirror locally', () async {
       final repo = ModerationRepository(demo: true);
-      expect(await repo.isAdmin('anyone'), isTrue);
+      expect(await repo.isAdmin('anyone'), isFalse); // demo: no moderation entry
       await repo.banUser('bad-actor', 'Bad');
       expect(await repo.isBanned('bad-actor'), isTrue);
       await repo.unbanUser('bad-actor');

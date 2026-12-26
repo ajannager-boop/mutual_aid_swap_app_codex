@@ -938,6 +938,7 @@
   "fileOpenFailed": "Could not open that file.",
   "fileDownloadHint": "Tap to open or download",
   "mapZoomIn": "Zoom in",
+  "mapResetNorth": "Reset north",
   "mapZoomOut": "Zoom out",
   "mapClusterCount": "{count} listings here. Tap to zoom in.",
   "mapPinLabel": "{title}, {location}",

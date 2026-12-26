@@ -39,8 +39,8 @@ class ReportEntry {
 /// Real mode is gated by Firestore rules: only uids with an
 /// `admins/{uid}` doc (created in the Firebase console) can read
 /// reports, delete other people's listings or write `banned/{uid}`.
-/// Demo mode mirrors everything locally with seeded reports so the
-/// screen is explorable without a second account.
+/// Demo mode mirrors the data locally, but the moderation entry is
+/// not exposed in demo Settings: only a real signed-in admin sees it.
 class ModerationRepository {
   final bool _demo;
   ModerationRepository({bool? demo}) : _demo = demo ?? DemoStore.instance.demoMode;
@@ -48,8 +48,8 @@ class ModerationRepository {
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
   Future<bool> isAdmin(String uid) async {
-    if (_demo) return true;
-    if (uid.isEmpty) return false;
+    // Demo never counts as admin: no moderation entry in demo mode.
+    if (_demo || uid.isEmpty) return false;
     try {
       final doc = await _db.collection('admins').doc(uid).get();
       return doc.exists;

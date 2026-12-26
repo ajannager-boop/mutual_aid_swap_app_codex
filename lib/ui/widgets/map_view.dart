@@ -43,6 +43,7 @@ class _ListingMapState extends State<ListingMap> {
   bool _tileError = false;
   int _tileEpoch = 0;
   double _zoom = 12;
+  double _rotation = 0;
 
   /// No profile city = no invented home. The map opens on a world
   /// view instead of pretending the user lives in Eindhoven.
@@ -74,10 +75,19 @@ class _ListingMapState extends State<ListingMap> {
 
   void _recenter() {
     _controller.move(_center, _initialZoom);
+    // Recenter also resets rotation to north-up, like Google Maps.
+    // (flutter_map is 2D: rotation exists, tilt does not.)
+    _controller.rotate(0);
     setState(() {
       _selected = null;
       _zoom = _initialZoom;
+      _rotation = 0;
     });
+  }
+
+  void _resetNorth() {
+    _controller.rotate(0);
+    setState(() => _rotation = 0);
   }
 
   /// Screen-reader / list alternative to the pins: every visible
@@ -150,8 +160,13 @@ class _ListingMapState extends State<ListingMap> {
               maxZoom: 18,
               onTap: (_, __) => setState(() => _selected = null),
               onPositionChanged: (camera, _) {
-                if ((camera.zoom - _zoom).abs() > 0.01 && mounted) {
-                  setState(() => _zoom = camera.zoom);
+                if (!mounted) return;
+                if ((camera.zoom - _zoom).abs() > 0.01 ||
+                    (camera.rotation - _rotation).abs() > 0.1) {
+                  setState(() {
+                    _zoom = camera.zoom;
+                    _rotation = camera.rotation;
+                  });
                 }
               },
             ),
@@ -339,6 +354,15 @@ class _ListingMapState extends State<ListingMap> {
             top: 64,
             child: Column(
               children: [
+                if (_rotation.abs() > 0.5) ...[
+                  _MapButton(
+                    icon: Icons.navigation_rounded,
+                    tooltip: l10n.mapResetNorth,
+                    onTap: _resetNorth,
+                    iconRotationDeg: -_rotation,
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 _MapButton(
                   icon: Icons.my_location_rounded,
                   tooltip: l10n.mapYourArea,
@@ -370,7 +394,8 @@ class _ListingMapState extends State<ListingMap> {
           if (_tileError)
             Positioned(
               left: 16,
-              right: 16,
+              // Leave the right button column uncovered.
+              right: 68,
               top: 64,
               child: Container(
                 padding: const EdgeInsets.all(12),
@@ -584,7 +609,15 @@ class _MapButton extends StatelessWidget {
   final IconData icon;
   final String? tooltip;
   final VoidCallback onTap;
-  const _MapButton({required this.icon, this.tooltip, required this.onTap});
+
+  /// Rotates the icon itself (compass needle pointing north).
+  final double iconRotationDeg;
+  const _MapButton({
+    required this.icon,
+    this.tooltip,
+    required this.onTap,
+    this.iconRotationDeg = 0,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -598,7 +631,10 @@ class _MapButton extends StatelessWidget {
         child: SizedBox(
           width: 44,
           height: 44,
-          child: Icon(icon, color: AppColors.primaryOf(context), size: 21),
+          child: Transform.rotate(
+            angle: iconRotationDeg * 3.141592653589793 / 180,
+            child: Icon(icon, color: AppColors.primaryOf(context), size: 21),
+          ),
         ),
       ),
     );

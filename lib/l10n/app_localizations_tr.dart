@@ -1832,6 +1832,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get mapZoomIn => 'Yakınlaştır';
 
   @override
+  String get mapResetNorth => 'Kuzeyi sıfırla';
+
+  @override
   String get mapZoomOut => 'Uzaklaştır';
 
   @override

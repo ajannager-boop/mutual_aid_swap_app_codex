@@ -1830,6 +1830,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapZoomIn => 'Zoom in';
 
   @override
+  String get mapResetNorth => 'Reset north';
+
+  @override
   String get mapZoomOut => 'Zoom out';
 
   @override

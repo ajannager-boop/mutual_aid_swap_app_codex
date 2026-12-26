@@ -1846,6 +1846,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get mapZoomIn => 'Inzoomen';
 
   @override
+  String get mapResetNorth => 'Noord resetten';
+
+  @override
   String get mapZoomOut => 'Uitzoomen';
 
   @override
