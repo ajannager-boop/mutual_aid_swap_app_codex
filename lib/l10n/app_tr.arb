@@ -887,5 +887,107 @@
   "platformPlayGet": "Google Play'den indir",
   "platformIosWeb": "iPhone / Web — Elver'i aç",
   "mapLockRotation": "Harita döndürmeyi kilitle (kuzey yukarı)",
-  "mapUnlockRotation": "Harita döndürme kilidini aç"
+  "mapUnlockRotation": "Harita döndürme kilidini aç",
+  "selectAllReports": "Tümünü seç",
+  "selectedReportsCount": "{count} seçildi",
+  "@selectedReportsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bulkMarkReviewed": "İncelendi işaretle",
+  "bulkDismiss": "Reddet",
+  "bulkClearSelection": "Temizle",
+  "bulkDoneSnack": "{count} rapor güncellendi.",
+  "@bulkDoneSnack": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportHistoryTitle": "Rapor geçmişi",
+  "historyAboutUser": "{name} hakkındaki raporlar",
+  "@historyAboutUser": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historyByUser": "{name} tarafından yapılan raporlar",
+  "@historyByUser": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historyForListing": "Bu ilan için raporlar",
+  "historyEmpty": "Bu geçmişte rapor yok.",
+  "warnUser": "Kullanıcıyı uyar",
+  "warnUserTitle": "{name} kullanıcısını uyar",
+  "@warnUserTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "warnReasonLabel": "Sebep",
+  "warnNoteLabel": "Not (isteğe bağlı)",
+  "warnNoteHint": "Uyarıyla birlikte kullanıcıya gösterilir",
+  "warnSend": "Uyarıyı gönder",
+  "warnSentSnack": "Uyarı gönderildi.",
+  "warningsCount": "{count, plural, =0{Uyarı yok} =1{1 uyarı} other{{count} uyarı}}",
+  "@warningsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "warningsHistoryTitle": "Uyarılar",
+  "warnReasonSpam": "Spam veya tekrarlı paylaşım",
+  "warnReasonInappropriate": "Uygunsuz davranış",
+  "warnReasonSafety": "Güvenlik endişesi",
+  "warnReasonMisleading": "Yanıltıcı ilan",
+  "warnReasonNoShow": "Randevuya gelmedi",
+  "warnReasonOther": "Diğer",
+  "notifAdminWarningTitle": "Elver ekibinden bir uyarı",
+  "notifAdminWarningBody": "Sebep: {reason}. Herkesin kendini güvende hissetmesi için lütfen topluluk kurallarına uyun.",
+  "@notifAdminWarningBody": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "templatePickerTitle": "Şablondan başla",
+  "templatePickerHint": "Birini seçip yayınlamadan önce düzenleyin — hiçbir şey otomatik yayınlanmaz.",
+  "templateAppliedSnack": "Şablon dolduruldu — kendinize göre düzenleyin.",
+  "templateReplaceTitle": "Yazdıklarınız değiştirilsin mi?",
+  "templateReplaceBody": "Şablon, mevcut başlık ve açıklamanın yerini alacak.",
+  "tplGroceriesRequestTitle": "Bu hafta market alışverişinde yardım",
+  "tplGroceriesRequestDesc": "Bu hafta markete gidemiyorum. Yakınlarda biri benim için küçük bir poşet alışveriş yapabilir mi? Listeyi paylaşırım, ücretini hemen öderim.",
+  "tplLadderBorrowTitle": "Bir günlüğüne merdiven ödünç almak",
+  "tplLadderBorrowDesc": "Bu hafta sonu evde küçük bir iş için merdivene ihtiyacım var. Sizinkini bir günlüğüne ödünç alabilir miyim? Gelip alırım, temiz şekilde geri getiririm.",
+  "tplMovingHelpTitle": "Taşınma kutuları için ekstra eller",
+  "tplMovingHelpDesc": "Yakınlara taşınıyorum, yaklaşık iki saat kutu ve birkaç parça mobilya taşımak için yardıma ihtiyacım var. İçecek ve atıştırmalıklar benden.",
+  "tplLanguagePracticeTitle": "Birlikte konuşma pratiği",
+  "tplLanguagePracticeDesc": "Dili öğreniyorum ve haftada bir kahve eşliğinde konuşma pratiği yapmak isterim. Karşılığında sizin de benim dilimde pratik yapmanıza yardım ederim.",
+  "tplSoupSharingTitle": "Paylaşılacak fazladan çorba",
+  "tplSoupSharingDesc": "Her hafta büyük bir tencere çorba pişiriyorum ve hep fazladan porsiyon kalıyor. Bir kapla uğrayıp evinize götürün — bir şey getirmenize gerek yok.",
+  "tplWalkingGroupTitle": "Pazar yürüyüş grubu",
+  "tplWalkingGroupDesc": "Her pazar sabahı yavaş tempoda yaklaşık bir saat birlikte yürüyor, kahveyle bitiriyoruz. Köpekler dahil herkes davetlidir.",
+  "tplBikeRepairTitle": "Bisiklet tamirinde yardım edebilirim",
+  "tplBikeRepairDesc": "Patlak lastik, gevşek fren veya gıcırdayan zincir mi? Bisikletinizi getirin, temel tamirleri birlikte yapalım. Aletler benden, yedek parçalar sizden.",
+  "tplToolsOfferTitle": "Aletlerimi ödünç alın",
+  "tplToolsOfferDesc": "Birkaç günlüğüne ödünç alabileceğiniz matkabım, merdivenim ve temel el aletlerim var. Neye, ne zaman ihtiyacınız olduğunu yazmanız yeterli.",
+  "tplLanguageHelpTitle": "Dil yardımı ve sohbet",
+  "tplLanguageHelpDesc": "Konuşma pratiği yapmanıza, mektupları birlikte okumaya veya bir randevuya hazırlanmanıza yardım etmekten mutluluk duyarım. Yakındaki bir kafede buluşabiliriz.",
+  "tplChildcareSwapTitle": "Başka bir aileyle çocuk bakımı değişimi",
+  "tplChildcareSwapDesc": "Yakındaki bir aileyle ara sıra çocuk bakımı değişimi yapmak isteriz: bir akşam biz sizin çocuklarınıza bakalım, başka bir akşam siz bizimkilere. Önce tanışıp uyup uymadığına bakalım."
 }

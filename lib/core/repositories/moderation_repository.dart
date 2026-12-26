@@ -5,6 +5,7 @@ import '../metrics.dart';
 import '../models/application_model.dart';
 import '../models/request_model.dart';
 import '../models/user_model.dart';
+import '../models/warning_model.dart';
 import 'listing_cascade.dart';
 
 /// One filed report (moderation view).
@@ -122,6 +123,147 @@ class ModerationRepository {
       'status': status,
       'reviewedAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  /// Bulk resolve: one batched write per 400 reports (Firestore
+  /// batch limit is 500). Returns how many were updated.
+  Future<int> setReportStatuses(
+      Iterable<String> ids, String status) async {
+    final unique = ids.toSet().toList();
+    if (unique.isEmpty) return 0;
+    if (_demo) {
+      DemoStore.instance.updateReportStatuses(unique, status);
+      return unique.length;
+    }
+    for (var i = 0; i < unique.length; i += 400) {
+      final batch = _db.batch();
+      for (final id in unique.skip(i).take(400)) {
+        batch.update(_db.collection('reports').doc(id), {
+          'status': status,
+          'reviewedAt': FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
+    return unique.length;
+  }
+
+  ReportEntry _entryFrom(String id, Map<String, dynamic> data) {
+    final ts = data['createdAt'];
+    return ReportEntry(
+      id: id,
+      listingId: (data['listingId'] ?? '').toString(),
+      ownerId: (data['ownerId'] ?? '').toString(),
+      reporterId: (data['reporterId'] ?? '').toString(),
+      reason: (data['reason'] ?? 'other').toString(),
+      status: (data['status'] ?? 'open').toString(),
+      createdAt: ts is Timestamp
+          ? ts.toDate()
+          : DateTime.tryParse((ts ?? '').toString()),
+      targetType: (data['targetType'] ?? 'listing').toString(),
+      targetId: (data['targetId'] ?? data['listingId'] ?? '').toString(),
+      scope: (data['scope'] ?? '').toString(),
+      scopeId: (data['scopeId'] ?? '').toString(),
+    );
+  }
+
+  /// Report history for one field (ownerId / reporterId /
+  /// listingId), newest first. Equality query only + client sort,
+  /// so no composite index is needed; capped at 100.
+  Future<List<ReportEntry>> reportHistory(String field, String value) async {
+    if (value.isEmpty) return const [];
+    if (_demo) {
+      final list = DemoStore.instance.reports
+          .where((r) => (r[field] ?? '').toString() == value)
+          .map((r) => _entryFrom((r['id'] ?? '').toString(), r))
+          .toList()
+        ..sort((a, b) => (b.createdAt ?? DateTime(0))
+            .compareTo(a.createdAt ?? DateTime(0)));
+      return list.take(100).toList();
+    }
+    final snap = await _db
+        .collection('reports')
+        .where(field, isEqualTo: value)
+        .limit(100)
+        .get();
+    return snap.docs.map((d) => _entryFrom(d.id, d.data())).toList()
+      ..sort((a, b) =>
+          (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
+  }
+
+  /// Warnings for a user, newest first. Admin read (rules also
+  /// let the user read their own); count is moderation-only UI.
+  Future<List<WarningEntry>> warningsFor(String uid) async {
+    if (uid.isEmpty) return const [];
+    if (_demo) return DemoStore.instance.warningsFor(uid);
+    final snap = await _db
+        .collection('users')
+        .doc(uid)
+        .collection('warnings')
+        .limit(100)
+        .get();
+    return snap.docs
+        .map((d) {
+          final data = Map<String, dynamic>.of(d.data());
+          final ts = data['createdAt'];
+          if (ts is Timestamp) data['createdAt'] = ts.toDate();
+          return WarningEntry.fromJson(data, id: d.id, userId: uid);
+        })
+        .toList()
+      ..sort((a, b) =>
+          (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
+  }
+
+  /// Sends an admin warning: the warning record and the user's
+  /// admin_warning notification land in one batch, so a warning
+  /// is never stored without being delivered (or vice versa).
+  Future<void> warnUser({
+    required String uid,
+    required String adminId,
+    required String reason,
+    String note = '',
+    String reportId = '',
+    String listingId = '',
+  }) async {
+    final trimmedNote =
+        note.trim().length > 500 ? note.trim().substring(0, 500) : note.trim();
+    if (_demo) {
+      DemoStore.instance.addWarning(
+        userId: uid,
+        adminId: adminId.isEmpty ? 'demo-admin' : adminId,
+        reason: reason,
+        note: trimmedNote,
+        reportId: reportId,
+        listingId: listingId,
+      );
+      return;
+    }
+    final userDoc = _db.collection('users').doc(uid);
+    final warningRef = userDoc.collection('warnings').doc();
+    final batch = _db.batch();
+    batch.set(warningRef, {
+      'adminId': adminId,
+      'reason': reason,
+      'note': trimmedNote,
+      'reportId': reportId,
+      'listingId': listingId,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    batch.set(userDoc.collection('notifications').doc('warn_${warningRef.id}'),
+        {
+          'type': NotificationType.adminWarning,
+          'actorId': adminId,
+          'actorName': 'Elver',
+          'listingId': listingId,
+          'listingTitle': '',
+          'applicationId': '',
+          'stars': 0,
+          'warningReason': reason,
+          'warningNote': trimmedNote,
+          'read': false,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+    await batch.commit();
   }
 
   /// Removes a listing with its applications, chats and photo

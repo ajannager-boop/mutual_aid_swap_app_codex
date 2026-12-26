@@ -14,6 +14,7 @@ import '../models/notification_model.dart';
 import '../models/request_model.dart';
 import '../models/reward_model.dart';
 import '../models/user_model.dart';
+import '../models/warning_model.dart';
 import '../places.dart';
 import '../prefs_migration.dart';
 import '../saved_search.dart';
@@ -71,6 +72,9 @@ class DemoStore {
 
   /// Moderation bans (demo mirror of Firestore banned/{uid}).
   final Map<String, String> bannedUsers = {};
+
+  /// Admin warnings (demo mirror of users/{uid}/warnings).
+  final List<WarningEntry> warnings = [];
 
   /// Favorite listing ids + chat read markers (demo mirror of
   /// users/{uid}/favorites and users/{uid}/readState).
@@ -234,6 +238,8 @@ class DemoStore {
             .forEach((k, v) => bannedUsers[k] = v.toString());
       } catch (_) {}
     }
+    _loadList('demo_warnings', (m, {id}) => WarningEntry.fromJson(m),
+        warnings);
     final reportsRaw = _prefs!.getString('demo_reports');
     if (reportsRaw != null) {
       try {
@@ -639,6 +645,58 @@ class DemoStore {
       ]);
       _saveString('demo_reports', jsonEncode(reports));
     }
+    // Second open report so bulk selection has something to batch
+    // in demo; idempotent like the rest of the seed top-up.
+    if (!reports.any((r) => r['id'] == 'demo-report-3')) {
+      reports.add({
+        'id': 'demo-report-3',
+        'listingId': 'demo-5',
+        'ownerId': 'seed-demo-5',
+        'reporterId': 'seed-demo-2',
+        'reason': 'spam',
+        'status': 'open',
+        'createdAt': now.subtract(const Duration(hours: 2)).toIso8601String(),
+      });
+      _saveString('demo_reports', jsonEncode(reports));
+    }
+    // Seeded warnings: one on a reported owner (moderation count
+    // chip) and one on the demo user with its inbox notification,
+    // so the warned-user view is reachable in demo too.
+    if (!warnings.any((w) => w.id == 'demo-warning-1')) {
+      warnings.addAll([
+        WarningEntry(
+          id: 'demo-warning-1',
+          userId: 'seed-demo-2',
+          adminId: 'demo-admin',
+          reason: 'spam',
+          note: 'Please do not repost the same listing.',
+          reportId: 'demo-report-2',
+          listingId: 'demo-2',
+          createdAt: now.subtract(const Duration(days: 2)),
+        ),
+        WarningEntry(
+          id: 'demo-warning-2',
+          userId: demoUid,
+          adminId: 'demo-admin',
+          reason: 'no_show',
+          createdAt: now.subtract(const Duration(days: 1)),
+        ),
+      ]);
+      _persistWarnings();
+      if (!notifications.any((n) => n.id == 'demo-notif-warning')) {
+        notifications.insert(
+            0,
+            AppNotification(
+              id: 'demo-notif-warning',
+              type: NotificationType.adminWarning,
+              actorId: 'demo-admin',
+              actorName: 'Elver',
+              warningReason: 'no_show',
+              createdAt: now.subtract(const Duration(days: 1)),
+            ));
+        _persistNotifications();
+      }
+    }
     if (notifications.isEmpty) {
       notifications.addAll([
         AppNotification(
@@ -848,6 +906,64 @@ class DemoStore {
     }
     _saveString('demo_reports', jsonEncode(reports));
     _notify();
+  }
+
+  /// Bulk moderation: one status for many reports, one notify.
+  void updateReportStatuses(Iterable<String> ids, String status) {
+    final wanted = ids.toSet();
+    for (final r in reports) {
+      if (wanted.contains(r['id'])) r['status'] = status;
+    }
+    _saveString('demo_reports', jsonEncode(reports));
+    _notify();
+  }
+
+  void _persistWarnings() => _saveString('demo_warnings',
+      jsonEncode(warnings.map((w) => w.toJson()).toList()));
+
+  List<WarningEntry> warningsFor(String userId) =>
+      warnings.where((w) => w.userId == userId).toList()
+        ..sort((a, b) => (b.createdAt ?? DateTime(0))
+            .compareTo(a.createdAt ?? DateTime(0)));
+
+  /// Admin warning (demo mirror): stored, and delivered to the
+  /// demo inbox when the warned user is the demo user.
+  WarningEntry addWarning({
+    required String userId,
+    required String adminId,
+    required String reason,
+    String note = '',
+    String reportId = '',
+    String listingId = '',
+  }) {
+    final warning = WarningEntry(
+      id: 'warning-${DateTime.now().microsecondsSinceEpoch}',
+      userId: userId,
+      adminId: adminId,
+      reason: reason,
+      note: note,
+      reportId: reportId,
+      listingId: listingId,
+      createdAt: DateTime.now(),
+    );
+    warnings.insert(0, warning);
+    _persistWarnings();
+    if (userId == demoUid) {
+      notifications.insert(
+          0,
+          AppNotification(
+            id: 'notif-${warning.id}',
+            type: NotificationType.adminWarning,
+            actorId: adminId,
+            actorName: 'Elver',
+            warningReason: reason,
+            warningNote: note,
+            listingId: listingId,
+          ));
+      _persistNotifications();
+    }
+    _notify();
+    return warning;
   }
 
   /// Moderation deletions (demo mirror of the admin rules paths).

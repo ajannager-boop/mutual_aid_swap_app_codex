@@ -14,6 +14,10 @@ class AppNotification {
   final String listingTitle;
   final String applicationId;
   final int stars;
+  // Admin-warning payload (type admin_warning only): preset reason
+  // code + the moderator's optional note, rendered localized.
+  final String warningReason;
+  final String warningNote;
   final String title;
   final String body;
   final DateTime createdAt;
@@ -28,6 +32,8 @@ class AppNotification {
     this.listingTitle = '',
     this.applicationId = '',
     this.stars = 0,
+    this.warningReason = '',
+    this.warningNote = '',
     this.title = '',
     this.body = '',
     DateTime? createdAt,
@@ -43,6 +49,8 @@ class AppNotification {
         listingTitle: listingTitle,
         applicationId: applicationId,
         stars: stars,
+        warningReason: warningReason,
+        warningNote: warningNote,
         title: title,
         body: body,
         createdAt: createdAt,
@@ -58,6 +66,8 @@ class AppNotification {
         'listingTitle': listingTitle,
         'applicationId': applicationId,
         'stars': stars,
+        'warningReason': warningReason,
+        'warningNote': warningNote,
         'title': title,
         'body': body,
         'createdAt': createdAt.toIso8601String(),
@@ -74,6 +84,8 @@ class AppNotification {
       listingTitle: parseString(json['listingTitle']),
       applicationId: parseString(json['applicationId']),
       stars: parseInt(json['stars']),
+      warningReason: parseString(json['warningReason']),
+      warningNote: parseString(json['warningNote']),
       title: parseString(json['title']),
       body: parseString(json['body']),
       createdAt: parseDate(json['createdAt']),
@@ -103,4 +115,5 @@ abstract final class NotificationType {
   static const listingRepublished = 'listing_republished';
   static const eventNoShow = 'event_no_show';
   static const savedSearchMatch = 'saved_search_match';
+  static const adminWarning = 'admin_warning';
 }

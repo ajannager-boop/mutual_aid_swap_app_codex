@@ -2097,4 +2097,198 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get mapUnlockRotation => 'Kartenrotation entsperren';
+
+  @override
+  String get selectAllReports => 'Alle auswählen';
+
+  @override
+  String selectedReportsCount(int count) {
+    return '$count ausgewählt';
+  }
+
+  @override
+  String get bulkMarkReviewed => 'Als geprüft markieren';
+
+  @override
+  String get bulkDismiss => 'Ablehnen';
+
+  @override
+  String get bulkClearSelection => 'Leeren';
+
+  @override
+  String bulkDoneSnack(int count) {
+    return '$count Meldungen aktualisiert.';
+  }
+
+  @override
+  String get reportHistoryTitle => 'Meldungsverlauf';
+
+  @override
+  String historyAboutUser(String name) {
+    return 'Meldungen über $name';
+  }
+
+  @override
+  String historyByUser(String name) {
+    return 'Meldungen von $name';
+  }
+
+  @override
+  String get historyForListing => 'Meldungen zu dieser Anzeige';
+
+  @override
+  String get historyEmpty => 'Keine Meldungen in diesem Verlauf.';
+
+  @override
+  String get warnUser => 'Nutzer verwarnen';
+
+  @override
+  String warnUserTitle(String name) {
+    return '$name verwarnen';
+  }
+
+  @override
+  String get warnReasonLabel => 'Grund';
+
+  @override
+  String get warnNoteLabel => 'Notiz (optional)';
+
+  @override
+  String get warnNoteHint => 'Wird dem Nutzer mit der Verwarnung gezeigt';
+
+  @override
+  String get warnSend => 'Verwarnung senden';
+
+  @override
+  String get warnSentSnack => 'Verwarnung gesendet.';
+
+  @override
+  String warningsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Verwarnungen',
+      one: '1 Verwarnung',
+      zero: 'Keine Verwarnungen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get warningsHistoryTitle => 'Verwarnungen';
+
+  @override
+  String get warnReasonSpam => 'Spam oder wiederholte Beiträge';
+
+  @override
+  String get warnReasonInappropriate => 'Unangemessenes Verhalten';
+
+  @override
+  String get warnReasonSafety => 'Sicherheitsbedenken';
+
+  @override
+  String get warnReasonMisleading => 'Irreführende Anzeige';
+
+  @override
+  String get warnReasonNoShow => 'Nicht erschienen';
+
+  @override
+  String get warnReasonOther => 'Sonstiges';
+
+  @override
+  String get notifAdminWarningTitle => 'Eine Verwarnung vom Elver-Team';
+
+  @override
+  String notifAdminWarningBody(String reason) {
+    return 'Grund: $reason. Bitte halte dich an die Community-Regeln, damit sich alle hier sicher fühlen.';
+  }
+
+  @override
+  String get templatePickerTitle => 'Mit einer Vorlage beginnen';
+
+  @override
+  String get templatePickerHint =>
+      'Wähle eine Vorlage und bearbeite sie vor dem Veröffentlichen — nichts wird automatisch gepostet.';
+
+  @override
+  String get templateAppliedSnack =>
+      'Vorlage ausgefüllt — passe sie an dich an.';
+
+  @override
+  String get templateReplaceTitle => 'Deinen Text ersetzen?';
+
+  @override
+  String get templateReplaceBody =>
+      'Die Vorlage ersetzt den aktuellen Titel und die Beschreibung.';
+
+  @override
+  String get tplGroceriesRequestTitle => 'Hilfe beim Einkaufen diese Woche';
+
+  @override
+  String get tplGroceriesRequestDesc =>
+      'Ich schaffe es diese Woche nicht in den Supermarkt. Könnte jemand in der Nähe eine kleine Tüte Lebensmittel für mich mitbringen? Ich teile die Liste und bezahle sofort zurück.';
+
+  @override
+  String get tplLadderBorrowTitle => 'Eine Leiter für einen Tag ausleihen';
+
+  @override
+  String get tplLadderBorrowDesc =>
+      'Ich brauche dieses Wochenende eine Leiter für eine kleine Arbeit zu Hause. Darf ich deine für einen Tag ausleihen? Ich hole sie ab und bringe sie sauber zurück.';
+
+  @override
+  String get tplMovingHelpTitle => 'Helfende Hände für Umzugskartons';
+
+  @override
+  String get tplMovingHelpDesc =>
+      'Ich ziehe in der Nähe um und brauche etwa zwei Stunden Hilfe beim Tragen von Kartons und ein paar Möbeln. Getränke und Snacks gehen auf mich.';
+
+  @override
+  String get tplLanguagePracticeTitle => 'Gemeinsam Sprechen üben';
+
+  @override
+  String get tplLanguagePracticeDesc =>
+      'Ich lerne die Sprache und würde gerne einmal pro Woche bei einem Kaffee Sprechen üben. Im Gegenzug helfe ich dir gerne mit meiner Sprache.';
+
+  @override
+  String get tplSoupSharingTitle => 'Übrige Suppe zum Teilen';
+
+  @override
+  String get tplSoupSharingDesc =>
+      'Ich koche jede Woche einen großen Topf Suppe und habe immer Portionen übrig. Komm mit einem Behälter vorbei und nimm etwas mit nach Hause — du musst nichts mitbringen.';
+
+  @override
+  String get tplWalkingGroupTitle => 'Sonntags-Wandergruppe';
+
+  @override
+  String get tplWalkingGroupDesc =>
+      'Wir gehen jeden Sonntagmorgen in gemütlichem Tempo etwa eine Stunde spazieren und enden mit Kaffee. Alle sind willkommen, auch Hunde.';
+
+  @override
+  String get tplBikeRepairTitle => 'Ich helfe bei der Fahrradreparatur';
+
+  @override
+  String get tplBikeRepairDesc =>
+      'Platter Reifen, lose Bremsen oder eine quietschende Kette? Bring dein Fahrrad vorbei und wir reparieren gemeinsam das Wichtigste. Werkzeug habe ich; Ersatzteile bringst du mit.';
+
+  @override
+  String get tplToolsOfferTitle => 'Leih dir mein Werkzeug';
+
+  @override
+  String get tplToolsOfferDesc =>
+      'Ich habe eine Bohrmaschine, eine Leiter und einfaches Handwerkzeug, das du dir für ein paar Tage ausleihen kannst. Schreib mir einfach, was du wann brauchst.';
+
+  @override
+  String get tplLanguageHelpTitle => 'Sprachhilfe und Konversation';
+
+  @override
+  String get tplLanguageHelpDesc =>
+      'Ich helfe dir gerne beim Sprechen üben, beim gemeinsamen Lesen von Briefen oder bei der Vorbereitung auf einen Termin. Wir können uns in einem Café in der Nähe treffen.';
+
+  @override
+  String get tplChildcareSwapTitle =>
+      'Kinderbetreuung mit einer anderen Familie tauschen';
+
+  @override
+  String get tplChildcareSwapDesc =>
+      'Wir würden gerne gelegentlich Kinderbetreuung mit einer Familie in der Nähe tauschen: Wir passen einen Abend auf eure Kinder auf, ihr einen anderen auf unsere. Lasst uns uns erst kennenlernen.';
 }

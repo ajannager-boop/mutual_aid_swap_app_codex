@@ -1048,5 +1048,107 @@
   "platformPlayGet": "Get it on Google Play",
   "platformIosWeb": "iPhone / Web — open Elver",
   "mapLockRotation": "Lock map rotation (north up)",
-  "mapUnlockRotation": "Unlock map rotation"
+  "mapUnlockRotation": "Unlock map rotation",
+  "selectAllReports": "Select all",
+  "selectedReportsCount": "{count} selected",
+  "@selectedReportsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bulkMarkReviewed": "Mark reviewed",
+  "bulkDismiss": "Dismiss",
+  "bulkClearSelection": "Clear",
+  "bulkDoneSnack": "{count} reports updated.",
+  "@bulkDoneSnack": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportHistoryTitle": "Report history",
+  "historyAboutUser": "Reports about {name}",
+  "@historyAboutUser": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historyByUser": "Reports filed by {name}",
+  "@historyByUser": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historyForListing": "Reports for this listing",
+  "historyEmpty": "No reports in this history.",
+  "warnUser": "Warn user",
+  "warnUserTitle": "Warn {name}",
+  "@warnUserTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "warnReasonLabel": "Reason",
+  "warnNoteLabel": "Note (optional)",
+  "warnNoteHint": "Shown to the user with the warning",
+  "warnSend": "Send warning",
+  "warnSentSnack": "Warning sent.",
+  "warningsCount": "{count, plural, =0{No warnings} =1{1 warning} other{{count} warnings}}",
+  "@warningsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "warningsHistoryTitle": "Warnings",
+  "warnReasonSpam": "Spam or repeated posting",
+  "warnReasonInappropriate": "Inappropriate behaviour",
+  "warnReasonSafety": "Safety concern",
+  "warnReasonMisleading": "Misleading listing",
+  "warnReasonNoShow": "Did not show up",
+  "warnReasonOther": "Other",
+  "notifAdminWarningTitle": "A warning from the Elver team",
+  "notifAdminWarningBody": "Reason: {reason}. Please follow the community rules so everyone feels safe here.",
+  "@notifAdminWarningBody": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "templatePickerTitle": "Start from a template",
+  "templatePickerHint": "Pick one and edit it before publishing — nothing is posted automatically.",
+  "templateAppliedSnack": "Template filled in — edit it to make it yours.",
+  "templateReplaceTitle": "Replace what you wrote?",
+  "templateReplaceBody": "The template will replace the current title and description.",
+  "tplGroceriesRequestTitle": "Help with groceries this week",
+  "tplGroceriesRequestDesc": "I cannot get to the shops this week. Could someone pick up a small bag of groceries for me nearby? I will share the list and pay you back right away.",
+  "tplLadderBorrowTitle": "Borrow a ladder for a day",
+  "tplLadderBorrowDesc": "I need a ladder for a small job at home this weekend. Could I borrow yours for a day? I will pick it up and bring it back clean.",
+  "tplMovingHelpTitle": "Extra hands for moving boxes",
+  "tplMovingHelpDesc": "I am moving nearby and need help carrying boxes and a few pieces of furniture for about two hours. Drinks and snacks are on me.",
+  "tplLanguagePracticeTitle": "Practice speaking together",
+  "tplLanguagePracticeDesc": "I am learning the language and would love to practice speaking over coffee once a week. Happy to help you practice my language in return.",
+  "tplSoupSharingTitle": "Extra soup to share",
+  "tplSoupSharingDesc": "I cook a big pot of soup every week and always have extra portions. Come by with a container and take some home — no need to bring anything.",
+  "tplWalkingGroupTitle": "Sunday walking group",
+  "tplWalkingGroupDesc": "We walk together every Sunday morning at an easy pace, about an hour, and finish with coffee. Everyone is welcome, dogs too.",
+  "tplBikeRepairTitle": "I can help repair your bike",
+  "tplBikeRepairDesc": "Flat tire, loose brakes or a squeaky chain? Bring your bike by and we will fix the basics together. I have tools; you bring any spare parts.",
+  "tplToolsOfferTitle": "Borrow my tools",
+  "tplToolsOfferDesc": "I have a drill, ladder and basic hand tools you can borrow for a few days. Just message me what you need and when.",
+  "tplLanguageHelpTitle": "Language help and conversation",
+  "tplLanguageHelpDesc": "I am happy to help you practice speaking, read letters together or prepare for an appointment. We can meet in a café nearby.",
+  "tplChildcareSwapTitle": "Childcare swap with another family",
+  "tplChildcareSwapDesc": "We would love to swap occasional childcare with a nearby family: we watch your kids one evening, you watch ours another. Let's meet first and see if it fits."
 }

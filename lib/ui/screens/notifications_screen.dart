@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/demo/demo_store.dart';
+import '../../core/models/warning_model.dart';
 import '../../core/status.dart';
 import '../../core/providers.dart';
 import '../../core/translation_service.dart';
@@ -173,6 +174,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           title: l10n.notifSpotOpenedTitle,
           body: l10n.notifSpotOpenedBody(_titleOf(n)),
           icon: Icons.event_available_rounded,
+        ),
+      NotificationType.adminWarning => (
+          title: l10n.notifAdminWarningTitle,
+          body: l10n.notifAdminWarningBody(
+                  warningReasonLabel(l10n, n.warningReason)) +
+              (n.warningNote.isEmpty ? '' : '\n\u201c${n.warningNote}\u201d'),
+          icon: Icons.warning_amber_rounded,
         ),
       NotificationType.savedSearchMatch => (
           title: l10n.notifSavedSearchTitle,

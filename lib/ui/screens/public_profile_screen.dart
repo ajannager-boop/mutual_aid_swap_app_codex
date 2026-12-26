@@ -12,6 +12,7 @@ import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/category_style.dart';
 import '../widgets/safety_menu.dart';
+import 'moderation_screen.dart' show showWarnDialog;
 import 'request_detail_screen.dart';
 
 const _languageNames = {
@@ -45,12 +46,16 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
   // Streams created once, not per build (each build previously
   // resubscribed Firestore listeners). Broadcast because the
   // ratings stream feeds two StreamBuilders.
+  late final Future<bool> _adminFuture;
+  Future<int>? _warningCount;
   late final Stream<List<RewardModel>> _ratings;
   late final Stream<List<RequestModel>> _requests;
 
   @override
   void initState() {
     super.initState();
+    _adminFuture =
+        ref.read(moderationRepositoryProvider).isAdmin(currentFirebaseUid());
     _ratings = ref
         .read(ratingRepositoryProvider)
         .watchRatingsFor(widget.uid)
@@ -189,6 +194,52 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                         _stat(surface, text, muted, Icons.rate_review_rounded,
                             '${ratings.length}', l10n.reviewsLabel),
                       ],
+                    );
+                  },
+                ),
+                // Admin-only: warning count + warn action. Never
+                // shown to regular users (rules also block reads).
+                FutureBuilder<bool>(
+                  future: _adminFuture,
+                  builder: (context, adminSnap) {
+                    if (adminSnap.data != true) {
+                      return const SizedBox.shrink();
+                    }
+                    _warningCount ??= ref
+                        .read(moderationRepositoryProvider)
+                        .warningsFor(widget.uid)
+                        .then((w) => w.length);
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.warning_amber_rounded,
+                              size: 18, color: Color(0xFFEF6C00)),
+                          const SizedBox(width: 8),
+                          FutureBuilder<int>(
+                            future: _warningCount,
+                            builder: (context, countSnap) => Text(
+                              l10n.warningsCount(countSnap.data ?? 0),
+                              style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: text),
+                            ),
+                          ),
+                          const Spacer(),
+                          FilledButton.tonal(
+                            onPressed: () async {
+                              final sent = await showWarnDialog(
+                                  context, ref,
+                                  uid: widget.uid, name: user.name);
+                              if (sent && mounted) {
+                                setState(() => _warningCount = null);
+                              }
+                            },
+                            child: Text(l10n.warnUser),
+                          ),
+                        ],
+                      ),
                     );
                   },
                 ),

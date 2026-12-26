@@ -887,5 +887,107 @@
   "platformPlayGet": "Bei Google Play laden",
   "platformIosWeb": "iPhone / Web — Elver öffnen",
   "mapLockRotation": "Kartenrotation sperren (Norden oben)",
-  "mapUnlockRotation": "Kartenrotation entsperren"
+  "mapUnlockRotation": "Kartenrotation entsperren",
+  "selectAllReports": "Alle auswählen",
+  "selectedReportsCount": "{count} ausgewählt",
+  "@selectedReportsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bulkMarkReviewed": "Als geprüft markieren",
+  "bulkDismiss": "Ablehnen",
+  "bulkClearSelection": "Leeren",
+  "bulkDoneSnack": "{count} Meldungen aktualisiert.",
+  "@bulkDoneSnack": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportHistoryTitle": "Meldungsverlauf",
+  "historyAboutUser": "Meldungen über {name}",
+  "@historyAboutUser": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historyByUser": "Meldungen von {name}",
+  "@historyByUser": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historyForListing": "Meldungen zu dieser Anzeige",
+  "historyEmpty": "Keine Meldungen in diesem Verlauf.",
+  "warnUser": "Nutzer verwarnen",
+  "warnUserTitle": "{name} verwarnen",
+  "@warnUserTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "warnReasonLabel": "Grund",
+  "warnNoteLabel": "Notiz (optional)",
+  "warnNoteHint": "Wird dem Nutzer mit der Verwarnung gezeigt",
+  "warnSend": "Verwarnung senden",
+  "warnSentSnack": "Verwarnung gesendet.",
+  "warningsCount": "{count, plural, =0{Keine Verwarnungen} =1{1 Verwarnung} other{{count} Verwarnungen}}",
+  "@warningsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "warningsHistoryTitle": "Verwarnungen",
+  "warnReasonSpam": "Spam oder wiederholte Beiträge",
+  "warnReasonInappropriate": "Unangemessenes Verhalten",
+  "warnReasonSafety": "Sicherheitsbedenken",
+  "warnReasonMisleading": "Irreführende Anzeige",
+  "warnReasonNoShow": "Nicht erschienen",
+  "warnReasonOther": "Sonstiges",
+  "notifAdminWarningTitle": "Eine Verwarnung vom Elver-Team",
+  "notifAdminWarningBody": "Grund: {reason}. Bitte halte dich an die Community-Regeln, damit sich alle hier sicher fühlen.",
+  "@notifAdminWarningBody": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "templatePickerTitle": "Mit einer Vorlage beginnen",
+  "templatePickerHint": "Wähle eine Vorlage und bearbeite sie vor dem Veröffentlichen — nichts wird automatisch gepostet.",
+  "templateAppliedSnack": "Vorlage ausgefüllt — passe sie an dich an.",
+  "templateReplaceTitle": "Deinen Text ersetzen?",
+  "templateReplaceBody": "Die Vorlage ersetzt den aktuellen Titel und die Beschreibung.",
+  "tplGroceriesRequestTitle": "Hilfe beim Einkaufen diese Woche",
+  "tplGroceriesRequestDesc": "Ich schaffe es diese Woche nicht in den Supermarkt. Könnte jemand in der Nähe eine kleine Tüte Lebensmittel für mich mitbringen? Ich teile die Liste und bezahle sofort zurück.",
+  "tplLadderBorrowTitle": "Eine Leiter für einen Tag ausleihen",
+  "tplLadderBorrowDesc": "Ich brauche dieses Wochenende eine Leiter für eine kleine Arbeit zu Hause. Darf ich deine für einen Tag ausleihen? Ich hole sie ab und bringe sie sauber zurück.",
+  "tplMovingHelpTitle": "Helfende Hände für Umzugskartons",
+  "tplMovingHelpDesc": "Ich ziehe in der Nähe um und brauche etwa zwei Stunden Hilfe beim Tragen von Kartons und ein paar Möbeln. Getränke und Snacks gehen auf mich.",
+  "tplLanguagePracticeTitle": "Gemeinsam Sprechen üben",
+  "tplLanguagePracticeDesc": "Ich lerne die Sprache und würde gerne einmal pro Woche bei einem Kaffee Sprechen üben. Im Gegenzug helfe ich dir gerne mit meiner Sprache.",
+  "tplSoupSharingTitle": "Übrige Suppe zum Teilen",
+  "tplSoupSharingDesc": "Ich koche jede Woche einen großen Topf Suppe und habe immer Portionen übrig. Komm mit einem Behälter vorbei und nimm etwas mit nach Hause — du musst nichts mitbringen.",
+  "tplWalkingGroupTitle": "Sonntags-Wandergruppe",
+  "tplWalkingGroupDesc": "Wir gehen jeden Sonntagmorgen in gemütlichem Tempo etwa eine Stunde spazieren und enden mit Kaffee. Alle sind willkommen, auch Hunde.",
+  "tplBikeRepairTitle": "Ich helfe bei der Fahrradreparatur",
+  "tplBikeRepairDesc": "Platter Reifen, lose Bremsen oder eine quietschende Kette? Bring dein Fahrrad vorbei und wir reparieren gemeinsam das Wichtigste. Werkzeug habe ich; Ersatzteile bringst du mit.",
+  "tplToolsOfferTitle": "Leih dir mein Werkzeug",
+  "tplToolsOfferDesc": "Ich habe eine Bohrmaschine, eine Leiter und einfaches Handwerkzeug, das du dir für ein paar Tage ausleihen kannst. Schreib mir einfach, was du wann brauchst.",
+  "tplLanguageHelpTitle": "Sprachhilfe und Konversation",
+  "tplLanguageHelpDesc": "Ich helfe dir gerne beim Sprechen üben, beim gemeinsamen Lesen von Briefen oder bei der Vorbereitung auf einen Termin. Wir können uns in einem Café in der Nähe treffen.",
+  "tplChildcareSwapTitle": "Kinderbetreuung mit einer anderen Familie tauschen",
+  "tplChildcareSwapDesc": "Wir würden gerne gelegentlich Kinderbetreuung mit einer Familie in der Nähe tauschen: Wir passen einen Abend auf eure Kinder auf, ihr einen anderen auf unsere. Lasst uns uns erst kennenlernen."
 }

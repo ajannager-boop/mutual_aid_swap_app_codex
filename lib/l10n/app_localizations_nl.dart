@@ -2088,4 +2088,198 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get mapUnlockRotation => 'Kaartrotatie ontgrendelen';
+
+  @override
+  String get selectAllReports => 'Alles selecteren';
+
+  @override
+  String selectedReportsCount(int count) {
+    return '$count geselecteerd';
+  }
+
+  @override
+  String get bulkMarkReviewed => 'Markeer als beoordeeld';
+
+  @override
+  String get bulkDismiss => 'Afwijzen';
+
+  @override
+  String get bulkClearSelection => 'Wissen';
+
+  @override
+  String bulkDoneSnack(int count) {
+    return '$count meldingen bijgewerkt.';
+  }
+
+  @override
+  String get reportHistoryTitle => 'Meldingsgeschiedenis';
+
+  @override
+  String historyAboutUser(String name) {
+    return 'Meldingen over $name';
+  }
+
+  @override
+  String historyByUser(String name) {
+    return 'Meldingen van $name';
+  }
+
+  @override
+  String get historyForListing => 'Meldingen voor deze advertentie';
+
+  @override
+  String get historyEmpty => 'Geen meldingen in deze geschiedenis.';
+
+  @override
+  String get warnUser => 'Gebruiker waarschuwen';
+
+  @override
+  String warnUserTitle(String name) {
+    return '$name waarschuwen';
+  }
+
+  @override
+  String get warnReasonLabel => 'Reden';
+
+  @override
+  String get warnNoteLabel => 'Notitie (optioneel)';
+
+  @override
+  String get warnNoteHint =>
+      'Wordt met de waarschuwing aan de gebruiker getoond';
+
+  @override
+  String get warnSend => 'Waarschuwing versturen';
+
+  @override
+  String get warnSentSnack => 'Waarschuwing verstuurd.';
+
+  @override
+  String warningsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count waarschuwingen',
+      one: '1 waarschuwing',
+      zero: 'Geen waarschuwingen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get warningsHistoryTitle => 'Waarschuwingen';
+
+  @override
+  String get warnReasonSpam => 'Spam of herhaald plaatsen';
+
+  @override
+  String get warnReasonInappropriate => 'Ongepast gedrag';
+
+  @override
+  String get warnReasonSafety => 'Veiligheidsprobleem';
+
+  @override
+  String get warnReasonMisleading => 'Misleidende advertentie';
+
+  @override
+  String get warnReasonNoShow => 'Niet komen opdagen';
+
+  @override
+  String get warnReasonOther => 'Anders';
+
+  @override
+  String get notifAdminWarningTitle => 'Een waarschuwing van het Elver-team';
+
+  @override
+  String notifAdminWarningBody(String reason) {
+    return 'Reden: $reason. Volg de communityregels zodat iedereen zich hier veilig voelt.';
+  }
+
+  @override
+  String get templatePickerTitle => 'Begin met een sjabloon';
+
+  @override
+  String get templatePickerHint =>
+      'Kies er een en pas het aan voor je publiceert — er wordt niets automatisch geplaatst.';
+
+  @override
+  String get templateAppliedSnack =>
+      'Sjabloon ingevuld — pas het naar wens aan.';
+
+  @override
+  String get templateReplaceTitle => 'Wat je schreef vervangen?';
+
+  @override
+  String get templateReplaceBody =>
+      'Het sjabloon vervangt de huidige titel en beschrijving.';
+
+  @override
+  String get tplGroceriesRequestTitle => 'Hulp bij boodschappen deze week';
+
+  @override
+  String get tplGroceriesRequestDesc =>
+      'Ik kan deze week niet naar de winkel. Kan iemand in de buurt een kleine tas boodschappen voor me halen? Ik deel de lijst en betaal je meteen terug.';
+
+  @override
+  String get tplLadderBorrowTitle => 'Een ladder lenen voor een dag';
+
+  @override
+  String get tplLadderBorrowDesc =>
+      'Ik heb dit weekend een ladder nodig voor een klusje thuis. Mag ik die van jou een dag lenen? Ik haal hem op en breng hem schoon terug.';
+
+  @override
+  String get tplMovingHelpTitle => 'Extra handen voor verhuisdozen';
+
+  @override
+  String get tplMovingHelpDesc =>
+      'Ik verhuis in de buurt en heb ongeveer twee uur hulp nodig met dozen en een paar meubels. Drankjes en snacks zijn van mij.';
+
+  @override
+  String get tplLanguagePracticeTitle => 'Samen spreken oefenen';
+
+  @override
+  String get tplLanguagePracticeDesc =>
+      'Ik leer de taal en wil graag één keer per week spreken oefenen bij een koffie. Ik help je graag in ruil met mijn taal.';
+
+  @override
+  String get tplSoupSharingTitle => 'Extra soep om te delen';
+
+  @override
+  String get tplSoupSharingDesc =>
+      'Ik kook elke week een grote pan soep en heb altijd extra porties. Kom langs met een bakje en neem wat mee naar huis — je hoeft niets mee te brengen.';
+
+  @override
+  String get tplWalkingGroupTitle => 'Zondagse wandelgroep';
+
+  @override
+  String get tplWalkingGroupDesc =>
+      'We wandelen elke zondagochtend in een rustig tempo, ongeveer een uur, en eindigen met koffie. Iedereen is welkom, ook honden.';
+
+  @override
+  String get tplBikeRepairTitle => 'Ik kan helpen je fiets te repareren';
+
+  @override
+  String get tplBikeRepairDesc =>
+      'Lekke band, losse remmen of een piepende ketting? Breng je fiets langs en we repareren samen de basis. Ik heb gereedschap; jij neemt eventuele onderdelen mee.';
+
+  @override
+  String get tplToolsOfferTitle => 'Leen mijn gereedschap';
+
+  @override
+  String get tplToolsOfferDesc =>
+      'Ik heb een boormachine, ladder en basis handgereedschap dat je een paar dagen kunt lenen. Stuur me gewoon wat je nodig hebt en wanneer.';
+
+  @override
+  String get tplLanguageHelpTitle => 'Taalhulp en gesprek';
+
+  @override
+  String get tplLanguageHelpDesc =>
+      'Ik help je graag met spreken oefenen, samen brieven lezen of een afspraak voorbereiden. We kunnen afspreken in een café in de buurt.';
+
+  @override
+  String get tplChildcareSwapTitle => 'Kinderopvang ruilen met een ander gezin';
+
+  @override
+  String get tplChildcareSwapDesc =>
+      'We ruilen graag af en toe kinderopvang met een gezin in de buurt: wij passen een avond op jullie kinderen, jullie een andere avond op de onze. Laten we eerst kennismaken.';
 }

@@ -346,6 +346,13 @@ service cloud.firestore {
               && appData().applicantId == userId
               && appData().requestId == d.listingId
               && appData().status == 'not_selected')
+            // Admin warning: only an allowlisted moderator can
+            // send one; the matching users/{uid}/warnings record
+            // is written in the same batch by the app.
+            || (d.type == 'admin_warning' && isAdmin()
+              && d.applicationId == ''
+              && d.warningReason in ['spam', 'inappropriate', 'safety',
+                   'misleading', 'no_show', 'other'])
             // Self-generated notices: own listing expiry/republish
             // and own upcoming-event reminder (no server scheduler).
             || (userId == actor
@@ -372,13 +379,27 @@ service cloud.firestore {
         allow create: if isSignedIn() && !isBanned()
           && request.resource.data.actorId == request.auth.uid
           && (userId == request.auth.uid
+              // A moderator warning must reach the user even if
+              // they blocked the moderator's account.
+              || (request.resource.data.type == 'admin_warning'
+                  && isAdmin())
               || !blockedEither(request.auth.uid, userId))
           && request.resource.data.keys().hasOnly([
                'type', 'actorId', 'actorName', 'listingId',
                'listingTitle', 'applicationId', 'stars', 'read',
-               'createdAt'])
+               'createdAt', 'warningReason', 'warningNote'])
           && isBoundedString(request.resource.data.get('listingId', ''), 200)
-          && request.resource.data.get('listingId', '').size() > 0
+          // Every event references a listing except an admin
+          // warning, which may be about behaviour in general.
+          && (request.resource.data.get('listingId', '').size() > 0
+              || request.resource.data.type == 'admin_warning')
+          && isBoundedString(
+               request.resource.data.get('warningReason', ''), 40)
+          && isBoundedString(
+               request.resource.data.get('warningNote', ''), 500)
+          && (request.resource.data.type == 'admin_warning'
+              || (request.resource.data.get('warningReason', '') == ''
+                  && request.resource.data.get('warningNote', '') == ''))
           && isBoundedString(request.resource.data.get('applicationId', ''), 200)
           && request.resource.data.get('stars', 0) is int
           && request.resource.data.get('stars', 0) >= 0
@@ -394,6 +415,27 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data)
                .affectedKeys().hasOnly(['read'])
           && request.resource.data.read == true;
+      }
+
+      // Admin warnings: moderators create/read/delete, the warned
+      // user reads their own. Nobody else can see them; the count
+      // is shown only in moderation / admin profile views, never
+      // on the public profile. Immutable once sent.
+      match /warnings/{warningId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if isAdmin()
+          && request.resource.data.keys().hasOnly([
+               'adminId', 'reason', 'note', 'reportId', 'listingId',
+               'createdAt'])
+          && request.resource.data.adminId == request.auth.uid
+          && request.resource.data.reason in ['spam', 'inappropriate',
+               'safety', 'misleading', 'no_show', 'other']
+          && isBoundedString(request.resource.data.get('note', ''), 500)
+          && isBoundedString(request.resource.data.get('reportId', ''), 200)
+          && isBoundedString(request.resource.data.get('listingId', ''), 200)
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if isAdmin();
       }
     }
 

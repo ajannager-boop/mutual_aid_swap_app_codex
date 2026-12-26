@@ -887,5 +887,107 @@
   "platformPlayGet": "Download in Google Play",
   "platformIosWeb": "iPhone / Web — open Elver",
   "mapLockRotation": "Kaartrotatie vergrendelen (noord boven)",
-  "mapUnlockRotation": "Kaartrotatie ontgrendelen"
+  "mapUnlockRotation": "Kaartrotatie ontgrendelen",
+  "selectAllReports": "Alles selecteren",
+  "selectedReportsCount": "{count} geselecteerd",
+  "@selectedReportsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bulkMarkReviewed": "Markeer als beoordeeld",
+  "bulkDismiss": "Afwijzen",
+  "bulkClearSelection": "Wissen",
+  "bulkDoneSnack": "{count} meldingen bijgewerkt.",
+  "@bulkDoneSnack": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportHistoryTitle": "Meldingsgeschiedenis",
+  "historyAboutUser": "Meldingen over {name}",
+  "@historyAboutUser": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historyByUser": "Meldingen van {name}",
+  "@historyByUser": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historyForListing": "Meldingen voor deze advertentie",
+  "historyEmpty": "Geen meldingen in deze geschiedenis.",
+  "warnUser": "Gebruiker waarschuwen",
+  "warnUserTitle": "{name} waarschuwen",
+  "@warnUserTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "warnReasonLabel": "Reden",
+  "warnNoteLabel": "Notitie (optioneel)",
+  "warnNoteHint": "Wordt met de waarschuwing aan de gebruiker getoond",
+  "warnSend": "Waarschuwing versturen",
+  "warnSentSnack": "Waarschuwing verstuurd.",
+  "warningsCount": "{count, plural, =0{Geen waarschuwingen} =1{1 waarschuwing} other{{count} waarschuwingen}}",
+  "@warningsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "warningsHistoryTitle": "Waarschuwingen",
+  "warnReasonSpam": "Spam of herhaald plaatsen",
+  "warnReasonInappropriate": "Ongepast gedrag",
+  "warnReasonSafety": "Veiligheidsprobleem",
+  "warnReasonMisleading": "Misleidende advertentie",
+  "warnReasonNoShow": "Niet komen opdagen",
+  "warnReasonOther": "Anders",
+  "notifAdminWarningTitle": "Een waarschuwing van het Elver-team",
+  "notifAdminWarningBody": "Reden: {reason}. Volg de communityregels zodat iedereen zich hier veilig voelt.",
+  "@notifAdminWarningBody": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "templatePickerTitle": "Begin met een sjabloon",
+  "templatePickerHint": "Kies er een en pas het aan voor je publiceert — er wordt niets automatisch geplaatst.",
+  "templateAppliedSnack": "Sjabloon ingevuld — pas het naar wens aan.",
+  "templateReplaceTitle": "Wat je schreef vervangen?",
+  "templateReplaceBody": "Het sjabloon vervangt de huidige titel en beschrijving.",
+  "tplGroceriesRequestTitle": "Hulp bij boodschappen deze week",
+  "tplGroceriesRequestDesc": "Ik kan deze week niet naar de winkel. Kan iemand in de buurt een kleine tas boodschappen voor me halen? Ik deel de lijst en betaal je meteen terug.",
+  "tplLadderBorrowTitle": "Een ladder lenen voor een dag",
+  "tplLadderBorrowDesc": "Ik heb dit weekend een ladder nodig voor een klusje thuis. Mag ik die van jou een dag lenen? Ik haal hem op en breng hem schoon terug.",
+  "tplMovingHelpTitle": "Extra handen voor verhuisdozen",
+  "tplMovingHelpDesc": "Ik verhuis in de buurt en heb ongeveer twee uur hulp nodig met dozen en een paar meubels. Drankjes en snacks zijn van mij.",
+  "tplLanguagePracticeTitle": "Samen spreken oefenen",
+  "tplLanguagePracticeDesc": "Ik leer de taal en wil graag één keer per week spreken oefenen bij een koffie. Ik help je graag in ruil met mijn taal.",
+  "tplSoupSharingTitle": "Extra soep om te delen",
+  "tplSoupSharingDesc": "Ik kook elke week een grote pan soep en heb altijd extra porties. Kom langs met een bakje en neem wat mee naar huis — je hoeft niets mee te brengen.",
+  "tplWalkingGroupTitle": "Zondagse wandelgroep",
+  "tplWalkingGroupDesc": "We wandelen elke zondagochtend in een rustig tempo, ongeveer een uur, en eindigen met koffie. Iedereen is welkom, ook honden.",
+  "tplBikeRepairTitle": "Ik kan helpen je fiets te repareren",
+  "tplBikeRepairDesc": "Lekke band, losse remmen of een piepende ketting? Breng je fiets langs en we repareren samen de basis. Ik heb gereedschap; jij neemt eventuele onderdelen mee.",
+  "tplToolsOfferTitle": "Leen mijn gereedschap",
+  "tplToolsOfferDesc": "Ik heb een boormachine, ladder en basis handgereedschap dat je een paar dagen kunt lenen. Stuur me gewoon wat je nodig hebt en wanneer.",
+  "tplLanguageHelpTitle": "Taalhulp en gesprek",
+  "tplLanguageHelpDesc": "Ik help je graag met spreken oefenen, samen brieven lezen of een afspraak voorbereiden. We kunnen afspreken in een café in de buurt.",
+  "tplChildcareSwapTitle": "Kinderopvang ruilen met een ander gezin",
+  "tplChildcareSwapDesc": "We ruilen graag af en toe kinderopvang met een gezin in de buurt: wij passen een avond op jullie kinderen, jullie een andere avond op de onze. Laten we eerst kennismaken."
 }

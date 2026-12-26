@@ -2073,4 +2073,197 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get mapUnlockRotation => 'Harita döndürme kilidini aç';
+
+  @override
+  String get selectAllReports => 'Tümünü seç';
+
+  @override
+  String selectedReportsCount(int count) {
+    return '$count seçildi';
+  }
+
+  @override
+  String get bulkMarkReviewed => 'İncelendi işaretle';
+
+  @override
+  String get bulkDismiss => 'Reddet';
+
+  @override
+  String get bulkClearSelection => 'Temizle';
+
+  @override
+  String bulkDoneSnack(int count) {
+    return '$count rapor güncellendi.';
+  }
+
+  @override
+  String get reportHistoryTitle => 'Rapor geçmişi';
+
+  @override
+  String historyAboutUser(String name) {
+    return '$name hakkındaki raporlar';
+  }
+
+  @override
+  String historyByUser(String name) {
+    return '$name tarafından yapılan raporlar';
+  }
+
+  @override
+  String get historyForListing => 'Bu ilan için raporlar';
+
+  @override
+  String get historyEmpty => 'Bu geçmişte rapor yok.';
+
+  @override
+  String get warnUser => 'Kullanıcıyı uyar';
+
+  @override
+  String warnUserTitle(String name) {
+    return '$name kullanıcısını uyar';
+  }
+
+  @override
+  String get warnReasonLabel => 'Sebep';
+
+  @override
+  String get warnNoteLabel => 'Not (isteğe bağlı)';
+
+  @override
+  String get warnNoteHint => 'Uyarıyla birlikte kullanıcıya gösterilir';
+
+  @override
+  String get warnSend => 'Uyarıyı gönder';
+
+  @override
+  String get warnSentSnack => 'Uyarı gönderildi.';
+
+  @override
+  String warningsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count uyarı',
+      one: '1 uyarı',
+      zero: 'Uyarı yok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get warningsHistoryTitle => 'Uyarılar';
+
+  @override
+  String get warnReasonSpam => 'Spam veya tekrarlı paylaşım';
+
+  @override
+  String get warnReasonInappropriate => 'Uygunsuz davranış';
+
+  @override
+  String get warnReasonSafety => 'Güvenlik endişesi';
+
+  @override
+  String get warnReasonMisleading => 'Yanıltıcı ilan';
+
+  @override
+  String get warnReasonNoShow => 'Randevuya gelmedi';
+
+  @override
+  String get warnReasonOther => 'Diğer';
+
+  @override
+  String get notifAdminWarningTitle => 'Elver ekibinden bir uyarı';
+
+  @override
+  String notifAdminWarningBody(String reason) {
+    return 'Sebep: $reason. Herkesin kendini güvende hissetmesi için lütfen topluluk kurallarına uyun.';
+  }
+
+  @override
+  String get templatePickerTitle => 'Şablondan başla';
+
+  @override
+  String get templatePickerHint =>
+      'Birini seçip yayınlamadan önce düzenleyin — hiçbir şey otomatik yayınlanmaz.';
+
+  @override
+  String get templateAppliedSnack =>
+      'Şablon dolduruldu — kendinize göre düzenleyin.';
+
+  @override
+  String get templateReplaceTitle => 'Yazdıklarınız değiştirilsin mi?';
+
+  @override
+  String get templateReplaceBody =>
+      'Şablon, mevcut başlık ve açıklamanın yerini alacak.';
+
+  @override
+  String get tplGroceriesRequestTitle => 'Bu hafta market alışverişinde yardım';
+
+  @override
+  String get tplGroceriesRequestDesc =>
+      'Bu hafta markete gidemiyorum. Yakınlarda biri benim için küçük bir poşet alışveriş yapabilir mi? Listeyi paylaşırım, ücretini hemen öderim.';
+
+  @override
+  String get tplLadderBorrowTitle => 'Bir günlüğüne merdiven ödünç almak';
+
+  @override
+  String get tplLadderBorrowDesc =>
+      'Bu hafta sonu evde küçük bir iş için merdivene ihtiyacım var. Sizinkini bir günlüğüne ödünç alabilir miyim? Gelip alırım, temiz şekilde geri getiririm.';
+
+  @override
+  String get tplMovingHelpTitle => 'Taşınma kutuları için ekstra eller';
+
+  @override
+  String get tplMovingHelpDesc =>
+      'Yakınlara taşınıyorum, yaklaşık iki saat kutu ve birkaç parça mobilya taşımak için yardıma ihtiyacım var. İçecek ve atıştırmalıklar benden.';
+
+  @override
+  String get tplLanguagePracticeTitle => 'Birlikte konuşma pratiği';
+
+  @override
+  String get tplLanguagePracticeDesc =>
+      'Dili öğreniyorum ve haftada bir kahve eşliğinde konuşma pratiği yapmak isterim. Karşılığında sizin de benim dilimde pratik yapmanıza yardım ederim.';
+
+  @override
+  String get tplSoupSharingTitle => 'Paylaşılacak fazladan çorba';
+
+  @override
+  String get tplSoupSharingDesc =>
+      'Her hafta büyük bir tencere çorba pişiriyorum ve hep fazladan porsiyon kalıyor. Bir kapla uğrayıp evinize götürün — bir şey getirmenize gerek yok.';
+
+  @override
+  String get tplWalkingGroupTitle => 'Pazar yürüyüş grubu';
+
+  @override
+  String get tplWalkingGroupDesc =>
+      'Her pazar sabahı yavaş tempoda yaklaşık bir saat birlikte yürüyor, kahveyle bitiriyoruz. Köpekler dahil herkes davetlidir.';
+
+  @override
+  String get tplBikeRepairTitle => 'Bisiklet tamirinde yardım edebilirim';
+
+  @override
+  String get tplBikeRepairDesc =>
+      'Patlak lastik, gevşek fren veya gıcırdayan zincir mi? Bisikletinizi getirin, temel tamirleri birlikte yapalım. Aletler benden, yedek parçalar sizden.';
+
+  @override
+  String get tplToolsOfferTitle => 'Aletlerimi ödünç alın';
+
+  @override
+  String get tplToolsOfferDesc =>
+      'Birkaç günlüğüne ödünç alabileceğiniz matkabım, merdivenim ve temel el aletlerim var. Neye, ne zaman ihtiyacınız olduğunu yazmanız yeterli.';
+
+  @override
+  String get tplLanguageHelpTitle => 'Dil yardımı ve sohbet';
+
+  @override
+  String get tplLanguageHelpDesc =>
+      'Konuşma pratiği yapmanıza, mektupları birlikte okumaya veya bir randevuya hazırlanmanıza yardım etmekten mutluluk duyarım. Yakındaki bir kafede buluşabiliriz.';
+
+  @override
+  String get tplChildcareSwapTitle => 'Başka bir aileyle çocuk bakımı değişimi';
+
+  @override
+  String get tplChildcareSwapDesc =>
+      'Yakındaki bir aileyle ara sıra çocuk bakımı değişimi yapmak isteriz: bir akşam biz sizin çocuklarınıza bakalım, başka bir akşam siz bizimkilere. Önce tanışıp uyup uymadığına bakalım.';
 }

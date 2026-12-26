@@ -3794,6 +3794,324 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unlock map rotation'**
   String get mapUnlockRotation;
+
+  /// No description provided for @selectAllReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAllReports;
+
+  /// No description provided for @selectedReportsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String selectedReportsCount(int count);
+
+  /// No description provided for @bulkMarkReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark reviewed'**
+  String get bulkMarkReviewed;
+
+  /// No description provided for @bulkDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get bulkDismiss;
+
+  /// No description provided for @bulkClearSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get bulkClearSelection;
+
+  /// No description provided for @bulkDoneSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} reports updated.'**
+  String bulkDoneSnack(int count);
+
+  /// No description provided for @reportHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report history'**
+  String get reportHistoryTitle;
+
+  /// No description provided for @historyAboutUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports about {name}'**
+  String historyAboutUser(String name);
+
+  /// No description provided for @historyByUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports filed by {name}'**
+  String historyByUser(String name);
+
+  /// No description provided for @historyForListing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports for this listing'**
+  String get historyForListing;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No reports in this history.'**
+  String get historyEmpty;
+
+  /// No description provided for @warnUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn user'**
+  String get warnUser;
+
+  /// No description provided for @warnUserTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn {name}'**
+  String warnUserTitle(String name);
+
+  /// No description provided for @warnReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get warnReasonLabel;
+
+  /// No description provided for @warnNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get warnNoteLabel;
+
+  /// No description provided for @warnNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to the user with the warning'**
+  String get warnNoteHint;
+
+  /// No description provided for @warnSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send warning'**
+  String get warnSend;
+
+  /// No description provided for @warnSentSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning sent.'**
+  String get warnSentSnack;
+
+  /// No description provided for @warningsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No warnings} =1{1 warning} other{{count} warnings}}'**
+  String warningsCount(int count);
+
+  /// No description provided for @warningsHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Warnings'**
+  String get warningsHistoryTitle;
+
+  /// No description provided for @warnReasonSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam or repeated posting'**
+  String get warnReasonSpam;
+
+  /// No description provided for @warnReasonInappropriate.
+  ///
+  /// In en, this message translates to:
+  /// **'Inappropriate behaviour'**
+  String get warnReasonInappropriate;
+
+  /// No description provided for @warnReasonSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety concern'**
+  String get warnReasonSafety;
+
+  /// No description provided for @warnReasonMisleading.
+  ///
+  /// In en, this message translates to:
+  /// **'Misleading listing'**
+  String get warnReasonMisleading;
+
+  /// No description provided for @warnReasonNoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not show up'**
+  String get warnReasonNoShow;
+
+  /// No description provided for @warnReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get warnReasonOther;
+
+  /// No description provided for @notifAdminWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A warning from the Elver team'**
+  String get notifAdminWarningTitle;
+
+  /// No description provided for @notifAdminWarningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}. Please follow the community rules so everyone feels safe here.'**
+  String notifAdminWarningBody(String reason);
+
+  /// No description provided for @templatePickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from a template'**
+  String get templatePickerTitle;
+
+  /// No description provided for @templatePickerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one and edit it before publishing — nothing is posted automatically.'**
+  String get templatePickerHint;
+
+  /// No description provided for @templateAppliedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Template filled in — edit it to make it yours.'**
+  String get templateAppliedSnack;
+
+  /// No description provided for @templateReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace what you wrote?'**
+  String get templateReplaceTitle;
+
+  /// No description provided for @templateReplaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The template will replace the current title and description.'**
+  String get templateReplaceBody;
+
+  /// No description provided for @tplGroceriesRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help with groceries this week'**
+  String get tplGroceriesRequestTitle;
+
+  /// No description provided for @tplGroceriesRequestDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'I cannot get to the shops this week. Could someone pick up a small bag of groceries for me nearby? I will share the list and pay you back right away.'**
+  String get tplGroceriesRequestDesc;
+
+  /// No description provided for @tplLadderBorrowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Borrow a ladder for a day'**
+  String get tplLadderBorrowTitle;
+
+  /// No description provided for @tplLadderBorrowDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'I need a ladder for a small job at home this weekend. Could I borrow yours for a day? I will pick it up and bring it back clean.'**
+  String get tplLadderBorrowDesc;
+
+  /// No description provided for @tplMovingHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra hands for moving boxes'**
+  String get tplMovingHelpTitle;
+
+  /// No description provided for @tplMovingHelpDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'I am moving nearby and need help carrying boxes and a few pieces of furniture for about two hours. Drinks and snacks are on me.'**
+  String get tplMovingHelpDesc;
+
+  /// No description provided for @tplLanguagePracticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice speaking together'**
+  String get tplLanguagePracticeTitle;
+
+  /// No description provided for @tplLanguagePracticeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'I am learning the language and would love to practice speaking over coffee once a week. Happy to help you practice my language in return.'**
+  String get tplLanguagePracticeDesc;
+
+  /// No description provided for @tplSoupSharingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra soup to share'**
+  String get tplSoupSharingTitle;
+
+  /// No description provided for @tplSoupSharingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'I cook a big pot of soup every week and always have extra portions. Come by with a container and take some home — no need to bring anything.'**
+  String get tplSoupSharingDesc;
+
+  /// No description provided for @tplWalkingGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunday walking group'**
+  String get tplWalkingGroupTitle;
+
+  /// No description provided for @tplWalkingGroupDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'We walk together every Sunday morning at an easy pace, about an hour, and finish with coffee. Everyone is welcome, dogs too.'**
+  String get tplWalkingGroupDesc;
+
+  /// No description provided for @tplBikeRepairTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'I can help repair your bike'**
+  String get tplBikeRepairTitle;
+
+  /// No description provided for @tplBikeRepairDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat tire, loose brakes or a squeaky chain? Bring your bike by and we will fix the basics together. I have tools; you bring any spare parts.'**
+  String get tplBikeRepairDesc;
+
+  /// No description provided for @tplToolsOfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Borrow my tools'**
+  String get tplToolsOfferTitle;
+
+  /// No description provided for @tplToolsOfferDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'I have a drill, ladder and basic hand tools you can borrow for a few days. Just message me what you need and when.'**
+  String get tplToolsOfferDesc;
+
+  /// No description provided for @tplLanguageHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Language help and conversation'**
+  String get tplLanguageHelpTitle;
+
+  /// No description provided for @tplLanguageHelpDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'I am happy to help you practice speaking, read letters together or prepare for an appointment. We can meet in a café nearby.'**
+  String get tplLanguageHelpDesc;
+
+  /// No description provided for @tplChildcareSwapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Childcare swap with another family'**
+  String get tplChildcareSwapTitle;
+
+  /// No description provided for @tplChildcareSwapDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'We would love to swap occasional childcare with a nearby family: we watch your kids one evening, you watch ours another. Let\'s meet first and see if it fits.'**
+  String get tplChildcareSwapDesc;
 }
 
 class _AppLocalizationsDelegate

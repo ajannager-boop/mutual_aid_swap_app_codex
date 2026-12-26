@@ -2070,4 +2070,197 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapUnlockRotation => 'Unlock map rotation';
+
+  @override
+  String get selectAllReports => 'Select all';
+
+  @override
+  String selectedReportsCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get bulkMarkReviewed => 'Mark reviewed';
+
+  @override
+  String get bulkDismiss => 'Dismiss';
+
+  @override
+  String get bulkClearSelection => 'Clear';
+
+  @override
+  String bulkDoneSnack(int count) {
+    return '$count reports updated.';
+  }
+
+  @override
+  String get reportHistoryTitle => 'Report history';
+
+  @override
+  String historyAboutUser(String name) {
+    return 'Reports about $name';
+  }
+
+  @override
+  String historyByUser(String name) {
+    return 'Reports filed by $name';
+  }
+
+  @override
+  String get historyForListing => 'Reports for this listing';
+
+  @override
+  String get historyEmpty => 'No reports in this history.';
+
+  @override
+  String get warnUser => 'Warn user';
+
+  @override
+  String warnUserTitle(String name) {
+    return 'Warn $name';
+  }
+
+  @override
+  String get warnReasonLabel => 'Reason';
+
+  @override
+  String get warnNoteLabel => 'Note (optional)';
+
+  @override
+  String get warnNoteHint => 'Shown to the user with the warning';
+
+  @override
+  String get warnSend => 'Send warning';
+
+  @override
+  String get warnSentSnack => 'Warning sent.';
+
+  @override
+  String warningsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count warnings',
+      one: '1 warning',
+      zero: 'No warnings',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get warningsHistoryTitle => 'Warnings';
+
+  @override
+  String get warnReasonSpam => 'Spam or repeated posting';
+
+  @override
+  String get warnReasonInappropriate => 'Inappropriate behaviour';
+
+  @override
+  String get warnReasonSafety => 'Safety concern';
+
+  @override
+  String get warnReasonMisleading => 'Misleading listing';
+
+  @override
+  String get warnReasonNoShow => 'Did not show up';
+
+  @override
+  String get warnReasonOther => 'Other';
+
+  @override
+  String get notifAdminWarningTitle => 'A warning from the Elver team';
+
+  @override
+  String notifAdminWarningBody(String reason) {
+    return 'Reason: $reason. Please follow the community rules so everyone feels safe here.';
+  }
+
+  @override
+  String get templatePickerTitle => 'Start from a template';
+
+  @override
+  String get templatePickerHint =>
+      'Pick one and edit it before publishing — nothing is posted automatically.';
+
+  @override
+  String get templateAppliedSnack =>
+      'Template filled in — edit it to make it yours.';
+
+  @override
+  String get templateReplaceTitle => 'Replace what you wrote?';
+
+  @override
+  String get templateReplaceBody =>
+      'The template will replace the current title and description.';
+
+  @override
+  String get tplGroceriesRequestTitle => 'Help with groceries this week';
+
+  @override
+  String get tplGroceriesRequestDesc =>
+      'I cannot get to the shops this week. Could someone pick up a small bag of groceries for me nearby? I will share the list and pay you back right away.';
+
+  @override
+  String get tplLadderBorrowTitle => 'Borrow a ladder for a day';
+
+  @override
+  String get tplLadderBorrowDesc =>
+      'I need a ladder for a small job at home this weekend. Could I borrow yours for a day? I will pick it up and bring it back clean.';
+
+  @override
+  String get tplMovingHelpTitle => 'Extra hands for moving boxes';
+
+  @override
+  String get tplMovingHelpDesc =>
+      'I am moving nearby and need help carrying boxes and a few pieces of furniture for about two hours. Drinks and snacks are on me.';
+
+  @override
+  String get tplLanguagePracticeTitle => 'Practice speaking together';
+
+  @override
+  String get tplLanguagePracticeDesc =>
+      'I am learning the language and would love to practice speaking over coffee once a week. Happy to help you practice my language in return.';
+
+  @override
+  String get tplSoupSharingTitle => 'Extra soup to share';
+
+  @override
+  String get tplSoupSharingDesc =>
+      'I cook a big pot of soup every week and always have extra portions. Come by with a container and take some home — no need to bring anything.';
+
+  @override
+  String get tplWalkingGroupTitle => 'Sunday walking group';
+
+  @override
+  String get tplWalkingGroupDesc =>
+      'We walk together every Sunday morning at an easy pace, about an hour, and finish with coffee. Everyone is welcome, dogs too.';
+
+  @override
+  String get tplBikeRepairTitle => 'I can help repair your bike';
+
+  @override
+  String get tplBikeRepairDesc =>
+      'Flat tire, loose brakes or a squeaky chain? Bring your bike by and we will fix the basics together. I have tools; you bring any spare parts.';
+
+  @override
+  String get tplToolsOfferTitle => 'Borrow my tools';
+
+  @override
+  String get tplToolsOfferDesc =>
+      'I have a drill, ladder and basic hand tools you can borrow for a few days. Just message me what you need and when.';
+
+  @override
+  String get tplLanguageHelpTitle => 'Language help and conversation';
+
+  @override
+  String get tplLanguageHelpDesc =>
+      'I am happy to help you practice speaking, read letters together or prepare for an appointment. We can meet in a café nearby.';
+
+  @override
+  String get tplChildcareSwapTitle => 'Childcare swap with another family';
+
+  @override
+  String get tplChildcareSwapDesc =>
+      'We would love to swap occasional childcare with a nearby family: we watch your kids one evening, you watch ours another. Let\'s meet first and see if it fits.';
 }
