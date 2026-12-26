@@ -1,0 +1,416 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mutual_aid_swap_app/core/chat_file.dart';
+import 'package:mutual_aid_swap_app/core/data_export.dart';
+import 'package:mutual_aid_swap_app/core/demo/demo_store.dart';
+import 'package:mutual_aid_swap_app/core/map_clustering.dart';
+import 'package:mutual_aid_swap_app/core/models/application_model.dart';
+import 'package:mutual_aid_swap_app/core/models/message_model.dart';
+import 'package:mutual_aid_swap_app/core/models/request_model.dart';
+import 'package:mutual_aid_swap_app/core/providers.dart';
+import 'package:mutual_aid_swap_app/core/repositories/demo_repositories.dart';
+import 'package:mutual_aid_swap_app/core/repositories/message_repository.dart';
+import 'package:mutual_aid_swap_app/core/status.dart';
+import 'package:mutual_aid_swap_app/l10n/app_localizations.dart';
+import 'package:mutual_aid_swap_app/ui/screens/chat_screen.dart';
+import 'package:mutual_aid_swap_app/ui/widgets/chat_bits.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Widget _wrap(Widget child, {List<Override> overrides = const []}) {
+  return ProviderScope(
+    overrides: overrides,
+    child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: child),
+    ),
+  );
+}
+
+PickedChatFile _file(String name, int size) => PickedChatFile(
+      name: sanitizeChatFileName(name),
+      mime: chatFileMimeForName(name) ?? 'application/octet-stream',
+      bytes: Uint8List(size),
+    );
+
+class _FailingMessageRepository implements MessageRepository {
+  final bool streamError;
+  _FailingMessageRepository({this.streamError = false});
+
+  @override
+  Stream<List<MessageModel>> watchMessages(String applicationId,
+          {int? limit}) =>
+      streamError
+          ? Stream.error(StateError('offline'))
+          : Stream.value(const []);
+
+  @override
+  Future<void> sendMessage(
+      {required String applicationId,
+      required String senderId,
+      required String text}) async {
+    throw StateError('send failed');
+  }
+
+  @override
+  Future<void> sendPhotoMessage(
+      {required String applicationId,
+      required String senderId,
+      required Uint8List bytes}) async {}
+
+  @override
+  Future<void> sendGroupPhotoMessage(
+      {required String requestId,
+      required String senderId,
+      required String senderName,
+      required Uint8List bytes}) async {}
+
+  @override
+  Future<Uint8List?> getChatPhoto(String messageId) async => null;
+
+  @override
+  Future<void> sendFileMessage(
+      {required String applicationId,
+      required String senderId,
+      required PickedChatFile file}) async {
+    throw StateError('send failed');
+  }
+
+  @override
+  Future<void> sendGroupFileMessage(
+      {required String requestId,
+      required String senderId,
+      required String senderName,
+      required PickedChatFile file}) async {}
+
+  @override
+  Future<ChatFileData?> getChatFile(String messageId) async => null;
+
+  @override
+  Stream<List<MessageModel>> watchGroupMessages(String requestId,
+          {int? limit}) =>
+      Stream.value(const []);
+
+  @override
+  Future<void> sendGroupMessage(
+      {required String requestId,
+      required String senderId,
+      required String senderName,
+      required String text}) async {}
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
+  DemoStore.instance.translateMessages = false;
+
+  group('chat file validation', () {
+    test('accepts allowlisted types up to the cap', () {
+      expect(validateChatFile('notes.pdf', 1000), isNull);
+      expect(validateChatFile('photo.JPG', kChatFileMaxBytes), isNull);
+      expect(validateChatFile('a.zip', 1), isNull);
+    });
+
+    test('rejects oversize, empty and active/executable types', () {
+      expect(validateChatFile('big.pdf', kChatFileMaxBytes + 1),
+          ChatFileProblem.tooLarge);
+      expect(validateChatFile('empty.pdf', 0), ChatFileProblem.empty);
+      for (final name in [
+        'run.exe',
+        'page.html',
+        'icon.svg',
+        'script.js',
+        'app.apk',
+        'noext',
+      ]) {
+        expect(validateChatFile(name, 100), ChatFileProblem.typeNotAllowed,
+            reason: name);
+      }
+    });
+
+    test('sanitizes paths, control chars and length, keeps extension', () {
+      expect(sanitizeChatFileName('../../etc/passwd.pdf'), 'passwd.pdf');
+      expect(sanitizeChatFileName(r'C:\Users\x\Report.PDF'), 'Report.pdf');
+      expect(sanitizeChatFileName('...hidden.txt'), 'hidden.txt');
+      final long = sanitizeChatFileName('${'a' * 200}.pdf');
+      expect(long.length, kChatFileMaxNameLength);
+      expect(long.endsWith('.pdf'), isTrue);
+    });
+
+    test('mime is derived from the allowlist table', () {
+      expect(chatFileMimeForName('x.pdf'), 'application/pdf');
+      expect(chatFileMimeForName('x.html'), isNull);
+    });
+
+    test('size formatting', () {
+      expect(formatChatFileSize(812), '812 B');
+      expect(formatChatFileSize(12698), '12.4 KB');
+      expect(formatChatFileSize(700000), '683.6 KB');
+      expect(formatChatFileSize(2 * 1024 * 1024), '2.0 MB');
+    });
+  });
+
+  group('file message model + demo repository', () {
+    test('message json round-trips file metadata only for files', () {
+      final m = MessageModel(
+        id: 'm1',
+        senderId: 'u1',
+        text: '',
+        kind: MessageKind.file,
+        fileName: 'notes.pdf',
+        fileSize: 1234,
+        fileMime: 'application/pdf',
+      );
+      final back = MessageModel.fromJson(m.toJson(), id: 'm1');
+      expect(back.isFile, isTrue);
+      expect(back.fileName, 'notes.pdf');
+      expect(back.fileSize, 1234);
+      final text = MessageModel(id: 'm2', senderId: 'u1', text: 'hi');
+      expect(text.toJson().containsKey('fileName'), isFalse);
+    });
+
+    test('demo 1:1 + group file send/fetch, denials throw', () async {
+      final repo = DemoMessageRepository();
+      await repo.sendFileMessage(
+          applicationId: 'app-c1',
+          senderId: DemoStore.demoUid,
+          file: _file('hello.txt', 5));
+      final messages = await repo.watchMessages('app-c1').first;
+      final fileMsg = messages.lastWhere((m) => m.isFile);
+      expect(fileMsg.fileName, 'hello.txt');
+      final fetched = await repo.getChatFile(fileMsg.id);
+      expect(fetched?.bytes.length, 5);
+      expect(fetched?.mime, 'text/plain');
+
+      await repo.sendGroupFileMessage(
+          requestId: 'grp-c1',
+          senderId: DemoStore.demoUid,
+          senderName: 'Demo',
+          file: _file('plan.pdf', 10));
+      final group = await repo.watchGroupMessages('grp-c1').first;
+      expect(group.last.isFile, isTrue);
+      expect((await repo.getChatFile(group.last.id))?.name, 'plan.pdf');
+
+      expect(
+        () => repo.sendFileMessage(
+            applicationId: 'app-c1',
+            senderId: DemoStore.demoUid,
+            file: _file('big.pdf', kChatFileMaxBytes + 1)),
+        throwsA(ChatFileProblem.tooLarge),
+      );
+      expect(
+        () => repo.sendFileMessage(
+            applicationId: 'app-c1',
+            senderId: DemoStore.demoUid,
+            file: _file('evil.exe', 10)),
+        throwsA(ChatFileProblem.typeNotAllowed),
+      );
+      // Moderation delete removes the demo file payload too.
+      DemoStore.instance.deleteMessageById('application', 'app-c1', fileMsg.id);
+      expect(await repo.getChatFile(fileMsg.id), isNull);
+    });
+  });
+
+  group('map clustering', () {
+    final pins = [
+      (id: 'a', lat: 51.44, lng: 5.47),
+      (id: 'b', lat: 51.441, lng: 5.471),
+      (id: 'c', lat: 52.37, lng: 4.90),
+      (id: 'd', lat: 0.0, lng: 0.0),
+    ];
+    test('nearby pins cluster at city zoom, far pins stay separate', () {
+      final clusters = clusterPins(pins,
+          zoom: 12,
+          pointOf: (p) => p.id == 'd' ? null : (lat: p.lat, lng: p.lng));
+      expect(clusters.length, 2);
+      expect(clusters.first.isCluster, isTrue);
+      expect(clusters.first.items.length, 2);
+      expect(clusters.last.items.single.id, 'c');
+    });
+
+    test('zooming in separates the cluster', () {
+      final clusters = clusterPins(pins,
+          zoom: 18,
+          pointOf: (p) => p.id == 'd' ? null : (lat: p.lat, lng: p.lng));
+      expect(clusters.length, 3);
+      expect(clusters.every((c) => !c.isCluster), isTrue);
+    });
+
+    test('cell size halves per zoom level', () {
+      expect(clusterCellDegrees(12), closeTo(clusterCellDegrees(11) / 2, 1e-9));
+    });
+  });
+
+  group('status constants + export truncation', () {
+    test('stored spellings are pinned', () {
+      expect(ApplicationStatus.notSelected, 'not_selected');
+      expect(ApplicationStatus.chatWritable,
+          containsAll(['chatting', 'active', 'completed']));
+      expect(ListingStatus.open, 'open');
+      expect(MessageKind.file, 'file');
+    });
+
+    test('export flags truncation explicitly', () {
+      final export = buildDataExport(
+        uid: 'u1',
+        profile: null,
+        listings: const [],
+        applications: const [],
+        favoriteIds: const {},
+        exportedAt: DateTime(2026),
+        truncated: true,
+      );
+      expect(export['truncated'], isTrue);
+    });
+  });
+
+  group('block mirror isolation', () {
+    test('switching accounts clears the previous list', () {
+      final store = DemoStore.instance;
+      store.setBlockOwner('account-a');
+      store.blockUser('blocked-1', 'Blocked One');
+      expect(store.isBlocked('blocked-1'), isTrue);
+      store.setBlockOwner('account-b');
+      expect(store.isBlocked('blocked-1'), isFalse);
+      store.setBlockOwner('');
+      expect(store.blockedUsers, isEmpty);
+      store.replaceBlockedUsers('account-b', {'x': 'X'});
+      expect(store.isBlocked('x'), isTrue);
+      store.setBlockOwner('');
+    });
+  });
+
+  group('accessibility semantics', () {
+    testWidgets('file bubble is a labelled button with 44dp target',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      final message = MessageModel(
+        id: 'mf1',
+        senderId: 'other',
+        text: '',
+        kind: MessageKind.file,
+        fileName: 'notes.pdf',
+        fileSize: 12698,
+        fileMime: 'application/pdf',
+      );
+      await tester.pumpWidget(_wrap(
+        Align(
+          alignment: Alignment.topLeft,
+          child: ChatFileBubble(message: message, mine: false),
+        ),
+        overrides: [
+          messageRepositoryProvider
+              .overrideWithValue(_FailingMessageRepository()),
+        ],
+      ));
+      await tester.pump();
+      expect(
+        find.bySemanticsLabel(RegExp(r'notes\.pdf, 12\.4 KB')),
+        findsOneWidget,
+      );
+      final size = tester.getSize(find.byType(ChatFileBubble));
+      expect(size.height, greaterThanOrEqualTo(44));
+      handle.dispose();
+    });
+
+    testWidgets('file bubble survives 2.0 text scale', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final message = MessageModel(
+        id: 'mf2',
+        senderId: 'other',
+        text: '',
+        kind: MessageKind.file,
+        fileName: 'a-very-long-document-name-for-testing.pdf',
+        fileSize: 700000,
+        fileMime: 'application/pdf',
+      );
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          messageRepositoryProvider
+              .overrideWithValue(_FailingMessageRepository()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: MediaQuery(
+              data: const MediaQueryData(
+                  textScaler: TextScaler.linear(2.0)),
+              child: ChatFileBubble(message: message, mine: true),
+            ),
+          ),
+        ),
+      ));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('chat send failure + stream error', () {
+    RequestModel request() => RequestModel(
+          id: 'req-c1',
+          ownerId: 'owner-1',
+          ownerName: 'Owner',
+          title: 'Help with groceries',
+          description: 'Weekly shopping',
+          offerCategory: 'food',
+          expiresAt: DateTime.now().add(const Duration(days: 7)),
+        );
+    ApplicationModel application() => ApplicationModel(
+          id: 'req-c1_${DemoStore.demoUid}',
+          requestId: 'req-c1',
+          ownerId: 'owner-1',
+          applicantId: DemoStore.demoUid,
+          status: ApplicationStatus.active,
+        );
+
+    testWidgets('failed send restores the typed text', (tester) async {
+      DemoStore.instance.demoMode = true;
+      addTearDown(() => DemoStore.instance.demoMode = false);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          messageRepositoryProvider
+              .overrideWithValue(_FailingMessageRepository()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ChatScreen(request: request(), application: application()),
+        ),
+      ));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'hello neighbour');
+      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller?.text, 'hello neighbour');
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+
+    testWidgets('stream error shows retry state, not empty chat',
+        (tester) async {
+      DemoStore.instance.demoMode = true;
+      addTearDown(() => DemoStore.instance.demoMode = false);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          messageRepositoryProvider.overrideWithValue(
+              _FailingMessageRepository(streamError: true)),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ChatScreen(request: request(), application: application()),
+        ),
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
+    });
+  });
+}

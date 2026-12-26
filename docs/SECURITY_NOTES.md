@@ -47,7 +47,7 @@ A `banned/{uid}` document (moderator-written) blocks creating or
 updating anything meaningful: profile, private contact, blocks,
 favorites/read markers, listings, listing photos, applications
 (select/reject/complete/RSVP/re-apply), chat and group messages,
-chat photos, ratings, reports and notifications. Reads, leaving a
+chat photos, chat files, ratings, reports and notifications. Reads, leaving a
 group, withdrawing interest, deleting own content and deleting
 the account stay allowed, so a ban never traps a user or their
 data. There is no email-verification requirement for writing;
@@ -75,10 +75,10 @@ messages) and a deterministic id
 `report_{reporterId}_{targetType}_{targetId}`, so one reporter
 cannot flood the queue with repeats of the same target.
 Moderators (console-created `admins/{uid}`) can delete the
-reported message (+ photo bytes), listing photo (also clears
+reported message (+ photo/file bytes), listing photo (also clears
 `hasPhoto`), rating, or the whole listing with cascade, and ban
 the reported user. To do that, admin rules allow reading
-application/group threads and chat photos; that is a deliberate
+application/group threads, chat photos and chat files; that is a deliberate
 moderation capability — keep the admin list to trusted people.
 Reporters can list/delete their own reports; nobody else can read
 the queue.
@@ -86,7 +86,7 @@ the queue.
 ## Listing deletion cascade
 
 Deleting a listing (owner or moderator) best-effort deletes its
-applications, deletable messages + chat-photo bytes, group
+applications, deletable messages + chat-photo/file bytes, group
 messages and listing photo first. The owner can delete every
 application on their listing but only their own messages;
 counterparty messages remain in the orphaned subcollection,
@@ -133,8 +133,30 @@ thread limits); each main collection additionally carries
 `request.time` on create and forbid changing afterwards, so
 creation time cannot be forged even though the display string is
 client-written (bounded, and only affects ordering of one's own
-content). `listingPhotos` and `chatPhotos` are fetch-by-id only
+content). `listingPhotos`, `chatPhotos` and `chatFiles` are fetch-by-id only
 (not listable); `ratings` are listable only scoped to one side of
 the rating. Listings and public profiles remain readable by
 signed-in members by design; approximate coordinates are rounded
 server-side.
+
+## Chat file attachments
+
+Small files (<=700 KB) can be sent in 1:1 and group chat. Bytes
+live base64 in `chatFiles/{messageId}` (same no-Storage pattern
+as chat photos; the cap keeps the document under Firestore's
+1 MiB limit) and the message doc carries name/size/mime only.
+Rules mirror the client allowlist: documents, images, audio and
+zip only — executables, scripts and active web content
+(html/svg/js) are denied in rules, not just hidden in the UI, and
+the MIME is re-derived from the extension on download. Read is
+participants-only (waitlisted/not-selected parties keep read
+history like photos), write is sender-only with block/ban
+enforced, and the collection is not listable. Account deletion,
+listing cascade and moderation message deletion remove the file
+bytes with the message. Picking/opening uses a small platform
+bridge instead of a file_picker plugin (the build machine cannot
+reliably download new pub packages): Android
+ACTION_OPEN_DOCUMENT + cache file opened via FileProvider
+(share-sheet fallback when no viewer exists), web file input +
+Blob download. iOS/desktop have no picker yet and show an error;
+larger files need Firebase Storage (Blaze).

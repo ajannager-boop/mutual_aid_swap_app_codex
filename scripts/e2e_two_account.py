@@ -471,6 +471,50 @@ try:
         'senderId': users['C']['uid'], 'scope': 'application',
         'scopeId': appB4, 'data': 'aGVsbG8='}, track=False)
     check('outsider cannot upload chat photo', st == 403, f'http {st}')
+    # Chat file: message kind=file + bytes in chatFiles/{id}
+    # (<=700 KB, allowlisted types only).
+    file_mid = f'e2e{ts}mfile'
+    st = create_doc('B', f'applications/{appB4}/messages/{file_mid}', {
+        'applicationId': appB4, 'senderId': users['B']['uid'], 'senderName': '',
+        'text': '', 'kind': 'file', 'fileName': 'notes.pdf', 'fileSize': 5,
+        'fileMime': 'application/pdf', 'createdAt': now_iso(), 'read': False})
+    check('B sends file message', st == 200, f'http {st}')
+    st = create_doc('B', f'chatFiles/{file_mid}', ts_fields=('createdAt',), fields={
+        'senderId': users['B']['uid'], 'scope': 'application',
+        'scopeId': appB4, 'name': 'notes.pdf', 'size': 5,
+        'mime': 'application/pdf', 'data': 'aGVsbG8='})
+    check('B uploads chat file bytes', st == 200, f'http {st}')
+    st, _ = get_doc('A', f'chatFiles/{file_mid}')
+    check('owner reads chat file', st == 200, f'http {st}')
+    st, _ = get_doc('C', f'chatFiles/{file_mid}')
+    check('outsider cannot read chat file', st == 403, f'http {st}')
+    st = create_doc('C', f'chatFiles/e2e{ts}fbad', ts_fields=('createdAt',), fields={
+        'senderId': users['C']['uid'], 'scope': 'application',
+        'scopeId': appB4, 'name': 'notes.pdf', 'size': 5,
+        'mime': 'application/pdf', 'data': 'aGVsbG8='}, track=False)
+    check('outsider cannot upload chat file', st == 403, f'http {st}')
+    st = create_doc('B', f'applications/{appB4}/messages/e2e{ts}mexe', {
+        'applicationId': appB4, 'senderId': users['B']['uid'], 'senderName': '',
+        'text': '', 'kind': 'file', 'fileName': 'run.exe', 'fileSize': 5,
+        'fileMime': 'application/octet-stream', 'createdAt': now_iso(),
+        'read': False}, track=False)
+    check('executable file message denied', st == 403, f'http {st}')
+    st = create_doc('B', f'chatFiles/e2e{ts}fbig', ts_fields=('createdAt',), fields={
+        'senderId': users['B']['uid'], 'scope': 'application',
+        'scopeId': appB4, 'name': 'big.pdf', 'size': 700001,
+        'mime': 'application/pdf', 'data': 'aGVsbG8='}, track=False)
+    check('oversize chat file denied', st == 403, f'http {st}')
+    st = create_doc('B', f'chatFiles/e2e{ts}fhtml', ts_fields=('createdAt',), fields={
+        'senderId': users['B']['uid'], 'scope': 'application',
+        'scopeId': appB4, 'name': 'page.html', 'size': 5,
+        'mime': 'text/html', 'data': 'aGVsbG8='}, track=False)
+    check('active-content chat file denied', st == 403, f'http {st}')
+    st = create_doc('B', f'applications/{appB4}/messages/e2e{ts}mmeta', {
+        'applicationId': appB4, 'senderId': users['B']['uid'], 'senderName': '',
+        'text': 'meta on text', 'kind': 'text', 'fileName': 'notes.pdf',
+        'fileSize': 5, 'fileMime': 'application/pdf',
+        'createdAt': now_iso(), 'read': False}, track=False)
+    check('file metadata on text message denied', st == 403, f'http {st}')
     st = update_doc('A', f'applications/{appB4}', {'status': 'active'})
     check('owner selects B', st == 200, f'http {st}')
     update_doc('A', f'requests/{req4}', {'participants': [users['A']['uid'], users['B']['uid']]})
@@ -767,6 +811,8 @@ try:
     check('listingPhotos not listable', st == 403, f'http {st}')
     st = run_query('B', 'chatPhotos')
     check('chatPhotos not listable', st == 403, f'http {st}')
+    st = run_query('B', 'chatFiles')
+    check('chatFiles not listable', st == 403, f'http {st}')
     st = run_query('B', 'ratings')
     check('ratings not bulk-listable', st == 403, f'http {st}')
     st = run_query('B', 'ratings', 'toUid', users['B']['uid'])
@@ -797,6 +843,12 @@ try:
         'senderId': users['C']['uid'], 'scope': 'group', 'scopeId': req2,
         'data': 'aGVsbG8='}, ts_fields=('createdAt',), track=False)
     check('organizer-blocked sender cannot upload group photo',
+          st == 403, f'http {st}')
+    st = create_doc('C', f'chatFiles/e2e{ts}gfile', {
+        'senderId': users['C']['uid'], 'scope': 'group', 'scopeId': req2,
+        'name': 'notes.pdf', 'size': 5, 'mime': 'application/pdf',
+        'data': 'aGVsbG8='}, ts_fields=('createdAt',), track=False)
+    check('organizer-blocked sender cannot upload group file',
           st == 403, f'http {st}')
     delete_doc('A', f"users/{users['A']['uid']}/blocks/{users['C']['uid']}")
     delete_doc('B', f"users/{users['B']['uid']}/blocks/{users['C']['uid']}")
