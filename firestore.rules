@@ -594,18 +594,24 @@ service cloud.firestore {
         return request.resource.data.get('participants', [])
           .removeAll(resource.data.get('participants', []));
       }
-      // Split allows so each feed query can prove readability
-      // from its constraints (rules are not filters): public
-      // query, legacy no-community query, own-listings query,
-      // per-community query, moderator unfiltered query.
-      allow get, list: if isSignedIn()
-        && resource.data.get('visibility', 'public') != 'community';
-      allow get, list: if isSignedIn()
-        && resource.data.get('communityId', '') == '';
-      allow get, list: if isOwner(resource.data.ownerId);
-      allow get, list: if isAdmin();
-      allow get, list: if isCommunityMemberOf(
-        resource.data.get('communityId', ''));
+      // Get: single-document visibility (legacy docs without a
+      // visibility field are public).
+      allow get: if canReadListingData(resource.data);
+      // List: split allows so each feed query can prove
+      // readability from its constraints (rules are not
+      // filters): public query, legacy no-community query,
+      // own-listings query, per-community query, moderator
+      // unfiltered query. No get() defaults here: a default
+      // makes the clause provable for unconstrained queries and
+      // leaks community-only listings (live E2E catch).
+      allow list: if isSignedIn()
+        && resource.data.visibility == 'public';
+      allow list: if isSignedIn()
+        && resource.data.communityId == '';
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+      allow list: if isAdmin();
+      allow list: if isCommunityMemberOf(resource.data.communityId);
       allow create: if isSignedIn() && !isBanned()
         && validListing(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid
