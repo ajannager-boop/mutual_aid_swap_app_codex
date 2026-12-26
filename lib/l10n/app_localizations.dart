@@ -4448,6 +4448,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This browser translates on-device. Models download once per language pair, then work offline.'**
   String get translationWebHint;
+
+  /// No description provided for @alreadyInterestedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Your interest is already open for this listing.'**
+  String get alreadyInterestedSnack;
+
+  /// No description provided for @selectConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Select {name}? They take one of the {capacity} spot(s) ({active} filled so far) and join the group. Other interested people stay in the running while spots remain.'**
+  String selectConfirmBody(String name, int capacity, int active);
+
+  /// No description provided for @selectConfirmLastSpot.
+  ///
+  /// In en, this message translates to:
+  /// **'Select {name}? This fills the last of the {capacity} spot(s). Everyone else who showed interest moves to the waitlist and is notified; if a spot opens again they can be picked from there.'**
+  String selectConfirmLastSpot(String name, int capacity);
 }
 
 class _AppLocalizationsDelegate

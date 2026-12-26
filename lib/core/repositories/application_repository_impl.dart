@@ -69,7 +69,8 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
     // Deterministic id (also enforced by Firestore rules) prevents
     // duplicate applications for the same listing + applicant.
     final doc = _db.collection('applications').doc('${requestId}_$applicantId');
-    // Probe for a previous (withdrawn/rejected) application. If the
+    // Probe for a previous (withdrawn/rejected/not-selected/removed)
+    // application. If the
     // probe itself is denied (older rules denied reading a missing
     // doc), fall through to create — create rules still enforce
     // ownership, listing state and blocks.
@@ -85,7 +86,8 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
       final status = (existing.data()?['status'] ?? '').toString();
       if (status == ApplicationStatus.withdrawn ||
           status == ApplicationStatus.rejected ||
-          status == ApplicationStatus.notSelected) {
+          status == ApplicationStatus.notSelected ||
+          status == ApplicationStatus.removed) {
         await doc.update({
           'status': waitlist ? ApplicationStatus.waitlisted : ApplicationStatus.pending,
           'intro': intro.trim(),

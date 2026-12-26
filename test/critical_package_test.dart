@@ -62,11 +62,16 @@ void main() {
         expect(canWithdraw(s), isFalse, reason: s);
       }
     });
-    test('reapply after withdraw/reject/not-selected', () {
+    test('reapply after withdraw/reject/not-selected/removed', () {
       expect(canReapply('withdrawn'), isTrue);
       expect(canReapply('rejected'), isTrue);
       expect(canReapply('not_selected'), isTrue);
+      // Removed from the group is not a ban: the spot may open
+      // again and the person can show interest anew.
+      expect(canReapply('removed'), isTrue);
       expect(canReapply('active'), isFalse);
+      expect(canReapply('completed'), isFalse);
+      expect(canReapply('pending'), isFalse);
     });
     test('chat writable only chatting/active/completed', () {
       expect(isChatWritable('chatting'), isTrue);
@@ -136,6 +141,46 @@ void main() {
       store.requests.removeWhere((r) => r.id == 'r1');
       store.applications
           .removeWhere((a) => a.id == 'r1_${DemoStore.demoUid}');
+    });
+    test('demo re-interest after removal reopens as pending', () {
+      final store = DemoStore.instance;
+      store.applications.add(ApplicationModel(
+          id: 'r2_${DemoStore.demoUid}',
+          requestId: 'r2',
+          ownerId: 'o',
+          applicantId: DemoStore.demoUid,
+          status: 'removed'));
+      final reopened = store.applyToRequest(
+          requestId: 'r2', ownerId: 'o', applicantId: DemoStore.demoUid);
+      expect(reopened, isTrue);
+      expect(
+          store.applications
+              .firstWhere((a) => a.id == 'r2_${DemoStore.demoUid}')
+              .status,
+          'pending');
+      store.applications
+          .removeWhere((a) => a.id == 'r2_${DemoStore.demoUid}');
+    });
+    test('demo lifecycle notice replaces, message notice throttles', () {
+      final store = DemoStore.instance;
+      store.addTypedNotification(
+          type: 'not_selected', actorId: 'o', dedupeKey: 'ns-test');
+      store.markNotificationRead('ns-test');
+      store.addTypedNotification(
+          type: 'not_selected', actorId: 'o', dedupeKey: 'ns-test');
+      final ns = store.notifications.where((n) => n.id == 'ns-test').toList();
+      expect(ns.length, 1);
+      expect(ns.single.read, isFalse); // fresh unread, not swallowed
+      store.addTypedNotification(
+          type: 'message_received', actorId: 'o', dedupeKey: 'msg-test');
+      store.markNotificationRead('msg-test');
+      store.addTypedNotification(
+          type: 'message_received', actorId: 'o', dedupeKey: 'msg-test');
+      expect(
+          store.notifications.firstWhere((n) => n.id == 'msg-test').read,
+          isTrue); // throttled: first notice kept
+      store.notifications
+          .removeWhere((n) => n.id == 'ns-test' || n.id == 'msg-test');
     });
   });
 }

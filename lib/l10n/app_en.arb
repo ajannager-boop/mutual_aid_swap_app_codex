@@ -1213,5 +1213,10 @@
   "translationDownloadModel": "Download model",
   "translationCheckAgain": "Check again",
   "translationModelsHint": "Models download once per language (about 30 MB each) and then work offline. Nothing you read leaves this device.",
-  "translationWebHint": "This browser translates on-device. Models download once per language pair, then work offline."
+  "translationWebHint": "This browser translates on-device. Models download once per language pair, then work offline.",
+  "alreadyInterestedSnack": "Your interest is already open for this listing.",
+  "selectConfirmBody": "Select {name}? They take one of the {capacity} spot(s) ({active} filled so far) and join the group. Other interested people stay in the running while spots remain.",
+  "selectConfirmLastSpot": "Select {name}? This fills the last of the {capacity} spot(s). Everyone else who showed interest moves to the waitlist and is notified; if a spot opens again they can be picked from there.",
+  "@selectConfirmBody": {"placeholders": {"name": {"type": "String"}, "capacity": {"type": "int"}, "active": {"type": "int"}}},
+  "@selectConfirmLastSpot": {"placeholders": {"name": {"type": "String"}, "capacity": {"type": "int"}}}
 }

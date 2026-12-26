@@ -2475,4 +2475,18 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get translationWebHint =>
       'Dieser Browser übersetzt auf dem Gerät. Modelle werden einmal pro Sprachpaar heruntergeladen und funktionieren danach offline.';
+
+  @override
+  String get alreadyInterestedSnack =>
+      'Dein Interesse an diesem Eintrag ist bereits offen.';
+
+  @override
+  String selectConfirmBody(String name, int capacity, int active) {
+    return '$name auswaehlen? Die Person nimmt einen der $capacity Plaetze ($active bisher belegt) und kommt in die Gruppe. Andere Interessierte bleiben im Rennen, solange Plaetze frei sind.';
+  }
+
+  @override
+  String selectConfirmLastSpot(String name, int capacity) {
+    return '$name auswaehlen? Damit ist der letzte der $capacity Plaetze belegt. Alle anderen Interessierten kommen auf die Warteliste und werden benachrichtigt; wird ein Platz frei, koennen sie von dort ausgewaehlt werden.';
+  }
 }

@@ -21,6 +21,25 @@ String notificationDedupeKey({
   return '${type}_${target}_${actorId}_$stamp';
 }
 
+/// Lifecycle events that can legitimately happen again for the same
+/// application (re-interest after removal, select -> remove ->
+/// select again, spot opens twice...). For these, notify() replaces
+/// any previous notice with the same deterministic id so the
+/// recipient always gets a fresh unread notification; message
+/// notices stay throttled by the per-day dedupe id.
+const kFreshNotificationTypes = {
+  'application_received',
+  'application_accepted',
+  'application_rejected',
+  'chat_started',
+  'not_selected',
+  'spot_opened',
+  'participant_removed',
+  'applicant_withdrawn',
+  'listing_closed',
+  'event_no_show',
+};
+
 class NotificationRepositoryImpl implements NotificationRepository {
   final _db = FirebaseFirestore.instance;
 
@@ -133,7 +152,17 @@ class NotificationRepositoryImpl implements NotificationRepository {
               applicationId: applicationId,
               day: DateTime.now(),
             );
-      await _inbox(recipientId).doc(key).set(data);
+      final doc = _inbox(recipientId).doc(key);
+      if (kFreshNotificationTypes.contains(type)) {
+        // Rules let the actor retract a notice they sent; deleting
+        // first turns the repeat event into a fresh create (new
+        // createdAt, unread) instead of a denied update. A missing
+        // doc delete is allowed, so first events are unaffected.
+        try {
+          await doc.delete();
+        } catch (_) {}
+      }
+      await doc.set(data);
     } catch (_) {
       // Notification delivery must never fail the underlying action.
     }

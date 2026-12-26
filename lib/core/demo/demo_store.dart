@@ -1699,7 +1699,7 @@ class DemoStore {
         (a) => a.requestId == requestId && a.applicantId == applicantId);
     if (existingIdx != -1) {
       final s = applications[existingIdx].status;
-      if (s == 'withdrawn' || s == 'rejected' || s == 'not_selected') {
+      if (s == 'withdrawn' || s == 'rejected' || s == 'not_selected' || s == 'removed') {
         applications[existingIdx] = applications[existingIdx]
             .copyWith(status: waitlist ? 'waitlisted' : 'pending');
         _persistApplications();
@@ -1904,7 +1904,23 @@ class DemoStore {
     String? dedupeKey,
   }) {
     if (dedupeKey != null && notifications.any((n) => n.id == dedupeKey)) {
-      return;
+      // Lifecycle events replace the old notice with a fresh unread
+      // one (mirrors the Firestore repository); throttled types
+      // (messages) keep the first notice.
+      const freshTypes = {
+        'application_received',
+        'application_accepted',
+        'application_rejected',
+        'chat_started',
+        'not_selected',
+        'spot_opened',
+        'participant_removed',
+        'applicant_withdrawn',
+        'listing_closed',
+        'event_no_show',
+      };
+      if (!freshTypes.contains(type)) return;
+      notifications.removeWhere((n) => n.id == dedupeKey);
     }
     notifications.insert(
       0,

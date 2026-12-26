@@ -1045,5 +1045,8 @@
   "translationDownloadModel": "Model downloaden",
   "translationCheckAgain": "Opnieuw controleren",
   "translationModelsHint": "Modellen downloaden één keer per taal (ongeveer 30 MB elk) en werken daarna offline. Niets wat je leest verlaat dit apparaat.",
-  "translationWebHint": "Deze browser vertaalt op het apparaat. Modellen downloaden één keer per taalpaar en werken daarna offline."
+  "translationWebHint": "Deze browser vertaalt op het apparaat. Modellen downloaden één keer per taalpaar en werken daarna offline.",
+  "alreadyInterestedSnack": "Je interesse voor deze oproep staat al open.",
+  "selectConfirmBody": "{name} selecteren? Diegene neemt een van de {capacity} plek(ken) ({active} al bezet) en doet mee met de groep. Andere geinteresseerden blijven meedoen zolang er plekken over zijn.",
+  "selectConfirmLastSpot": "{name} selecteren? Daarmee is de laatste van de {capacity} plek(ken) bezet. Alle andere geinteresseerden gaan op de wachtlijst en krijgen bericht; als er weer een plek vrijkomt, kunnen ze daaruit gekozen worden."
 }

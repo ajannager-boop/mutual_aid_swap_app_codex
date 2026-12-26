@@ -85,11 +85,13 @@ Future<void> showInterestFlow(
     }
     messenger.showSnackBar(
       SnackBar(
-          content: Text(waitlist
-              ? l10n.waitlistSnack
-              : DemoStore.instance.demoMode
-                  ? l10n.demoOwnerReplied
-                  : l10n.interestSavedSnack)),
+          content: Text(!created
+              ? l10n.alreadyInterestedSnack
+              : waitlist
+                  ? l10n.waitlistSnack
+                  : DemoStore.instance.demoMode
+                      ? l10n.demoOwnerReplied
+                      : l10n.interestSavedSnack)),
     );
   } catch (_) {
     messenger.showSnackBar(

@@ -779,14 +779,14 @@ service cloud.firestore {
                 && resource.data.status
                      in ['pending', 'chatting', 'waitlisted', 'active']
                 && request.resource.data.status == 'withdrawn')
-              // Applicant re-applies after withdraw/reject/not-selected.
+              // Applicant re-applies after withdraw/reject/not-selected/removed.
               || (resource.data.applicantId == request.auth.uid
                 && !isBanned()
                 && !blockedEither(request.auth.uid,
                      resource.data.ownerId)
                 && get(/databases/$(database)/documents/requests/$(resource.data.requestId)).data.status == 'open'
                 && resource.data.status
-                     in ['withdrawn', 'rejected', 'not_selected']
+                     in ['withdrawn', 'rejected', 'not_selected', 'removed']
                 && request.resource.data.status
                      in ['pending', 'waitlisted'])
             ))

@@ -2446,4 +2446,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get translationWebHint =>
       'This browser translates on-device. Models download once per language pair, then work offline.';
+
+  @override
+  String get alreadyInterestedSnack =>
+      'Your interest is already open for this listing.';
+
+  @override
+  String selectConfirmBody(String name, int capacity, int active) {
+    return 'Select $name? They take one of the $capacity spot(s) ($active filled so far) and join the group. Other interested people stay in the running while spots remain.';
+  }
+
+  @override
+  String selectConfirmLastSpot(String name, int capacity) {
+    return 'Select $name? This fills the last of the $capacity spot(s). Everyone else who showed interest moves to the waitlist and is notified; if a spot opens again they can be picked from there.';
+  }
 }

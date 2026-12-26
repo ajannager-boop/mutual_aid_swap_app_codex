@@ -11,7 +11,10 @@ bool canWithdraw(String status) =>
     kOpenInterestStatuses.contains(status) || status == ApplicationStatus.active;
 
 bool canReapply(String status) =>
-    status == ApplicationStatus.withdrawn || status == ApplicationStatus.rejected || status == ApplicationStatus.notSelected;
+    status == ApplicationStatus.withdrawn ||
+    status == ApplicationStatus.rejected ||
+    status == ApplicationStatus.notSelected ||
+    status == ApplicationStatus.removed;
 
 bool isChatWritable(String status) =>
     status == ApplicationStatus.chatting || status == ApplicationStatus.active || status == 'completed';

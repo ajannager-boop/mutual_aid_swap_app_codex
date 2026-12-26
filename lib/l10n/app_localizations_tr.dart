@@ -2450,4 +2450,17 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get translationWebHint =>
       'Bu tarayıcı cihaz üzerinde çeviri yapar. Modeller dil çifti başına bir kez indirilir, sonra çevrimdışı çalışır.';
+
+  @override
+  String get alreadyInterestedSnack => 'Bu ilan için ilgin zaten açık.';
+
+  @override
+  String selectConfirmBody(String name, int capacity, int active) {
+    return '$name seçilsin mi? $capacity yerden birini alır (şu ana kadar $active dolu) ve gruba katılır. Yer kaldıkça ilgilenen diğer kişiler yarışta kalır.';
+  }
+
+  @override
+  String selectConfirmLastSpot(String name, int capacity) {
+    return '$name seçilsin mi? Bu, $capacity yerin sonuncusunu doldurur. İlgilenen diğer herkes bekleme listesine alınır ve bilgilendirilir; yer açılırsa oradan seçilebilirler.';
+  }
 }

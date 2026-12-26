@@ -2465,4 +2465,18 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get translationWebHint =>
       'Deze browser vertaalt op het apparaat. Modellen downloaden één keer per taalpaar en werken daarna offline.';
+
+  @override
+  String get alreadyInterestedSnack =>
+      'Je interesse voor deze oproep staat al open.';
+
+  @override
+  String selectConfirmBody(String name, int capacity, int active) {
+    return '$name selecteren? Diegene neemt een van de $capacity plek(ken) ($active al bezet) en doet mee met de groep. Andere geinteresseerden blijven meedoen zolang er plekken over zijn.';
+  }
+
+  @override
+  String selectConfirmLastSpot(String name, int capacity) {
+    return '$name selecteren? Daarmee is de laatste van de $capacity plek(ken) bezet. Alle andere geinteresseerden gaan op de wachtlijst en krijgen bericht; als er weer een plek vrijkomt, kunnen ze daaruit gekozen worden.';
+  }
 }

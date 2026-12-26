@@ -1045,5 +1045,8 @@
   "translationDownloadModel": "Modell herunterladen",
   "translationCheckAgain": "Erneut prüfen",
   "translationModelsHint": "Modelle werden einmal pro Sprache heruntergeladen (je etwa 30 MB) und funktionieren danach offline. Nichts, was du liest, verlässt dieses Gerät.",
-  "translationWebHint": "Dieser Browser übersetzt auf dem Gerät. Modelle werden einmal pro Sprachpaar heruntergeladen und funktionieren danach offline."
+  "translationWebHint": "Dieser Browser übersetzt auf dem Gerät. Modelle werden einmal pro Sprachpaar heruntergeladen und funktionieren danach offline.",
+  "alreadyInterestedSnack": "Dein Interesse an diesem Eintrag ist bereits offen.",
+  "selectConfirmBody": "{name} auswaehlen? Die Person nimmt einen der {capacity} Plaetze ({active} bisher belegt) und kommt in die Gruppe. Andere Interessierte bleiben im Rennen, solange Plaetze frei sind.",
+  "selectConfirmLastSpot": "{name} auswaehlen? Damit ist der letzte der {capacity} Plaetze belegt. Alle anderen Interessierten kommen auf die Warteliste und werden benachrichtigt; wird ein Platz frei, koennen sie von dort ausgewaehlt werden."
 }
