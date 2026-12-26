@@ -205,14 +205,17 @@ class CommunityPosterScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    Text(
-                      '${l10n.inviteCodeLabel}: $inviteCode',
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${l10n.inviteCodeLabel}: $inviteCode',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.1,
                         color: Colors.white,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 8),

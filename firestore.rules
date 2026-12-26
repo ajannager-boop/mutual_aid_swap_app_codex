@@ -432,6 +432,17 @@ service cloud.firestore {
                   || actor
                        in communityDoc(d.listingId).get('moderatorIds', []))
               && userId in communityDoc(d.listingId).get('memberIds', []))
+            // Member removed: leader notifies the removed owner
+            // (no longer a member) that their listings detached.
+            || (d.type == 'community_listing_removed'
+              && d.applicationId == ''
+              && userId != actor
+              && actor in communityDoc(d.listingId).get('memberIds', [])
+              && (communityDoc(d.listingId).ownerId == actor
+                  || actor
+                       in communityDoc(d.listingId).get('moderatorIds', []))
+              && !(userId
+                     in communityDoc(d.listingId).get('memberIds', [])))
             || (d.type == 'community_join_rejected'
               && d.applicationId == ''
               && actor in communityDoc(d.listingId).get('memberIds', [])
