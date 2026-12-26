@@ -277,10 +277,16 @@
   "profileCompleteTitle": "Profil vervollständigen",
   "profileCompleteBody": "Füge deine Stadt und Fähigkeiten hinzu, damit Nachbarn dich finden und dir vertrauen können.",
   "profileCompleteAction": "Profil bearbeiten",
-  "placeSearchHint": "Stadt suchen (weltweit)",
-  "placeSearchEmpty": "Keine Stadt gefunden. Andere Schreibweise versuchen.",
-  "placeSearchFailed": "Stadtsuche nicht verfügbar. Verbindung prüfen.",
-  "locationPrivacyNote": "Öffentlich wird nur deine ungefähre Gegend (Stadtteil und Stadt) gezeigt — nie deine Hausnummer. Deine genaue Adresse teilst du nur im Chat, wenn du es möchtest.",
+  "placeSearchHint": "Straße, Viertel oder Stadt suchen",
+  "placeSearchEmpty": "Kein Ort gefunden. Versuche eine andere Schreibweise.",
+  "placeSearchFailed": "Ortssuche nicht verfügbar. Prüfe deine Verbindung.",
+  "locationPrivacyNote": "Öffentlich sichtbar sind nur dein Straßenbereich, Viertel und deine Stadt — niemals Hausnummer oder genaue Adresse. Teile deine genaue Adresse nur im Chat, wenn du möchtest.",
+  "useMyLocation": "Meinen Standort verwenden",
+  "locatingArea": "Dein Bereich wird gesucht…",
+  "detectedAreaTitle": "Erkannter Bereich",
+  "useDetectedArea": "Diesen Bereich verwenden",
+  "locationDenied": "Standortberechtigung abgelehnt. Suche stattdessen deine Straße oder dein Viertel.",
+  "locationUnavailable": "Standort gerade nicht verfügbar. Suche stattdessen deine Straße oder dein Viertel.",
   "showOriginal": "Original",
   "showTranslation": "Übersetzung",
   "translating": "Übersetzen…",
@@ -830,6 +836,36 @@
   "notifSavedSearchTitle": "Neuer Eintrag für deine gespeicherte Suche",
   "notifSavedSearchBody": "\"{title}\" passt zu deiner gespeicherten Suche.",
   "@notifSavedSearchBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCommunityJoinRequestTitle": "Neue Beitrittsanfrage",
+  "notifCommunityJoinRequestBody": "{actor} möchte „{title}“ beitreten.",
+  "@notifCommunityJoinRequestBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCommunityJoinApprovedTitle": "Beitritt genehmigt",
+  "notifCommunityJoinApprovedBody": "Du bist jetzt Mitglied von „{title}“.",
+  "@notifCommunityJoinApprovedBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCommunityJoinRejectedTitle": "Beitritt abgelehnt",
+  "notifCommunityJoinRejectedBody": "Deine Anfrage, „{title}“ beizutreten, wurde abgelehnt.",
+  "@notifCommunityJoinRejectedBody": {
     "placeholders": {
       "title": {
         "type": "String"

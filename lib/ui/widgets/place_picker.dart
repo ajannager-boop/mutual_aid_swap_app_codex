@@ -2,15 +2,19 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/device_location.dart';
 import '../../core/place_search.dart';
 import '../../core/places.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 
-/// City picker with worldwide search (OpenStreetMap Nominatim) and the
-/// seed city list as instant suggestions. Selecting a result reports a
-/// city-level [Place]; free text alone never changes the selection, so
-/// stored coordinates always come from a real place.
+/// Place picker with worldwide search (OpenStreetMap Nominatim):
+/// street, neighbourhood, district and city names are selectable
+/// ("Kerkstraat, Eindhoven"), the seed city list gives instant
+/// suggestions, and "Use my location" proposes the detected
+/// street area for confirmation. Free text alone never changes
+/// the selection, so stored coordinates always come from a real
+/// place and stay grid-snapped; house numbers never appear.
 class PlacePicker extends StatefulWidget {
   /// Null = no city chosen yet. The picker must never invent a
   /// default city (previously Eindhoven) for users elsewhere.
@@ -37,6 +41,9 @@ class _PlacePickerState extends State<PlacePicker> {
   bool _showResults = false;
   bool _failed = false;
   int _requestSeq = 0;
+  bool _locating = false;
+  Place? _detected;
+  String? _locateError;
 
   @override
   void initState() {
@@ -66,6 +73,7 @@ class _PlacePickerState extends State<PlacePicker> {
     final seedMatches = kPlaces
         .where((p) =>
             p.city.toLowerCase().contains(query.toLowerCase()) ||
+            p.neighborhood.toLowerCase().contains(query.toLowerCase()) ||
             p.label.toLowerCase().contains(query.toLowerCase()))
         .toList();
     setState(() {
@@ -78,7 +86,9 @@ class _PlacePickerState extends State<PlacePicker> {
       final seq = ++_requestSeq;
       try {
         final lang = Localizations.localeOf(context).languageCode;
-        final found = await searchPlaces(query, languageCode: lang);
+        final found = await searchPlaces(query,
+            languageCode: lang,
+            cityHint: widget.initialPlace?.city ?? '');
         if (!mounted || seq != _requestSeq) return;
         final merged = <String, Place>{
           for (final p in seedMatches) p.id: p,
@@ -106,6 +116,47 @@ class _PlacePickerState extends State<PlacePicker> {
     });
   }
 
+  Future<void> _useMyLocation() async {
+    final l10n = AppLocalizations.of(context)!;
+    setState(() {
+      _locating = true;
+      _detected = null;
+      _locateError = null;
+    });
+    final result = await getDeviceLocation();
+    if (!mounted) return;
+    switch (result) {
+      case DeviceLocationDenied():
+        setState(() {
+          _locating = false;
+          _locateError = l10n.locationDenied;
+        });
+      case DeviceLocationUnavailable():
+        setState(() {
+          _locating = false;
+          _locateError = l10n.locationUnavailable;
+        });
+      case DeviceLocationFound(:final latitude, :final longitude):
+        try {
+          final lang = Localizations.localeOf(context).languageCode;
+          final place = await reverseGeocodePlace(latitude, longitude,
+              languageCode: lang);
+          if (!mounted) return;
+          setState(() {
+            _locating = false;
+            _detected = place;
+            _locateError = place == null ? l10n.locationUnavailable : null;
+          });
+        } catch (_) {
+          if (!mounted) return;
+          setState(() {
+            _locating = false;
+            _locateError = l10n.locationUnavailable;
+          });
+        }
+    }
+  }
+
   void _select(Place place) {
     _debounce?.cancel();
     _requestSeq++;
@@ -115,6 +166,8 @@ class _PlacePickerState extends State<PlacePicker> {
       _showResults = false;
       _searching = false;
       _failed = false;
+      _detected = null;
+      _locateError = null;
     });
     widget.onChanged(place);
     FocusScope.of(context).unfocus();
@@ -168,6 +221,63 @@ class _PlacePickerState extends State<PlacePicker> {
             ],
           ),
         ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _locating ? null : _useMyLocation,
+            icon: _locating
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.my_location_rounded, size: 18),
+            label: Text(_locating ? l10n.locatingArea : l10n.useMyLocation),
+          ),
+        ),
+        if (_locateError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(_locateError!,
+                style: TextStyle(fontSize: 12.5, color: muted, height: 1.3)),
+          ),
+        if (_detected != null)
+          Container(
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceOf(context),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.borderOf(context)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.my_location_rounded,
+                    size: 18, color: AppColors.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l10n.detectedAreaTitle,
+                          style: TextStyle(fontSize: 11.5, color: muted)),
+                      Text(_detected!.label,
+                          style: const TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => _select(_detected!),
+                  child: Text(l10n.useDetectedArea),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  onPressed: () => setState(() => _detected = null),
+                ),
+              ],
+            ),
+          ),
         if (_showResults)
           Container(
             margin: const EdgeInsets.only(top: 6),
@@ -189,8 +299,14 @@ class _PlacePickerState extends State<PlacePicker> {
                       for (final place in _results)
                         ListTile(
                           dense: true,
-                          leading: const Icon(Icons.location_city_rounded,
-                              size: 18, color: AppColors.primary),
+                          leading: Icon(
+                              place.isStreet
+                                  ? Icons.signpost_outlined
+                                  : place.neighborhood.isNotEmpty
+                                      ? Icons.holiday_village_outlined
+                                      : Icons.location_city_rounded,
+                              size: 18,
+                              color: AppColors.primary),
                           title: Text(place.label,
                               style: const TextStyle(fontSize: 14)),
                           onTap: () => _select(place),

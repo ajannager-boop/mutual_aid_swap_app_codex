@@ -69,6 +69,12 @@ class DemoStore {
   final List<ApplicationModel> applications = [];
   final Map<String, List<MessageModel>> messages = {};
   final Map<String, List<MessageModel>> groupMessages = {};
+
+  /// Community chat by community id (demo mirror of
+  /// communities/{id}/messages) and join requests by community id
+  /// (communities/{id}/joinRequests).
+  final Map<String, List<MessageModel>> communityMessages = {};
+  final Map<String, List<CommunityJoinRequest>> joinRequests = {};
   final List<AppNotification> notifications = [];
   final List<RewardModel> ratings = [];
 
@@ -291,6 +297,21 @@ class DemoStore {
     }
     _loadMessageMap('demo_messages', messages);
     _loadMessageMap('demo_group_messages', groupMessages);
+    _loadMessageMap('demo_community_messages', communityMessages);
+    final joinRaw = _prefs!.getString('demo_join_requests');
+    if (joinRaw != null) {
+      try {
+        (jsonDecode(joinRaw) as Map<String, dynamic>).forEach((k, v) {
+          if (v is List) {
+            joinRequests[k] = v
+                .whereType<Map>()
+                .map((e) => CommunityJoinRequest.fromJson(
+                    Map<String, dynamic>.from(e)))
+                .toList();
+          }
+        });
+      } catch (_) {}
+    }
 
     // Schema bump must never wipe user data (data-continuity
     // guarantee): older demo data is kept as-is, seed content is
@@ -768,6 +789,7 @@ class DemoStore {
         moderatorIds: const ['seed-demo-2'],
         memberIds: const [demoUid, 'seed-demo-2', 'seed-demo-5', 'seed-demo-7'],
         createdAt: now.subtract(const Duration(days: 21)),
+        inviteCode: 'STRP-DEMO-26',
       ));
       _persistCommunities();
     }
@@ -784,9 +806,27 @@ class DemoStore {
         moderatorIds: const [],
         memberIds: const ['seed-demo-2', 'seed-demo-5', 'seed-demo-8'],
         createdAt: now.subtract(const Duration(days: 9)),
+        joinMode: 'approval',
+        inviteCode: 'BIKE-DEMO-26',
       ));
       _persistCommunities();
     }
+    // Persisted seed communities from before join modes/invite
+    // codes: top up once (empty invite code marks pre-feature data).
+    var toppedUp = false;
+    for (var i = 0; i < communities.length; i++) {
+      final c = communities[i];
+      if (c.inviteCode.isNotEmpty) continue;
+      if (c.id == 'demo-community-strijp') {
+        communities[i] = c.copyWith(inviteCode: 'STRP-DEMO-26');
+        toppedUp = true;
+      } else if (c.id == 'demo-community-bikes') {
+        communities[i] =
+            c.copyWith(inviteCode: 'BIKE-DEMO-26', joinMode: 'approval');
+        toppedUp = true;
+      }
+    }
+    if (toppedUp) _persistCommunities();
     void seedAnnouncement(String communityId, CommunityAnnouncement a) {
       final list = announcements.putIfAbsent(communityId, () => []);
       if (!list.any((e) => e.id == a.id)) {
@@ -826,20 +866,74 @@ class DemoStore {
     // Tag a few seed listings into the communities so the community
     // feed and the home "my communities" filter have content.
     const seedCommunityOf = {
-      'demo-1': ('demo-community-strijp', 'Strijp Neighbours'),
-      'demo-4': ('demo-community-strijp', 'Strijp Neighbours'),
-      'demo-2': ('demo-community-bikes', 'Eindhoven Bike Helpers'),
+      'demo-1': ('demo-community-strijp', 'Strijp Neighbours', 'community'),
+      'demo-4': ('demo-community-strijp', 'Strijp Neighbours', 'community'),
+      'demo-2': ('demo-community-bikes', 'Eindhoven Bike Helpers', 'public'),
     };
     var taggedSeed = false;
     for (var i = 0; i < requests.length; i++) {
       final tag = seedCommunityOf[requests[i].id];
       if (tag != null && requests[i].communityId.isEmpty) {
-        requests[i] = requests[i]
-            .copyWith(communityId: tag.$1, communityName: tag.$2);
+        requests[i] = requests[i].copyWith(
+            communityId: tag.$1, communityName: tag.$2, visibility: tag.$3);
         taggedSeed = true;
       }
     }
     if (taggedSeed) _persistRequests();
+    // Seed community chat + a pending join request for the demo
+    // owner's community, so chat/pin/approval flows are reachable
+    // in demo without a second device.
+    void seedCommunityMessage(String communityId, MessageModel m) {
+      final list = communityMessages.putIfAbsent(communityId, () => []);
+      if (!list.any((e) => e.id == m.id)) {
+        list.add(m);
+        _persistMessages();
+      }
+    }
+
+    seedCommunityMessage(
+        'demo-community-strijp',
+        MessageModel(
+          id: 'demo-cmsg-pin',
+          applicationId: 'demo-community-strijp',
+          senderId: 'seed-demo-2',
+          senderName: 'Emre K.',
+          text: 'Pinned: tool swap Saturday 10:00 at the community '
+              'centre. Bring what you can lend!',
+          createdAt: now.subtract(const Duration(days: 2)),
+          pinned: true,
+        ));
+    seedCommunityMessage(
+        'demo-community-strijp',
+        MessageModel(
+          id: 'demo-cmsg-1',
+          applicationId: 'demo-community-strijp',
+          senderId: 'seed-demo-5',
+          senderName: 'Sanne V.',
+          text: 'Does anyone have a long ladder for Saturday?',
+          createdAt: now.subtract(const Duration(hours: 5)),
+        ));
+    seedCommunityMessage(
+        'demo-community-bikes',
+        MessageModel(
+          id: 'demo-cmsg-bike-1',
+          applicationId: 'demo-community-bikes',
+          senderId: 'seed-demo-2',
+          senderName: 'Emre K.',
+          text: 'Thursday winter check: lights and brakes, bring '
+              'your bike from 19:00.',
+          createdAt: now.subtract(const Duration(days: 1)),
+        ));
+    final strijpRequests =
+        joinRequests.putIfAbsent('demo-community-strijp', () => []);
+    if (!strijpRequests.any((r) => r.uid == 'seed-demo-9')) {
+      strijpRequests.add(CommunityJoinRequest(
+        uid: 'seed-demo-9',
+        name: 'Mila R.',
+        createdAt: now.subtract(const Duration(hours: 3)),
+      ));
+      _persistJoinRequests();
+    }
     // Seed favorites so the Favorites segment is not empty in demo.
     if (favorites.isEmpty) {
       favorites.addAll(const ['demo-4', 'demo-group']);
@@ -905,7 +999,15 @@ class DemoStore {
       'demo_requests', jsonEncode(requests.map((r) => r.toJson()).toList()));
 
   void _persistCommunities() => _saveString(
-      'demo_communities', jsonEncode(communities.map((c) => c.toJson()).toList()));
+      'demo_communities',
+      jsonEncode(communities
+          .map((c) => c.toJson()..['inviteCode'] = c.inviteCode)
+          .toList()));
+
+  void _persistJoinRequests() => _saveString(
+      'demo_join_requests',
+      jsonEncode(joinRequests
+          .map((k, v) => MapEntry(k, v.map((r) => r.toJson()).toList()))));
 
   void _persistAnnouncements() => _saveString(
       'demo_announcements',
@@ -923,6 +1025,10 @@ class DemoStore {
     _saveString(
         'demo_group_messages',
         jsonEncode(groupMessages
+            .map((k, v) => MapEntry(k, v.map((m) => m.toJson()).toList()))));
+    _saveString(
+        'demo_community_messages',
+        jsonEncode(communityMessages
             .map((k, v) => MapEntry(k, v.map((m) => m.toJson()).toList()))));
   }
 
@@ -1088,7 +1194,11 @@ class DemoStore {
 
   /// Moderation deletions (demo mirror of the admin rules paths).
   void deleteMessageById(String scope, String scopeId, String messageId) {
-    final map = scope == 'group' ? groupMessages : messages;
+    final map = switch (scope) {
+      'group' => groupMessages,
+      'community' => communityMessages,
+      _ => messages,
+    };
     map[scopeId]?.removeWhere((m) => m.id == messageId);
     chatPhotos.remove(messageId);
     chatFiles.remove(messageId);
@@ -1308,6 +1418,7 @@ class DemoStore {
     bool repeatWeekly = false,
     String communityId = '',
     String communityName = '',
+    String? visibility,
   }) {
     final now = DateTime.now();
     final req = RequestModel(
@@ -1334,6 +1445,8 @@ class DemoStore {
       repeatDays: validDays,
       communityId: communityId,
       communityName: communityName,
+      visibility: resolveListingVisibility(
+          visibility: visibility, communityId: communityId),
       participants: [ownerId],
     );
     requests.insert(0, req);
@@ -1584,6 +1697,7 @@ class DemoStore {
     required String name,
     required String areaLabel,
     required String description,
+    String joinMode = 'open',
   }) {
     final community = CommunityModel(
       id: 'c-${DateTime.now().millisecondsSinceEpoch}',
@@ -1594,6 +1708,8 @@ class DemoStore {
       ownerName: ownerName,
       memberIds: [ownerId],
       createdAt: DateTime.now(),
+      joinMode: joinMode,
+      inviteCode: generateInviteCode(),
     );
     communities.insert(0, community);
     _persistCommunities();
@@ -1604,8 +1720,11 @@ class DemoStore {
   void updateCommunity(CommunityModel community) {
     final i = communities.indexWhere((c) => c.id == community.id);
     if (i == -1) return;
-    // Join/leave owns memberIds; edits never overwrite it.
-    communities[i] = community.copyWith(memberIds: communities[i].memberIds);
+    // Join/leave owns memberIds; edits never overwrite it, and the
+    // invite code is managed separately.
+    communities[i] = community.copyWith(
+        memberIds: communities[i].memberIds,
+        inviteCode: communities[i].inviteCode);
     _persistCommunities();
     _notify();
   }
@@ -1613,16 +1732,184 @@ class DemoStore {
   void deleteCommunity(String id) {
     communities.removeWhere((c) => c.id == id);
     announcements.remove(id);
+    final msgs = communityMessages.remove(id) ?? const <MessageModel>[];
+    for (final m in msgs) {
+      chatPhotos.remove(m.id);
+      chatFiles.remove(m.id);
+    }
+    _saveString('demo_chat_photos', jsonEncode(chatPhotos));
+    _saveString('demo_chat_files', jsonEncode(chatFiles));
+    joinRequests.remove(id);
     _persistCommunities();
     _persistAnnouncements();
+    _persistMessages();
+    _persistJoinRequests();
     _notify();
+  }
+
+  CommunityModel? communityById(String id) {
+    for (final c in communities) {
+      if (c.id == id) return c;
+    }
+    return null;
   }
 
   void joinCommunity(String communityId, String uid) {
     final i = communities.indexWhere((c) => c.id == communityId);
     if (i == -1 || communities[i].memberIds.contains(uid)) return;
+    // Approval communities join via requestJoinCommunity/approve,
+    // mirroring the rules (direct join is denied there).
+    if (communities[i].isApproval) return;
     communities[i] = communities[i]
         .copyWith(memberIds: [...communities[i].memberIds, uid]);
+    _persistCommunities();
+    _notify();
+  }
+
+  List<CommunityJoinRequest> joinRequestsOf(String communityId) {
+    final list =
+        List<CommunityJoinRequest>.from(joinRequests[communityId] ?? const []);
+    list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  }
+
+  void _notifyCommunity({
+    required String recipientId,
+    required String type,
+    required String actorId,
+    required String actorName,
+    required CommunityModel community,
+  }) {
+    if (recipientId != demoUid) return;
+    addTypedNotification(
+      type: type,
+      actorId: actorId,
+      actorName: actorName,
+      listingId: community.id,
+      listingTitle: community.name,
+      dedupeKey: '${type}_${community.id}_${actorId}_'
+          '${DateTime.now().millisecondsSinceEpoch}',
+    );
+  }
+
+  /// Demo mirror of the join flow: open or valid invite code joins
+  /// immediately (true); approval leaves a pending request and
+  /// notifies the leaders (false). Wrong code throws.
+  bool requestJoinCommunity({
+    required String communityId,
+    required String uid,
+    required String name,
+    String inviteCode = '',
+  }) {
+    final i = communities.indexWhere((c) => c.id == communityId);
+    if (i == -1) throw StateError('community-not-found');
+    final community = communities[i];
+    if (community.isMember(uid)) return true;
+    final code = normalizeInviteCode(inviteCode);
+    if (code.isNotEmpty) {
+      if (community.inviteCode.isEmpty ||
+          normalizeInviteCode(community.inviteCode) != code) {
+        throw StateError('invalid-invite-code');
+      }
+      communities[i] =
+          community.copyWith(memberIds: [...community.memberIds, uid]);
+      joinRequests[communityId]?.removeWhere((r) => r.uid == uid);
+      _persistCommunities();
+      _persistJoinRequests();
+      _notify();
+      return true;
+    }
+    if (!community.isApproval) {
+      communities[i] =
+          community.copyWith(memberIds: [...community.memberIds, uid]);
+      _persistCommunities();
+      _notify();
+      return true;
+    }
+    final list = joinRequests.putIfAbsent(communityId, () => []);
+    final existing = list.indexWhere((r) => r.uid == uid);
+    if (existing != -1 && list[existing].isPending) return false;
+    if (existing != -1) list.removeAt(existing);
+    list.add(CommunityJoinRequest(
+        uid: uid, name: name, createdAt: DateTime.now()));
+    _persistJoinRequests();
+    for (final leader in {community.ownerId, ...community.moderatorIds}) {
+      _notifyCommunity(
+        recipientId: leader,
+        type: NotificationType.communityJoinRequest,
+        actorId: uid,
+        actorName: name,
+        community: community,
+      );
+    }
+    _notify();
+    return false;
+  }
+
+  void approveJoinRequest(String communityId, String requesterId,
+      {required String actorId, String actorName = ''}) {
+    final i = communities.indexWhere((c) => c.id == communityId);
+    if (i == -1) return;
+    final community = communities[i];
+    if (!community.isMember(requesterId)) {
+      communities[i] = community
+          .copyWith(memberIds: [...community.memberIds, requesterId]);
+    }
+    joinRequests[communityId]?.removeWhere((r) => r.uid == requesterId);
+    _persistCommunities();
+    _persistJoinRequests();
+    _notifyCommunity(
+      recipientId: requesterId,
+      type: NotificationType.communityJoinApproved,
+      actorId: actorId,
+      actorName: actorName,
+      community: community,
+    );
+    _notify();
+  }
+
+  void rejectJoinRequest(String communityId, String requesterId,
+      {required String actorId, String actorName = ''}) {
+    final community = communityById(communityId);
+    final list = joinRequests[communityId];
+    if (community == null || list == null) return;
+    final i = list.indexWhere((r) => r.uid == requesterId);
+    if (i == -1) return;
+    list[i] = CommunityJoinRequest(
+        uid: requesterId,
+        name: list[i].name,
+        status: 'rejected',
+        createdAt: list[i].createdAt);
+    _persistJoinRequests();
+    _notifyCommunity(
+      recipientId: requesterId,
+      type: NotificationType.communityJoinRejected,
+      actorId: actorId,
+      actorName: actorName,
+      community: community,
+    );
+    _notify();
+  }
+
+  void cancelJoinRequest(String communityId, String uid) {
+    joinRequests[communityId]?.removeWhere((r) => r.uid == uid);
+    _persistJoinRequests();
+    _notify();
+  }
+
+  String inviteCodeOf(String communityId) =>
+      communityById(communityId)?.inviteCode ?? '';
+
+  String regenerateInviteCode(String communityId) {
+    final code = generateInviteCode();
+    setInviteCode(communityId, code);
+    return code;
+  }
+
+  void setInviteCode(String communityId, String code) {
+    final i = communities.indexWhere((c) => c.id == communityId);
+    if (i == -1) return;
+    communities[i] = communities[i].copyWith(inviteCode: code);
     _persistCommunities();
     _notify();
   }
@@ -1636,7 +1923,9 @@ class DemoStore {
         memberIds: communities[i].memberIds.where((m) => m != uid).toList(),
         moderatorIds:
             communities[i].moderatorIds.where((m) => m != uid).toList());
+    joinRequests[communityId]?.removeWhere((r) => r.uid == uid);
     _persistCommunities();
+    _persistJoinRequests();
     _notify();
   }
 
@@ -1647,7 +1936,9 @@ class DemoStore {
         memberIds: communities[i].memberIds.where((m) => m != uid).toList(),
         moderatorIds:
             communities[i].moderatorIds.where((m) => m != uid).toList());
+    joinRequests[communityId]?.removeWhere((r) => r.uid == uid);
     _persistCommunities();
+    _persistJoinRequests();
     _notify();
   }
 
@@ -1695,6 +1986,15 @@ class DemoStore {
     bool waitlist = false,
     String intro = '',
   }) {
+    // Community-only listings accept interest from members only
+    // (rules enforce the same server-side).
+    for (final r in requests.where((r) => r.id == requestId)) {
+      if (r.isCommunityOnly &&
+          applicantId != r.ownerId &&
+          !(communityById(r.communityId)?.isMember(applicantId) ?? false)) {
+        return false;
+      }
+    }
     final existingIdx = applications.indexWhere(
         (a) => a.requestId == requestId && a.applicantId == applicantId);
     if (existingIdx != -1) {
@@ -1851,6 +2151,57 @@ class DemoStore {
     return msg;
   }
 
+  List<MessageModel> communityMessagesOf(String communityId) =>
+      List<MessageModel>.from(communityMessages[communityId] ?? const []);
+
+  MessageModel addCommunityMessage(String communityId,
+      {required String senderId,
+      required String senderName,
+      required String text,
+      String kind = 'text',
+      String fileName = '',
+      int fileSize = 0,
+      String fileMime = '',
+      bool pinned = false}) {
+    final msg = MessageModel(
+      id: 'cm-${DateTime.now().microsecondsSinceEpoch}',
+      applicationId: communityId,
+      senderId: senderId,
+      senderName: senderName,
+      text: text,
+      kind: kind,
+      fileName: fileName,
+      fileSize: fileSize,
+      fileMime: fileMime,
+      pinned: pinned,
+    );
+    communityMessages.putIfAbsent(communityId, () => []).add(msg);
+    _persistMessages();
+    _notify();
+    return msg;
+  }
+
+  void setCommunityMessagePinned(
+      String communityId, String messageId, bool pinned) {
+    final list = communityMessages[communityId];
+    if (list == null) return;
+    final i = list.indexWhere((m) => m.id == messageId);
+    if (i == -1) return;
+    list[i] = list[i].copyWith(pinned: pinned);
+    _persistMessages();
+    _notify();
+  }
+
+  void deleteCommunityMessage(String communityId, String messageId) {
+    communityMessages[communityId]?.removeWhere((m) => m.id == messageId);
+    chatPhotos.remove(messageId);
+    chatFiles.remove(messageId);
+    _saveString('demo_chat_photos', jsonEncode(chatPhotos));
+    _saveString('demo_chat_files', jsonEncode(chatFiles));
+    _persistMessages();
+    _notify();
+  }
+
   List<MessageModel> messagesOf(String applicationId) =>
       List<MessageModel>.from(messages[applicationId] ?? const []);
 
@@ -1918,6 +2269,9 @@ class DemoStore {
         'applicant_withdrawn',
         'listing_closed',
         'event_no_show',
+        'community_join_request',
+        'community_join_approved',
+        'community_join_rejected',
       };
       if (!freshTypes.contains(type)) return;
       notifications.removeWhere((n) => n.id == dedupeKey);
@@ -2002,6 +2356,8 @@ class DemoStore {
     requests.clear();
     communities.clear();
     announcements.clear();
+    communityMessages.clear();
+    joinRequests.clear();
     applications.clear();
     messages.clear();
     notifications.clear();

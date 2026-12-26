@@ -187,6 +187,21 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           body: l10n.notifSavedSearchBody(_titleOf(n)),
           icon: Icons.bookmark_rounded,
         ),
+      NotificationType.communityJoinRequest => (
+          title: l10n.notifCommunityJoinRequestTitle,
+          body: l10n.notifCommunityJoinRequestBody(actor, _titleOf(n)),
+          icon: Icons.group_add_rounded,
+        ),
+      NotificationType.communityJoinApproved => (
+          title: l10n.notifCommunityJoinApprovedTitle,
+          body: l10n.notifCommunityJoinApprovedBody(_titleOf(n)),
+          icon: Icons.groups_rounded,
+        ),
+      NotificationType.communityJoinRejected => (
+          title: l10n.notifCommunityJoinRejectedTitle,
+          body: l10n.notifCommunityJoinRejectedBody(_titleOf(n)),
+          icon: Icons.group_off_rounded,
+        ),
       _ => (
           title: n.title,
           body: n.body,
@@ -200,6 +215,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     // the inbox no longer clears everything.
     if (!n.read) {
       ref.read(notificationRepositoryProvider).markRead(_uid, n.id);
+    }
+    // Community join events: listingId is the community id, not a
+    // listing; routing to the community screen lands with the
+    // community UI work. Marking read is enough for now.
+    if (n.type == NotificationType.communityJoinRequest ||
+        n.type == NotificationType.communityJoinApproved ||
+        n.type == NotificationType.communityJoinRejected) {
+      return;
     }
     // Owner-action events land on My Listings, focused on the
     // listing's incoming-interest section — not the public detail.

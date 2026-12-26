@@ -102,6 +102,41 @@ class _FailingMessageRepository implements MessageRepository {
       required String text}) async {}
 
   @override
+  Stream<List<MessageModel>> watchCommunityMessages(String communityId,
+          {int? limit}) =>
+      Stream.value(const []);
+
+  @override
+  Future<void> sendCommunityMessage(
+      {required String communityId,
+      required String senderId,
+      required String senderName,
+      required String text,
+      bool pinned = false}) async {}
+
+  @override
+  Future<void> sendCommunityPhotoMessage(
+      {required String communityId,
+      required String senderId,
+      required String senderName,
+      required Uint8List bytes}) async {}
+
+  @override
+  Future<void> sendCommunityFileMessage(
+      {required String communityId,
+      required String senderId,
+      required String senderName,
+      required PickedChatFile file}) async {}
+
+  @override
+  Future<void> setCommunityMessagePinned(
+      String communityId, String messageId, bool pinned) async {}
+
+  @override
+  Future<void> deleteCommunityMessage(
+      String communityId, String messageId) async {}
+
+  @override
   Stream<List<ChatPresence>> watchChatPresence(String applicationId) =>
       Stream.value(const []);
 

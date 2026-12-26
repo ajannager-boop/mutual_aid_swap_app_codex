@@ -703,18 +703,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileCompleteAction => 'Edit profile';
 
   @override
-  String get placeSearchHint => 'Search your city (worldwide)';
+  String get placeSearchHint => 'Search street, neighbourhood or city';
 
   @override
-  String get placeSearchEmpty => 'No city found. Try another spelling.';
+  String get placeSearchEmpty => 'No place found. Try another spelling.';
 
   @override
   String get placeSearchFailed =>
-      'City search unavailable. Check your connection.';
+      'Place search unavailable. Check your connection.';
 
   @override
   String get locationPrivacyNote =>
-      'Only your approximate area (neighbourhood and city) is shown publicly — never your street number. Share your exact address in chat only if you choose to.';
+      'Only your street area, neighbourhood and city are shown publicly — never your house number or exact address. Share your exact address in chat only if you choose to.';
+
+  @override
+  String get useMyLocation => 'Use my location';
+
+  @override
+  String get locatingArea => 'Finding your area…';
+
+  @override
+  String get detectedAreaTitle => 'Detected area';
+
+  @override
+  String get useDetectedArea => 'Use this area';
+
+  @override
+  String get locationDenied =>
+      'Location permission denied. Search for your street or neighbourhood instead.';
+
+  @override
+  String get locationUnavailable =>
+      'Location unavailable right now. Search for your street or neighbourhood instead.';
 
   @override
   String get showOriginal => 'Original';
@@ -1900,6 +1920,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String notifSavedSearchBody(String title) {
     return '\"$title\" matches your saved search.';
+  }
+
+  @override
+  String get notifCommunityJoinRequestTitle => 'New join request';
+
+  @override
+  String notifCommunityJoinRequestBody(String actor, String title) {
+    return '$actor wants to join \"$title\".';
+  }
+
+  @override
+  String get notifCommunityJoinApprovedTitle => 'Join request approved';
+
+  @override
+  String notifCommunityJoinApprovedBody(String title) {
+    return 'You are now a member of \"$title\".';
+  }
+
+  @override
+  String get notifCommunityJoinRejectedTitle => 'Join request declined';
+
+  @override
+  String notifCommunityJoinRejectedBody(String title) {
+    return 'Your request to join \"$title\" was declined.';
   }
 
   @override

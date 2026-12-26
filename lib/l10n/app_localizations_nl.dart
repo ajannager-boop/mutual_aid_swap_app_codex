@@ -707,19 +707,39 @@ class AppLocalizationsNl extends AppLocalizations {
   String get profileCompleteAction => 'Profiel bewerken';
 
   @override
-  String get placeSearchHint => 'Zoek je stad (wereldwijd)';
+  String get placeSearchHint => 'Zoek straat, buurt of stad';
 
   @override
   String get placeSearchEmpty =>
-      'Geen stad gevonden. Probeer een andere spelling.';
+      'Geen plaats gevonden. Probeer een andere spelling.';
 
   @override
   String get placeSearchFailed =>
-      'Stad zoeken niet beschikbaar. Controleer je verbinding.';
+      'Plaats zoeken niet beschikbaar. Controleer je verbinding.';
 
   @override
   String get locationPrivacyNote =>
-      'Alleen je globale omgeving (wijk en stad) is openbaar zichtbaar — nooit je huisnummer. Deel je exacte adres alleen in de chat als je dat zelf wilt.';
+      'Alleen je straatgebied, buurt en stad zijn openbaar — nooit je huisnummer of exacte adres. Deel je exacte adres alleen in de chat als je dat zelf wilt.';
+
+  @override
+  String get useMyLocation => 'Gebruik mijn locatie';
+
+  @override
+  String get locatingArea => 'Je gebied wordt gezocht…';
+
+  @override
+  String get detectedAreaTitle => 'Gevonden gebied';
+
+  @override
+  String get useDetectedArea => 'Gebruik dit gebied';
+
+  @override
+  String get locationDenied =>
+      'Locatietoestemming geweigerd. Zoek in plaats daarvan je straat of buurt.';
+
+  @override
+  String get locationUnavailable =>
+      'Locatie nu niet beschikbaar. Zoek in plaats daarvan je straat of buurt.';
 
   @override
   String get showOriginal => 'Origineel';
@@ -1917,6 +1937,30 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String notifSavedSearchBody(String title) {
     return '\"$title\" past bij je opgeslagen zoekopdracht.';
+  }
+
+  @override
+  String get notifCommunityJoinRequestTitle => 'Nieuw lidmaatschapsverzoek';
+
+  @override
+  String notifCommunityJoinRequestBody(String actor, String title) {
+    return '$actor wil lid worden van \"$title\".';
+  }
+
+  @override
+  String get notifCommunityJoinApprovedTitle => 'Verzoek goedgekeurd';
+
+  @override
+  String notifCommunityJoinApprovedBody(String title) {
+    return 'Je bent nu lid van \"$title\".';
+  }
+
+  @override
+  String get notifCommunityJoinRejectedTitle => 'Verzoek afgewezen';
+
+  @override
+  String notifCommunityJoinRejectedBody(String title) {
+    return 'Je verzoek om lid te worden van \"$title\" is afgewezen.';
   }
 
   @override

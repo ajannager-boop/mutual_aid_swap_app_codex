@@ -5,6 +5,19 @@ reviews or feature batches. Newest first.
 
 ## 2026-12-26
 
+- **Pilot communities are private by default.** Posting into a
+  community defaults to community-only visibility (members, owner
+  and moderators read it; public is an explicit choice). Communities
+  join open or by approval; a regenerable invite code (leader-read
+  only, never on the public community document) bypasses approval.
+  Community chat is members-only with leader-pinned announcements.
+- **Street-area location.** The place picker selects street,
+  neighbourhood, district or city ("Street, City" labels, fuzzy
+  apostrophe-insensitive search) and offers "Use my location"
+  (detected street area, user confirms). House numbers are never
+  stored or shown, coordinates snap to the ~500 m grid before any
+  use, and the exact address is shared only in chat by choice.
+
 - **No voice messages.** Chat stays text, photo and file. Do not add
   audio recording/playback or a microphone permission.
 - **No manual backup/restore.** Data continuity across updates is
@@ -39,8 +52,8 @@ reviews or feature batches. Newest first.
   messages translated on-device where supported, original toggle).
 - Mobile-first: Android + PWA (iOS bridge), iOS native much later;
   keep libraries iOS-compatible, spend no iOS effort now.
-- Approximate location only (~1 km grid); exact address only if the
-  owner shares it in chat.
+- Approximate location only (street area at most, ~500 m grid, no
+  house number); exact address only if the owner shares it in chat.
 - Capacity/selection model: owner chats with up to 5 interested
   people, selects up to listing capacity, others waitlisted.
 - Spark plan only: no Blaze, no paid push, no phone verification,

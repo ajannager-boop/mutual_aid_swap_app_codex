@@ -16,6 +16,11 @@ class MessageModel {
   final String fileName;
   final int fileSize;
   final String fileMime;
+
+  /// Community chat only: owner/moderator pinned announcement.
+  /// Stored only when true so application/group message documents
+  /// keep their exact rules-validated shape.
+  final bool pinned;
   bool get isPhoto => kind == 'photo';
   bool get isFile => kind == 'file';
 
@@ -31,7 +36,23 @@ class MessageModel {
     this.fileName = '',
     this.fileSize = 0,
     this.fileMime = '',
+    this.pinned = false,
   }) : createdAt = createdAt ?? DateTime.now();
+
+  MessageModel copyWith({bool? pinned}) => MessageModel(
+        id: id,
+        applicationId: applicationId,
+        senderId: senderId,
+        senderName: senderName,
+        text: text,
+        createdAt: createdAt,
+        read: read,
+        kind: kind,
+        fileName: fileName,
+        fileSize: fileSize,
+        fileMime: fileMime,
+        pinned: pinned ?? this.pinned,
+      );
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -45,6 +66,7 @@ class MessageModel {
         if (kind == 'file') 'fileName': fileName,
         if (kind == 'file') 'fileSize': fileSize,
         if (kind == 'file') 'fileMime': fileMime,
+        if (pinned) 'pinned': true,
       };
 
   factory MessageModel.fromJson(Map<String, dynamic> json, {String? id}) {
@@ -64,6 +86,7 @@ class MessageModel {
       fileName: parseString(json['fileName']),
       fileSize: parseInt(json['fileSize']),
       fileMime: parseString(json['fileMime']),
+      pinned: parseBool(json['pinned']),
     );
   }
 }

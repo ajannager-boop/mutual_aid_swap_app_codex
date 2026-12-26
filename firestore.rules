@@ -29,6 +29,46 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/banned/$(request.auth.uid));
     }
 
+    // Community membership/leadership by id, for rules outside the
+    // communities match (listing visibility, chat photos, ...).
+    // Leadership requires membership too: a stale moderatorIds
+    // entry after leaving/removal grants nothing.
+    function communityDoc(communityId) {
+      return get(/databases/$(database)/documents/communities/$(communityId)).data;
+    }
+
+    function isCommunityMemberOf(communityId) {
+      return isSignedIn()
+        && communityId is string && communityId.size() > 0
+        && exists(/databases/$(database)/documents/communities/$(communityId))
+        && request.auth.uid
+             in communityDoc(communityId).get('memberIds', []);
+    }
+
+    function isCommunityLeaderOf(communityId) {
+      return isCommunityMemberOf(communityId) && (
+        communityDoc(communityId).ownerId == request.auth.uid
+        || request.auth.uid
+             in communityDoc(communityId).get('moderatorIds', []));
+    }
+
+    // Single-document listing visibility check (applications,
+    // photos, notifications). The requests match itself uses
+    // split allow statements instead, so list queries can prove
+    // readability from their where-clauses (rules are not
+    // filters). Legacy documents without visibility are public;
+    // a community-only listing always carries a communityId
+    // (enforced on write), so the empty-community branch only
+    // ever matches legacy/public documents.
+    function canReadListingData(data) {
+      return isSignedIn() && (
+        data.get('visibility', 'public') != 'community'
+        || data.get('communityId', '') == ''
+        || data.ownerId == request.auth.uid
+        || isAdmin()
+        || isCommunityMemberOf(data.get('communityId', '')));
+    }
+
     // Approximate-location privacy, enforced server-side: stored
     // coordinates must sit on a 0.005-degree grid (~500 m,
     // neighbourhood level). Legacy 2-decimal city coordinates are
@@ -368,7 +408,38 @@ service cloud.firestore {
                   || (d.type == 'saved_search_match'
                     && d.applicationId == ''
                     && listingData().ownerId != actor
-                    && listingData().status == 'open')));
+                    && listingData().status == 'open'
+                    && canReadListingData(listingData()))))
+            // Community join flow: listingId is the community id.
+            // Request: a real pending request by the actor, sent
+            // to a leader. Approved: actor is a leader and the
+            // recipient is now a member (the request document is
+            // consumed by approval). Rejected: leader + a real
+            // rejected request for the recipient.
+            || (d.type == 'community_join_request'
+              && d.applicationId == ''
+              && get(/databases/$(database)/documents/communities/$(d.listingId)/joinRequests/$(actor)).data.status
+                   == 'pending'
+              && userId in communityDoc(d.listingId).get('memberIds', [])
+              && (communityDoc(d.listingId).ownerId == userId
+                  || userId
+                       in communityDoc(d.listingId).get('moderatorIds', [])))
+            || (d.type == 'community_join_approved'
+              && d.applicationId == ''
+              && userId != actor
+              && actor in communityDoc(d.listingId).get('memberIds', [])
+              && (communityDoc(d.listingId).ownerId == actor
+                  || actor
+                       in communityDoc(d.listingId).get('moderatorIds', []))
+              && userId in communityDoc(d.listingId).get('memberIds', []))
+            || (d.type == 'community_join_rejected'
+              && d.applicationId == ''
+              && actor in communityDoc(d.listingId).get('memberIds', [])
+              && (communityDoc(d.listingId).ownerId == actor
+                  || actor
+                       in communityDoc(d.listingId).get('moderatorIds', []))
+              && get(/databases/$(database)/documents/communities/$(d.listingId)/joinRequests/$(userId)).data.status
+                   == 'rejected');
         }
         allow read: if isOwner(userId);
         // Recipient deletes own; the actor may retract a notice
@@ -458,7 +529,7 @@ service cloud.firestore {
                  'createdAtTs', 'expiresAt', 'capacity', 'eventAt',
                  'participants', 'hasPhoto', 'photoCount',
                  'repeatWeekly', 'repeatDays',
-                 'communityId', 'communityName'])
+                 'communityId', 'communityName', 'visibility'])
           && isBoundedString(data.get('ownerName', ''), 80)
           && data.get('kind', 'request') in ['request', 'offer']
           && isValidCategory(data.get('offerCategory', 'other'))
@@ -492,7 +563,11 @@ service cloud.firestore {
           && isApproxCoord(data.get('latitude', null), 90)
           && isApproxCoord(data.get('longitude', null), 180)
           && isBoundedString(data.get('communityId', ''), 200)
-          && isBoundedString(data.get('communityName', ''), 80);
+          && isBoundedString(data.get('communityName', ''), 80)
+          && data.get('visibility', 'public') in ['public', 'community']
+          // Community-only needs a community to gate on.
+          && (data.get('visibility', 'public') != 'community'
+              || data.get('communityId', '').size() > 0);
       }
       // A listing may be posted into a community only by a member,
       // and the denormalized name must be the community's real name.
@@ -508,7 +583,18 @@ service cloud.firestore {
         return request.resource.data.get('participants', [])
           .removeAll(resource.data.get('participants', []));
       }
-      allow read: if isSignedIn();
+      // Split allows so each feed query can prove readability
+      // from its constraints (rules are not filters): public
+      // query, legacy no-community query, own-listings query,
+      // per-community query, moderator unfiltered query.
+      allow get, list: if isSignedIn()
+        && resource.data.get('visibility', 'public') != 'community';
+      allow get, list: if isSignedIn()
+        && resource.data.get('communityId', '') == '';
+      allow get, list: if isOwner(resource.data.ownerId);
+      allow get, list: if isAdmin();
+      allow get, list: if isCommunityMemberOf(
+        resource.data.get('communityId', ''));
       allow create: if isSignedIn() && !isBanned()
         && validListing(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid
@@ -535,6 +621,14 @@ service cloud.firestore {
                  == resource.data.get('communityId', '')
                && request.resource.data.get('communityName', '')
                  == resource.data.get('communityName', ''))
+              || validCommunityRef(request.resource.data))
+          // Switching to community-only requires current
+          // membership of that community (no grandfathering a
+          // community the owner already left).
+          && (request.resource.data.get('visibility', 'public')
+                != 'community'
+              || resource.data.get('visibility', 'public')
+                   == 'community'
               || validCommunityRef(request.resource.data))
           // Capacity is enforced here, not only in the client: when
           // participants change, the list may hold at most the owner
@@ -609,8 +703,15 @@ service cloud.firestore {
           return isSignedIn()
             && request.auth.uid in listing().get('participants', []);
         }
-        allow read: if isParticipant() || isAdmin();
-        allow create: if isParticipant() && !isBanned()
+        // Community-only listing: participants who left (or were
+        // removed from) the community lose the group thread too.
+        function communityGate() {
+          return listing().get('visibility', 'public') != 'community'
+            || listing().ownerId == request.auth.uid
+            || isCommunityMemberOf(listing().get('communityId', ''));
+        }
+        allow read: if (isParticipant() && communityGate()) || isAdmin();
+        allow create: if isParticipant() && communityGate() && !isBanned()
           && request.resource.data.keys().hasOnly([
                'applicationId', 'senderId', 'senderName', 'text',
                'createdAt', 'createdAtTs', 'read', 'kind',
@@ -646,8 +747,16 @@ service cloud.firestore {
           return isSignedIn()
             && request.auth.uid in listing().get('participants', []);
         }
-        allow read: if isParticipant() || isAdmin();
-        allow create, update: if isParticipant() && !isBanned()
+        // Community-only listing: participants who left (or were
+        // removed from) the community lose the group thread too.
+        function communityGate() {
+          return listing().get('visibility', 'public') != 'community'
+            || listing().ownerId == request.auth.uid
+            || isCommunityMemberOf(listing().get('communityId', ''));
+        }
+        allow read: if (isParticipant() && communityGate()) || isAdmin();
+        allow create, update: if isParticipant() && communityGate()
+          && !isBanned()
           && uid == request.auth.uid
           && request.resource.data.keys()
                .hasOnly(['name', 'typingUntil', 'lastReadAt'])
@@ -672,7 +781,9 @@ service cloud.firestore {
         return get(/databases/$(database)/documents/requests/$(requestId))
           .data.ownerId;
       }
-      allow get: if isSignedIn();
+      // Community-only listing photos are members-only too.
+      allow get: if canReadListingData(
+        get(/databases/$(database)/documents/requests/$(requestId)).data);
       allow list: if false;
       allow create, update: if isSignedIn() && !isBanned()
         && request.auth.uid == listingOwner()
@@ -738,6 +849,8 @@ service cloud.firestore {
         && request.resource.data.createdAtTs == request.time
         && referencedListing().ownerId == request.resource.data.ownerId
         && referencedListing().status == 'open'
+        // Interest in a community-only listing requires membership.
+        && canReadListingData(referencedListing())
         && !blockedEither(request.auth.uid, request.resource.data.ownerId);
       // Only the listing owner can accept/reject a pending application;
       // either party can complete an active connection. This prevents an
@@ -785,6 +898,7 @@ service cloud.firestore {
                 && !blockedEither(request.auth.uid,
                      resource.data.ownerId)
                 && get(/databases/$(database)/documents/requests/$(resource.data.requestId)).data.status == 'open'
+                && canReadListingData(get(/databases/$(database)/documents/requests/$(resource.data.requestId)).data)
                 && resource.data.status
                      in ['withdrawn', 'rejected', 'not_selected', 'removed']
                 && request.resource.data.status
@@ -904,11 +1018,18 @@ service cloud.firestore {
           || (data.scope == 'group'
             && request.auth.uid in
                get(/databases/$(database)/documents/requests/$(data.scopeId))
-                 .data.get('participants', []))
+                 .data.get('participants', [])
+            && (get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('visibility', 'public')
+                  != 'community'
+                || get(/databases/$(database)/documents/requests/$(data.scopeId)).data.ownerId
+                     == request.auth.uid
+                || isCommunityMemberOf(get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('communityId', ''))))
+          || (data.scope == 'community'
+            && isCommunityMemberOf(data.scopeId))
         );
       }
       // Same block pairs as the message rules: application parties,
-      // or group sender vs organizer.
+      // group sender vs organizer, community sender vs owner.
       function photoBlocked(data) {
         return (data.scope == 'application'
             && blockedEither(
@@ -916,7 +1037,10 @@ service cloud.firestore {
                  get(/databases/$(database)/documents/applications/$(data.scopeId)).data.applicantId))
           || (data.scope == 'group'
             && blockedEither(request.auth.uid,
-                 get(/databases/$(database)/documents/requests/$(data.scopeId)).data.ownerId));
+                 get(/databases/$(database)/documents/requests/$(data.scopeId)).data.ownerId))
+          || (data.scope == 'community'
+            && blockedEither(request.auth.uid,
+                 communityDoc(data.scopeId).ownerId));
       }
       // Read mirrors message history: waitlisted/not-selected
       // parties keep read access to photos already shared.
@@ -933,7 +1057,14 @@ service cloud.firestore {
           || (data.scope == 'group'
             && request.auth.uid in
                get(/databases/$(database)/documents/requests/$(data.scopeId))
-                 .data.get('participants', []))
+                 .data.get('participants', [])
+            && (get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('visibility', 'public')
+                  != 'community'
+                || get(/databases/$(database)/documents/requests/$(data.scopeId)).data.ownerId
+                     == request.auth.uid
+                || isCommunityMemberOf(get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('communityId', ''))))
+          || (data.scope == 'community'
+            && isCommunityMemberOf(data.scopeId))
         );
       }
       allow get: if photoReader(resource.data) || isAdmin();
@@ -944,7 +1075,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
              'senderId', 'scope', 'scopeId', 'data', 'createdAt'])
         && request.resource.data.senderId == request.auth.uid
-        && request.resource.data.scope in ['application', 'group']
+        && request.resource.data.scope in ['application', 'group', 'community']
         && isBoundedString(request.resource.data.scopeId, 200)
         && request.resource.data.data is string
         && request.resource.data.data.size() <= 400000
@@ -973,7 +1104,14 @@ service cloud.firestore {
           || (data.scope == 'group'
             && request.auth.uid in
                get(/databases/$(database)/documents/requests/$(data.scopeId))
-                 .data.get('participants', []))
+                 .data.get('participants', [])
+            && (get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('visibility', 'public')
+                  != 'community'
+                || get(/databases/$(database)/documents/requests/$(data.scopeId)).data.ownerId
+                     == request.auth.uid
+                || isCommunityMemberOf(get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('communityId', ''))))
+          || (data.scope == 'community'
+            && isCommunityMemberOf(data.scopeId))
         );
       }
       function fileBlocked(data) {
@@ -983,7 +1121,10 @@ service cloud.firestore {
                  get(/databases/$(database)/documents/applications/$(data.scopeId)).data.applicantId))
           || (data.scope == 'group'
             && blockedEither(request.auth.uid,
-                 get(/databases/$(database)/documents/requests/$(data.scopeId)).data.ownerId));
+                 get(/databases/$(database)/documents/requests/$(data.scopeId)).data.ownerId))
+          || (data.scope == 'community'
+            && blockedEither(request.auth.uid,
+                 communityDoc(data.scopeId).ownerId));
       }
       function fileReader(data) {
         return isSignedIn() && (
@@ -998,7 +1139,14 @@ service cloud.firestore {
           || (data.scope == 'group'
             && request.auth.uid in
                get(/databases/$(database)/documents/requests/$(data.scopeId))
-                 .data.get('participants', []))
+                 .data.get('participants', [])
+            && (get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('visibility', 'public')
+                  != 'community'
+                || get(/databases/$(database)/documents/requests/$(data.scopeId)).data.ownerId
+                     == request.auth.uid
+                || isCommunityMemberOf(get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('communityId', ''))))
+          || (data.scope == 'community'
+            && isCommunityMemberOf(data.scopeId))
         );
       }
       allow get: if fileReader(resource.data) || isAdmin();
@@ -1010,7 +1158,7 @@ service cloud.firestore {
              'senderId', 'scope', 'scopeId', 'name', 'size', 'mime',
              'data', 'createdAt'])
         && request.resource.data.senderId == request.auth.uid
-        && request.resource.data.scope in ['application', 'group']
+        && request.resource.data.scope in ['application', 'group', 'community']
         && isBoundedString(request.resource.data.scopeId, 200)
         && isAllowedFileName(request.resource.data.name)
         && isAllowedFileMime(request.resource.data.mime)
@@ -1100,7 +1248,7 @@ service cloud.firestore {
         && isBoundedString(request.resource.data.targetId, 200)
         && request.resource.data.targetId.size() > 0
         && request.resource.data.get('scope', '')
-             in ['', 'application', 'group']
+             in ['', 'application', 'group', 'community']
         && isBoundedString(request.resource.data.get('scopeId', ''), 200)
         && request.resource.data.reason
              in ['spam', 'inappropriate', 'safety', 'other', 'photo']
@@ -1127,11 +1275,16 @@ service cloud.firestore {
 
 
     // Communities: neighbourhood groups around an approximate area
-    // label (no coordinates stored). Signed-in members read/discover;
-    // join/leave touches only the caller's own membership; the owner
-    // manages name/area/description/moderators and may remove members
-    // (never add others, never remove themselves). Announcements are
-    // written by owner/moderators and read by members only.
+    // label (no coordinates stored). Signed-in users read/discover;
+    // joinMode 'open' joins directly, 'approval' needs an approved
+    // join request (owner/moderator decision, or a valid invite
+    // code from the private/invite doc, which is leader-read only
+    // because the community doc itself is widely readable). The
+    // owner manages name/area/description/moderators/joinMode and
+    // may remove members (never remove themselves); leaders may
+    // add exactly one member who holds a pending join request
+    // (the approve action). Announcements and community chat are
+    // members-only; announcements/pins are leader-written.
     match /communities/{communityId} {
       function communityData() {
         return get(/databases/$(database)/documents/communities/$(communityId)).data;
@@ -1152,7 +1305,7 @@ service cloud.firestore {
         return data.keys().hasOnly([
                  'name', 'areaLabel', 'description', 'ownerId',
                  'ownerName', 'moderatorIds', 'memberIds',
-                 'createdAt', 'createdAtTs'])
+                 'createdAt', 'createdAtTs', 'joinMode'])
           && data.name is string
           && data.name.size() > 0
           && data.name.size() <= 80
@@ -1166,7 +1319,23 @@ service cloud.firestore {
           && data.get('memberIds', []) is list
           && data.get('memberIds', []).size() >= 1
           && data.get('memberIds', []).size() <= 2000
+          && data.get('joinMode', 'open') in ['open', 'approval']
           && isIsoDateString(data.get('createdAt', ''));
+      }
+      function addedMembers() {
+        return request.resource.data.get('memberIds', [])
+          .removeAll(resource.data.get('memberIds', []));
+      }
+      function removedMembers() {
+        return resource.data.get('memberIds', [])
+          .removeAll(request.resource.data.get('memberIds', []));
+      }
+      function joinRequestStatus(uid) {
+        return get(/databases/$(database)/documents/communities/$(communityId)/joinRequests/$(uid)).data.status;
+      }
+      function hasJoinRequest(uid, statuses) {
+        return exists(/databases/$(database)/documents/communities/$(communityId)/joinRequests/$(uid))
+          && joinRequestStatus(uid) in statuses;
       }
       allow read: if isSignedIn();
       allow create: if isSignedIn() && !isBanned()
@@ -1181,18 +1350,33 @@ service cloud.firestore {
         && request.resource.data.get('createdAtTs', null)
              == resource.data.get('createdAtTs', null)
         && (
-          // Owner manage: profile fields + moderators (moderators
-          // must be members), and member removal only.
+          // Owner manage: profile fields, joinMode + moderators
+          // (moderators must be members), member removal, and
+          // approving one pending join request (adding exactly
+          // that requester). Nobody can be added without a
+          // request on file.
           (resource.data.ownerId == request.auth.uid
             && resource.data.ownerId
                  in request.resource.data.get('memberIds', [])
-            && request.resource.data.get('memberIds', []).toSet()
-                 .difference(resource.data.get('memberIds', []).toSet())
-                 .size() == 0
+            && (addedMembers().size() == 0
+                || (addedMembers().size() == 1
+                    && hasJoinRequest(addedMembers()[0],
+                         ['pending', 'approved'])))
             && request.resource.data.get('moderatorIds', []).toSet()
                  .difference(request.resource.data.get('memberIds', []).toSet())
                  .size() == 0)
-          // Join: only memberIds changes, adding exactly the caller.
+          // Moderator approve: only memberIds changes, adding
+          // exactly one pending requester, removing nobody.
+          || (request.resource.data.diff(resource.data)
+                .affectedKeys().hasOnly(['memberIds'])
+              && isCommunityLeaderOf(communityId)
+              && addedMembers().size() == 1
+              && removedMembers().size() == 0
+              && hasJoinRequest(addedMembers()[0], ['pending']))
+          // Join: only memberIds changes, adding exactly the
+          // caller. Approval communities additionally require an
+          // approved request (invite-code path; the request is
+          // deleted in the same batch that joins).
           || (request.resource.data.diff(resource.data)
                 .affectedKeys().hasOnly(['memberIds'])
               && !(request.auth.uid
@@ -1201,10 +1385,9 @@ service cloud.firestore {
                    in request.resource.data.get('memberIds', [])
               && request.resource.data.get('memberIds', []).size()
                    == resource.data.get('memberIds', []).size() + 1
-              && resource.data.get('memberIds', []).toSet()
-                   .difference(
-                     request.resource.data.get('memberIds', []).toSet())
-                   .size() == 0)
+              && removedMembers().size() == 0
+              && (resource.data.get('joinMode', 'open') == 'open'
+                  || hasJoinRequest(request.auth.uid, ['approved'])))
           // Leave: only memberIds changes, removing exactly the
           // caller; the owner cannot leave (delete instead).
           || (request.resource.data.diff(resource.data)
@@ -1250,6 +1433,108 @@ service cloud.firestore {
           && (resource == null
               || resource.data.authorId == request.auth.uid
               || isCommunityOwnerOrMod() || isAdmin());
+      }
+
+      // Join requests, one per requester (document id = uid).
+      // Pending awaits a leader decision (approve adds the member
+      // and deletes the request; reject flips status). Approved
+      // is only minted by presenting the invite code and is
+      // consumed by the join batch, so no stale approval can be
+      // reused after removal (removal/leave also delete it).
+      match /joinRequests/{requesterId} {
+        allow get: if isOwner(requesterId)
+          || isCommunityLeaderOf(communityId) || isAdmin();
+        allow list: if isCommunityLeaderOf(communityId) || isAdmin()
+          || (isSignedIn() && resource.data.uid == request.auth.uid);
+        allow create: if isSignedIn() && !isBanned()
+          && requesterId == request.auth.uid
+          && request.resource.data.keys().hasOnly([
+               'uid', 'name', 'status', 'inviteCode',
+               'createdAt', 'createdAtTs'])
+          && request.resource.data.uid == request.auth.uid
+          && isBoundedString(request.resource.data.get('name', ''), 80)
+          && isIsoDateString(request.resource.data.get('createdAt', ''))
+          && request.resource.data.createdAtTs == request.time
+          && exists(/databases/$(database)/documents/communities/$(communityId))
+          && !(request.auth.uid
+                 in communityDoc(communityId).get('memberIds', []))
+          && !blockedEither(request.auth.uid,
+               communityDoc(communityId).ownerId)
+          && ((request.resource.data.status == 'pending'
+                && request.resource.data.get('inviteCode', '') == '')
+              || (request.resource.data.status == 'approved'
+                && request.resource.data.get('inviteCode', '').size() > 0
+                && request.resource.data.inviteCode
+                     == get(/databases/$(database)/documents/communities/$(communityId)/private/invite).data.code));
+        // Leaders reject (pending -> rejected, status only).
+        // Approval is the memberIds write above, not a status flip.
+        allow update: if isCommunityLeaderOf(communityId) && !isBanned()
+          && request.resource.data.diff(resource.data)
+               .affectedKeys().hasOnly(['status'])
+          && resource.data.status == 'pending'
+          && request.resource.data.status == 'rejected';
+        allow delete: if isSignedIn()
+          && (resource == null
+              || requesterId == request.auth.uid
+              || isCommunityLeaderOf(communityId) || isAdmin());
+      }
+
+      // Invite code, leader-read only. It must never live on the
+      // community document (readable by every signed-in user).
+      match /private/{docId} {
+        allow get: if docId == 'invite'
+          && (isCommunityLeaderOf(communityId) || isAdmin());
+        allow list: if false;
+        allow create, update: if docId == 'invite'
+          && isCommunityLeaderOf(communityId) && !isBanned()
+          && request.resource.data.keys().hasOnly(['code', 'updatedAt'])
+          && request.resource.data.code is string
+          && request.resource.data.code.matches('[A-Z0-9][A-Z0-9-]{5,31}')
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if docId == 'invite' && isSignedIn()
+          && (resource == null
+              || isCommunityLeaderOf(communityId) || isAdmin());
+      }
+
+      // Community chat: members only. Photo/file bytes reuse
+      // chatPhotos/chatFiles with scope 'community'. Pinned
+      // messages are leader announcements; leaders may pin/unpin
+      // and delete any message (moderation), senders their own.
+      // Report/block reuse the shared reports/blocks paths.
+      match /messages/{messageId} {
+        allow read: if isCommunityMemberOf(communityId) || isAdmin();
+        allow create: if isCommunityMemberOf(communityId) && !isBanned()
+          && request.resource.data.keys().hasOnly([
+               'applicationId', 'senderId', 'senderName', 'text',
+               'createdAt', 'createdAtTs', 'read', 'kind',
+               'fileName', 'fileSize', 'fileMime', 'pinned'])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.applicationId == communityId
+          && !blockedEither(request.auth.uid,
+               communityDoc(communityId).ownerId)
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 2000
+          && (request.resource.data.text.size() > 0
+              || request.resource.data.get('kind', 'text')
+                   in ['photo', 'file'])
+          && request.resource.data.get('kind', 'text')
+               in ['text', 'photo', 'file']
+          && validFileMeta(request.resource.data)
+          && isBoundedString(request.resource.data.get('senderName', ''), 80)
+          && isIsoDateString(request.resource.data.get('createdAt', ''))
+          && request.resource.data.createdAtTs == request.time
+          && request.resource.data.get('read', false) is bool
+          && request.resource.data.get('pinned', false) is bool
+          && (request.resource.data.get('pinned', false) == false
+              || isCommunityLeaderOf(communityId));
+        allow update: if isCommunityLeaderOf(communityId) && !isBanned()
+          && request.resource.data.diff(resource.data)
+               .affectedKeys().hasOnly(['pinned'])
+          && request.resource.data.pinned is bool;
+        allow delete: if isSignedIn()
+          && (resource == null
+              || resource.data.senderId == request.auth.uid
+              || isCommunityLeaderOf(communityId) || isAdmin());
       }
     }
 

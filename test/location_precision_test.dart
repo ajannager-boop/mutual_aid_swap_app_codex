@@ -67,6 +67,141 @@ void main() {
       expect(place.label.contains('123'), isFalse);
     });
 
+    test('street result labels Street, City even with suburb parents', () {
+      final body = jsonEncode([
+        {
+          'name': 'Lindelaan',
+          'addresstype': 'road',
+          'class': 'highway',
+          'type': 'residential',
+          'lat': '51.4431',
+          'lon': '5.4020',
+          'address': {
+            'road': 'Lindelaan',
+            'neighbourhood': 'Voorbeeldbuurt',
+            'suburb': 'Strijp',
+            'city': 'Eindhoven',
+            'country_code': 'nl',
+          },
+        },
+        {
+          'name': 'Eindhoven',
+          'addresstype': 'city',
+          'lat': '51.4416',
+          'lon': '5.4697',
+          'address': {'city': 'Eindhoven', 'country_code': 'nl'},
+        },
+      ]);
+      final places = parseNominatimResults(body, query: 'Lindelaan');
+      expect(places.first.areaLabel, 'Lindelaan, Eindhoven');
+      expect(places.first.isStreet, isTrue);
+      expect(places.first.latitude, 51.445);
+    });
+
+    test('neighbourhood and district name results are selectable', () {
+      final body = jsonEncode([
+        {
+          'name': 'Voorbeeldbuurt',
+          'addresstype': 'neighbourhood',
+          'type': 'neighbourhood',
+          'lat': '51.4431',
+          'lon': '5.4020',
+          'address': {
+            'suburb': 'Strijp',
+            'city': 'Eindhoven',
+            'country_code': 'nl',
+          },
+        },
+        {
+          'name': 'Woensel',
+          'addresstype': 'city_district',
+          'type': 'administrative',
+          'lat': '51.4700',
+          'lon': '5.4700',
+          'address': {'city': 'Eindhoven', 'country_code': 'nl'},
+        },
+      ]);
+      final buurt = parseNominatimResults(body, query: 'Voorbeeldbuurt');
+      expect(buurt.first.areaLabel, 'Voorbeeldbuurt, Eindhoven');
+      expect(buurt.first.areaKind, 'neighbourhood');
+      final district = parseNominatimResults(body, query: 'Woensel');
+      expect(district.first.areaLabel, 'Woensel, Eindhoven');
+      expect(district.first.areaKind, 'district');
+    });
+
+    test('city search still ranks the city itself first', () {
+      final body = jsonEncode([
+        {
+          'name': 'Strijp',
+          'addresstype': 'suburb',
+          'lat': '51.4431',
+          'lon': '5.4620',
+          'address': {'city': 'Eindhoven', 'country_code': 'nl'},
+        },
+        {
+          'name': 'Eindhoven',
+          'addresstype': 'city',
+          'lat': '51.4416',
+          'lon': '5.4697',
+          'address': {'city': 'Eindhoven', 'country_code': 'nl'},
+        },
+      ]);
+      final places = parseNominatimResults(body, query: 'Eindhoven');
+      expect(places.first.areaLabel, 'Eindhoven');
+    });
+
+    test('apostrophe variants are generated for fuzzy street search', () {
+      final variants =
+          placeSearchQueryVariants("D'Hoeckstraat", cityHint: 'Eindhoven');
+      expect(variants.first, "D'Hoeckstraat");
+      expect(variants, contains("D'Hoeckstraat, Eindhoven"));
+      expect(variants, contains('DHoeckstraat'));
+      expect(variants, contains('Hoeckstraat'));
+      expect(normalizePlaceName("D'Hoeckstraat"), 'dhoeckstraat');
+      expect(
+          hasStrongPlaceMatch(
+              parseNominatimResults(
+                  jsonEncode([
+                    {
+                      'name': 'Hoeckstraat',
+                      'addresstype': 'road',
+                      'lat': '51.4431',
+                      'lon': '5.4020',
+                      'address': {
+                        'road': 'Hoeckstraat',
+                        'city': 'Eindhoven',
+                        'country_code': 'nl',
+                      },
+                    },
+                  ]),
+                  query: "D'Hoeckstraat"),
+              "D'Hoeckstraat"),
+          isTrue);
+    });
+
+    test('reverse geocode proposes street area, snapped, no number', () {
+      final body = jsonEncode({
+        'name': 'Lindelaan',
+        'addresstype': 'road',
+        'lat': '51.44319',
+        'lon': '5.40201',
+        'address': {
+          'house_number': '42',
+          'road': 'Lindelaan',
+          'neighbourhood': 'Voorbeeldbuurt',
+          'suburb': 'Strijp',
+          'city': 'Eindhoven',
+          'country_code': 'nl',
+        },
+      });
+      final place = parseNominatimReverse(body,
+          snappedLatitude: 51.445, snappedLongitude: 5.4)!;
+      expect(place.areaLabel, 'Lindelaan, Eindhoven');
+      expect(place.label.contains('42'), isFalse);
+      expect(place.latitude, 51.445);
+      expect(place.longitude, 5.4);
+    });
+
     test('stored neighbourhood label round-trips through placeFromStored',
         () {
       final place = placeFromStored(

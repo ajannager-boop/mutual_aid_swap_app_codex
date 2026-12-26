@@ -37,6 +37,12 @@ class RequestModel {
   final String communityId;
   final String communityName;
 
+  /// 'public' (general feed) or 'community' (only members of
+  /// [communityId], the owner and moderators can read it; rules
+  /// enforce, the feed queries are split so list rules hold).
+  /// Legacy documents without the field read as public.
+  final String visibility;
+
   RequestModel({
     required this.id,
     required this.ownerId,
@@ -65,7 +71,10 @@ class RequestModel {
     this.repeatDays = 0,
     this.communityId = '',
     this.communityName = '',
-  })  : offerCategory = categoryCode(offerCategory),
+    String visibility = 'public',
+  })  : visibility = resolveListingVisibility(
+            visibility: visibility, communityId: communityId),
+        offerCategory = categoryCode(offerCategory),
         subcategory = kSkillCategory[subcategory] == categoryCode(offerCategory)
             ? subcategory
             : '',
@@ -78,6 +87,7 @@ class RequestModel {
       (count ?? (hasPhoto ? 1 : 0)).clamp(0, 4);
 
   bool get isOpen => status == 'open';
+  bool get isCommunityOnly => visibility == 'community';
   bool get isOffer => kind == 'offer';
   bool get isGroup => capacity > 1;
   int get acceptedCount => participants.where((p) => p != ownerId).length;
@@ -114,6 +124,7 @@ class RequestModel {
     int? repeatDays,
     String? communityId,
     String? communityName,
+    String? visibility,
   }) {
     return RequestModel(
       id: id ?? this.id,
@@ -146,6 +157,7 @@ class RequestModel {
       repeatDays: repeatDays ?? this.repeatDays,
       communityId: communityId ?? this.communityId,
       communityName: communityName ?? this.communityName,
+      visibility: visibility ?? this.visibility,
     );
   }
 
@@ -177,6 +189,7 @@ class RequestModel {
         'repeatDays': repeatDays,
         'communityId': communityId,
         'communityName': communityName,
+        'visibility': visibility,
       };
 
   factory RequestModel.fromJson(Map<String, dynamic> json, {String? id}) {
@@ -217,6 +230,7 @@ class RequestModel {
       repeatDays: parseInt(json['repeatDays']),
       communityId: parseString(json['communityId']),
       communityName: parseString(json['communityName']),
+      visibility: parseString(json['visibility'], 'public'),
     );
   }
 
@@ -226,4 +240,38 @@ class RequestModel {
     return (v * 100).round() / 100;
   }
 
+}
+
+/// Listing visibility values stored in Firestore.
+abstract final class ListingVisibility {
+  static const public = 'public';
+  static const community = 'community';
+}
+
+/// Normalizes a visibility choice: community-only needs a
+/// community; anything unknown (including legacy missing fields)
+/// is public. When [visibility] is null (caller did not choose),
+/// posting into a community defaults to community-only and the
+/// general feed defaults to public.
+String resolveListingVisibility({String? visibility, String communityId = ''}) {
+  if (communityId.isEmpty) return ListingVisibility.public;
+  if (visibility == null) return ListingVisibility.community;
+  return visibility == ListingVisibility.community
+      ? ListingVisibility.community
+      : ListingVisibility.public;
+}
+
+/// Client-side mirror of the listing read rule, used to filter
+/// merged feed results (and demo data) so community-only listings
+/// never render for non-members even if a query returns them.
+bool listingVisibleTo(
+  RequestModel listing, {
+  required String uid,
+  required Set<String> memberCommunityIds,
+  bool isAdmin = false,
+}) {
+  if (!listing.isCommunityOnly) return true;
+  if (isAdmin) return true;
+  if (uid.isNotEmpty && listing.ownerId == uid) return true;
+  return memberCommunityIds.contains(listing.communityId);
 }

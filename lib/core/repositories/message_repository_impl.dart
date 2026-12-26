@@ -251,6 +251,117 @@ class MessageRepositoryImpl implements MessageRepository {
           String requestId) =>
       _db.collection('requests').doc(requestId).collection('groupMessages');
 
+  CollectionReference<Map<String, dynamic>> _communityMessages(
+          String communityId) =>
+      _db.collection('communities').doc(communityId).collection('messages');
+
+  @override
+  Stream<List<MessageModel>> watchCommunityMessages(String communityId,
+      {int? limit}) {
+    var query =
+        _communityMessages(communityId).orderBy('createdAt', descending: true);
+    if (limit != null) query = query.limit(limit);
+    return query.snapshots().map((snap) => snap.docs
+        .map((d) => MessageModel.fromJson(d.data(), id: d.id))
+        .toList()
+        .reversed
+        .toList());
+  }
+
+  @override
+  Future<void> sendCommunityMessage({
+    required String communityId,
+    required String senderId,
+    required String senderName,
+    required String text,
+    bool pinned = false,
+  }) async {
+    final doc = _communityMessages(communityId).doc();
+    final message = MessageModel(
+      id: doc.id,
+      applicationId: communityId,
+      senderId: senderId,
+      senderName: senderName,
+      text: text,
+      pinned: pinned,
+    );
+    await doc.set(message.toJson()
+      ..remove('id')
+      ..['createdAtTs'] = FieldValue.serverTimestamp());
+  }
+
+  @override
+  Future<void> sendCommunityPhotoMessage({
+    required String communityId,
+    required String senderId,
+    required String senderName,
+    required Uint8List bytes,
+  }) async {
+    final doc = _communityMessages(communityId).doc();
+    await _sendPhoto(
+      messageDoc: doc,
+      message: MessageModel(
+          id: doc.id,
+          applicationId: communityId,
+          senderId: senderId,
+          senderName: senderName,
+          text: '',
+          kind: 'photo'),
+      scope: 'community',
+      scopeId: communityId,
+      bytes: bytes,
+    );
+  }
+
+  @override
+  Future<void> sendCommunityFileMessage({
+    required String communityId,
+    required String senderId,
+    required String senderName,
+    required PickedChatFile file,
+  }) async {
+    final doc = _communityMessages(communityId).doc();
+    await _sendFile(
+      messageDoc: doc,
+      message: MessageModel(
+          id: doc.id,
+          applicationId: communityId,
+          senderId: senderId,
+          senderName: senderName,
+          text: '',
+          kind: 'file',
+          fileName: file.name,
+          fileSize: file.size,
+          fileMime: file.mime),
+      scope: 'community',
+      scopeId: communityId,
+      file: file,
+    );
+  }
+
+  @override
+  Future<void> setCommunityMessagePinned(
+      String communityId, String messageId, bool pinned) async {
+    await _communityMessages(communityId)
+        .doc(messageId)
+        .update({'pinned': pinned});
+  }
+
+  @override
+  Future<void> deleteCommunityMessage(
+      String communityId, String messageId) async {
+    // Bytes first, best effort: a moderator deleting someone
+    // else's photo message may not own the bytes doc (rules let
+    // sender/admin delete it); the orphan stays members-only.
+    try {
+      await _db.collection('chatPhotos').doc(messageId).delete();
+    } catch (_) {}
+    try {
+      await _db.collection('chatFiles').doc(messageId).delete();
+    } catch (_) {}
+    await _communityMessages(communityId).doc(messageId).delete();
+  }
+
   @override
   Stream<List<MessageModel>> watchGroupMessages(String requestId,
       {int? limit}) {

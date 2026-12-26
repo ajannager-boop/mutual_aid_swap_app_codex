@@ -529,6 +529,13 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
           rewardNote: _reward.text.trim(),
           communityId: _communityId,
           communityName: _communityId.isEmpty ? '' : _communityName,
+          // Moving a listing into a community makes it
+          // community-only (the posting default); moving it out
+          // makes it public. Unchanged community keeps the
+          // existing visibility.
+          visibility: _communityId == existing.communityId
+              ? existing.visibility
+              : (_communityId.isEmpty ? 'public' : 'community'),
           // Editing must not silently extend expiry; republish does.
           expiresAt: existing.expiresAt,
         ));

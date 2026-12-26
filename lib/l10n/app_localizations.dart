@@ -1344,26 +1344,62 @@ abstract class AppLocalizations {
   /// No description provided for @placeSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search your city (worldwide)'**
+  /// **'Search street, neighbourhood or city'**
   String get placeSearchHint;
 
   /// No description provided for @placeSearchEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No city found. Try another spelling.'**
+  /// **'No place found. Try another spelling.'**
   String get placeSearchEmpty;
 
   /// No description provided for @placeSearchFailed.
   ///
   /// In en, this message translates to:
-  /// **'City search unavailable. Check your connection.'**
+  /// **'Place search unavailable. Check your connection.'**
   String get placeSearchFailed;
 
   /// No description provided for @locationPrivacyNote.
   ///
   /// In en, this message translates to:
-  /// **'Only your approximate area (neighbourhood and city) is shown publicly — never your street number. Share your exact address in chat only if you choose to.'**
+  /// **'Only your street area, neighbourhood and city are shown publicly — never your house number or exact address. Share your exact address in chat only if you choose to.'**
   String get locationPrivacyNote;
+
+  /// No description provided for @useMyLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Use my location'**
+  String get useMyLocation;
+
+  /// No description provided for @locatingArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding your area…'**
+  String get locatingArea;
+
+  /// No description provided for @detectedAreaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected area'**
+  String get detectedAreaTitle;
+
+  /// No description provided for @useDetectedArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this area'**
+  String get useDetectedArea;
+
+  /// No description provided for @locationDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Location permission denied. Search for your street or neighbourhood instead.'**
+  String get locationDenied;
+
+  /// No description provided for @locationUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Location unavailable right now. Search for your street or neighbourhood instead.'**
+  String get locationUnavailable;
 
   /// No description provided for @showOriginal.
   ///
@@ -3482,6 +3518,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'\"{title}\" matches your saved search.'**
   String notifSavedSearchBody(String title);
+
+  /// No description provided for @notifCommunityJoinRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New join request'**
+  String get notifCommunityJoinRequestTitle;
+
+  /// No description provided for @notifCommunityJoinRequestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} wants to join \"{title}\".'**
+  String notifCommunityJoinRequestBody(String actor, String title);
+
+  /// No description provided for @notifCommunityJoinApprovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join request approved'**
+  String get notifCommunityJoinApprovedTitle;
+
+  /// No description provided for @notifCommunityJoinApprovedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are now a member of \"{title}\".'**
+  String notifCommunityJoinApprovedBody(String title);
+
+  /// No description provided for @notifCommunityJoinRejectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join request declined'**
+  String get notifCommunityJoinRejectedTitle;
+
+  /// No description provided for @notifCommunityJoinRejectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request to join \"{title}\" was declined.'**
+  String notifCommunityJoinRejectedBody(String title);
 
   /// No description provided for @addToCalendar.
   ///

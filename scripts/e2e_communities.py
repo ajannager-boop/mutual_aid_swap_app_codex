@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Live community E2E: create/join/leave, announcements owner+mod
-write / members read, listing communityId validation.
-Two temp accounts + docs cleaned up. Run after deploying rules:
+write / members read, listing communityId validation, plus the
+pilot phase: community-only listing/photo/application/group-chat
+gating with rules-compatible feed queries, approval join flow,
+invite-code join + regeneration, community chat (pin/photo/
+report/moderation/readState) and join notifications.
+Temp accounts + docs cleaned up. Run after deploying rules:
 python3 scripts/e2e_communities.py
 """
 import json, re, secrets, string, time, urllib.request, urllib.error
@@ -67,6 +71,10 @@ def commit(actor, writes):
     """writes: list of (path, fields, ts_fields, exists, mask)"""
     body = {'writes': []}
     for path, fields, ts_fields, exists, mask in writes:
+        if fields is None:  # delete write (batch consume/cleanup)
+            body['writes'].append({'delete':
+                f'projects/{PROJECT}/databases/(default)/documents/{path}'})
+            continue
         w = {'update': {
             'name': f'projects/{PROJECT}/databases/(default)/documents/{path}',
             'fields': {k: enc(v) for k, v in fields.items()}}}
@@ -234,6 +242,282 @@ try:
 
     st = delete('A', f'communities/{community}')
     check('owner deletes community', st == 200, f'http {st}')
+
+    # ---- Pilot phase: visibility, approval, invite, community chat ----
+    signup('C', 'E2E Outsider')
+    signup('D', 'E2E Stranger')
+    c, d = users['C']['uid'], users['D']['uid']
+
+    def run_query(actor, field=None, value=None):
+        sq = {'from': [{'collectionId': 'requests'}],
+              'orderBy': [{'field': {'fieldPath': 'createdAt'},
+                           'direction': 'DESCENDING'}],
+              'limit': 50}
+        if field:
+            sq['where'] = {'fieldFilter': {
+                'field': {'fieldPath': field}, 'op': 'EQUAL',
+                'value': enc(value)}}
+        st, r = http('POST', f'{FS}:runQuery',
+                     {'structuredQuery': sq}, users[actor]['token'])
+        ids = []
+        if isinstance(r, list):
+            for row in r:
+                doc = row.get('document')
+                if doc:
+                    ids.append(doc['name'].rsplit('/', 1)[-1])
+        return st, ids
+
+    def notify(actor, recipient, ntype, community_id, title):
+        path = (f'users/{recipient}/notifications/'
+                f'{ntype}_{community_id}_{users[actor]["uid"]}_{ts}')
+        return create(actor, path, {
+            'type': ntype, 'actorId': users[actor]['uid'],
+            'actorName': users[actor]['name'], 'listingId': community_id,
+            'listingTitle': title, 'applicationId': '', 'stars': 0,
+            'read': False}, ts_fields=('createdAt',))
+
+    def listing2(actor, suffix, community_id, community_name, visibility):
+        uid = users[actor]['uid']
+        fields = {
+            'ownerId': uid, 'ownerName': users[actor]['name'],
+            'ownerVerified': False, 'title': 'E2E pilot listing',
+            'description': 'pilot e2e', 'offerCategory': 'food',
+            'subcategory': 'grocery_shopping', 'kind': 'request',
+            'status': 'open', 'locationLabel': 'Strijp, Eindhoven',
+            'countryCode': 'NL', 'city': 'Eindhoven', 'latitude': 51.445,
+            'longitude': 5.46, 'rewardNote': '', 'createdAt': now_iso(),
+            'expiresAt': now_iso(14), 'capacity': 2, 'eventAt': None,
+            'participants': [uid], 'communityId': community_id,
+            'communityName': community_name}
+        if visibility is not None:
+            fields['visibility'] = visibility
+        return create(actor, f'requests/e2epilot{ts}{suffix}', fields)
+
+    # Approval community + private invite code.
+    comm2 = f'e2epilot{ts}'
+    st = create('A', f'communities/{comm2}', {
+        'name': 'E2E Pilot Neighbours', 'areaLabel': 'Strijp, Eindhoven',
+        'description': 'pilot', 'ownerId': a, 'ownerName': 'E2E Owner',
+        'moderatorIds': [], 'memberIds': [a], 'joinMode': 'approval',
+        'createdAt': now_iso()})
+    check('owner creates approval community', st == 200, f'http {st}')
+    code1 = 'E2EP-ILOT-01'
+    st = create('A', f'communities/{comm2}/private/invite',
+                {'code': code1}, ts_fields=('updatedAt',))
+    check('owner sets invite code (private doc)', st == 200, f'http {st}')
+    st, _ = get('C', f'communities/{comm2}/private/invite')
+    check('non-member cannot read invite code', st == 403, f'http {st}')
+
+    # Community-only listing + photo gated for non-members.
+    gated = f'e2epilot{ts}gated'
+    st = listing2('A', 'gated', comm2, 'E2E Pilot Neighbours', 'community')
+    check('member posts community-only listing', st == 200, f'http {st}')
+    st = create('A', f'listingPhotos/{gated}',
+                {'ownerId': a, 'data': 'aGVsbG8='},
+                ts_fields=('updatedAt',))
+    check('owner adds listing photo', st == 200, f'http {st}')
+    st, _ = get('C', f'requests/{gated}')
+    check('non-member cannot read community-only listing', st == 403,
+          f'http {st}')
+    st, _ = get('C', f'listingPhotos/{gated}')
+    check('non-member cannot read community-only photo', st == 403,
+          f'http {st}')
+    st, ids = run_query('C', 'visibility', 'public')
+    check('public feed query works for non-member, excludes gated',
+          st == 200 and gated not in ids, f'http {st}')
+    st, ids = run_query('C', 'communityId', comm2)
+    check('non-member community feed query denied', st == 403, f'http {st}')
+    st, ids = run_query('C')
+    check('unfiltered feed query denied (rules are not filters)',
+          st == 403, f'http {st}')
+    st = create('C', f'applications/{gated}_{c}', {
+        'requestId': gated, 'ownerId': a, 'applicantId': c,
+        'status': 'pending', 'rsvp': '', 'intro': 'hi',
+        'createdAt': now_iso()}, track=False)
+    check('non-member cannot apply to community-only listing', st == 403,
+          f'http {st}')
+
+    # Public + legacy listings stay readable/listable.
+    pub = f'e2epilot{ts}pub'
+    st = listing2('A', 'pub', '', '', 'public')
+    check('public listing created', st == 200, f'http {st}')
+    legacy = f'e2epilot{ts}legacy'
+    st = listing2('A', 'legacy', '', '', None)
+    check('legacy listing (no visibility) created', st == 200, f'http {st}')
+    st, ids = run_query('D', 'visibility', 'public')
+    check('stranger public query includes public listing',
+          st == 200 and pub in ids and gated not in ids, f'http {st}')
+    st, ids = run_query('D', 'communityId', '')
+    check('stranger legacy query includes legacy listing',
+          st == 200 and legacy in ids, f'http {st}')
+
+    # Join approval flow for C.
+    st = update('C', f'communities/{comm2}', {'memberIds': [a, c]})
+    check('direct join into approval community denied', st == 403,
+          f'http {st}')
+    st = create('C', f'communities/{comm2}/joinRequests/{c}', {
+        'uid': c, 'name': 'E2E Outsider', 'status': 'pending',
+        'inviteCode': '', 'createdAt': now_iso()})
+    check('join request created', st == 200, f'http {st}')
+    st, _ = get('C', f'communities/{comm2}/joinRequests')
+    check('requester cannot list join queue', st == 403, f'http {st}')
+    st, _ = get('A', f'communities/{comm2}/joinRequests')
+    check('owner lists join queue', st == 200, f'http {st}')
+    st = notify('C', a, 'community_join_request', comm2,
+                'E2E Pilot Neighbours')
+    check('join request notification verified', st == 200, f'http {st}')
+    st = update('B', f'communities/{comm2}', {'memberIds': [a, c]})
+    check('non-leader cannot approve join', st == 403, f'http {st}')
+    st = update('A', f'communities/{comm2}/joinRequests/{c}',
+                {'status': 'rejected'})
+    check('owner rejects join request', st == 200, f'http {st}')
+    st = notify('A', c, 'community_join_rejected', comm2,
+                'E2E Pilot Neighbours')
+    check('rejection notification verified', st == 200, f'http {st}')
+    st = delete('C', f'communities/{comm2}/joinRequests/{c}')
+    check('requester withdraws rejected request', st == 200, f'http {st}')
+    st = create('C', f'communities/{comm2}/joinRequests/{c}', {
+        'uid': c, 'name': 'E2E Outsider', 'status': 'pending',
+        'inviteCode': '', 'createdAt': now_iso()})
+    check('requester retries after rejection', st == 200, f'http {st}')
+    st = commit('A', [
+        (f'communities/{comm2}', {'memberIds': [a, c]}, (), True,
+         ['memberIds']),
+        (f'communities/{comm2}/joinRequests/{c}', None, (), None, None)])
+    check('owner approves (add member + consume request)', st == 200,
+          f'http {st}')
+    st = notify('A', c, 'community_join_approved', comm2,
+                'E2E Pilot Neighbours')
+    check('approval notification verified', st == 200, f'http {st}')
+    st, _ = get('C', f'requests/{gated}')
+    check('approved member reads community-only listing', st == 200,
+          f'http {st}')
+    st, ids = run_query('C', 'communityId', comm2)
+    check('member community feed query includes gated listing',
+          st == 200 and gated in ids, f'http {st}')
+
+    # Invite code join for B (bypasses approval), wrong code denied.
+    st = create('B', f'communities/{comm2}/joinRequests/{b}', {
+        'uid': b, 'name': 'E2E Member', 'status': 'approved',
+        'inviteCode': 'WRON-GCOD-E99', 'createdAt': now_iso()},
+        track=False)
+    check('wrong invite code denied', st == 403, f'http {st}')
+    st = create('B', f'communities/{comm2}/joinRequests/{b}', {
+        'uid': b, 'name': 'E2E Member', 'status': 'approved',
+        'inviteCode': code1, 'createdAt': now_iso()})
+    check('valid invite code mints approved request', st == 200, f'http {st}')
+    st = commit('B', [
+        (f'communities/{comm2}', {'memberIds': [a, c, b]}, (), True,
+         ['memberIds']),
+        (f'communities/{comm2}/joinRequests/{b}', None, (), None, None)])
+    check('invite-code join consumes approval', st == 200, f'http {st}')
+
+    # Regeneration invalidates the old code.
+    code2 = 'E2EP-ILOT-02'
+    st = commit('A', [(f'communities/{comm2}/private/invite',
+                       {'code': code2}, ('updatedAt',), True,
+                       ['code', 'updatedAt'])])
+    check('owner regenerates invite code', st == 200, f'http {st}')
+    st = commit('B', [
+        (f'communities/{comm2}', {'memberIds': [a, c]}, (), True,
+         ['memberIds']),
+        (f'communities/{comm2}/joinRequests/{b}', None, (), None, None)])
+    check('member leaves approval community', st == 200, f'http {st}')
+    st = create('B', f'communities/{comm2}/joinRequests/{b}', {
+        'uid': b, 'name': 'E2E Member', 'status': 'approved',
+        'inviteCode': code1, 'createdAt': now_iso()}, track=False)
+    check('old invite code no longer works', st == 403, f'http {st}')
+    st = create('B', f'communities/{comm2}/joinRequests/{b}', {
+        'uid': b, 'name': 'E2E Member', 'status': 'approved',
+        'inviteCode': code2, 'createdAt': now_iso()})
+    check('new invite code works', st == 200, f'http {st}')
+    st = commit('B', [
+        (f'communities/{comm2}', {'memberIds': [a, c, b]}, (), True,
+         ['memberIds']),
+        (f'communities/{comm2}/joinRequests/{b}', None, (), None, None)])
+    check('rejoin with new code', st == 200, f'http {st}')
+    st, _ = get('B', f'communities/{comm2}/private/invite')
+    check('plain member cannot read invite code', st == 403, f'http {st}')
+    st = update('A', f'communities/{comm2}', {'moderatorIds': [b]})
+    check('owner promotes moderator (pilot)', st == 200, f'http {st}')
+    st, _ = get('B', f'communities/{comm2}/private/invite')
+    check('moderator reads invite code', st == 200, f'http {st}')
+
+    # Community chat: members only, pin, photo, moderation, report.
+    def cmsg(actor, mid, text, kind='text', pinned=False):
+        fields = {'applicationId': comm2, 'senderId': users[actor]['uid'],
+                  'senderName': users[actor]['name'], 'text': text,
+                  'createdAt': now_iso(), 'read': False, 'kind': kind}
+        if pinned:
+            fields['pinned'] = True
+        return create(actor, f'communities/{comm2}/messages/{mid}', fields)
+
+    st = cmsg('A', 'pin1', 'Welcome neighbours', pinned=True)
+    check('owner posts pinned community message', st == 200, f'http {st}')
+    st = cmsg('C', 'msg-c', 'Hello from C')
+    check('member posts community message', st == 200, f'http {st}')
+    st = cmsg('C', 'msg-c-pin', 'sneaky pin', pinned=True)
+    check('plain member cannot post pinned', st == 403, f'http {st}')
+    st, _ = get('D', f'communities/{comm2}/messages')
+    check('non-member cannot read community chat', st == 403, f'http {st}')
+    st = cmsg('D', 'msg-d', 'intruder')
+    check('non-member cannot post community chat', st == 403, f'http {st}')
+    st = create('C', 'chatPhotos/e2epilotphoto', {
+        'senderId': c, 'scope': 'community', 'scopeId': comm2,
+        'data': 'aGVsbG8='}, ts_fields=('createdAt',))
+    check('member uploads community chat photo', st == 200, f'http {st}')
+    st = cmsg('C', 'e2epilotphoto', '', kind='photo')
+    check('member posts photo message', st == 200, f'http {st}')
+    st, _ = get('B', 'chatPhotos/e2epilotphoto')
+    check('member reads community chat photo', st == 200, f'http {st}')
+    st, _ = get('D', 'chatPhotos/e2epilotphoto')
+    check('non-member cannot read community chat photo', st == 403,
+          f'http {st}')
+    st = update('C', f'communities/{comm2}/messages/msg-c',
+                {'pinned': True})
+    check('plain member cannot pin message', st == 403, f'http {st}')
+    st = update('B', f'communities/{comm2}/messages/msg-c',
+                {'pinned': True})
+    check('moderator pins message', st == 200, f'http {st}')
+    st = create('B', f'reports/report_{b}_message_msg-c', {
+        'listingId': '', 'ownerId': c, 'reporterId': b, 'reason': 'spam',
+        'status': 'open', 'targetType': 'message', 'targetId': 'msg-c',
+        'scope': 'community', 'scopeId': comm2},
+        ts_fields=('createdAt',))
+    check('member reports community message', st == 200, f'http {st}')
+    st = delete('A', f'communities/{comm2}/messages/msg-c')
+    check('owner moderates (deletes) member message', st == 200,
+          f'http {st}')
+    st = create('C', f'users/{c}/readState/community_{comm2}', {},
+                ts_fields=('lastReadAt',))
+    check('member writes community readState marker', st == 200,
+          f'http {st}')
+
+    # Member application + group chat gate after leaving community.
+    st = create('C', f'applications/{gated}_{c}', {
+        'requestId': gated, 'ownerId': a, 'applicantId': c,
+        'status': 'pending', 'rsvp': '', 'intro': 'hi',
+        'createdAt': now_iso()})
+    check('member applies to community-only listing', st == 200,
+          f'http {st}')
+    st = update('A', f'requests/{gated}', {'participants': [a, c]})
+    check('owner selects member into group', st == 200, f'http {st}')
+    st = create('C', f'requests/{gated}/groupMessages/gm1', {
+        'applicationId': gated, 'senderId': c, 'senderName': 'E2E Outsider',
+        'text': 'group hi', 'createdAt': now_iso(), 'read': False,
+        'kind': 'text'})
+    check('participant posts group message', st == 200, f'http {st}')
+    st = commit('C', [
+        (f'communities/{comm2}', {'memberIds': [a, b]}, (), True,
+         ['memberIds']),
+        (f'communities/{comm2}/joinRequests/{c}', None, (), None, None)])
+    check('member leaves community (pilot)', st == 200, f'http {st}')
+    st, _ = get('C', f'requests/{gated}/groupMessages')
+    check('ex-member loses group chat of community-only listing',
+          st == 403, f'http {st}')
+    st, _ = get('C', f'requests/{gated}')
+    check('ex-member loses community-only listing read', st == 403,
+          f'http {st}')
 finally:
     residue = []
     for actor, path in reversed(created):

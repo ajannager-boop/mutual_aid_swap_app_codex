@@ -1,0 +1,326 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mutual_aid_swap_app/core/demo/demo_store.dart';
+import 'package:mutual_aid_swap_app/core/models/community_model.dart';
+import 'package:mutual_aid_swap_app/core/models/message_model.dart';
+import 'package:mutual_aid_swap_app/core/models/request_model.dart';
+import 'package:mutual_aid_swap_app/core/repositories/demo_repositories.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+RequestModel _listing({
+  String visibility = 'public',
+  String communityId = '',
+  String ownerId = 'owner',
+}) =>
+    RequestModel(
+      id: 'l1',
+      ownerId: ownerId,
+      title: 'Help',
+      description: 'desc',
+      offerCategory: 'food',
+      expiresAt: DateTime.now().add(const Duration(days: 7)),
+      communityId: communityId,
+      communityName: communityId.isEmpty ? '' : 'Neighbours',
+      visibility: visibility,
+    );
+
+void main() {
+  group('listing visibility', () {
+    test('posting into a community defaults to community-only', () {
+      expect(resolveListingVisibility(communityId: 'c1'), 'community');
+      expect(resolveListingVisibility(communityId: ''), 'public');
+      expect(
+          resolveListingVisibility(
+              visibility: 'public', communityId: 'c1'),
+          'public');
+      expect(
+          resolveListingVisibility(
+              visibility: 'community', communityId: ''),
+          'public');
+      expect(
+          resolveListingVisibility(
+              visibility: 'bogus', communityId: 'c1'),
+          'public');
+    });
+
+    test('legacy documents without visibility read as public', () {
+      final legacy = RequestModel.fromJson({
+        'ownerId': 'o',
+        'title': 'Old',
+        'description': 'd',
+        'offerCategory': 'food',
+        'expiresAt': DateTime.now().toIso8601String(),
+        'communityId': 'c1',
+        'communityName': 'Neighbours',
+      }, id: 'old');
+      expect(legacy.visibility, 'public');
+      expect(legacy.isCommunityOnly, isFalse);
+    });
+
+    test('community-only needs a community and round-trips', () {
+      expect(_listing(visibility: 'community').visibility, 'public');
+      final gated = _listing(visibility: 'community', communityId: 'c1');
+      expect(gated.isCommunityOnly, isTrue);
+      final back = RequestModel.fromJson(gated.toJson(), id: gated.id);
+      expect(back.visibility, 'community');
+      expect(back.communityId, 'c1');
+    });
+
+    test('listingVisibleTo mirrors the read rule', () {
+      final gated = _listing(visibility: 'community', communityId: 'c1');
+      expect(
+          listingVisibleTo(gated, uid: 'stranger', memberCommunityIds: {}),
+          isFalse);
+      expect(
+          listingVisibleTo(gated,
+              uid: 'member', memberCommunityIds: {'c1'}),
+          isTrue);
+      expect(listingVisibleTo(gated, uid: 'owner', memberCommunityIds: {}),
+          isTrue);
+      expect(
+          listingVisibleTo(gated,
+              uid: 'stranger', memberCommunityIds: {}, isAdmin: true),
+          isTrue);
+      final open = _listing(communityId: 'c1');
+      expect(
+          listingVisibleTo(open, uid: 'stranger', memberCommunityIds: {}),
+          isTrue);
+    });
+  });
+
+  group('community join mode + invite code', () {
+    test('legacy community is open; toJson never carries the code', () {
+      final legacy = CommunityModel.fromJson({'name': 'Old'}, id: 'x');
+      expect(legacy.joinMode, 'open');
+      expect(legacy.isApproval, isFalse);
+      final c = CommunityModel(
+        id: 'c1',
+        name: 'Neighbours',
+        areaLabel: 'Strijp, Eindhoven',
+        ownerId: 'owner',
+        memberIds: const ['owner'],
+        createdAt: DateTime.utc(2026, 12, 26),
+        joinMode: 'approval',
+        inviteCode: 'ABCD-EFGH-23',
+      );
+      expect(c.isApproval, isTrue);
+      expect(c.toJson().containsKey('inviteCode'), isFalse);
+      expect(c.toJson()['joinMode'], 'approval');
+      final back = CommunityModel.fromJson(c.toJson(), id: 'c1');
+      expect(back.joinMode, 'approval');
+      expect(back.inviteCode, '');
+    });
+
+    test('generated codes are grouped, unambiguous, normalizable', () {
+      final code = generateInviteCode(Random(7));
+      expect(code, matches(RegExp(r'^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{2}$')));
+      expect(code.contains(RegExp(r'[01IOL]')), isFalse);
+      expect(normalizeInviteCode(code.toLowerCase().replaceAll('-', ' ')),
+          code);
+      expect(normalizeInviteCode(''), '');
+      expect(normalizeInviteCode('bike-demo-26'), 'BIKE-DEMO-26');
+    });
+
+    test('leader requires membership', () {
+      final c = CommunityModel(
+        id: 'c1',
+        name: 'N',
+        areaLabel: 'Eindhoven',
+        ownerId: 'owner',
+        moderatorIds: const ['ex-mod'],
+        memberIds: const ['owner'],
+        createdAt: DateTime.utc(2026, 12, 26),
+      );
+      expect(c.isLeader('owner'), isTrue);
+      expect(c.isLeader('ex-mod'), isFalse);
+    });
+  });
+
+  group('community message pin', () {
+    test('pinned round-trips and stays out of plain messages', () {
+      final pinned = MessageModel(
+        id: 'm1',
+        applicationId: 'c1',
+        senderId: 'owner',
+        text: 'Announcement',
+        pinned: true,
+      );
+      expect(pinned.toJson()['pinned'], isTrue);
+      expect(MessageModel.fromJson(pinned.toJson(), id: 'm1').pinned, isTrue);
+      final plain = MessageModel(
+          id: 'm2', applicationId: 'c1', senderId: 'a', text: 'hi');
+      expect(plain.toJson().containsKey('pinned'), isFalse);
+      expect(plain.copyWith(pinned: true).pinned, isTrue);
+    });
+  });
+
+  group('demo mirror', () {
+    setUpAll(() async {
+      SharedPreferences.setMockInitialValues({});
+      await DemoStore.instance.init();
+    });
+
+    test('seed: approval community, invite codes, gated listings', () {
+      final store = DemoStore.instance;
+      final bikes = store.communityById('demo-community-bikes')!;
+      expect(bikes.isApproval, isTrue);
+      expect(bikes.inviteCode, isNotEmpty);
+      expect(bikes.isMember(DemoStore.demoUid), isFalse);
+      final strijpListings = store.requests
+          .where((r) => r.communityId == 'demo-community-strijp');
+      expect(strijpListings.every((r) => r.isCommunityOnly), isTrue);
+      expect(store.communityMessagesOf('demo-community-strijp')
+          .any((m) => m.pinned), isTrue);
+      expect(store.joinRequestsOf('demo-community-strijp')
+          .any((r) => r.isPending), isTrue);
+    });
+
+    test('demo feed hides community-only listings of non-members',
+        () async {
+      final store = DemoStore.instance;
+      final gated = store.addRequest(
+        ownerId: 'seed-demo-2',
+        ownerName: 'Emre K.',
+        title: 'Bikes-only help',
+        description: 'members only',
+        offerCategory: 'vehicle',
+        validDays: 7,
+        communityId: 'demo-community-bikes',
+        communityName: 'Eindhoven Bike Helpers',
+      );
+      expect(gated.isCommunityOnly, isTrue);
+      final feed = await DemoRequestRepository().watchRequests().first;
+      expect(feed.any((r) => r.id == gated.id), isFalse);
+      // Public tagged listing of the same community stays visible.
+      expect(feed.any((r) => r.id == 'demo-2'), isTrue);
+      store.deleteRequest(gated.id);
+    });
+
+    test('approval flow: request, reject, retry, approve', () {
+      final store = DemoStore.instance;
+      final joined = store.requestJoinCommunity(
+        communityId: 'demo-community-bikes',
+        uid: DemoStore.demoUid,
+        name: 'Demo',
+      );
+      expect(joined, isFalse);
+      expect(
+          store
+              .joinRequestsOf('demo-community-bikes')
+              .singleWhere((r) => r.uid == DemoStore.demoUid)
+              .isPending,
+          isTrue);
+      store.rejectJoinRequest('demo-community-bikes', DemoStore.demoUid,
+          actorId: 'seed-demo-2');
+      expect(
+          store
+              .joinRequestsOf('demo-community-bikes')
+              .singleWhere((r) => r.uid == DemoStore.demoUid)
+              .isRejected,
+          isTrue);
+      // Retry after rejection creates a fresh pending request.
+      expect(
+          store.requestJoinCommunity(
+            communityId: 'demo-community-bikes',
+            uid: DemoStore.demoUid,
+            name: 'Demo',
+          ),
+          isFalse);
+      store.approveJoinRequest('demo-community-bikes', DemoStore.demoUid,
+          actorId: 'seed-demo-2');
+      expect(
+          store
+              .communityById('demo-community-bikes')!
+              .isMember(DemoStore.demoUid),
+          isTrue);
+      expect(
+          store
+              .joinRequestsOf('demo-community-bikes')
+              .any((r) => r.uid == DemoStore.demoUid),
+          isFalse);
+      store.leaveCommunity('demo-community-bikes', DemoStore.demoUid);
+    });
+
+    test('invite code bypasses approval; wrong code throws', () {
+      final store = DemoStore.instance;
+      expect(
+        () => store.requestJoinCommunity(
+          communityId: 'demo-community-bikes',
+          uid: DemoStore.demoUid,
+          name: 'Demo',
+          inviteCode: 'WRONG-CODE-99',
+        ),
+        throwsStateError,
+      );
+      final code = store.inviteCodeOf('demo-community-bikes');
+      expect(
+          store.requestJoinCommunity(
+            communityId: 'demo-community-bikes',
+            uid: DemoStore.demoUid,
+            name: 'Demo',
+            inviteCode: code.toLowerCase(),
+          ),
+          isTrue);
+      store.leaveCommunity('demo-community-bikes', DemoStore.demoUid);
+      // Regeneration invalidates the old code.
+      final fresh = store.regenerateInviteCode('demo-community-bikes');
+      expect(fresh, isNot(code));
+      expect(
+        () => store.requestJoinCommunity(
+          communityId: 'demo-community-bikes',
+          uid: DemoStore.demoUid,
+          name: 'Demo',
+          inviteCode: code,
+        ),
+        throwsStateError,
+      );
+      store.setInviteCode('demo-community-bikes', code);
+    });
+
+    test('direct join into approval community is a no-op in demo', () {
+      final store = DemoStore.instance;
+      store.joinCommunity('demo-community-bikes', DemoStore.demoUid);
+      expect(
+          store
+              .communityById('demo-community-bikes')!
+              .isMember(DemoStore.demoUid),
+          isFalse);
+    });
+
+    test('community chat: send, pin, delete', () {
+      final store = DemoStore.instance;
+      final msg = store.addCommunityMessage('demo-community-strijp',
+          senderId: DemoStore.demoUid,
+          senderName: 'Demo',
+          text: 'Hello neighbours');
+      store.setCommunityMessagePinned(
+          'demo-community-strijp', msg.id, true);
+      expect(
+          store
+              .communityMessagesOf('demo-community-strijp')
+              .singleWhere((m) => m.id == msg.id)
+              .pinned,
+          isTrue);
+      store.deleteCommunityMessage('demo-community-strijp', msg.id);
+      expect(
+          store
+              .communityMessagesOf('demo-community-strijp')
+              .any((m) => m.id == msg.id),
+          isFalse);
+    });
+
+    test('non-member cannot apply to community-only listing in demo', () {
+      final store = DemoStore.instance;
+      final gated = store.requests
+          .firstWhere((r) => r.id == 'demo-1'); // Strijp, demo is member
+      expect(gated.isCommunityOnly, isTrue);
+      expect(
+          store.applyToRequest(
+              requestId: gated.id,
+              ownerId: gated.ownerId,
+              applicantId: 'outsider'),
+          isFalse);
+    });
+  });
+}

@@ -345,10 +345,16 @@
       }
     }
   },
-  "placeSearchHint": "Search your city (worldwide)",
-  "placeSearchEmpty": "No city found. Try another spelling.",
-  "placeSearchFailed": "City search unavailable. Check your connection.",
-  "locationPrivacyNote": "Only your approximate area (neighbourhood and city) is shown publicly — never your street number. Share your exact address in chat only if you choose to.",
+  "placeSearchHint": "Search street, neighbourhood or city",
+  "placeSearchEmpty": "No place found. Try another spelling.",
+  "placeSearchFailed": "Place search unavailable. Check your connection.",
+  "locationPrivacyNote": "Only your street area, neighbourhood and city are shown publicly — never your house number or exact address. Share your exact address in chat only if you choose to.",
+  "useMyLocation": "Use my location",
+  "locatingArea": "Finding your area…",
+  "detectedAreaTitle": "Detected area",
+  "useDetectedArea": "Use this area",
+  "locationDenied": "Location permission denied. Search for your street or neighbourhood instead.",
+  "locationUnavailable": "Location unavailable right now. Search for your street or neighbourhood instead.",
   "showOriginal": "Original",
   "showTranslation": "Translation",
   "translating": "Translating…",
@@ -983,6 +989,36 @@
       }
     }
   },
+  "notifCommunityJoinRequestTitle": "New join request",
+  "notifCommunityJoinRequestBody": "{actor} wants to join \"{title}\".",
+  "@notifCommunityJoinRequestBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCommunityJoinApprovedTitle": "Join request approved",
+  "notifCommunityJoinApprovedBody": "You are now a member of \"{title}\".",
+  "@notifCommunityJoinApprovedBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCommunityJoinRejectedTitle": "Join request declined",
+  "notifCommunityJoinRejectedBody": "Your request to join \"{title}\" was declined.",
+  "@notifCommunityJoinRejectedBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "addToCalendar": "Add to calendar",
   "calendarDownloaded": "Calendar file downloaded — open it to add the event.",
   "calendarCopied": "Calendar event copied — paste it into a .ics file or share it.",
@@ -1217,6 +1253,27 @@
   "alreadyInterestedSnack": "Your interest is already open for this listing.",
   "selectConfirmBody": "Select {name}? They take one of the {capacity} spot(s) ({active} filled so far) and join the group. Other interested people stay in the running while spots remain.",
   "selectConfirmLastSpot": "Select {name}? This fills the last of the {capacity} spot(s). Everyone else who showed interest moves to the waitlist and is notified; if a spot opens again they can be picked from there.",
-  "@selectConfirmBody": {"placeholders": {"name": {"type": "String"}, "capacity": {"type": "int"}, "active": {"type": "int"}}},
-  "@selectConfirmLastSpot": {"placeholders": {"name": {"type": "String"}, "capacity": {"type": "int"}}}
+  "@selectConfirmBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "capacity": {
+        "type": "int"
+      },
+      "active": {
+        "type": "int"
+      }
+    }
+  },
+  "@selectConfirmLastSpot": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "capacity": {
+        "type": "int"
+      }
+    }
+  }
 }

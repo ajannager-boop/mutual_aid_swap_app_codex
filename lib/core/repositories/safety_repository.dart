@@ -20,7 +20,8 @@ class SafetyRepository {
   /// rating | user; [targetId] is the exact document moderation
   /// should act on (defaults to the listing). For messages,
   /// [scope]/[scopeId] locate the thread ('application' +
-  /// applicationId, or 'group' + listingId). [ownerId] is the
+  /// applicationId, 'group' + listingId, or 'community' +
+  /// communityId). [ownerId] is the
   /// reported user (listing owner / message sender / rating author).
   Future<void> reportListing({
     required String listingId,

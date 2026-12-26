@@ -148,7 +148,13 @@ void main() {
     test('join/leave, owner cannot leave, moderator cleared on leave',
         () {
       final store = DemoStore.instance;
-      store.joinCommunity('demo-community-bikes', DemoStore.demoUid);
+      // Bikes is approval-mode in the seed: join via its invite code.
+      store.requestJoinCommunity(
+        communityId: 'demo-community-bikes',
+        uid: DemoStore.demoUid,
+        name: 'Demo',
+        inviteCode: store.inviteCodeOf('demo-community-bikes'),
+      );
       var bikes =
           store.communities.firstWhere((c) => c.id == 'demo-community-bikes');
       expect(bikes.isMember(DemoStore.demoUid), isTrue);

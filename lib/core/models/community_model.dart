@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../model_parse.dart';
 
 /// A neighbourhood community: a named group around an approximate
@@ -23,6 +25,18 @@ class CommunityModel {
   final List<String> memberIds;
   final DateTime createdAt;
 
+  /// 'open' (anyone signed in may join) or 'approval' (owner/
+  /// moderator approves join requests; a valid invite code joins
+  /// immediately). Legacy documents without the field are open.
+  final String joinMode;
+
+  /// Invite code, owner/moderator eyes only. In Firestore it lives
+  /// in communities/{id}/private/invite, never on the community
+  /// document itself (that document is readable by every signed-in
+  /// user, so a code stored there would leak). [toJson] therefore
+  /// excludes it; the demo store persists it separately.
+  final String inviteCode;
+
   const CommunityModel({
     required this.id,
     required this.name,
@@ -33,7 +47,9 @@ class CommunityModel {
     this.moderatorIds = const [],
     this.memberIds = const [],
     required this.createdAt,
-  });
+    String joinMode = 'open',
+    this.inviteCode = '',
+  }) : joinMode = joinMode == 'approval' ? 'approval' : 'open';
 
   int get memberCount => memberIds.length;
   bool isMember(String uid) => uid.isNotEmpty && memberIds.contains(uid);
@@ -44,6 +60,12 @@ class CommunityModel {
   /// Owner and moderators may post/delete announcements.
   bool canAnnounce(String uid) => isOwner(uid) || isModerator(uid);
 
+  bool get isApproval => joinMode == 'approval';
+
+  /// Owner/moderator who is also a member (a stale moderator entry
+  /// after leaving grants nothing, mirroring the rules).
+  bool isLeader(String uid) => isMember(uid) && canAnnounce(uid);
+
   CommunityModel copyWith({
     String? name,
     String? areaLabel,
@@ -51,6 +73,8 @@ class CommunityModel {
     String? ownerName,
     List<String>? moderatorIds,
     List<String>? memberIds,
+    String? joinMode,
+    String? inviteCode,
   }) {
     return CommunityModel(
       id: id,
@@ -62,6 +86,8 @@ class CommunityModel {
       moderatorIds: moderatorIds ?? this.moderatorIds,
       memberIds: memberIds ?? this.memberIds,
       createdAt: createdAt,
+      joinMode: joinMode ?? this.joinMode,
+      inviteCode: inviteCode ?? this.inviteCode,
     );
   }
 
@@ -75,6 +101,8 @@ class CommunityModel {
         'moderatorIds': moderatorIds,
         'memberIds': memberIds,
         'createdAt': createdAt.toIso8601String(),
+        'joinMode': joinMode,
+        // inviteCode deliberately excluded: see field doc.
       };
 
   factory CommunityModel.fromJson(Map<String, dynamic> json, {String? id}) {
@@ -88,6 +116,8 @@ class CommunityModel {
       moderatorIds: parseStringList(json['moderatorIds']),
       memberIds: parseStringList(json['memberIds']),
       createdAt: parseDate(json['createdAt']),
+      joinMode: parseString(json['joinMode'], 'open'),
+      inviteCode: parseString(json['inviteCode']),
     );
   }
 }
@@ -163,3 +193,78 @@ List<CommunityModel> sortCommunitiesForDiscovery(
   });
   return list;
 }
+
+
+/// Community join modes stored in Firestore.
+abstract final class CommunityJoinMode {
+  static const open = 'open';
+  static const approval = 'approval';
+}
+
+/// One join request (communities/{id}/joinRequests/{uid}; the
+/// document id is the requester's uid, so one live request per
+/// person). Status: 'pending' awaits owner/moderator decision,
+/// 'rejected' was turned down (requester may delete and retry),
+/// 'approved' only exists transiently for invite-code joins and
+/// is deleted in the same batch that adds the member.
+class CommunityJoinRequest {
+  final String uid;
+  final String name;
+  final String status;
+  final DateTime createdAt;
+
+  const CommunityJoinRequest({
+    required this.uid,
+    this.name = '',
+    this.status = 'pending',
+    required this.createdAt,
+  });
+
+  bool get isPending => status == 'pending';
+  bool get isRejected => status == 'rejected';
+
+  Map<String, dynamic> toJson() => {
+        'uid': uid,
+        'name': name,
+        'status': status,
+        'createdAt': createdAt.toIso8601String(),
+      };
+
+  factory CommunityJoinRequest.fromJson(Map<String, dynamic> json,
+      {String? id}) {
+    return CommunityJoinRequest(
+      uid: id ?? parseString(json['uid']),
+      name: parseString(json['name']),
+      status: parseString(json['status'], 'pending'),
+      createdAt: parseDate(json['createdAt']),
+    );
+  }
+}
+
+/// Invite codes: 10 characters from an unambiguous alphabet
+/// (no 0/O, 1/I/L), grouped for reading aloud. ~50 bits, so
+/// guessing through the API is impractical; the owner can
+/// regenerate (invalidating the old code) at any time.
+String generateInviteCode([Random? random]) {
+  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  final rng = random ?? Random.secure();
+  final chars = [
+    for (var i = 0; i < 10; i++) alphabet[rng.nextInt(alphabet.length)],
+  ];
+  return '${chars.sublist(0, 4).join()}-${chars.sublist(4, 8).join()}'
+      '-${chars.sublist(8).join()}';
+}
+
+/// Canonical form for comparison/storage: upper-case, single
+/// dashes, no spaces. Returns '' for empty input.
+String normalizeInviteCode(String raw) {
+  final cleaned = raw.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  if (cleaned.isEmpty) return '';
+  if (cleaned.length != 10) return cleaned;
+  return '${cleaned.substring(0, 4)}-${cleaned.substring(4, 8)}'
+      '-${cleaned.substring(8)}';
+}
+
+/// users/{uid}/readState key for a community chat thread
+/// (unread = messages newer than the marker).
+String communityThreadKey(String communityId) => 'community_$communityId';

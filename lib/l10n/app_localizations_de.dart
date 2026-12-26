@@ -711,19 +711,39 @@ class AppLocalizationsDe extends AppLocalizations {
   String get profileCompleteAction => 'Profil bearbeiten';
 
   @override
-  String get placeSearchHint => 'Stadt suchen (weltweit)';
+  String get placeSearchHint => 'Straße, Viertel oder Stadt suchen';
 
   @override
   String get placeSearchEmpty =>
-      'Keine Stadt gefunden. Andere Schreibweise versuchen.';
+      'Kein Ort gefunden. Versuche eine andere Schreibweise.';
 
   @override
   String get placeSearchFailed =>
-      'Stadtsuche nicht verfügbar. Verbindung prüfen.';
+      'Ortssuche nicht verfügbar. Prüfe deine Verbindung.';
 
   @override
   String get locationPrivacyNote =>
-      'Öffentlich wird nur deine ungefähre Gegend (Stadtteil und Stadt) gezeigt — nie deine Hausnummer. Deine genaue Adresse teilst du nur im Chat, wenn du es möchtest.';
+      'Öffentlich sichtbar sind nur dein Straßenbereich, Viertel und deine Stadt — niemals Hausnummer oder genaue Adresse. Teile deine genaue Adresse nur im Chat, wenn du möchtest.';
+
+  @override
+  String get useMyLocation => 'Meinen Standort verwenden';
+
+  @override
+  String get locatingArea => 'Dein Bereich wird gesucht…';
+
+  @override
+  String get detectedAreaTitle => 'Erkannter Bereich';
+
+  @override
+  String get useDetectedArea => 'Diesen Bereich verwenden';
+
+  @override
+  String get locationDenied =>
+      'Standortberechtigung abgelehnt. Suche stattdessen deine Straße oder dein Viertel.';
+
+  @override
+  String get locationUnavailable =>
+      'Standort gerade nicht verfügbar. Suche stattdessen deine Straße oder dein Viertel.';
 
   @override
   String get showOriginal => 'Original';
@@ -1924,6 +1944,30 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String notifSavedSearchBody(String title) {
     return '\"$title\" passt zu deiner gespeicherten Suche.';
+  }
+
+  @override
+  String get notifCommunityJoinRequestTitle => 'Neue Beitrittsanfrage';
+
+  @override
+  String notifCommunityJoinRequestBody(String actor, String title) {
+    return '$actor möchte „$title“ beitreten.';
+  }
+
+  @override
+  String get notifCommunityJoinApprovedTitle => 'Beitritt genehmigt';
+
+  @override
+  String notifCommunityJoinApprovedBody(String title) {
+    return 'Du bist jetzt Mitglied von „$title“.';
+  }
+
+  @override
+  String get notifCommunityJoinRejectedTitle => 'Beitritt abgelehnt';
+
+  @override
+  String notifCommunityJoinRejectedBody(String title) {
+    return 'Deine Anfrage, „$title“ beizutreten, wurde abgelehnt.';
   }
 
   @override

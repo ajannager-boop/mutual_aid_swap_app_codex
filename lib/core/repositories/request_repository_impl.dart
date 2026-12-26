@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../geo.dart';
@@ -8,19 +10,151 @@ import 'request_repository.dart';
 class RequestRepositoryImpl implements RequestRepository {
   final _db = FirebaseFirestore.instance;
 
+  // Own legacy listings already queued for the visibility
+  // backfill this session (see _migrateOwnLegacy).
+  static final _migratedIds = <String>{};
+
+  /// Feed = union of rules-compatible queries. Firestore rules are
+  /// not filters: a list query must be provably readable for every
+  /// document it could return, so one unfiltered query would be
+  /// denied wholesale once community-only listings exist. Instead:
+  ///   * public listings (visibility == 'public'),
+  ///   * legacy listings with no community (communityId == '';
+  ///     pre-visibility documents are public by definition),
+  ///   * my own listings (ownerId == me, any visibility),
+  ///   * one query per community I belong to (communityId == id,
+  ///     any visibility; membership is checked by the rules).
+  /// Moderators additionally get the unfiltered query (admin list
+  /// rule). Results are merged, de-duplicated, newest first, and
+  /// filtered client-side as a second line of defence. A failing
+  /// sub-query (e.g. a composite index still building) keeps its
+  /// last good result instead of blanking the whole feed.
   @override
   Stream<List<RequestModel>> watchRequests() {
-    // Bounded feed: newest 300 listings. Older listings fall out of
-    // the home/map stream (they are expired by then in practice:
-    // max lifetime 90 days); revisit with pagination at scale.
-    return _db
-        .collection('requests')
-        .orderBy('createdAt', descending: true)
-        .limit(300)
-        .snapshots()
-        .map((snap) => snap.docs
-            .map((d) => RequestModel.fromJson(d.data(), id: d.id))
-            .toList());
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    late StreamController<List<RequestModel>> controller;
+    final subs = <String, StreamSubscription<dynamic>>{};
+    final results = <String, List<RequestModel>>{};
+    var memberCommunityIds = <String>{};
+    var isAdmin = false;
+
+    void emit() {
+      if (controller.isClosed) return;
+      final byId = <String, RequestModel>{};
+      for (final list in results.values) {
+        for (final r in list) {
+          byId[r.id] = r;
+        }
+      }
+      final merged = byId.values
+          .where((r) => listingVisibleTo(r,
+              uid: uid,
+              memberCommunityIds: memberCommunityIds,
+              isAdmin: isAdmin))
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      controller.add(merged.take(300).toList());
+    }
+
+    void listenQuery(String key, Query<Map<String, dynamic>> query) {
+      subs[key]?.cancel();
+      subs[key] = query.snapshots().listen(
+        (snap) {
+          results[key] = snap.docs
+              .map((d) => RequestModel.fromJson(d.data(), id: d.id))
+              .toList();
+          if (key == 'own') _migrateOwnLegacy(snap.docs);
+          emit();
+        },
+        // Keep last good results; other sub-queries still flow.
+        onError: (_) {},
+      );
+    }
+
+    Query<Map<String, dynamic>> feedQuery(
+            Query<Map<String, dynamic>> base, int limit) =>
+        base.orderBy('createdAt', descending: true).limit(limit);
+
+    controller = StreamController<List<RequestModel>>(
+      onListen: () {
+        final requests = _db.collection('requests');
+        listenQuery(
+            'public',
+            feedQuery(
+                requests.where('visibility', isEqualTo: 'public'), 300));
+        listenQuery(
+            'legacy',
+            feedQuery(requests.where('communityId', isEqualTo: ''), 300));
+        if (uid.isNotEmpty) {
+          listenQuery(
+              'own', feedQuery(requests.where('ownerId', isEqualTo: uid), 300));
+          // My communities drive the per-community queries.
+          subs['memberships'] = _db
+              .collection('communities')
+              .where('memberIds', arrayContains: uid)
+              .limit(100)
+              .snapshots()
+              .listen((snap) {
+            final ids = snap.docs.map((d) => d.id).toSet();
+            final added = ids.difference(memberCommunityIds);
+            final removed = memberCommunityIds.difference(ids);
+            memberCommunityIds = ids;
+            for (final id in removed) {
+              subs.remove('community:$id')?.cancel();
+              results.remove('community:$id');
+            }
+            for (final id in added) {
+              listenQuery(
+                  'community:$id',
+                  feedQuery(
+                      requests.where('communityId', isEqualTo: id), 100));
+            }
+            emit();
+          }, onError: (_) {});
+          // Moderators see everything (admin list rule); checked
+          // once, best effort.
+          _db.collection('admins').doc(uid).get().then((doc) {
+            if (doc.exists && !controller.isClosed) {
+              isAdmin = true;
+              listenQuery('adminAll', feedQuery(requests, 300));
+              emit();
+            }
+          }).catchError((_) {});
+        }
+        emit();
+      },
+      onCancel: () async {
+        for (final sub in subs.values) {
+          await sub.cancel();
+        }
+        subs.clear();
+      },
+    );
+    return controller.stream;
+  }
+
+  /// Backfills visibility/community fields on my own pre-visibility
+  /// listings so they join the public query (legacy tagged listings
+  /// otherwise only surface for community members until edited).
+  /// Best effort, once per listing per session.
+  void _migrateOwnLegacy(
+      List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) {
+    final batch = _db.batch();
+    var writes = 0;
+    for (final doc in docs) {
+      final data = doc.data();
+      if (data.containsKey('visibility')) continue;
+      if (!_migratedIds.add(doc.id)) continue;
+      batch.update(doc.reference, {
+        'visibility': 'public',
+        if (!data.containsKey('communityId')) 'communityId': '',
+        if (!data.containsKey('communityName')) 'communityName': '',
+      });
+      writes++;
+    }
+    if (writes > 0) {
+      batch.commit().catchError((_) {});
+    }
   }
 
   @override
@@ -45,6 +179,7 @@ class RequestRepositoryImpl implements RequestRepository {
     bool repeatWeekly = false,
     String communityId = '',
     String communityName = '',
+    String? visibility,
   }) async {
     final doc = _db.collection('requests').doc();
     final now = DateTime.now();
@@ -72,6 +207,9 @@ class RequestRepositoryImpl implements RequestRepository {
       repeatDays: validDays,
       communityId: communityId,
       communityName: communityName,
+      // Posting into a community defaults to community-only.
+      visibility: resolveListingVisibility(
+          visibility: visibility, communityId: communityId),
     );
     await doc.set(request.toJson()
       ..remove('id')

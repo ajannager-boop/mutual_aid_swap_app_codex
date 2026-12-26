@@ -20,9 +20,22 @@ class DemoRequestRepository implements RequestRepository {
 
   @override
   Stream<List<RequestModel>> watchRequests() async* {
-    yield List<RequestModel>.from(_store.requests);
+    // Mirror the Firestore feed: community-only listings render
+    // only for members (and their owner).
+    List<RequestModel> visible() {
+      final mine = _store.communities
+          .where((c) => c.isMember(DemoStore.demoUid))
+          .map((c) => c.id)
+          .toSet();
+      return _store.requests
+          .where((r) => listingVisibleTo(r,
+              uid: DemoStore.demoUid, memberCommunityIds: mine))
+          .toList();
+    }
+
+    yield visible();
     await for (final _ in _store.changes) {
-      yield List<RequestModel>.from(_store.requests);
+      yield visible();
     }
   }
 
@@ -48,6 +61,7 @@ class DemoRequestRepository implements RequestRepository {
     bool repeatWeekly = false,
     String communityId = '',
     String communityName = '',
+    String? visibility,
   }) async {
     return _store.addRequest(
       ownerId: ownerId,
@@ -70,6 +84,7 @@ class DemoRequestRepository implements RequestRepository {
       repeatWeekly: repeatWeekly,
       communityId: communityId,
       communityName: communityName,
+      visibility: visibility,
     );
   }
 
@@ -321,6 +336,78 @@ class DemoMessageRepository implements MessageRepository {
                   : DateTime.now()),
           lastReadAt: read ? DateTime.now() : existing?.lastReadAt,
         ));
+  }
+
+  @override
+  Stream<List<MessageModel>> watchCommunityMessages(String communityId,
+      {int? limit}) async* {
+    List<MessageModel> window() {
+      final all = _store.communityMessagesOf(communityId);
+      if (limit == null || all.length <= limit) return all;
+      return all.sublist(all.length - limit);
+    }
+
+    yield window();
+    await for (final _ in _store.changes) {
+      yield window();
+    }
+  }
+
+  @override
+  Future<void> sendCommunityMessage({
+    required String communityId,
+    required String senderId,
+    required String senderName,
+    required String text,
+    bool pinned = false,
+  }) async {
+    _store.addCommunityMessage(communityId,
+        senderId: senderId, senderName: senderName, text: text,
+        pinned: pinned);
+  }
+
+  @override
+  Future<void> sendCommunityPhotoMessage({
+    required String communityId,
+    required String senderId,
+    required String senderName,
+    required Uint8List bytes,
+  }) async {
+    final msg = _store.addCommunityMessage(communityId,
+        senderId: senderId, senderName: senderName, text: '', kind: 'photo');
+    _store.setChatPhoto(msg.id, base64Encode(bytes));
+  }
+
+  @override
+  Future<void> sendCommunityFileMessage({
+    required String communityId,
+    required String senderId,
+    required String senderName,
+    required PickedChatFile file,
+  }) async {
+    final problem = validateChatFile(file.name, file.size);
+    if (problem != null) throw problem;
+    final msg = _store.addCommunityMessage(communityId,
+        senderId: senderId,
+        senderName: senderName,
+        text: '',
+        kind: 'file',
+        fileName: file.name,
+        fileSize: file.size,
+        fileMime: file.mime);
+    _store.setChatFile(msg.id, file.name, file.mime, base64Encode(file.bytes));
+  }
+
+  @override
+  Future<void> setCommunityMessagePinned(
+      String communityId, String messageId, bool pinned) async {
+    _store.setCommunityMessagePinned(communityId, messageId, pinned);
+  }
+
+  @override
+  Future<void> deleteCommunityMessage(
+      String communityId, String messageId) async {
+    _store.deleteCommunityMessage(communityId, messageId);
   }
 
   @override

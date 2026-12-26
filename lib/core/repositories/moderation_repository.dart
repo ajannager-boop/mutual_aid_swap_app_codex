@@ -309,9 +309,13 @@ class ModerationRepository {
     try {
       await _db.collection('chatFiles').doc(messageId).delete();
     } catch (_) {}
-    final messages = scope == 'group'
-        ? _db.collection('requests').doc(scopeId).collection('groupMessages')
-        : _db.collection('applications').doc(scopeId).collection('messages');
+    final messages = switch (scope) {
+      'group' =>
+        _db.collection('requests').doc(scopeId).collection('groupMessages'),
+      'community' =>
+        _db.collection('communities').doc(scopeId).collection('messages'),
+      _ => _db.collection('applications').doc(scopeId).collection('messages'),
+    };
     await messages.doc(messageId).delete();
   }
 

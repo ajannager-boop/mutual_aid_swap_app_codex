@@ -277,10 +277,16 @@
   "profileCompleteTitle": "Profilini tamamla",
   "profileCompleteBody": "Komşuların seni bulup güvenebilmesi için şehrini ve becerilerini ekle.",
   "profileCompleteAction": "Profili düzenle",
-  "placeSearchHint": "Şehrini ara (dünya geneli)",
-  "placeSearchEmpty": "Şehir bulunamadı. Farklı yazmayı dene.",
-  "placeSearchFailed": "Şehir araması kullanılamıyor. Bağlantını kontrol et.",
-  "locationPrivacyNote": "Herkese yalnızca tahmini bölgen (mahalle ve şehir) gösterilir — sokak numaran asla. Tam adresini istersen sohbette kendin paylaşırsın.",
+  "placeSearchHint": "Sokak, mahalle veya şehir arayın",
+  "placeSearchEmpty": "Yer bulunamadı. Farklı bir yazım deneyin.",
+  "placeSearchFailed": "Yer araması kullanılamıyor. Bağlantınızı kontrol edin.",
+  "locationPrivacyNote": "Herkese açık yalnızca sokak bölgeniz, mahalleniz ve şehriniz gösterilir — kapı numaranız veya tam adresiniz asla. Tam adresinizi yalnızca isterseniz sohbette paylaşın.",
+  "useMyLocation": "Konumumu kullan",
+  "locatingArea": "Bölgeniz bulunuyor…",
+  "detectedAreaTitle": "Algılanan bölge",
+  "useDetectedArea": "Bu bölgeyi kullan",
+  "locationDenied": "Konum izni reddedildi. Bunun yerine sokağınızı veya mahallenizi arayın.",
+  "locationUnavailable": "Konum şu anda kullanılamıyor. Bunun yerine sokağınızı veya mahallenizi arayın.",
   "showOriginal": "Orijinal",
   "showTranslation": "Çeviri",
   "translating": "Çevriliyor…",
@@ -830,6 +836,36 @@
   "notifSavedSearchTitle": "Kayıtlı aramanıza yeni ilan",
   "notifSavedSearchBody": "\"{title}\" kayıtlı aramanızla eşleşiyor.",
   "@notifSavedSearchBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCommunityJoinRequestTitle": "Yeni katılım isteği",
+  "notifCommunityJoinRequestBody": "{actor}, \"{title}\" topluluğuna katılmak istiyor.",
+  "@notifCommunityJoinRequestBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCommunityJoinApprovedTitle": "Katılım isteği onaylandı",
+  "notifCommunityJoinApprovedBody": "Artık \"{title}\" topluluğunun üyesisiniz.",
+  "@notifCommunityJoinApprovedBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCommunityJoinRejectedTitle": "Katılım isteği reddedildi",
+  "notifCommunityJoinRejectedBody": "\"{title}\" topluluğuna katılım isteğiniz reddedildi.",
+  "@notifCommunityJoinRejectedBody": {
     "placeholders": {
       "title": {
         "type": "String"

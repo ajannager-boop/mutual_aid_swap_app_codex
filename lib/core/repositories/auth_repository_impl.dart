@@ -287,6 +287,35 @@ class AuthRepositoryImpl implements AuthRepository {
       ];
       await deleteDocs(refs);
     });
+    // Communities: delete own chat messages + join requests and
+    // leave other people's communities, so no membership or
+    // pending approval outlives the account. Owned communities
+    // stay (existing behaviour) but lose their invite code and
+    // pending requests.
+    await bestEffort(() async {
+      final joinedCommunities = await pagedDocs(_db
+          .collection('communities')
+          .where('memberIds', arrayContains: uid));
+      for (final community in joinedCommunities) {
+        await bestEffort(() =>
+            deleteOwnMessages(community.reference.collection('messages')));
+        await bestEffort(() =>
+            community.reference.collection('joinRequests').doc(uid).delete());
+        if (community.data()['ownerId'] == uid) {
+          await bestEffort(() => community.reference
+              .collection('private')
+              .doc('invite')
+              .delete());
+          await bestEffort(() =>
+              deleteQuery(community.reference.collection('joinRequests')));
+        } else {
+          await bestEffort(() => community.reference.update({
+                'memberIds': FieldValue.arrayRemove([uid]),
+                'moderatorIds': FieldValue.arrayRemove([uid]),
+              }));
+        }
+      }
+    });
     // Profile subcollections and the profile (critical).
     final userDoc = _db.collection('users').doc(uid);
     for (final sub in accountDeletionSubcollections) {

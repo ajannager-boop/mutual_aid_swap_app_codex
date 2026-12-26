@@ -13,15 +13,25 @@ class Place {
   final double latitude;
   final double longitude;
 
-  /// Neighbourhood/district (or a street-area name the user picked),
-  /// '' for city-level places. Never contains a house number.
+  /// Area name the user picked: a street ("Kerkstraat"), a
+  /// neighbourhood or a district ("Strijp");
+  /// '' for city-level places. Never contains a house number —
+  /// a street label is the street area only, coordinates stay
+  /// grid-snapped and map pins offset.
   final String neighborhood;
+
+  /// 'street' | 'neighbourhood' | 'district' | 'city' ('' for
+  /// seed/legacy places; derived from [neighborhood] then).
+  final String areaKind;
 
   const Place(this.id, this.city, this.countryCode, this.latitude,
       this.longitude,
-      {this.neighborhood = ''});
+      {this.neighborhood = '', this.areaKind = ''});
 
-  /// "Neighbourhood, City" or just "City" — stored as locationLabel.
+  bool get isStreet => areaKind == 'street';
+
+  /// "Street/Neighbourhood/District, City" or just "City" —
+  /// stored as locationLabel.
   String get areaLabel =>
       neighborhood.isEmpty ? city : '$neighborhood, $city';
 

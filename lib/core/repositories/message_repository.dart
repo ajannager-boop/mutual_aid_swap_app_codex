@@ -70,4 +70,40 @@ abstract class MessageRepository {
     required String senderName,
     required String text,
   });
+
+  // Community chat: one thread per community, members only
+  // (communities/{id}/messages; photo/file bytes reuse
+  // chatPhotos/chatFiles with scope 'community'). Pinned
+  // messages are owner/moderator announcements. Unread state is
+  // the per-user readState marker communityThreadKey(id), see
+  // PersonalRepository.markRead.
+  Stream<List<MessageModel>> watchCommunityMessages(String communityId,
+      {int? limit});
+  Future<void> sendCommunityMessage({
+    required String communityId,
+    required String senderId,
+    required String senderName,
+    required String text,
+    bool pinned = false,
+  });
+  Future<void> sendCommunityPhotoMessage({
+    required String communityId,
+    required String senderId,
+    required String senderName,
+    required Uint8List bytes,
+  });
+  Future<void> sendCommunityFileMessage({
+    required String communityId,
+    required String senderId,
+    required String senderName,
+    required PickedChatFile file,
+  });
+
+  /// Owner/moderator pin/unpin (rules enforce).
+  Future<void> setCommunityMessagePinned(
+      String communityId, String messageId, bool pinned);
+
+  /// Sender, community owner/moderator or admin (rules enforce).
+  /// Photo/file bytes are removed best effort.
+  Future<void> deleteCommunityMessage(String communityId, String messageId);
 }

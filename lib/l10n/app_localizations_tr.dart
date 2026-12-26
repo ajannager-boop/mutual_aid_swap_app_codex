@@ -703,18 +703,38 @@ class AppLocalizationsTr extends AppLocalizations {
   String get profileCompleteAction => 'Profili düzenle';
 
   @override
-  String get placeSearchHint => 'Şehrini ara (dünya geneli)';
+  String get placeSearchHint => 'Sokak, mahalle veya şehir arayın';
 
   @override
-  String get placeSearchEmpty => 'Şehir bulunamadı. Farklı yazmayı dene.';
+  String get placeSearchEmpty => 'Yer bulunamadı. Farklı bir yazım deneyin.';
 
   @override
   String get placeSearchFailed =>
-      'Şehir araması kullanılamıyor. Bağlantını kontrol et.';
+      'Yer araması kullanılamıyor. Bağlantınızı kontrol edin.';
 
   @override
   String get locationPrivacyNote =>
-      'Herkese yalnızca tahmini bölgen (mahalle ve şehir) gösterilir — sokak numaran asla. Tam adresini istersen sohbette kendin paylaşırsın.';
+      'Herkese açık yalnızca sokak bölgeniz, mahalleniz ve şehriniz gösterilir — kapı numaranız veya tam adresiniz asla. Tam adresinizi yalnızca isterseniz sohbette paylaşın.';
+
+  @override
+  String get useMyLocation => 'Konumumu kullan';
+
+  @override
+  String get locatingArea => 'Bölgeniz bulunuyor…';
+
+  @override
+  String get detectedAreaTitle => 'Algılanan bölge';
+
+  @override
+  String get useDetectedArea => 'Bu bölgeyi kullan';
+
+  @override
+  String get locationDenied =>
+      'Konum izni reddedildi. Bunun yerine sokağınızı veya mahallenizi arayın.';
+
+  @override
+  String get locationUnavailable =>
+      'Konum şu anda kullanılamıyor. Bunun yerine sokağınızı veya mahallenizi arayın.';
 
   @override
   String get showOriginal => 'Orijinal';
@@ -1903,6 +1923,30 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String notifSavedSearchBody(String title) {
     return '\"$title\" kayıtlı aramanızla eşleşiyor.';
+  }
+
+  @override
+  String get notifCommunityJoinRequestTitle => 'Yeni katılım isteği';
+
+  @override
+  String notifCommunityJoinRequestBody(String actor, String title) {
+    return '$actor, \"$title\" topluluğuna katılmak istiyor.';
+  }
+
+  @override
+  String get notifCommunityJoinApprovedTitle => 'Katılım isteği onaylandı';
+
+  @override
+  String notifCommunityJoinApprovedBody(String title) {
+    return 'Artık \"$title\" topluluğunun üyesisiniz.';
+  }
+
+  @override
+  String get notifCommunityJoinRejectedTitle => 'Katılım isteği reddedildi';
+
+  @override
+  String notifCommunityJoinRejectedBody(String title) {
+    return '\"$title\" topluluğuna katılım isteğiniz reddedildi.';
   }
 
   @override

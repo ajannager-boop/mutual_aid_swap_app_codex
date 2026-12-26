@@ -38,6 +38,9 @@ const kFreshNotificationTypes = {
   'applicant_withdrawn',
   'listing_closed',
   'event_no_show',
+  'community_join_request',
+  'community_join_approved',
+  'community_join_rejected',
 };
 
 class NotificationRepositoryImpl implements NotificationRepository {

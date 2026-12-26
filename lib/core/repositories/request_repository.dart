@@ -24,6 +24,10 @@ abstract class RequestRepository {
     bool repeatWeekly = false,
     String communityId = '',
     String communityName = '',
+
+    /// 'public' | 'community'; null (default) means community-only
+    /// when posting into a community, public otherwise.
+    String? visibility,
   });
 
   Future<void> updateRequest(RequestModel request);

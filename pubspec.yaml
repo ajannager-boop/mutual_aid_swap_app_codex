@@ -27,6 +27,9 @@ dependencies:
   image_picker: ^1.1.2
   # Invite QR codes (pure Dart, iOS-compatible, no native code).
   qr_flutter: ^4.1.0
+  # "Use my location" in the place picker (web + Android; iOS later).
+  # Coordinates are snapped to the ~500 m grid before any use.
+  geolocator: ^13.0.2
 
 flutter:
   generate: true

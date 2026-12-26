@@ -277,10 +277,16 @@
   "profileCompleteTitle": "Maak je profiel compleet",
   "profileCompleteBody": "Voeg je stad en vaardigheden toe zodat buren je kunnen vinden en vertrouwen.",
   "profileCompleteAction": "Profiel bewerken",
-  "placeSearchHint": "Zoek je stad (wereldwijd)",
-  "placeSearchEmpty": "Geen stad gevonden. Probeer een andere spelling.",
-  "placeSearchFailed": "Stad zoeken niet beschikbaar. Controleer je verbinding.",
-  "locationPrivacyNote": "Alleen je globale omgeving (wijk en stad) is openbaar zichtbaar — nooit je huisnummer. Deel je exacte adres alleen in de chat als je dat zelf wilt.",
+  "placeSearchHint": "Zoek straat, buurt of stad",
+  "placeSearchEmpty": "Geen plaats gevonden. Probeer een andere spelling.",
+  "placeSearchFailed": "Plaats zoeken niet beschikbaar. Controleer je verbinding.",
+  "locationPrivacyNote": "Alleen je straatgebied, buurt en stad zijn openbaar — nooit je huisnummer of exacte adres. Deel je exacte adres alleen in de chat als je dat zelf wilt.",
+  "useMyLocation": "Gebruik mijn locatie",
+  "locatingArea": "Je gebied wordt gezocht…",
+  "detectedAreaTitle": "Gevonden gebied",
+  "useDetectedArea": "Gebruik dit gebied",
+  "locationDenied": "Locatietoestemming geweigerd. Zoek in plaats daarvan je straat of buurt.",
+  "locationUnavailable": "Locatie nu niet beschikbaar. Zoek in plaats daarvan je straat of buurt.",
   "showOriginal": "Origineel",
   "showTranslation": "Vertaling",
   "translating": "Vertalen…",
@@ -830,6 +836,36 @@
   "notifSavedSearchTitle": "Nieuwe advertentie voor je opgeslagen zoekopdracht",
   "notifSavedSearchBody": "\"{title}\" past bij je opgeslagen zoekopdracht.",
   "@notifSavedSearchBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCommunityJoinRequestTitle": "Nieuw lidmaatschapsverzoek",
+  "notifCommunityJoinRequestBody": "{actor} wil lid worden van \"{title}\".",
+  "@notifCommunityJoinRequestBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCommunityJoinApprovedTitle": "Verzoek goedgekeurd",
+  "notifCommunityJoinApprovedBody": "Je bent nu lid van \"{title}\".",
+  "@notifCommunityJoinApprovedBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCommunityJoinRejectedTitle": "Verzoek afgewezen",
+  "notifCommunityJoinRejectedBody": "Je verzoek om lid te worden van \"{title}\" is afgewezen.",
+  "@notifCommunityJoinRejectedBody": {
     "placeholders": {
       "title": {
         "type": "String"

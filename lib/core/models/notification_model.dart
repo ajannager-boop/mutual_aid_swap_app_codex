@@ -116,4 +116,9 @@ abstract final class NotificationType {
   static const eventNoShow = 'event_no_show';
   static const savedSearchMatch = 'saved_search_match';
   static const adminWarning = 'admin_warning';
+  // Community join flow. listingId carries the community id and
+  // listingTitle the community name for these three types.
+  static const communityJoinRequest = 'community_join_request';
+  static const communityJoinApproved = 'community_join_approved';
+  static const communityJoinRejected = 'community_join_rejected';
 }
