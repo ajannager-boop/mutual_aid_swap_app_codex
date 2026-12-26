@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/constants.dart';
 import '../../core/listing_draft.dart';
+import '../../core/listing_templates.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/models/request_model.dart';
 import '../../core/places.dart';
@@ -329,6 +330,111 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     });
   }
 
+  /// Template picker: ready-made common requests/offers. Tapping
+  /// one prefills the form; the user edits before publishing.
+  Future<void> _pickTemplate() async {
+    final l10n = AppLocalizations.of(context)!;
+    final template = await showModalBottomSheet<ListingTemplate>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.templatePickerTitle,
+                  style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textOf(ctx))),
+              const SizedBox(height: 4),
+              Text(l10n.templatePickerHint,
+                  style: TextStyle(
+                      fontSize: 12.5, color: AppColors.mutedOf(ctx))),
+              const SizedBox(height: 12),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: kListingTemplates.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (ctx, i) {
+                    final t = kListingTemplates[i];
+                    final style = categoryStyle(t.category);
+                    return ListTile(
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(
+                              color: AppColors.borderOf(ctx))),
+                      tileColor: AppColors.surfaceOf(ctx),
+                      leading: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: AppColors.softOf(ctx),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(style.icon,
+                            color: style.color, size: 20),
+                      ),
+                      title: Text(t.title(l10n),
+                          style: const TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.w700)),
+                      subtitle: Text(
+                        t.kind == 'offer'
+                            ? l10n.kindOffer
+                            : l10n.kindRequest,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.pop(ctx, t),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (template == null || !mounted) return;
+    if (_title.text.trim().isNotEmpty || _desc.text.trim().isNotEmpty) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.templateReplaceTitle),
+          content: Text(l10n.templateReplaceBody),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(l10n.commonCancel)),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(l10n.templatePickerTitle)),
+          ],
+        ),
+      );
+      if (replace != true || !mounted) return;
+    }
+    setState(() {
+      _kind = template.kind;
+      _category = template.category;
+      _subcategory = template.subcategory;
+      _title.text = template.title(l10n);
+      _desc.text = template.description(l10n);
+      _capacity = template.capacity;
+      _validDays = template.validDays;
+      _repeatWeekly = template.repeatWeekly;
+      _titleTouched = false;
+      _descTouched = false;
+    });
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.templateAppliedSnack)));
+  }
+
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context)!;
     if (!isListingTitleValid(_title.text) ||
@@ -571,6 +677,24 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                               Text(AppLocalizations.of(context)!.discardDraft),
                         ),
                       ],
+                    ),
+                  ),
+                ],
+                if (_isNew) ...[
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _busy ? null : _pickTemplate,
+                      icon: const Icon(Icons.auto_awesome_rounded,
+                          size: 18),
+                      label: Text(
+                          AppLocalizations.of(context)!.templatePickerTitle),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(46),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
+                      ),
                     ),
                   ),
                 ],
