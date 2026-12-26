@@ -1350,7 +1350,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: selected
-                            ? AppColors.primary
+                            ? AppColors.primaryOf(context)
                             : AppColors.mutedOf(context),
                       ),
                     )),
@@ -1436,11 +1436,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             setState(() => _radiusKm = value);
           },
           selectedColor: AppColors.primary.withOpacity(0.16),
-          checkmarkColor: AppColors.primary,
+          checkmarkColor: AppColors.primaryOf(context),
           labelStyle: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: selected ? AppColors.primary : muted,
+            color: selected ? AppColors.primaryOf(context) : muted,
           ),
           backgroundColor: AppColors.softOf(context),
           side: BorderSide(color: AppColors.borderOf(context)),
@@ -2323,7 +2323,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// demo shows the demo profile's own values (never a fake
   /// placeholder address).
   String get _displayEmail {
-    if (DemoStore.instance.demoMode) return _profile.email;
+    if (DemoStore.instance.demoMode) {
+      // Never show the fake seed address as if it were real.
+      return _profile.email == 'demo@elver.app' ? '' : _profile.email;
+    }
     final authEmail = currentFirebaseUser()?.email ?? '';
     return authEmail.isNotEmpty ? authEmail : _profile.email;
   }
@@ -2400,8 +2403,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             icon: const Icon(Icons.edit_rounded, size: 18),
             label: Text(AppLocalizations.of(context)!.editProfile),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              side: const BorderSide(color: AppColors.primary),
+              foregroundColor: AppColors.primaryOf(context),
+              side: BorderSide(color: AppColors.primaryOf(context)),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),
             ),
@@ -2413,14 +2416,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.verified_rounded,
-                    size: 15, color: AppColors.primary),
+                Icon(Icons.verified_rounded,
+                    size: 15, color: AppColors.primaryOf(context)),
                 const SizedBox(width: 5),
                 Text(AppLocalizations.of(context)!.verifiedBadge,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primary)),
+                        color: AppColors.primaryOf(context))),
               ],
             ),
           ],
