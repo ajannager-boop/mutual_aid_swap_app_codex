@@ -99,8 +99,7 @@ class AuthRepositoryImpl implements AuthRepository {
     // first so we never erase the data and then fail on the account.
     final lastSignIn = user.metadata.lastSignInTime;
     if (lastSignIn == null ||
-        DateTime.now().difference(lastSignIn) >
-            const Duration(minutes: 5)) {
+        DateTime.now().difference(lastSignIn) > const Duration(minutes: 5)) {
       throw FirebaseAuthException(code: 'requires-recent-login');
     }
 
@@ -144,8 +143,7 @@ class AuthRepositoryImpl implements AuthRepository {
     // caller isolates that per thread.
     Future<void> deleteOwnMessages(
         CollectionReference<Map<String, dynamic>> messages) async {
-      final snap =
-          await messages.where('senderId', isEqualTo: uid).get();
+      final snap = await messages.where('senderId', isEqualTo: uid).get();
       await deleteDocs(snap.docs
           .where((d) => d.data()['kind'] == 'photo')
           .map((d) => _db.collection('chatPhotos').doc(d.id)));
@@ -154,10 +152,8 @@ class AuthRepositoryImpl implements AuthRepository {
 
     // Gather everything first; ids are needed for the deterministic
     // notification cleanup after the source docs are gone.
-    final ownListings = await _db
-        .collection('requests')
-        .where('ownerId', isEqualTo: uid)
-        .get();
+    final ownListings =
+        await _db.collection('requests').where('ownerId', isEqualTo: uid).get();
     final joined = await _db
         .collection('requests')
         .where('participants', arrayContains: uid)
@@ -198,7 +194,11 @@ class AuthRepositoryImpl implements AuthRepository {
       final refs = <DocumentReference<Map<String, dynamic>>>[];
       DocumentReference<Map<String, dynamic>> inbox(
               String recipient, String id) =>
-          _db.collection('users').doc(recipient).collection('notifications').doc(id);
+          _db
+              .collection('users')
+              .doc(recipient)
+              .collection('notifications')
+              .doc(id);
       String stamp(DateTime d) =>
           '${d.year}${d.month.toString().padLeft(2, '0')}'
           '${d.day.toString().padLeft(2, '0')}';
@@ -208,10 +208,9 @@ class AuthRepositoryImpl implements AuthRepository {
       ];
       for (final entry in appsById.entries) {
         final app = entry.value;
-        final other = (app['ownerId'] == uid
-                ? app['applicantId']
-                : app['ownerId'])
-            .toString();
+        final other =
+            (app['ownerId'] == uid ? app['applicantId'] : app['ownerId'])
+                .toString();
         final requestId = (app['requestId'] ?? '').toString();
         if (app['applicantId'] == uid) {
           refs.add(inbox(other, 'interest_${requestId}_$uid'));
@@ -242,10 +241,10 @@ class AuthRepositoryImpl implements AuthRepository {
                 .where((p) => p != uid);
         for (final participant in participants) {
           for (final day in days) {
-            refs.add(inbox(
-                participant, 'gm_${listing.id}_${participant}_$day'));
-            refs.add(inbox(participant,
-                'group_message_${listing.id}_${uid}_$day'));
+            refs.add(
+                inbox(participant, 'gm_${listing.id}_${participant}_$day'));
+            refs.add(
+                inbox(participant, 'group_message_${listing.id}_${uid}_$day'));
             refs.add(inbox(
                 participant, 'event_cancelled_${listing.id}_${uid}_$day'));
           }
@@ -269,8 +268,8 @@ class AuthRepositoryImpl implements AuthRepository {
     // Applications on both sides (critical). Counterparty messages
     // in the threads stay orphaned under the deleted application,
     // which rules make unreadable; see docs/SECURITY_NOTES.md.
-    await deleteDocs(appsById.keys
-        .map((id) => _db.collection('applications').doc(id)));
+    await deleteDocs(
+        appsById.keys.map((id) => _db.collection('applications').doc(id)));
     // Profile subcollections and the profile (critical).
     final userDoc = _db.collection('users').doc(uid);
     for (final sub in accountDeletionSubcollections) {
@@ -288,6 +287,22 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> resetPassword(String email) async {
     await _auth.sendPasswordResetEmail(email: email.trim());
+  }
+
+  @override
+  Future<void> changePassword(
+      String currentPassword, String newPassword) async {
+    final user = _auth.currentUser;
+    if (user == null || user.email == null) {
+      throw StateError('not-signed-in');
+    }
+    final hasPassword =
+        user.providerData.any((p) => p.providerId == 'password');
+    if (!hasPassword) throw StateError('google-only');
+    final credential = EmailAuthProvider.credential(
+        email: user.email!, password: currentPassword);
+    await user.reauthenticateWithCredential(credential);
+    await user.updatePassword(newPassword);
   }
 
   @override
@@ -315,8 +330,7 @@ class AuthRepositoryImpl implements AuthRepository {
         if (model.emailVerified != user.emailVerified) {
           try {
             await _db.collection('users').doc(user.uid).set(
-                {'emailVerified': user.emailVerified},
-                SetOptions(merge: true));
+                {'emailVerified': user.emailVerified}, SetOptions(merge: true));
           } catch (_) {}
           return model.copyWith(emailVerified: user.emailVerified);
         }

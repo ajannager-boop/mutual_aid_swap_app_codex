@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'demo/demo_store.dart';
 import 'models/request_model.dart';
 
 /// On-device scheduled notifications for the user's own listing
@@ -60,6 +61,20 @@ abstract final class LocalNotifications {
     required String Function(String listingTitle) reminderBody,
   }) async {
     if (!_supported || uid.isEmpty) return;
+    // Settings toggle: when reminders are off, cancel everything
+    // previously armed and schedule nothing new.
+    if (!DemoStore.instance.remindersEnabled) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final previous =
+            (prefs.getStringList(_prefsKey) ?? const []).map(int.parse);
+        for (final id in previous) {
+          await _channel.invokeMethod('cancel', {'id': id});
+        }
+        await prefs.remove(_prefsKey);
+      } catch (_) {}
+      return;
+    }
     try {
       final now = DateTime.now();
       final desired = <int, ({String title, String body, DateTime at})>{};

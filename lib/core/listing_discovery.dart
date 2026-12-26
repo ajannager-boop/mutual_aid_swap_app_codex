@@ -132,3 +132,54 @@ String listingShareText(RequestModel request) {
   lines.add(listingShareUrl(request.id));
   return lines.join('\n');
 }
+
+/// Whether [request] matches a free-text [query] (already
+/// lower-cased by the caller). Beyond the original title and
+/// description this matches the translated title/description the
+/// user sees ([translatedTitle]/[translatedDescription] from the
+/// translation cache), the localised category/skill labels, the
+/// city/location and the owner's name — so searching in your own
+/// language finds listings written in another.
+bool listingMatchesQuery(
+  RequestModel request,
+  String query, {
+  String? translatedTitle,
+  String? translatedDescription,
+  String categoryLabel = '',
+  String skillLabel = '',
+}) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return true;
+  bool hit(String? value) => value != null && value.toLowerCase().contains(q);
+  return hit(request.title) ||
+      hit(request.description) ||
+      hit(translatedTitle) ||
+      hit(translatedDescription) ||
+      hit(categoryLabel) ||
+      hit(skillLabel) ||
+      hit(request.city) ||
+      hit(request.locationLabel) ||
+      hit(request.countryCode) ||
+      hit(request.ownerName);
+}
+
+/// Waitlist position (1-based) of [applicationId] among waitlisted
+/// applications for the same listing, oldest first; null when the
+/// application is not waitlisted. [statusOf]/[createdAtOf] keep
+/// this pure over any application-like rows.
+int? waitlistPosition<T>(
+  List<T> applications,
+  String applicationId, {
+  required String Function(T) idOf,
+  required String Function(T) statusOf,
+  required DateTime Function(T) createdAtOf,
+}) {
+  final waiting = applications
+      .where((a) => statusOf(a) == 'waitlisted')
+      .toList()
+    ..sort((a, b) => createdAtOf(a).compareTo(createdAtOf(b)));
+  for (var i = 0; i < waiting.length; i++) {
+    if (idOf(waiting[i]) == applicationId) return i + 1;
+  }
+  return null;
+}

@@ -13,7 +13,8 @@ class Place {
   final double latitude;
   final double longitude;
 
-  const Place(this.id, this.city, this.countryCode, this.latitude, this.longitude);
+  const Place(
+      this.id, this.city, this.countryCode, this.latitude, this.longitude);
 
   String get label => '$city, $countryCode';
 }
@@ -68,14 +69,17 @@ Place? placeByLabel(String? label) {
   return null;
 }
 
-/// The place a picker should start on for a stored label; falls back to
-/// Eindhoven (founder's city / first pilot candidate).
+/// Legacy helper kept for seed/demo resolution only. UI pickers
+/// must not use this: inventing Eindhoven for a user elsewhere is
+/// exactly the silent-default bug Package B removed.
 Place placeOrDefault(String? label) =>
     placeByLabel(label) ?? placeById('nl-eindhoven')!;
 
 /// Rebuilds the picker place from stored structured fields, preserving
-/// geocoded cities that are not in the seed list. Falls back to the
-/// seed resolution / Eindhoven default when fields are incomplete.
+/// geocoded cities that are not in the seed list. Incomplete fields
+/// keep the stored city name with unknown (0,0) coordinates rather
+/// than silently relocating the user to a default city; callers
+/// only invoke this when a city is actually stored.
 Place placeFromStored({
   String? city,
   String? countryCode,
@@ -88,8 +92,16 @@ Place placeFromStored({
   if (c.isNotEmpty && cc.length == 2 && latitude != null && longitude != null) {
     return placeByLabel(c) ??
         Place('${cc.toLowerCase()}-${c.toLowerCase()}', c, cc,
-            approximateCoordinate(latitude),
-            approximateCoordinate(longitude));
+            approximateCoordinate(latitude), approximateCoordinate(longitude));
   }
-  return placeOrDefault(label ?? city);
+  final known = placeByLabel(label ?? city);
+  if (known != null) return known;
+  final name = c.isNotEmpty ? c : (label ?? '').trim();
+  return Place(
+    '${cc.toLowerCase()}-${name.toLowerCase()}',
+    name,
+    cc,
+    latitude ?? 0,
+    longitude ?? 0,
+  );
 }

@@ -7,8 +7,13 @@ import '../demo/demo_store.dart';
 /// (instead of mutating the provider in MyApp.initState) matters:
 /// writing state during the first build deactivated the Navigator
 /// subtree and crashed splash navigation on every dark-mode launch
-/// (red screen, 2026-12-25).
-final themeModeProvider = StateProvider<ThemeMode>(
-  (ref) =>
-      DemoStore.instance.themeMode == 'dark' ? ThemeMode.dark : ThemeMode.light,
-);
+/// (red screen, 2026-12-25). Stored values: 'light' | 'dark' |
+/// 'system' (anything else, incl. legacy absence, means light so
+/// existing users keep the theme they had).
+final themeModeProvider = StateProvider<ThemeMode>((ref) {
+  return switch (DemoStore.instance.themeMode) {
+    'dark' => ThemeMode.dark,
+    'system' => ThemeMode.system,
+    _ => ThemeMode.light,
+  };
+});

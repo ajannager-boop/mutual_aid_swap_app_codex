@@ -220,6 +220,11 @@ service cloud.firestore {
                   || (d.applicationId == ''
                     && listingData().ownerId == actor
                     && !(userId in listingData().get('participants', [])))))
+            || (d.type == 'event_no_show'
+              && appData().ownerId == actor
+              && appData().applicantId == userId
+              && appData().requestId == d.listingId
+              && appData().status == 'removed')
             || (d.type == 'applicant_withdrawn'
               && appData().applicantId == actor
               && appData().ownerId == userId
@@ -616,7 +621,20 @@ service cloud.firestore {
             || parentApplication().applicantId == request.auth.uid
           );
       }
-      allow read: if isChatParty() || isAdmin();
+      // Read-only history: someone waitlisted (or not selected)
+      // after chatting keeps access to the conversation they were
+      // part of; writing still requires isChatParty().
+      function isChatReader() {
+        return isSignedIn()
+          && parentApplication().status
+               in ['chatting', 'active', 'completed',
+                   'waitlisted', 'not_selected']
+          && (
+            parentApplication().ownerId == request.auth.uid
+            || parentApplication().applicantId == request.auth.uid
+          );
+      }
+      allow read: if isChatReader() || isAdmin();
       allow create: if isChatParty() && !isBanned()
         && !blockedEither(parentApplication().ownerId,
              parentApplication().applicantId)
@@ -673,7 +691,25 @@ service cloud.firestore {
             && blockedEither(request.auth.uid,
                  get(/databases/$(database)/documents/requests/$(data.scopeId)).data.ownerId));
       }
-      allow get: if photoParty(resource.data) || isAdmin();
+      // Read mirrors message history: waitlisted/not-selected
+      // parties keep read access to photos already shared.
+      function photoReader(data) {
+        return isSignedIn() && (
+          (data.scope == 'application'
+            && get(/databases/$(database)/documents/applications/$(data.scopeId))
+                 .data.status in ['chatting', 'active', 'completed',
+                                  'waitlisted', 'not_selected']
+            && (get(/databases/$(database)/documents/applications/$(data.scopeId))
+                  .data.ownerId == request.auth.uid
+                || get(/databases/$(database)/documents/applications/$(data.scopeId))
+                     .data.applicantId == request.auth.uid))
+          || (data.scope == 'group'
+            && request.auth.uid in
+               get(/databases/$(database)/documents/requests/$(data.scopeId))
+                 .data.get('participants', []))
+        );
+      }
+      allow get: if photoReader(resource.data) || isAdmin();
       allow list: if false;
       allow create: if photoParty(request.resource.data)
         && !isBanned()

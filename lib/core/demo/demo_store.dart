@@ -31,6 +31,7 @@ class DemoStore {
   bool onboardingSeen = false;
   bool demoMode = false;
   String themeMode = 'light';
+  bool remindersEnabled = true;
   bool translateMessages = true;
   String languageCode = ''; // '' = system language
 
@@ -94,6 +95,7 @@ class DemoStore {
     demoMode = _prefs!.getBool('demo_mode') ?? false;
     themeMode = _prefs!.getString('theme_mode') ?? 'light';
     translateMessages = _prefs!.getBool('translate_messages') ?? true;
+    remindersEnabled = _prefs!.getBool('reminders_enabled') ?? true;
     languageCode = _prefs!.getString('language_code') ?? '';
 
     final profileRaw = _prefs!.getString('demo_profile');
@@ -105,10 +107,12 @@ class DemoStore {
         profileLocation = (map['locationLabel'] ?? profileLocation).toString();
         profileCountryCode = (map['countryCode'] ?? '').toString();
         profileCity = (map['city'] ?? '').toString();
-        profileLatitude =
-            (map['latitude'] is num) ? (map['latitude'] as num).toDouble() : null;
-        profileLongitude =
-            (map['longitude'] is num) ? (map['longitude'] as num).toDouble() : null;
+        profileLatitude = (map['latitude'] is num)
+            ? (map['latitude'] as num).toDouble()
+            : null;
+        profileLongitude = (map['longitude'] is num)
+            ? (map['longitude'] as num).toDouble()
+            : null;
         // Migrate legacy district labels / Turkish skill names to codes.
         final legacyPlace = placeByLabel(profileLocation);
         if (legacyPlace != null && profileCity.isEmpty) {
@@ -141,8 +145,8 @@ class DemoStore {
 
     _loadList('demo_requests', RequestModel.fromJson, requests);
     _loadList('demo_applications', ApplicationModel.fromJson, applications);
-    _loadList('demo_notifications',
-        (m, {id}) => AppNotification.fromJson(m), notifications);
+    _loadList('demo_notifications', (m, {id}) => AppNotification.fromJson(m),
+        notifications);
     _loadList('demo_ratings', RewardModel.fromJson, ratings);
     final blockedRaw = _prefs!.getString('blocked_users');
     final photosRaw = _prefs!.getString('demo_listing_photos');
@@ -229,7 +233,7 @@ class DemoStore {
           r.id != 'demo-7' &&
           r.id != 'demo-own' &&
           !r.ownerVerified) {
-        requests[i] = r.copyWith(ownerVerified: true);
+        requests[i] = r.copyWith(ownerVerified: false);
         patchedSeed = true;
       }
     }
@@ -260,8 +264,8 @@ class DemoStore {
     for (var i = 0; i < requests.length; i++) {
       final seed = seedCategories[requests[i].id];
       if (seed != null && requests[i].offerCategory != seed.$1) {
-        requests[i] = requests[i]
-            .copyWith(offerCategory: seed.$1, subcategory: seed.$2);
+        requests[i] =
+            requests[i].copyWith(offerCategory: seed.$1, subcategory: seed.$2);
         migrated = true;
       }
     }
@@ -306,7 +310,7 @@ class DemoStore {
         id: 'demo-group',
         ownerId: 'seed-demo-group',
         ownerName: 'Elif D.',
-        ownerVerified: true,
+        ownerVerified: false, // demo: no verified badges
         title: 'Sunday walking group in Genneper Parken',
         description:
             'Easy 5 km walk, coffee afterwards. Everyone welcome, dogs too. We meet at the main entrance.',
@@ -378,34 +382,38 @@ class DemoStore {
         createdAt: now.subtract(const Duration(minutes: 25)),
       ));
     }
-    messages.putIfAbsent('demo-app-chatting', () => [
-          MessageModel(
-            id: 'demo-msg-chat-1',
-            applicationId: 'demo-app-chatting',
-            senderId: 'seed-demo-5',
-            senderName: 'Jonas B.',
-            text: 'Hi! How high are the gutters, roughly?',
-            createdAt: now.subtract(const Duration(minutes: 35)),
-          ),
-        ]);
-    groupMessages.putIfAbsent('demo-group', () => [
-      MessageModel(
-        id: 'demo-gm-1',
-        applicationId: 'demo-group',
-        senderId: 'seed-demo-group',
-        senderName: 'Elif D.',
-        text: 'Herkese merhaba! Pazar 10:00 ana girişte buluşuyoruz.',
-        createdAt: now.subtract(const Duration(hours: 2)),
-      ),
-      MessageModel(
-        id: 'demo-gm-2',
-        applicationId: 'demo-group',
-        senderId: 'seed-demo-5',
-        senderName: 'Jonas B.',
-        text: 'I will bring coffee for everyone!',
-        createdAt: now.subtract(const Duration(hours: 1)),
-      ),
-    ]);
+    messages.putIfAbsent(
+        'demo-app-chatting',
+        () => [
+              MessageModel(
+                id: 'demo-msg-chat-1',
+                applicationId: 'demo-app-chatting',
+                senderId: 'seed-demo-5',
+                senderName: 'Jonas B.',
+                text: 'Hi! How high are the gutters, roughly?',
+                createdAt: now.subtract(const Duration(minutes: 35)),
+              ),
+            ]);
+    groupMessages.putIfAbsent(
+        'demo-group',
+        () => [
+              MessageModel(
+                id: 'demo-gm-1',
+                applicationId: 'demo-group',
+                senderId: 'seed-demo-group',
+                senderName: 'Elif D.',
+                text: 'Herkese merhaba! Pazar 10:00 ana girişte buluşuyoruz.',
+                createdAt: now.subtract(const Duration(hours: 2)),
+              ),
+              MessageModel(
+                id: 'demo-gm-2',
+                applicationId: 'demo-group',
+                senderId: 'seed-demo-5',
+                senderName: 'Jonas B.',
+                text: 'I will bring coffee for everyone!',
+                createdAt: now.subtract(const Duration(hours: 1)),
+              ),
+            ]);
     // Two-day thread so day separators, grouped time labels and
     // link styling are visible in demo chat.
     List<MessageModel> demoActiveThread() => [
@@ -460,7 +468,7 @@ class DemoStore {
         id: 'demo-group-done',
         ownerId: 'seed-demo-8',
         ownerName: 'Marta V.',
-        ownerVerified: true,
+        ownerVerified: false, // demo: no verified badges
         title: 'Neighbourhood cleanup at the canal',
         description:
             'We cleaned the canal banks together. Thanks everyone who joined!',
@@ -492,16 +500,18 @@ class DemoStore {
         createdAt: now.subtract(const Duration(days: 2)),
       ));
     }
-    groupMessages.putIfAbsent('demo-group-done', () => [
-          MessageModel(
-            id: 'demo-gm-done-1',
-            applicationId: 'demo-group-done',
-            senderId: 'seed-demo-8',
-            senderName: 'Marta V.',
-            text: 'Gracias a todos! Great work today, see you next month.',
-            createdAt: now.subtract(const Duration(days: 1)),
-          ),
-        ]);
+    groupMessages.putIfAbsent(
+        'demo-group-done',
+        () => [
+              MessageModel(
+                id: 'demo-gm-done-1',
+                applicationId: 'demo-group-done',
+                senderId: 'seed-demo-8',
+                senderName: 'Marta V.',
+                text: 'Gracias a todos! Great work today, see you next month.',
+                createdAt: now.subtract(const Duration(days: 1)),
+              ),
+            ]);
     // Own group with an accepted participant: organizer complete +
     // rate flow is reachable in demo from My listings / Connections.
     if (!requests.any((r) => r.id == 'demo-own-group')) {
@@ -540,16 +550,18 @@ class DemoStore {
         createdAt: now.subtract(const Duration(hours: 20)),
       ));
     }
-    groupMessages.putIfAbsent('demo-own-group', () => [
-          MessageModel(
-            id: 'demo-gm-own-1',
-            applicationId: 'demo-own-group',
-            senderId: 'seed-demo-5',
-            senderName: 'Jonas B.',
-            text: 'I can bring extra bread rolls!',
-            createdAt: now.subtract(const Duration(hours: 5)),
-          ),
-        ]);
+    groupMessages.putIfAbsent(
+        'demo-own-group',
+        () => [
+              MessageModel(
+                id: 'demo-gm-own-1',
+                applicationId: 'demo-own-group',
+                senderId: 'seed-demo-5',
+                senderName: 'Jonas B.',
+                text: 'I can bring extra bread rolls!',
+                createdAt: now.subtract(const Duration(hours: 5)),
+              ),
+            ]);
     // Seeded moderation queue (demo only).
     if (!reports.any((r) => r['id'] == 'demo-report-1')) {
       reports.addAll([
@@ -643,8 +655,8 @@ class DemoStore {
 
   void _persistMessages() => _saveString(
       'demo_messages',
-      jsonEncode(messages.map(
-          (k, v) => MapEntry(k, v.map((m) => m.toJson()).toList()))));
+      jsonEncode(messages
+          .map((k, v) => MapEntry(k, v.map((m) => m.toJson()).toList()))));
 
   void _persistNotifications() => _saveString('demo_notifications',
       jsonEncode(notifications.map((n) => n.toJson()).toList()));
@@ -780,6 +792,11 @@ class DemoStore {
   void setTranslateMessages(bool value) {
     translateMessages = value;
     _prefs?.setBool('translate_messages', value);
+  }
+
+  void setRemindersEnabled(bool value) {
+    remindersEnabled = value;
+    _prefs?.setBool('reminders_enabled', value);
   }
 
   void setLanguageCode(String value) {
@@ -966,7 +983,7 @@ class DemoStore {
         id: id,
         ownerId: 'seed-$id',
         ownerName: owner,
-        ownerVerified: id != 'demo-3' && id != 'demo-7',
+        ownerVerified: false, // demo: no verified badges
         title: title,
         description: description,
         offerCategory: category,
@@ -1120,14 +1137,18 @@ class DemoStore {
             .copyWith(status: waitlist ? 'waitlisted' : 'pending');
         _persistApplications();
         _notify();
+        if (!waitlist) {
+          _simulateDemoAnswer(applications[existingIdx].id, ownerId);
+        }
         return true;
       }
       return false;
     }
+    final appId = 'a-${DateTime.now().millisecondsSinceEpoch}';
     applications.insert(
       0,
       ApplicationModel(
-        id: 'a-${DateTime.now().millisecondsSinceEpoch}',
+        id: appId,
         requestId: requestId,
         ownerId: ownerId,
         applicantId: applicantId,
@@ -1135,21 +1156,49 @@ class DemoStore {
         intro: intro.trim(),
       ),
     );
-    // Karşı tarafın ilk selamı (demo simülasyonu)
-    messages.putIfAbsent(requestId, () => []);
-    if (messages[requestId]!.isEmpty) {
-      messages[requestId]!.add(
-        MessageModel(
-          id: 'm-${DateTime.now().microsecondsSinceEpoch}',
-          senderId: ownerId,
-          text: 'Merhaba! İsteğinizle ilgilenebilirim, detayları konuşabiliriz. 👋',
-        ),
-      );
-    }
     _persistApplications();
-    _persistMessages();
     _notify();
+    if (!waitlist) _simulateDemoAnswer(appId, ownerId);
     return true;
+  }
+
+  /// Demo simulation: the (fictional) owner answers interest after
+  /// a short delay — status moves to chatting and a greeting lands
+  /// in the 1:1 thread, so demo users see the real flow instead of
+  /// interest that is never answered. No-op if the user withdrew
+  /// meanwhile or the application is no longer pending.
+  void _simulateDemoAnswer(String appId, String ownerId) {
+    Future<void>.delayed(const Duration(seconds: 4), () {
+      final i = applications.indexWhere((a) => a.id == appId);
+      if (i == -1 || applications[i].status != 'pending') return;
+      applications[i] = applications[i].copyWith(status: 'chatting');
+      final thread = messages.putIfAbsent(appId, () => []);
+      if (thread.isEmpty) {
+        thread.add(MessageModel(
+          id: 'm-${DateTime.now().microsecondsSinceEpoch}',
+          applicationId: appId,
+          senderId: ownerId,
+          text: 'Hi! Thanks for your interest — happy to talk through '
+              'the details here. (Demo reply)',
+        ));
+      }
+      _persistApplications();
+      _persistMessages();
+      addTypedNotification(
+        type: NotificationType.chatStarted,
+        actorId: ownerId,
+        actorName: '',
+        listingId: applications[i].requestId,
+        listingTitle: requests
+                .where((r) => r.id == applications[i].requestId)
+                .map((r) => r.title)
+                .firstOrNull ??
+            '',
+        applicationId: appId,
+        dedupeKey: 'demo_answer_$appId',
+      );
+      _notify();
+    });
   }
 
   void setApplicationStatus(String id, String status) {
@@ -1180,7 +1229,9 @@ class DemoStore {
       if (status == 'active' && !parts.contains(app.applicantId)) {
         parts.add(app.applicantId);
       }
-      if (status == 'removed' || status == 'rejected' || status == 'withdrawn') {
+      if (status == 'removed' ||
+          status == 'rejected' ||
+          status == 'withdrawn') {
         parts.remove(app.applicantId);
       }
       requests[ri] = requests[ri].copyWith(
@@ -1299,6 +1350,17 @@ class DemoStore {
   }
 
   int get unreadNotifications => notifications.where((n) => !n.read).length;
+
+  void markNotificationRead(String id) {
+    for (var i = 0; i < notifications.length; i++) {
+      if (notifications[i].id == id && !notifications[i].read) {
+        notifications[i] = notifications[i].copyWith(read: true);
+        _persistNotifications();
+        _notify();
+        return;
+      }
+    }
+  }
 
   void markNotificationsRead() {
     for (var i = 0; i < notifications.length; i++) {

@@ -34,8 +34,7 @@ abstract final class TranslationService {
         final result = kIsWeb
             ? await webTranslate(trimmed, targetCode)
                 .timeout(const Duration(seconds: 90))
-                .then((r) =>
-                    r == null ? null : TranslationResult(r.$1, r.$2))
+                .then((r) => r == null ? null : TranslationResult(r.$1, r.$2))
             : await _translate(trimmed, targetCode)
                 .timeout(const Duration(seconds: 90));
         // Never cache failures: a transient model-download error
@@ -51,6 +50,13 @@ abstract final class TranslationService {
       }
     });
   }
+
+  /// Already-translated text for [text] in [targetCode], or null
+  /// when it has not been translated this session. Lets search
+  /// match the translated wording the user actually sees on cards
+  /// without triggering new translations while typing.
+  static String? cachedTranslation(String text, String targetCode) =>
+      _cache['$targetCode\n${text.trim()}']?.text;
 
   static TranslateLanguage? _language(String code) {
     for (final lang in TranslateLanguage.values) {
@@ -78,8 +84,8 @@ abstract final class TranslationService {
     final manager = OnDeviceTranslatorModelManager();
     for (final lang in [source, target]) {
       if (!await manager.isModelDownloaded(lang.bcpCode)) {
-        final ok = await manager.downloadModel(lang.bcpCode,
-            isWifiRequired: false);
+        final ok =
+            await manager.downloadModel(lang.bcpCode, isWifiRequired: false);
         if (!ok) return null;
       }
     }

@@ -60,6 +60,16 @@ class NotificationRepositoryImpl implements NotificationRepository {
   }
 
   @override
+  Future<void> markRead(String uid, String notificationId) async {
+    if (uid.isEmpty || notificationId.isEmpty) return;
+    try {
+      await _inbox(uid).doc(notificationId).update({'read': true});
+    } catch (_) {
+      // Best-effort; the badge stays until a later tap succeeds.
+    }
+  }
+
+  @override
   Future<void> removeNotification(
       String recipientId, String notificationId) async {
     if (recipientId.isEmpty || notificationId.isEmpty) return;
@@ -95,10 +105,12 @@ class NotificationRepositoryImpl implements NotificationRepository {
     final data = <String, dynamic>{
       'type': type,
       'actorId': actorId,
-      'actorName': actorName.length > 80 ? actorName.substring(0, 80) : actorName,
+      'actorName':
+          actorName.length > 80 ? actorName.substring(0, 80) : actorName,
       'listingId': listingId,
-      'listingTitle':
-          listingTitle.length > 120 ? listingTitle.substring(0, 120) : listingTitle,
+      'listingTitle': listingTitle.length > 120
+          ? listingTitle.substring(0, 120)
+          : listingTitle,
       'applicationId': applicationId,
       'stars': stars.clamp(0, 5),
       'read': false,

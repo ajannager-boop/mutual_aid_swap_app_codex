@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class AppColors {
-  static const Color primary = Color(0xFF00897B);
+  /// AA: white text on primary is 5.3:1; primary text on cream
+  /// 4.9:1 (was #00897B at 4.3:1 / 4.0:1).
+  static const Color primary = Color(0xFF00796B);
   static const Color primaryDark = Color(0xFF0B3D36); // deep pine
   static const Color primaryLight = Color(0xFF4DB6AC);
   static const Color accent = Color(0xFFFFB74D);
@@ -23,14 +25,42 @@ class AppColors {
   /// stop is subtle on purpose: brand warmth without losing the
   /// calm, trustworthy green the identity is built on.
   static const LinearGradient heroGradient = LinearGradient(
-    colors: [Color(0xFF082E29), Color(0xFF0B3D36), Color(0xFF00897B), Color(0xFF2A9D8F)],
+    colors: [
+      Color(0xFF082E29),
+      Color(0xFF0B3D36),
+      Color(0xFF00796B),
+      Color(0xFF00796B)
+    ],
     stops: [0.0, 0.35, 0.78, 1.0],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const Color amber = Color(0xFFF2A93B);
-  static const Color amberDeep = Color(0xFFEF6C00);
+  static const Color amberDeep = Color(0xFFBF360C);
+
+  /// Amber as *text* needs a much darker tone on light surfaces
+  /// (#9C5700 = 5.1:1 on cream, 5.6:1 on white; raw amber was
+  /// ~2:1). On dark surfaces the bright amber is already AA.
+  static const Color amberText = Color(0xFF9C5700);
+
+  /// Unread badge background: white digits on #C62828 = 5.6:1
+  /// (was #FF5252 at 3.2:1).
+  static const Color badgeRed = Color(0xFFC62828);
+
+  static Color amberOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFFFFB74D) : amberText;
+
+  /// Primary as foreground (text/icon) on the current surface:
+  /// the filled-button teal is too dark on dark surfaces, so dark
+  /// mode uses the light teal (6.5:1 on dark surface).
+  static Color primaryOf(BuildContext context) =>
+      isDark(context) ? primaryLight : primary;
+
+  /// Pick a light/dark pair for status colours so both themes
+  /// keep AA text contrast on tinted chips.
+  static Color adaptive(BuildContext context, Color light, Color dark) =>
+      isDark(context) ? dark : light;
 
   static bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
@@ -133,7 +163,8 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: fill,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
           borderSide: BorderSide(color: scheme.outlineVariant),
@@ -144,7 +175,8 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          borderSide: const BorderSide(color: AppColors.primaryLight, width: 1.6),
+          borderSide:
+              const BorderSide(color: AppColors.primaryLight, width: 1.6),
         ),
         labelStyle: TextStyle(color: scheme.onSurfaceVariant),
       ),
@@ -152,7 +184,8 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -160,9 +193,16 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.primary, width: 1.2),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          foregroundColor: scheme.brightness == Brightness.dark
+              ? AppColors.primaryLight
+              : AppColors.primary,
+          side: BorderSide(
+              color: scheme.brightness == Brightness.dark
+                  ? AppColors.primaryLight
+                  : AppColors.primary,
+              width: 1.2),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
@@ -170,9 +210,12 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: scheme.brightness == Brightness.dark
+              ? AppColors.primaryLight
+              : AppColors.primary,
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
       chipTheme: ChipThemeData(
@@ -214,8 +257,8 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: fill,
-        indicatorColor: AppColors.primary.withOpacity(
-            scheme.brightness == Brightness.dark ? 0.32 : 0.14),
+        indicatorColor: AppColors.primary
+            .withOpacity(scheme.brightness == Brightness.dark ? 0.32 : 0.14),
         elevation: 0,
         height: 72,
         labelTextStyle: WidgetStateProperty.resolveWith(
@@ -245,8 +288,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(18)),
         ),
-        extendedTextStyle:
-            TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        extendedTextStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
@@ -265,7 +307,8 @@ class AppTheme {
           selectedBackgroundColor: AppColors.primary,
           selectedForegroundColor: Colors.white,
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -307,8 +350,10 @@ class AppTheme {
           fontWeight: FontWeight.w700,
           color: scheme.onSurface,
         ),
-        bodyLarge: TextStyle(fontSize: 15.5, height: 1.45, color: scheme.onSurface),
-        bodyMedium: TextStyle(fontSize: 14, height: 1.45, color: scheme.onSurface),
+        bodyLarge:
+            TextStyle(fontSize: 15.5, height: 1.45, color: scheme.onSurface),
+        bodyMedium:
+            TextStyle(fontSize: 14, height: 1.45, color: scheme.onSurface),
       ),
     );
   }

@@ -34,8 +34,7 @@ int unreadCount(
 
 MessageModel? lastMessageOf(List<MessageModel> messages) {
   if (messages.isEmpty) return null;
-  return messages.reduce(
-      (a, b) => b.createdAt.isAfter(a.createdAt) ? b : a);
+  return messages.reduce((a, b) => b.createdAt.isAfter(a.createdAt) ? b : a);
 }
 
 /// Sort key for the connections list: newest activity first,
@@ -72,10 +71,7 @@ Set<String> toggleFavorite(
 /// Whether an expired own listing should auto-republish instead of
 /// expiring: only weekly-recurring offers/groups the owner opted in.
 bool shouldAutoRepublish(RequestModel r, String uid, DateTime now) =>
-    r.ownerId == uid &&
-    r.repeatWeekly &&
-    r.isOpen &&
-    r.expiresAt.isBefore(now);
+    r.ownerId == uid && r.repeatWeekly && r.isOpen && r.expiresAt.isBefore(now);
 
 /// Fresh expiry for a republished recurring listing: same lifetime
 /// the owner picked, counted from now.
@@ -127,4 +123,38 @@ Map<String, int> statusCounts<T>(
     counts.update(statusOf(item), (v) => v + 1, ifAbsent: () => 1);
   }
   return counts;
+}
+
+/// Correct profile counters from the applications the user is part
+/// of. Interests = own applications that are still live or were
+/// completed (withdrawn/rejected/not-selected/removed do not
+/// count as current interests). Helps = completed connections
+/// where the user actually helped: as applicant on someone else's
+/// listing, or as owner who selected/completed a participant.
+/// [storedHelpGiven] is only a fallback when no application data
+/// is available at all (e.g. seed/demo profile counters).
+({int interests, int helps}) profileStats<T>(
+  List<T> applications, {
+  required String uid,
+  required String Function(T) applicantIdOf,
+  required String Function(T) ownerIdOf,
+  required String Function(T) statusOf,
+  int storedHelpGiven = 0,
+}) {
+  const live = {'pending', 'chatting', 'waitlisted', 'active', 'completed'};
+  var interests = 0;
+  var helps = 0;
+  var sawAny = false;
+  for (final a in applications) {
+    final mine = applicantIdOf(a) == uid;
+    final owned = ownerIdOf(a) == uid;
+    if (!mine && !owned) continue;
+    sawAny = true;
+    if (mine && live.contains(statusOf(a))) interests++;
+    if (statusOf(a) == 'completed' && (mine || owned)) helps++;
+  }
+  return (
+    interests: interests,
+    helps: sawAny ? helps : storedHelpGiven,
+  );
 }

@@ -16,3 +16,9 @@ List<int> validDayOptionsFor(String kind) =>
     kind == 'offer' ? kOfferDayOptions : kRequestDayOptions;
 
 int defaultValidDaysFor(String kind) => kind == 'offer' ? 30 : 14;
+
+/// App version shown in Settings/About. Release builds inject it
+/// from pubspec.yaml via --dart-define=APP_VERSION=<version>; the
+/// fallback must be bumped together with pubspec.yaml.
+const String kAppVersion =
+    String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0+1');
