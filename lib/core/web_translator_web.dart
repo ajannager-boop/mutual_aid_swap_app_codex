@@ -2,6 +2,10 @@ import 'dart:async';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
+import 'locale_provider.dart';
+import 'online_status.dart';
+import 'translation_status.dart';
+
 /// PWA translation via Chrome's built-in Translator + Language
 /// Detector APIs (desktop Chrome/Edge). Fully on-device, no server,
 /// no key. Browsers without the API (Safari, Firefox, Android Chrome
@@ -89,6 +93,31 @@ Future<JSObject?> _createTranslator(
     JSObject factory, String source, String targetCode) async {
   final options =
       _options({'sourceLanguage': source, 'targetLanguage': targetCode});
+  // Chrome reports model download progress through a monitor
+  // callback; surface it in the shared translation status so the
+  // inline hint and Settings can show a real percentage.
+  void onProgress(JSAny? event) {
+    try {
+      if (event is JSObject) {
+        final loaded = event.getProperty('loaded'.toJS);
+        if (loaded is JSNumber) {
+          TranslationStatusCenter.downloading(targetCode,
+              progress: loaded.toDartDouble.clamp(0.0, 1.0));
+        }
+      }
+    } catch (_) {}
+  }
+
+  void monitor(JSAny? m) {
+    try {
+      if (m is JSObject) {
+        m.callMethod('addEventListener'.toJS, 'downloadprogress'.toJS,
+            onProgress.toJS);
+      }
+    } catch (_) {}
+  }
+
+  options.setProperty('monitor'.toJS, monitor.toJS);
   final availability =
       _string(await _await(factory.callMethod('availability'.toJS, options)));
   if (availability == null ||
@@ -99,6 +128,7 @@ Future<JSObject?> _createTranslator(
   if (availability != 'available' && availability != 'readily') {
     // downloadable / downloading / after-download: model fetch
     // needs a user gesture first.
+    TranslationStatusCenter.downloading(targetCode);
     await _waitForActivation();
   }
   for (var attempt = 0; attempt < 3; attempt++) {
@@ -106,13 +136,129 @@ Future<JSObject?> _createTranslator(
       final created =
           await _await(factory.callMethod('create'.toJS, options))
               as JSObject?;
-      if (created != null) return created;
+      if (created != null) {
+        TranslationStatusCenter.set(
+            const TranslationStatus(TranslationPhase.ready));
+        return created;
+      }
     } catch (_) {
       // Model download can fail transiently while other pairs fetch.
     }
     await Future<void>.delayed(const Duration(seconds: 3));
   }
+  TranslationStatusCenter.set(TranslationStatus(
+      await isOnline()
+          ? TranslationPhase.failed
+          : TranslationPhase.offline));
   return null;
+}
+
+/// Availability of translating each supported language into
+/// [targetCode] in this browser, for the Settings status card.
+/// Returns null when the Translator API itself is missing
+/// (Safari/Firefox/Android Chrome): translation is unavailable.
+Future<Map<String, String>?> webTranslationAvailability(
+    String targetCode) async {
+  try {
+    final factory = globalContext.getProperty('Translator'.toJS);
+    if (factory == null || factory.isUndefinedOrNull) return null;
+    final result = <String, String>{};
+    for (final source in supportedLanguageCodes) {
+      if (source == targetCode) {
+        result[source] = 'available';
+        continue;
+      }
+      // Direct pair, or the English pivot the translator falls
+      // back to (tr>nl works via tr>en + en>nl).
+      var availability = _string(await _await((factory as JSObject)
+          .callMethod(
+              'availability'.toJS,
+              _options({
+                'sourceLanguage': source,
+                'targetLanguage': targetCode
+              }))));
+      if ((availability == null ||
+              availability == 'unavailable' ||
+              availability == 'no') &&
+          source != 'en' &&
+          targetCode != 'en') {
+        final toEnglish = _string(await _await(factory.callMethod(
+            'availability'.toJS,
+            _options({'sourceLanguage': source, 'targetLanguage': 'en'}))));
+        final fromEnglish = _string(await _await(factory.callMethod(
+            'availability'.toJS,
+            _options({'sourceLanguage': 'en', 'targetLanguage': targetCode}))));
+        bool usable(String? a) =>
+            a != null && a != 'unavailable' && a != 'no';
+        if (usable(toEnglish) && usable(fromEnglish)) {
+          availability =
+              (toEnglish == 'available' || toEnglish == 'readily') &&
+                      (fromEnglish == 'available' ||
+                          fromEnglish == 'readily')
+                  ? 'available'
+                  : 'downloadable';
+        }
+      }
+      result[source] = availability ?? 'unavailable';
+    }
+    return result;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Downloads/prepares the models needed to translate into
+/// [targetCode] (direct pairs plus the English pivot legs).
+/// Called from a Settings button, so user activation is present.
+/// Returns true when at least one pair is ready.
+Future<bool> webPrepareTranslation(String targetCode) async {
+  try {
+    final factory = globalContext.getProperty('Translator'.toJS);
+    if (factory == null || factory.isUndefinedOrNull) {
+      TranslationStatusCenter.set(
+          const TranslationStatus(TranslationPhase.unavailable));
+      return false;
+    }
+    if (!await isOnline()) {
+      TranslationStatusCenter.set(
+          const TranslationStatus(TranslationPhase.offline));
+      return false;
+    }
+    var ready = false;
+    final pairs = <(String, String)>{
+      for (final source in supportedLanguageCodes)
+        if (source != targetCode) (source, targetCode),
+      if (targetCode != 'en') ('en', targetCode),
+      for (final source in supportedLanguageCodes)
+        if (source != 'en' && source != targetCode) (source, 'en'),
+    };
+    for (final pair in pairs) {
+      final key = '${pair.$1}>${pair.$2}';
+      if (_translators.containsKey(key)) {
+        ready = true;
+        continue;
+      }
+      final created = await (_translatorCreations[key] ??=
+          _createTranslator(factory as JSObject, pair.$1, pair.$2));
+      if (created != null) {
+        _translators[key] = created;
+        ready = true;
+      } else {
+        _translatorCreations.remove(key);
+      }
+    }
+    if (ready) {
+      TranslationStatusCenter.set(
+          const TranslationStatus(TranslationPhase.ready));
+    }
+    return ready;
+  } catch (_) {
+    TranslationStatusCenter.set(TranslationStatus(
+        await isOnline()
+            ? TranslationPhase.failed
+            : TranslationPhase.offline));
+    return false;
+  }
 }
 
 
@@ -204,18 +350,32 @@ Future<String?> _translatePair(
   return translated;
 }
 
-Future<(String, String)?> webTranslate(String text, String targetCode) async {
+Future<(String, String)?> webTranslate(String text, String targetCode) async =>
+    (await webTranslateDetailed(text, targetCode)).$1;
+
+/// Like [webTranslate], but also reports why it produced nothing,
+/// so the UI can show offline/unavailable/retry states only when
+/// they are real (never for same-language text).
+Future<((String, String)?, TranslationOutcome)> webTranslateDetailed(
+    String text, String targetCode) async {
   unawaited(_maybeRunDiag());
   try {
     final factory = globalContext.getProperty('Translator'.toJS);
-    if (factory == null || factory.isUndefinedOrNull) return null;
+    if (factory == null || factory.isUndefinedOrNull) {
+      TranslationStatusCenter.set(
+          const TranslationStatus(TranslationPhase.unavailable));
+      return (null, TranslationOutcome.unavailable);
+    }
     final source = await _detectLanguage(text);
-    if (source == null || source == 'und' || source == targetCode) {
-      return null;
+    if (source == null || source == 'und') {
+      return (null, TranslationOutcome.undetected);
+    }
+    if (source == targetCode) {
+      return (null, TranslationOutcome.sameLanguage);
     }
     final direct =
         await _translatePair(factory as JSObject, text, source, targetCode);
-    if (direct != null) return (direct, source);
+    if (direct != null) return ((direct, source), TranslationOutcome.translated);
     // Chrome's pair coverage is English-centric: tr>en and en>nl/de
     // work, but tr>nl and tr>de do not (reported 2026-12-25: Dutch/
     // German UI left Turkish listings untranslated while other
@@ -227,11 +387,25 @@ Future<(String, String)?> webTranslate(String text, String targetCode) async {
       if (viaEnglish != null) {
         final pivoted =
             await _translatePair(factory, viaEnglish, 'en', targetCode);
-        if (pivoted != null) return (pivoted, source);
+        if (pivoted != null) {
+          return ((pivoted, source), TranslationOutcome.translated);
+        }
       }
     }
-    return null;
+    final online = await isOnline();
+    TranslationStatusCenter.set(TranslationStatus(
+        online ? TranslationPhase.unavailable : TranslationPhase.offline));
+    return (
+      null,
+      online ? TranslationOutcome.unavailable : TranslationOutcome.offline
+    );
   } catch (_) {
-    return null;
+    final online = await isOnline();
+    TranslationStatusCenter.set(TranslationStatus(
+        online ? TranslationPhase.failed : TranslationPhase.offline));
+    return (
+      null,
+      online ? TranslationOutcome.failed : TranslationOutcome.offline
+    );
   }
 }

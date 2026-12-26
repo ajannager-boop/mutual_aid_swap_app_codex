@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/locale_provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/translation_service.dart';
+import '../../core/translation_status.dart';
 import '../../l10n/app_localizations.dart';
 import 'chat_bits.dart';
 
@@ -36,12 +38,29 @@ class TranslatableText extends StatefulWidget {
 
 class _TranslatableTextState extends State<TranslatableText> {
   TranslationResult? _result;
+  TranslationOutcome? _outcome;
   bool _loading = true;
   bool _showOriginal = false;
   String? _targetCode;
   // Generation guard: a slow translation for stale text/locale
   // must never overwrite the current one.
   int _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    TranslationStatusCenter.notifier.addListener(_onStatus);
+  }
+
+  void _onStatus() {
+    if (mounted && _loading) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    TranslationStatusCenter.notifier.removeListener(_onStatus);
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -60,6 +79,7 @@ class _TranslatableTextState extends State<TranslatableText> {
     // showing the previous item's translation.
     if (oldWidget.original != widget.original && _targetCode != null) {
       _result = null;
+      _outcome = null;
       _showOriginal = false;
       _load(_targetCode!);
     }
@@ -71,33 +91,72 @@ class _TranslatableTextState extends State<TranslatableText> {
     bool stale() =>
         !mounted || generation != _generation || _targetCode != code;
     setState(() => _loading = true);
-    var result = await TranslationService.translateTo(original, code);
+    var attempt = await TranslationService.translateDetailed(original, code);
+    var result = attempt.result;
     // First attempt done: drop the "Translating…" line even if we
     // keep retrying below, so same-language text does not sit under
     // a loading label for the whole retry window.
     if (!stale()) {
       setState(() {
         _result = result;
+        _outcome = attempt.outcome;
         _loading = false;
         if (result != null) _showOriginal = false;
       });
     }
-    // A null can be transient (web model download racing other
+    // A failure can be transient (web model download racing other
     // language pairs failed once for nl>en, 2026-12-25). Retry a
     // couple of times before settling on the original; same-language
-    // text just returns null again cheaply.
+    // or undetected text is final and never retried or flagged.
     for (final delay in const [Duration(seconds: 4), Duration(seconds: 8)]) {
       if (result != null || stale()) break;
+      if (attempt.outcome == TranslationOutcome.sameLanguage ||
+          attempt.outcome == TranslationOutcome.undetected ||
+          attempt.outcome == TranslationOutcome.skipped) {
+        break;
+      }
       await Future<void>.delayed(delay);
       if (stale()) return;
-      result = await TranslationService.translateTo(original, code);
+      attempt = await TranslationService.translateDetailed(original, code);
+      result = attempt.result;
     }
     if (stale()) return;
     setState(() {
       _result = result;
+      _outcome = attempt.outcome;
       _loading = false;
       _showOriginal = false;
     });
+  }
+
+  bool get _downloading =>
+      TranslationStatusCenter.current.phase ==
+      TranslationPhase.downloading;
+
+  double? get _downloadProgress =>
+      _downloading ? TranslationStatusCenter.current.progress : null;
+
+  /// Offline/failed hints show everywhere (with retry); the
+  /// unavailable note only on detail surfaces, so a browser without
+  /// translation does not stamp every card in the feed.
+  bool get _showOutcomeHint =>
+      _outcome == TranslationOutcome.offline ||
+      _outcome == TranslationOutcome.failed ||
+      (_outcome == TranslationOutcome.unavailable && widget.showLoading);
+
+  String _loadingLabel(AppLocalizations l10n) {
+    final status = TranslationStatusCenter.current;
+    if (status.phase == TranslationPhase.downloading) {
+      final progress = status.progress;
+      if (progress != null) {
+        return l10n.translationDownloadingProgress(
+            (progress * 100).round());
+      }
+      final name = languageNativeNames[status.languageCode];
+      if (name != null) return l10n.translationDownloadingModel(name);
+      return l10n.translationPreparing;
+    }
+    return l10n.translating;
   }
 
   @override
@@ -117,11 +176,82 @@ class _TranslatableTextState extends State<TranslatableText> {
           linkColor: AppColors.primary,
           maxLines: widget.maxLines,
         ),
-        if (_loading && widget.showLoading)
+        if (_loading && (widget.showLoading || _downloading))
           Padding(
             padding: const EdgeInsets.only(top: 3),
-            child: Text(l10n.translating,
-                style: TextStyle(fontSize: 10.5, color: widget.mutedColor)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 11,
+                  height: 11,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.6,
+                    value: _downloadProgress,
+                    color: widget.mutedColor,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(_loadingLabel(l10n),
+                      style:
+                          TextStyle(fontSize: 10.5, color: widget.mutedColor)),
+                ),
+              ],
+            ),
+          )
+        else if (translated == null && _showOutcomeHint)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  _outcome == TranslationOutcome.offline
+                      ? Icons.cloud_off_outlined
+                      : Icons.translate_rounded,
+                  size: 12,
+                  color: widget.mutedColor,
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    _outcome == TranslationOutcome.offline
+                        ? l10n.translationOffline
+                        : _outcome == TranslationOutcome.failed
+                            ? l10n.translationFailed
+                            : l10n.translationUnavailable,
+                    style:
+                        TextStyle(fontSize: 10.5, color: widget.mutedColor),
+                  ),
+                ),
+                if (_outcome == TranslationOutcome.offline ||
+                    _outcome == TranslationOutcome.failed) ...[
+                  const SizedBox(width: 6),
+                  InkWell(
+                    onTap: () {
+                      final code = _targetCode;
+                      if (code != null) _load(code);
+                    },
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 4, vertical: 3),
+                        child: Text(
+                          l10n.translationRetry,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           )
         else if (translated != null)
           Semantics(
