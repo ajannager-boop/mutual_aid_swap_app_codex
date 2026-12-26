@@ -119,6 +119,37 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       !_otherBlocked &&
       (_status == ApplicationStatus.chatting || _status == ApplicationStatus.active || _status == 'completed');
 
+  /// Select lives in the app bar (not above the input, where it was
+  /// an accidental-tap risk) and always asks first, spelling out
+  /// the capacity / waitlist effect.
+  Future<void> _confirmSelect() async {
+    final l10n = AppLocalizations.of(context)!;
+    final capacity = widget.request.capacity;
+    final lastSpot = _activeCount + 1 >= capacity;
+    final name = _partnerName.isEmpty ? l10n.userFallback : _partnerName;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.person_add_alt_1_rounded),
+        title: Text(l10n.selectPerson),
+        content: Text(lastSpot
+            ? l10n.selectConfirmLastSpot(name, capacity)
+            : l10n.selectConfirmBody(name, capacity, _activeCount)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.commonCancel)),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(ctx, true),
+            icon: const Icon(Icons.how_to_reg_rounded, size: 18),
+            label: Text(l10n.selectPerson),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) await _select();
+  }
+
   /// Owner selects this person from the chat. Filling the last
   /// spot moves everyone else to the waitlist with a notification.
   Future<void> _select() async {
@@ -631,6 +662,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ],
         ),
         actions: [
+          if (_isOwner && _status == ApplicationStatus.chatting)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: FilledButton.icon(
+                onPressed: _activeCount >= widget.request.capacity
+                    ? null
+                    : _confirmSelect,
+                icon: const Icon(Icons.how_to_reg_rounded, size: 17),
+                label: Text(_activeCount >= widget.request.capacity
+                    ? AppLocalizations.of(context)!.groupFull
+                    : AppLocalizations.of(context)!.selectPerson),
+                style: FilledButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                ),
+              ),
+            ),
           if (_status == ApplicationStatus.active)
             IconButton(
               tooltip: AppLocalizations.of(context)!.completeAndRateTooltip,
@@ -804,21 +853,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ),
           if (DemoStore.instance.presenceEnabled)
             TypingIndicator(presence: _presence, selfUid: _uid),
-          if (_isOwner && _status == ApplicationStatus.chatting)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed:
-                      _activeCount >= widget.request.capacity ? null : _select,
-                  icon: const Icon(Icons.handshake_rounded, size: 18),
-                  label: Text(_activeCount >= widget.request.capacity
-                      ? AppLocalizations.of(context)!.groupFull
-                      : AppLocalizations.of(context)!.selectPerson),
-                ),
-              ),
-            ),
           if (!_canWrite)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
