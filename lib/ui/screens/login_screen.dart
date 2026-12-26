@@ -298,9 +298,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   label: Text(AppLocalizations.of(context)!
                                       .continueDemo),
                                   style: OutlinedButton.styleFrom(
-                                    foregroundColor: AppColors.primary,
+                                    foregroundColor: AppColors.primaryOf(context),
                                     side: const BorderSide(
-                                        color: AppColors.primary),
+                                        color: AppColors.primaryOf(context)),
                                     shape: RoundedRectangleBorder(
                                         borderRadius:
                                             BorderRadius.circular(14)),
