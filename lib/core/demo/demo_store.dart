@@ -152,6 +152,14 @@ class DemoStore {
         });
       } catch (_) {}
     }
+    final chatPhotosRaw = _prefs!.getString('demo_chat_photos');
+    if (chatPhotosRaw != null) {
+      try {
+        (jsonDecode(chatPhotosRaw) as Map<String, dynamic>).forEach((k, v) {
+          chatPhotos[k] = v.toString();
+        });
+      } catch (_) {}
+    }
     if (blockedRaw != null) {
       try {
         (jsonDecode(blockedRaw) as Map<String, dynamic>)
@@ -353,6 +361,20 @@ class DemoStore {
         status: 'chatting',
         intro: 'I have a tall ladder and a car, Saturday morning works.',
         createdAt: now.subtract(const Duration(minutes: 40)),
+      ));
+    }
+    // Second waiting person on the same own listing so the
+    // Connections grouping (one header, several people) is
+    // visible in demo.
+    if (!applications.any((a) => a.id == 'demo-app-pending2')) {
+      applications.add(ApplicationModel(
+        id: 'demo-app-pending2',
+        requestId: 'demo-own',
+        ownerId: demoUid,
+        applicantId: 'seed-demo-8',
+        status: 'pending',
+        intro: 'Ik heb een uitschuifladder, zondag kan ook.',
+        createdAt: now.subtract(const Duration(minutes: 25)),
       ));
     }
     messages.putIfAbsent('demo-app-chatting', () => [
@@ -851,6 +873,14 @@ class DemoStore {
 
   final Map<String, String> listingPhotos = {};
 
+  /// Chat photo bytes by message id (demo mirror of chatPhotos).
+  final Map<String, String> chatPhotos = {};
+
+  void setChatPhoto(String messageId, String base64) {
+    chatPhotos[messageId] = base64;
+    _prefs?.setString('demo_chat_photos', jsonEncode(chatPhotos));
+  }
+
   void setListingPhoto(String requestId, String? base64) {
     if (base64 == null) {
       listingPhotos.remove(requestId);
@@ -1118,18 +1148,22 @@ class DemoStore {
   List<MessageModel> groupMessagesOf(String requestId) =>
       List<MessageModel>.from(groupMessages[requestId] ?? const []);
 
-  void addGroupMessage(String requestId,
+  MessageModel addGroupMessage(String requestId,
       {required String senderId,
       required String senderName,
-      required String text}) {
-    groupMessages.putIfAbsent(requestId, () => []).add(MessageModel(
-          id: 'gm-${DateTime.now().millisecondsSinceEpoch}',
-          applicationId: requestId,
-          senderId: senderId,
-          senderName: senderName,
-          text: text,
-        ));
+      required String text,
+      String kind = 'text'}) {
+    final msg = MessageModel(
+      id: 'gm-${DateTime.now().microsecondsSinceEpoch}',
+      applicationId: requestId,
+      senderId: senderId,
+      senderName: senderName,
+      text: text,
+      kind: kind,
+    );
+    groupMessages.putIfAbsent(requestId, () => []).add(msg);
     _notify();
+    return msg;
   }
 
   List<MessageModel> messagesOf(String applicationId) =>
@@ -1139,12 +1173,14 @@ class DemoStore {
     String applicationId, {
     required String senderId,
     required String text,
+    String kind = 'text',
   }) {
     final msg = MessageModel(
       id: 'm-${DateTime.now().microsecondsSinceEpoch}',
       applicationId: applicationId,
       senderId: senderId,
       text: text,
+      kind: kind,
     );
     messages.putIfAbsent(applicationId, () => []).add(msg);
     _persistMessages();
@@ -1256,6 +1292,7 @@ class DemoStore {
     favorites.clear();
     readState.clear();
     listingPhotos.clear();
+    chatPhotos.clear();
     profileName = 'Demo Kullanıcı';
     profileEmail = 'demo@paylas.app';
     profileLocation = 'Eindhoven';

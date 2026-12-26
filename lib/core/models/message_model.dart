@@ -6,6 +6,10 @@ class MessageModel {
   final String text;
   final DateTime createdAt;
   final bool read;
+  /// 'text' or 'photo'. Photo bytes live in chatPhotos/{id},
+  /// never in the message doc, so streams stay light.
+  final String kind;
+  bool get isPhoto => kind == 'photo';
 
   MessageModel({
     required this.id,
@@ -15,6 +19,7 @@ class MessageModel {
     required this.text,
     DateTime? createdAt,
     this.read = false,
+    this.kind = 'text',
   }) : createdAt = createdAt ?? DateTime.now();
 
   Map<String, dynamic> toJson() => {
@@ -25,6 +30,7 @@ class MessageModel {
         'text': text,
         'createdAt': createdAt.toIso8601String(),
         'read': read,
+        'kind': kind,
       };
 
   factory MessageModel.fromJson(Map<String, dynamic> json, {String? id}) {
@@ -36,6 +42,7 @@ class MessageModel {
       text: (json['text'] ?? '').toString(),
       createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()) ?? DateTime.now(),
       read: json['read'] == true,
+      kind: (json['kind'] ?? 'text').toString(),
     );
   }
 }

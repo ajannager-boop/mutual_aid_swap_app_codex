@@ -631,7 +631,7 @@
   "statusNotSelected": "Seçilmedi",
   "capacityNeedLabel": "Kaç kişi lazım?",
   "capacityOfferLabel": "Kaç kişi katılabilir / kaç kişiye yardım edebilirsin?",
-  "capacityHint": "Yerler dolunca yeni ilgilenenler bekleme listesine girer. Önce birkaç kişiyle konuşup sonra seçebilirsin.",
+  "capacityHint": "Önce 5 kişiye kadar ilgilenenle konuşup sonra seçebilirsin. İlan yerler dolana kadar açık kalır; diğerleri ancak o zaman bekleme listesine girer.",
   "fullBadge": "Doldu",
   "chatLimitReached": "Bu ilan için zaten 5 açık sohbetin var. Önce birini seç veya kapat.",
   "chatClosedNote": "Bu görüşme kapandı.",
@@ -777,5 +777,10 @@
   "exportDataCopied": "Verilerin JSON olarak kopyalandı ({size}). Güvenli bir yere yapıştır.",
   "exportDataDownloaded": "Verilerin JSON olarak indirildi ({size}).",
   "exportDataFailed": "Dışa aktarılamadı. Lütfen tekrar dene.",
-  "feedShowMore": "{count} tane daha göster"
+  "feedShowMore": "{count} tane daha göster",
+  "sendPhoto": "Fotoğraf gönder",
+  "photoPreview": "📷 Fotoğraf",
+  "connFilterActive": "Aktif",
+  "connFilterWaiting": "Bekleyen",
+  "connFilterFinished": "Biten"
 }

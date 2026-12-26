@@ -229,8 +229,11 @@ service cloud.firestore {
                get(/databases/$(database)/documents/requests/$(requestId))
                  .data.ownerId)
           && request.resource.data.text is string
-          && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 2000
+          && (request.resource.data.text.size() > 0
+              || request.resource.data.get('kind', 'text') == 'photo')
+          && request.resource.data.get('kind', 'text')
+               in ['text', 'photo']
           && request.resource.data.get('senderName', '') is string
           && request.resource.data.get('senderName', '').size() <= 80;
         allow update: if false;
@@ -366,10 +369,43 @@ service cloud.firestore {
         && request.resource.data.senderId == request.auth.uid
         && request.resource.data.applicationId == applicationId
         && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 2000;
+        && request.resource.data.text.size() <= 2000
+        && (request.resource.data.text.size() > 0
+            || request.resource.data.get('kind', 'text') == 'photo')
+        && request.resource.data.get('kind', 'text')
+             in ['text', 'photo'];
       allow update: if false;
       // A sender may delete their own messages (account deletion).
+      allow delete: if isSignedIn()
+        && resource.data.senderId == request.auth.uid;
+    }
+
+    // Chat photo bytes (compressed JPEG base64), one doc per photo
+    // message, separate so message streams stay light. Readable
+    // only by the conversation's parties/participants.
+    match /chatPhotos/{messageId} {
+      function photoParty(data) {
+        return isSignedIn() && (
+          (data.scope == 'application'
+            && get(/databases/$(database)/documents/applications/$(data.scopeId))
+                 .data.status in ['chatting', 'active', 'completed']
+            && (get(/databases/$(database)/documents/applications/$(data.scopeId))
+                  .data.ownerId == request.auth.uid
+                || get(/databases/$(database)/documents/applications/$(data.scopeId))
+                     .data.applicantId == request.auth.uid))
+          || (data.scope == 'group'
+            && request.auth.uid in
+               get(/databases/$(database)/documents/requests/$(data.scopeId))
+                 .data.get('participants', []))
+        );
+      }
+      allow read: if photoParty(resource.data);
+      allow create: if photoParty(request.resource.data)
+        && !isBanned()
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 400000;
+      allow update: if false;
       allow delete: if isSignedIn()
         && resource.data.senderId == request.auth.uid;
     }

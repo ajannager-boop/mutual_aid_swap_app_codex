@@ -276,7 +276,9 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
             .setStatus(other.id, 'waitlisted');
         await _notifyApp(other, NotificationType.notSelected);
       }
-      _snack(l10n.selectedSnack);
+      _snack(others.isEmpty
+          ? l10n.connectionAcceptedTitle
+          : l10n.selectedSnack);
     } else {
       _snack(l10n.connectionAcceptedTitle);
     }

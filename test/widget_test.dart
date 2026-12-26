@@ -65,6 +65,11 @@ void main() {
     test('roundtrip', () {
       final m = MessageModel(id: 'm1', senderId: 'u1', text: 'Merhaba');
       expect(MessageModel.fromJson(m.toJson(), id: 'm1').text, 'Merhaba');
+      final ph = MessageModel(
+          id: 'm2', senderId: 'u1', text: '', kind: 'photo');
+      final phBack = MessageModel.fromJson(ph.toJson(), id: 'm2');
+      expect(phBack.isPhoto, isTrue);
+      expect(MessageModel.fromJson(m.toJson(), id: 'm1').isPhoto, isFalse);
       final a = ApplicationModel(
         id: 'a1',
         requestId: 'r1',

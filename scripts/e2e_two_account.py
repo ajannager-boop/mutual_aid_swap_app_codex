@@ -394,6 +394,24 @@ try:
         'applicationId': appB4, 'senderId': users['B']['uid'], 'senderName': '',
         'text': 'Hello, Saturday 10:00?', 'createdAt': now_iso(), 'read': False})
     check('B chats while chatting', st == 200, f'http {st}')
+    # Chat photo: message kind=photo + bytes in chatPhotos/{id}.
+    photo_mid = f'e2e{ts}mph'
+    st = set_doc('B', f'applications/{appB4}/messages/{photo_mid}', {
+        'applicationId': appB4, 'senderId': users['B']['uid'], 'senderName': '',
+        'text': '', 'kind': 'photo', 'createdAt': now_iso(), 'read': False})
+    check('B sends photo message', st == 200, f'http {st}')
+    st = set_doc('B', f'chatPhotos/{photo_mid}', {
+        'senderId': users['B']['uid'], 'scope': 'application',
+        'scopeId': appB4, 'data': 'aGVsbG8='})
+    check('B uploads chat photo bytes', st == 200, f'http {st}')
+    st, _ = get_doc('A', f'chatPhotos/{photo_mid}')
+    check('owner reads chat photo', st == 200, f'http {st}')
+    st, _ = get_doc('C', f'chatPhotos/{photo_mid}')
+    check('outsider cannot read chat photo', st == 403, f'http {st}')
+    st = set_doc('C', f'chatPhotos/e2e{ts}bad', {
+        'senderId': users['C']['uid'], 'scope': 'application',
+        'scopeId': appB4, 'data': 'aGVsbG8='}, track=False)
+    check('outsider cannot upload chat photo', st == 403, f'http {st}')
     st = update_doc('A', f'applications/{appB4}', {'status': 'active'})
     check('owner selects B', st == 200, f'http {st}')
     update_doc('A', f'requests/{req4}', {'participants': [users['A']['uid'], users['B']['uid']]})

@@ -124,6 +124,17 @@ class AuthRepositoryImpl implements AuthRepository {
       await deleteDocs(snap.docs.map((d) => d.reference));
     }
 
+    // Own sent messages plus their chat-photo bytes.
+    Future<void> deleteOwnMessages(
+        CollectionReference<Map<String, dynamic>> messages) async {
+      final snap =
+          await messages.where('senderId', isEqualTo: uid).get();
+      await deleteDocs(snap.docs
+          .where((d) => d.data()['kind'] == 'photo')
+          .map((d) => _db.collection('chatPhotos').doc(d.id)));
+      await deleteDocs(snap.docs.map((d) => d.reference));
+    }
+
     // Own listing photos, then own listings.
     final ownListings = await _db
         .collection('requests')
@@ -140,9 +151,8 @@ class AuthRepositoryImpl implements AuthRepository {
         .get();
     for (final listing in joined.docs) {
       if (listing.data()['ownerId'] == uid) continue;
-      await deleteQuery(listing.reference
-          .collection('groupMessages')
-          .where('senderId', isEqualTo: uid));
+      await deleteOwnMessages(
+          listing.reference.collection('groupMessages'));
     }
     // Applications on both sides, with own sent messages first.
     for (final field in ['applicantId', 'ownerId']) {
@@ -151,9 +161,7 @@ class AuthRepositoryImpl implements AuthRepository {
           .where(field, isEqualTo: uid)
           .get();
       for (final app in apps.docs) {
-        await deleteQuery(app.reference
-            .collection('messages')
-            .where('senderId', isEqualTo: uid));
+        await deleteOwnMessages(app.reference.collection('messages'));
       }
       await deleteDocs(apps.docs.map((d) => d.reference));
     }

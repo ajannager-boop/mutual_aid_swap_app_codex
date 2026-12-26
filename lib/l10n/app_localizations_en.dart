@@ -1455,7 +1455,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get capacityHint =>
-      'When the spots fill, new interest goes to the waitlist. You can chat with several people first, then select.';
+      'You can chat with up to 5 interested people first, then select. The listing stays open until the spots fill; only then do others move to the waitlist.';
 
   @override
   String get fullBadge => 'Full';
@@ -1698,4 +1698,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String feedShowMore(int count) {
     return 'Show $count more';
   }
+
+  @override
+  String get sendPhoto => 'Send photo';
+
+  @override
+  String get photoPreview => '📷 Photo';
+
+  @override
+  String get connFilterActive => 'Active';
+
+  @override
+  String get connFilterWaiting => 'Waiting';
+
+  @override
+  String get connFilterFinished => 'Finished';
 }

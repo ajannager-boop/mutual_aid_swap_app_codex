@@ -49,6 +49,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final List<RequestModel> _allRequests = [];
   final List<ApplicationModel> _applications = [];
+  String _connFilter = 'active';
+  final Set<String> _expandedConnGroups = {};
   StreamSubscription<List<RequestModel>>? _reqSub;
   StreamSubscription<List<ApplicationModel>>? _appSub;
   // Stream failures with nothing loaded yet surface as an
@@ -1619,9 +1621,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _buildConnections() {
-    // Own applications plus owner-side connections that reached a
-    // chat, so unread/preview cover both directions. Sorted by
-    // last message activity, newest first.
+    final l10n = AppLocalizations.of(context)!;
+    // Own applications plus owner-side connections, sorted by last
+    // message activity, newest first.
     final apps = _applications
         .where((a) =>
             a.applicantId == _uid ||
@@ -1640,27 +1642,186 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             b.createdAt);
         return actB.compareTo(actA);
       });
+    final counts = statusCounts(apps, (a) => connectionBucket(a.status));
+    final filtered =
+        apps.where((a) => connectionBucket(a.status) == _connFilter).toList();
+    final groups = groupByListing(filtered, (a) => a.requestId);
+    final groupIds = groups.keys.toList();
+
+    Widget chip(String bucket, String label) {
+      final selected = _connFilter == bucket;
+      return ChoiceChip(
+        label: Text('$label (${counts[bucket] ?? 0})'),
+        selected: selected,
+        onSelected: (_) => setState(() => _connFilter = bucket),
+      );
+    }
+
     return Column(
       children: [
-        _plainHeader(AppLocalizations.of(context)!.navConnections, AppLocalizations.of(context)!.connectionsSubtitle),
+        _plainHeader(l10n.navConnections, l10n.connectionsSubtitle),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+          child: Row(
+            children: [
+              chip('active', l10n.connFilterActive),
+              const SizedBox(width: 8),
+              chip('waiting', l10n.connFilterWaiting),
+              const SizedBox(width: 8),
+              chip('finished', l10n.connFilterFinished),
+            ],
+          ),
+        ),
         Expanded(
           child: _appsError && apps.isEmpty
               ? ErrorState(onRetry: _retryApplications)
-              : apps.isEmpty
-              ? Center(
-                  child: EmptyState(
-                    icon: Icons.handshake_outlined,
-                    title: AppLocalizations.of(context)!.noConnectionsYet,
-                    hint: AppLocalizations.of(context)!.noConnectionsHint,
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.all(20),
-                  itemCount: apps.length,
-                  itemBuilder: (ctx, i) => _connectionCard(apps[i]),
-                ),
+              : filtered.isEmpty
+                  ? Center(
+                      child: EmptyState(
+                        icon: Icons.handshake_outlined,
+                        title: l10n.noConnectionsYet,
+                        hint: l10n.noConnectionsHint,
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(20),
+                      itemCount: groupIds.length,
+                      itemBuilder: (ctx, i) {
+                        final rows = groups[groupIds[i]]!;
+                        // Single person: plain card, no header.
+                        if (rows.length == 1) {
+                          return _connectionCard(rows.first);
+                        }
+                        return _connectionGroup(groupIds[i], rows);
+                      },
+                    ),
         ),
       ],
+    );
+  }
+
+  String _statusLabel(String status) {
+    final l10n = AppLocalizations.of(context)!;
+    return switch (status) {
+      'pending' => l10n.statusPending,
+      'waitlisted' => l10n.waitlisted,
+      'chatting' => l10n.statusChatting,
+      'active' => l10n.statusActive,
+      'completed' => l10n.completed,
+      'rejected' => l10n.statusRejected,
+      'not_selected' => l10n.statusNotSelected,
+      'withdrawn' => l10n.statusWithdrawn,
+      _ => status,
+    };
+  }
+
+  /// One listing with several people: collapsible header with
+  /// title, per-status counts and summed unread badge; expanded
+  /// shows the person rows with their existing actions.
+  Widget _connectionGroup(String requestId, List<ApplicationModel> rows) {
+    final req = _requestById(requestId);
+    final style = categoryStyle(req?.offerCategory ?? 'other');
+    final text = AppColors.textOf(context);
+    final muted = AppColors.mutedOf(context);
+    final surface = AppColors.surfaceOf(context);
+    final expanded = _expandedConnGroups.contains(requestId);
+    final unread = rows.fold<int>(
+        0, (sum, a) => sum + _threadUnread(_threadKeyFor(a)));
+    final summary = statusCounts(rows, (a) => a.status)
+        .entries
+        .map((e) => '${e.value} ${_statusLabel(e.key)}')
+        .join(' · ');
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.borderOf(context)),
+      ),
+      child: Column(
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            onTap: () => setState(() {
+              if (expanded) {
+                _expandedConnGroups.remove(requestId);
+              } else {
+                _expandedConnGroups.add(requestId);
+              }
+            }),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: style.gradient,
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(style.icon, color: Colors.white, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          req?.title ??
+                              AppLocalizations.of(context)!.requestFallback,
+                          style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: text),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(summary,
+                            style: TextStyle(fontSize: 12.5, color: muted)),
+                      ],
+                    ),
+                  ),
+                  if (unread > 0) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE53935),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text('$unread',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800)),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Icon(
+                    expanded
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    color: muted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (expanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 2),
+              child: Column(
+                children: [for (final a in rows) _connectionCard(a, grouped: true)],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -1730,7 +1891,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final who = last.senderId == _uid
         ? l10n.previewYou
         : (last.senderName.isNotEmpty ? last.senderName : null);
-    return who == null ? last.text : '$who: ${last.text}';
+    final body = last.isPhoto ? l10n.photoPreview : last.text;
+    return who == null ? body : '$who: $body';
   }
 
   String _relativeTime(ApplicationModel app) {
@@ -1755,6 +1917,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return;
     }
     _nameCache[app.applicantId] = '';
+    if (DemoStore.instance.demoMode) {
+      _nameCache[app.applicantId] = switch (app.applicantId) {
+        'seed-demo-5' => 'Jonas B.',
+        'seed-demo-7' => 'Ayşe K.',
+        'seed-demo-8' => 'Marta V.',
+        _ => '',
+      };
+      return;
+    }
     ref.read(userRepositoryProvider).getUser(app.applicantId).then((u) {
       if (u != null && mounted) {
         setState(() => _nameCache[app.applicantId] = u.name);
@@ -1762,7 +1933,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }).catchError((_) {});
   }
 
-  Widget _connectionCard(ApplicationModel app) {
+  Widget _connectionCard(ApplicationModel app, {bool grouped = false}) {
     _resolveApplicantName(app);
     final req = _requestById(app.requestId);
     final style = categoryStyle(req?.offerCategory ?? 'other');
@@ -1843,7 +2014,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (req != null &&
+                if (grouped)
+                  Text(
+                    app.applicantId == _uid
+                        ? (req?.ownerName ?? '')
+                        : (_nameCache[app.applicantId] ?? ''),
+                    style: TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w700, color: text),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  )
+                else if (req != null &&
                     req.ownerId != _uid &&
                     DemoStore.instance.translateMessages)
                   TranslatableText(

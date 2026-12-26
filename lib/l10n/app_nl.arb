@@ -631,7 +631,7 @@
   "statusNotSelected": "Niet geselecteerd",
   "capacityNeedLabel": "Hoeveel mensen heb je nodig?",
   "capacityOfferLabel": "Hoeveel mensen kunnen meedoen / kun je helpen?",
-  "capacityHint": "Als de plekken vol zijn, gaat nieuwe interesse naar de wachtlijst. Je kunt eerst met meerdere mensen chatten en dan selecteren.",
+  "capacityHint": "Je kunt eerst met maximaal 5 geïnteresseerden chatten en daarna kiezen. De advertentie blijft open tot de plekken vol zijn; pas dan gaan anderen op de wachtlijst.",
   "fullBadge": "Vol",
   "chatLimitReached": "Je hebt al 5 open chats voor deze advertentie. Selecteer of sluit er eerst een.",
   "chatClosedNote": "Dit gesprek is gesloten.",
@@ -777,5 +777,10 @@
   "exportDataCopied": "Je gegevens zijn als JSON gekopieerd ({size}). Plak ze op een veilige plek.",
   "exportDataDownloaded": "Je gegevens zijn als JSON gedownload ({size}).",
   "exportDataFailed": "Exporteren mislukt. Probeer het opnieuw.",
-  "feedShowMore": "Nog {count} tonen"
+  "feedShowMore": "Nog {count} tonen",
+  "sendPhoto": "Foto versturen",
+  "photoPreview": "📷 Foto",
+  "connFilterActive": "Actief",
+  "connFilterWaiting": "Wachtend",
+  "connFilterFinished": "Afgerond"
 }

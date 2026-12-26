@@ -747,7 +747,7 @@
   "statusNotSelected": "Not selected",
   "capacityNeedLabel": "How many people do you need?",
   "capacityOfferLabel": "How many people can join / can you help?",
-  "capacityHint": "When the spots fill, new interest goes to the waitlist. You can chat with several people first, then select.",
+  "capacityHint": "You can chat with up to 5 interested people first, then select. The listing stays open until the spots fill; only then do others move to the waitlist.",
   "fullBadge": "Full",
   "chatLimitReached": "You already have 5 open chats for this listing. Select or close one first.",
   "chatClosedNote": "This conversation is closed.",
@@ -914,5 +914,10 @@
         "type": "int"
       }
     }
-  }
+  },
+  "sendPhoto": "Send photo",
+  "photoPreview": "📷 Photo",
+  "connFilterActive": "Active",
+  "connFilterWaiting": "Waiting",
+  "connFilterFinished": "Finished"
 }

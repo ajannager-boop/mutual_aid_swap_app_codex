@@ -631,7 +631,7 @@
   "statusNotSelected": "Nicht ausgewählt",
   "capacityNeedLabel": "Wie viele Personen brauchst du?",
   "capacityOfferLabel": "Wie viele können teilnehmen / kannst du helfen?",
-  "capacityHint": "Wenn die Plätze voll sind, kommt neues Interesse auf die Warteliste. Du kannst erst mit mehreren chatten und dann auswählen.",
+  "capacityHint": "Du kannst zuerst mit bis zu 5 Interessierten chatten und dann auswählen. Das Angebot bleibt offen, bis die Plätze voll sind; erst dann kommen andere auf die Warteliste.",
   "fullBadge": "Voll",
   "chatLimitReached": "Du hast bereits 5 offene Chats für diese Anzeige. Wähle oder schließe zuerst einen.",
   "chatClosedNote": "Dieses Gespräch ist geschlossen.",
@@ -777,5 +777,10 @@
   "exportDataCopied": "Deine Daten wurden als JSON kopiert ({size}). Füge sie an einem sicheren Ort ein.",
   "exportDataDownloaded": "Deine Daten wurden als JSON heruntergeladen ({size}).",
   "exportDataFailed": "Export fehlgeschlagen. Bitte versuch es erneut.",
-  "feedShowMore": "{count} weitere anzeigen"
+  "feedShowMore": "{count} weitere anzeigen",
+  "sendPhoto": "Foto senden",
+  "photoPreview": "📷 Foto",
+  "connFilterActive": "Aktiv",
+  "connFilterWaiting": "Wartend",
+  "connFilterFinished": "Beendet"
 }

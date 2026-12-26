@@ -49,7 +49,7 @@ class RequestDetailScreen extends ConsumerWidget {
           SliverAppBar(
             expandedHeight: 240,
             pinned: true,
-            backgroundColor: style.gradient.last,
+            backgroundColor: AppColors.primaryDark,
             foregroundColor: Colors.white,
             actions: [
               if (request.ownerId != myUid)
@@ -97,11 +97,10 @@ class RequestDetailScreen extends ConsumerWidget {
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: style.gradient,
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  // Brand banner: deep pine standard, category is
+                  // only a subtle icon accent — never a light
+                  // category gradient washing the whole header.
+                  gradient: AppColors.heroGradient,
                 ),
                 child: Stack(
                   alignment: Alignment.center,
@@ -121,7 +120,7 @@ class RequestDetailScreen extends ConsumerWidget {
                           color: Colors.white.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(28),
                           border: Border.all(
-                            color: Colors.white.withOpacity(0.35),
+                            color: AppColors.amber.withOpacity(0.55),
                             width: 1.5,
                           ),
                         ),

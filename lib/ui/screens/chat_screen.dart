@@ -111,10 +111,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           listingTitle: widget.request.title,
           applicationId: widget.application.id,
         );
+    var movedToWaitlist = false;
     if (active + 1 >= widget.request.capacity) {
       for (final other in mine.where((a) =>
           a.id != widget.application.id &&
           (a.status == 'pending' || a.status == 'chatting'))) {
+        movedToWaitlist = true;
         await ref
             .read(applicationRepositoryProvider)
             .setStatus(other.id, 'waitlisted');
@@ -131,8 +133,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
     if (!mounted) return;
     setState(() => _status = 'active');
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(l10n.selectedSnack)));
+    // Waitlist wording only when this selection filled the last
+    // spot AND actually moved others; chatting with up to 5
+    // people keeps the listing open with no waitlist.
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(movedToWaitlist
+            ? l10n.selectedSnack
+            : l10n.connectionAcceptedTitle)));
   }
 
   @override
@@ -192,6 +199,40 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         );
       }
     });
+  }
+
+  Future<void> _sendPhoto() async {
+    if (!_canWrite) return;
+    final bytes = await pickChatPhoto(context);
+    if (bytes == null || !mounted) return;
+    if (!await RateLimiter.tryAcquire('messages', kMessageLimit)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppLocalizations.of(context)!.rateLimitReached)));
+      return;
+    }
+    await ref.read(messageRepositoryProvider).sendPhotoMessage(
+          applicationId: widget.application.id,
+          senderId: _uid,
+          bytes: bytes,
+        );
+    final otherUid = _uid == widget.application.ownerId
+        ? widget.application.applicantId
+        : widget.application.ownerId;
+    final now = DateTime.now();
+    final day =
+        '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+    await ref.read(notificationRepositoryProvider).notify(
+          recipientId: otherUid,
+          type: NotificationType.messageReceived,
+          actorId: _uid,
+          actorName: currentFirebaseUser()?.displayName ??
+              DemoStore.instance.profileName,
+          listingId: widget.request.id,
+          listingTitle: widget.request.title,
+          applicationId: widget.application.id,
+          dedupeKey: 'msg_${widget.application.id}_${otherUid}_$day',
+        );
   }
 
   Future<void> _complete() async {
@@ -407,7 +448,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         Align(
                       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
                       child: GestureDetector(
-                        onLongPress: () => copyChatText(context, m.text),
+                        onLongPress: m.isPhoto
+                            ? null
+                            : () => copyChatText(context, m.text),
                         child: Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -426,7 +469,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (!mine &&
+                            if (m.isPhoto)
+                              ChatPhotoBubble(messageId: m.id)
+                            else if (!mine &&
                                 DemoStore.instance.translateMessages)
                               TranslatableText(
                                 key: ValueKey('tr-${m.id}'),
@@ -488,6 +533,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Row(
                 children: [
+                  IconButton(
+                    tooltip: AppLocalizations.of(context)!.sendPhoto,
+                    icon: const Icon(Icons.photo_outlined),
+                    onPressed: _canWrite ? _sendPhoto : null,
+                  ),
                   Expanded(
                     child: TextField(
                       enabled: _canWrite,

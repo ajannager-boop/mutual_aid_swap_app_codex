@@ -92,3 +92,39 @@ DateTime? nextWeeklyEvent(DateTime? eventAt, DateTime now) {
   }
   return next;
 }
+
+/// Connections filter buckets: Active (chatting/selected),
+/// Waiting (interest pending or waitlisted), Finished (done or
+/// ended). Unknown statuses count as finished so they never hide
+/// in a bucket the user cannot reach.
+String connectionBucket(String status) => switch (status) {
+      'chatting' || 'active' => 'active',
+      'pending' || 'waitlisted' => 'waiting',
+      _ => 'finished',
+    };
+
+/// Groups applications by listing id, preserving first-seen order
+/// of listings and row order inside each group.
+Map<String, List<T>> groupByListing<T>(
+  List<T> items,
+  String Function(T) listingIdOf,
+) {
+  final groups = <String, List<T>>{};
+  for (final item in items) {
+    groups.putIfAbsent(listingIdOf(item), () => []).add(item);
+  }
+  return groups;
+}
+
+/// Status -> count within one listing group, for the collapsed
+/// header summary ("2 Bekliyor · 1 Görüşülüyor").
+Map<String, int> statusCounts<T>(
+  List<T> items,
+  String Function(T) statusOf,
+) {
+  final counts = <String, int>{};
+  for (final item in items) {
+    counts.update(statusOf(item), (v) => v + 1, ifAbsent: () => 1);
+  }
+  return counts;
+}

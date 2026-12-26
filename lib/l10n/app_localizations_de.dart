@@ -1469,7 +1469,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get capacityHint =>
-      'Wenn die Plätze voll sind, kommt neues Interesse auf die Warteliste. Du kannst erst mit mehreren chatten und dann auswählen.';
+      'Du kannst zuerst mit bis zu 5 Interessierten chatten und dann auswählen. Das Angebot bleibt offen, bis die Plätze voll sind; erst dann kommen andere auf die Warteliste.';
 
   @override
   String get fullBadge => 'Voll';
@@ -1718,4 +1718,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String feedShowMore(int count) {
     return '$count weitere anzeigen';
   }
+
+  @override
+  String get sendPhoto => 'Foto senden';
+
+  @override
+  String get photoPreview => '📷 Foto';
+
+  @override
+  String get connFilterActive => 'Aktiv';
+
+  @override
+  String get connFilterWaiting => 'Wartend';
+
+  @override
+  String get connFilterFinished => 'Beendet';
 }

@@ -2718,7 +2718,7 @@ abstract class AppLocalizations {
   /// No description provided for @capacityHint.
   ///
   /// In en, this message translates to:
-  /// **'When the spots fill, new interest goes to the waitlist. You can chat with several people first, then select.'**
+  /// **'You can chat with up to 5 interested people first, then select. The listing stays open until the spots fill; only then do others move to the waitlist.'**
   String get capacityHint;
 
   /// No description provided for @fullBadge.
@@ -3134,6 +3134,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show {count} more'**
   String feedShowMore(int count);
+
+  /// No description provided for @sendPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Send photo'**
+  String get sendPhoto;
+
+  /// No description provided for @photoPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'📷 Photo'**
+  String get photoPreview;
+
+  /// No description provided for @connFilterActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get connFilterActive;
+
+  /// No description provided for @connFilterWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get connFilterWaiting;
+
+  /// No description provided for @connFilterFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get connFilterFinished;
 }
 
 class _AppLocalizationsDelegate

@@ -1456,7 +1456,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get capacityHint =>
-      'Yerler dolunca yeni ilgilenenler bekleme listesine girer. Önce birkaç kişiyle konuşup sonra seçebilirsin.';
+      'Önce 5 kişiye kadar ilgilenenle konuşup sonra seçebilirsin. İlan yerler dolana kadar açık kalır; diğerleri ancak o zaman bekleme listesine girer.';
 
   @override
   String get fullBadge => 'Doldu';
@@ -1701,4 +1701,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String feedShowMore(int count) {
     return '$count tane daha göster';
   }
+
+  @override
+  String get sendPhoto => 'Fotoğraf gönder';
+
+  @override
+  String get photoPreview => '📷 Fotoğraf';
+
+  @override
+  String get connFilterActive => 'Aktif';
+
+  @override
+  String get connFilterWaiting => 'Bekleyen';
+
+  @override
+  String get connFilterFinished => 'Biten';
 }

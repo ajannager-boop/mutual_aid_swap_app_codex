@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import '../demo/demo_store.dart';
 import '../models/application_model.dart';
 import '../models/message_model.dart';
@@ -147,6 +150,35 @@ class DemoMessageRepository implements MessageRepository {
     required String text,
   }) async {
     _store.addMessage(applicationId, senderId: senderId, text: text);
+  }
+
+  @override
+  Future<void> sendPhotoMessage({
+    required String applicationId,
+    required String senderId,
+    required Uint8List bytes,
+  }) async {
+    final msg = _store.addMessage(applicationId,
+        senderId: senderId, text: '', kind: 'photo');
+    _store.setChatPhoto(msg.id, base64Encode(bytes));
+  }
+
+  @override
+  Future<void> sendGroupPhotoMessage({
+    required String requestId,
+    required String senderId,
+    required String senderName,
+    required Uint8List bytes,
+  }) async {
+    final msg = _store.addGroupMessage(requestId,
+        senderId: senderId, senderName: senderName, text: '', kind: 'photo');
+    _store.setChatPhoto(msg.id, base64Encode(bytes));
+  }
+
+  @override
+  Future<Uint8List?> getChatPhoto(String messageId) async {
+    final raw = _store.chatPhotos[messageId];
+    return raw == null ? null : base64Decode(raw);
   }
 
   @override

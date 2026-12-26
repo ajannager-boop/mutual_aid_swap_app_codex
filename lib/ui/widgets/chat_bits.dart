@@ -1,9 +1,12 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/chat_format.dart';
+import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -135,6 +138,89 @@ class _LinkifiedTextState extends State<LinkifiedText> {
       style: widget.style,
       maxLines: widget.maxLines,
       overflow: widget.maxLines == null ? null : TextOverflow.ellipsis,
+    );
+  }
+}
+
+/// Picks + recompresses a chat photo (max 1200px, JPEG q72,
+/// <=300 KB — same no-Storage pattern as listing photos; EXIF is
+/// stripped by recompression). Returns null when cancelled/too big.
+Future<Uint8List?> pickChatPhoto(BuildContext context) async {
+  final picked = await ImagePicker().pickImage(
+    source: ImageSource.gallery,
+    maxWidth: 1200,
+    maxHeight: 1200,
+    imageQuality: 72,
+  );
+  if (picked == null) return null;
+  final bytes = await picked.readAsBytes();
+  if (bytes.length > 300000) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppLocalizations.of(context)!.photoTooLarge)));
+    }
+    return null;
+  }
+  return bytes;
+}
+
+/// Photo inside a chat bubble: lazy thumbnail, tap = fullscreen
+/// with pinch zoom.
+class ChatPhotoBubble extends ConsumerWidget {
+  final String messageId;
+  const ChatPhotoBubble({super.key, required this.messageId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return FutureBuilder<Uint8List?>(
+      future: ref.read(messageRepositoryProvider).getChatPhoto(messageId),
+      builder: (context, snap) {
+        final bytes = snap.data;
+        if (bytes == null) {
+          return const SizedBox(
+            width: 220,
+            height: 150,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return GestureDetector(
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (ctx) => Dialog.fullscreen(
+              backgroundColor: Colors.black,
+              child: Stack(
+                children: [
+                  Center(
+                    child: InteractiveViewer(
+                      child: Image.memory(bytes, fit: BoxFit.contain),
+                    ),
+                  ),
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: IconButton(
+                      tooltip: AppLocalizations.of(ctx)!.commonClose,
+                      icon: const Icon(Icons.close_rounded,
+                          color: Colors.white),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.memory(
+              bytes,
+              width: 220,
+              height: 170,
+              fit: BoxFit.cover,
+              cacheWidth: 440,
+            ),
+          ),
+        );
+      },
     );
   }
 }

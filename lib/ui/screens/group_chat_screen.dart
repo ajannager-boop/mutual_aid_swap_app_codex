@@ -298,6 +298,41 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     });
   }
 
+  Future<void> _sendPhoto() async {
+    if (DemoStore.instance.isBlocked(_req.ownerId) && _uid != _req.ownerId) {
+      return;
+    }
+    final bytes = await pickChatPhoto(context);
+    if (bytes == null || !mounted) return;
+    if (!await RateLimiter.tryAcquire('messages', kMessageLimit)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppLocalizations.of(context)!.rateLimitReached)));
+      return;
+    }
+    await ref.read(messageRepositoryProvider).sendGroupPhotoMessage(
+          requestId: _req.id,
+          senderId: _uid,
+          senderName: _myName,
+          bytes: bytes,
+        );
+    final day = DateTime.now();
+    final stamp =
+        '${day.year}${day.month.toString().padLeft(2, '0')}${day.day.toString().padLeft(2, '0')}';
+    for (final uid in _participants) {
+      if (uid == _uid) continue;
+      ref.read(notificationRepositoryProvider).notify(
+            recipientId: uid,
+            type: NotificationType.groupMessage,
+            actorId: _uid,
+            actorName: _myName,
+            listingId: _req.id,
+            listingTitle: _req.title,
+            dedupeKey: 'gm_${_req.id}_${uid}_$stamp',
+          );
+    }
+  }
+
   Future<void> _loadRated(List<ApplicationModel> apps) async {
     for (final app in apps) {
       if (app.requestId != _req.id || app.status != 'completed') continue;
@@ -654,7 +689,9 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                       alignment:
                           mine ? Alignment.centerRight : Alignment.centerLeft,
                       child: GestureDetector(
-                        onLongPress: () => copyChatText(context, m.text),
+                        onLongPress: m.isPhoto
+                            ? null
+                            : () => copyChatText(context, m.text),
                         child: Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.symmetric(
@@ -677,7 +714,9 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                                         fontWeight: FontWeight.w800,
                                         color: AppColors.primary)),
                               ),
-                            if (mine ||
+                            if (m.isPhoto)
+                              ChatPhotoBubble(messageId: m.id)
+                            else if (mine ||
                                 !DemoStore.instance.translateMessages)
                               LinkifiedText(
                                 text: m.text,
@@ -738,6 +777,11 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
               child: Row(
                 children: [
+                  IconButton(
+                    tooltip: l10n.sendPhoto,
+                    icon: const Icon(Icons.photo_outlined),
+                    onPressed: _sendPhoto,
+                  ),
                   Expanded(
                     child: TextField(
                       controller: _controller,
