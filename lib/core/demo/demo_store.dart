@@ -15,6 +15,9 @@ import '../models/request_model.dart';
 import '../models/reward_model.dart';
 import '../models/user_model.dart';
 import '../places.dart';
+import '../prefs_migration.dart';
+import '../saved_search.dart';
+import '../chat_presence.dart';
 
 export '../models/notification_model.dart';
 
@@ -24,12 +27,21 @@ class DemoStore {
   static final DemoStore instance = DemoStore._();
 
   static const String demoUid = 'demo-user';
-  static const int _schemaVersion = 3;
+  static const int _schemaVersion = 4;
 
   SharedPreferences? _prefs;
 
   bool onboardingSeen = false;
   bool demoMode = false;
+  // First-launch language screen shown only when false; existing
+  // installs are migrated to true (see prefs_migration.dart).
+  bool languageChosen = false;
+  // Typing indicator + read receipts privacy toggle (reciprocal).
+  bool presenceEnabled = true;
+  bool installHintDismissed = false;
+  // Referral tag captured from an invite link (?ref=), consumed at
+  // signup; '' when none.
+  String pendingReferral = '';
   String themeMode = 'light';
   bool remindersEnabled = true;
   bool translateMessages = true;
@@ -91,6 +103,23 @@ class DemoStore {
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
+    // Schema guard + additive migration: fills defaults for new
+    // keys, never deletes user choices (docs/DATA_CONTINUITY.md).
+    final snapshot = <String, Object?>{
+      for (final k in _prefs!.getKeys()) k: _prefs!.get(k),
+    };
+    final migration = migratePrefs(snapshot);
+    for (final k in migration.changedKeys) {
+      final v = migration.values[k];
+      if (v is bool) _prefs!.setBool(k, v);
+      if (v is int) _prefs!.setInt(k, v);
+      if (v is String) _prefs!.setString(k, v);
+    }
+    languageChosen = _prefs!.getBool(kLanguageChosenKey) ?? false;
+    presenceEnabled = _prefs!.getBool(kPresenceEnabledKey) ?? true;
+    installHintDismissed =
+        _prefs!.getBool(kInstallHintDismissedKey) ?? false;
+    pendingReferral = _prefs!.getString(kPendingReferralKey) ?? '';
     onboardingSeen = _prefs!.getBool('onboarding_seen') ?? false;
     demoMode = _prefs!.getBool('demo_mode') ?? false;
     themeMode = _prefs!.getString('theme_mode') ?? 'light';
@@ -169,7 +198,13 @@ class DemoStore {
     if (photosRaw != null) {
       try {
         (jsonDecode(photosRaw) as Map<String, dynamic>).forEach((k, v) {
-          listingPhotos[k] = v.toString();
+          // Legacy: one base64 string. Current: list of up to 4.
+          if (v is List) {
+            listingPhotos[k] =
+                v.map((e) => e.toString()).take(4).toList();
+          } else if (v.toString().isNotEmpty) {
+            listingPhotos[k] = [v.toString()];
+          }
         });
       } catch (_) {}
     }
@@ -207,6 +242,15 @@ class DemoStore {
       } catch (_) {}
     }
 
+    final savedRaw = _prefs!.getString('demo_saved_searches');
+    if (savedRaw != null) {
+      try {
+        savedSearches.addAll((jsonDecode(savedRaw) as List<dynamic>)
+            .whereType<Map>()
+            .map((e) =>
+                SavedSearch.fromJson(Map<String, dynamic>.from(e))));
+      } catch (_) {}
+    }
     favorites.addAll(_prefs!.getStringList('demo_favorites') ?? const []);
     final readRaw = _prefs!.getString('demo_read_state');
     if (readRaw != null) {
@@ -220,18 +264,15 @@ class DemoStore {
     _loadMessageMap('demo_messages', messages);
     _loadMessageMap('demo_group_messages', groupMessages);
 
-    // Eski (bozuk karakterli) demo verilerini bir kez yenile.
+    // Schema bump must never wipe user data (data-continuity
+    // guarantee): older demo data is kept as-is, seed content is
+    // topped up idempotently by _seedDemoConnections below, and a
+    // newer schema (downgrade) is left untouched.
     final schema = _prefs!.getInt('demo_schema') ?? 1;
     if (schema < _schemaVersion) {
-      requests.clear();
-      messages.clear();
-      notifications.clear();
-      _seed();
-      _persistRequests();
-      _persistMessages();
-      _persistNotifications();
       _prefs!.setInt('demo_schema', _schemaVersion);
-    } else if (requests.isEmpty) {
+    }
+    if (requests.isEmpty) {
       _seed();
       _persistRequests();
     }
@@ -283,10 +324,10 @@ class DemoStore {
     }
     if (migrated) _persistRequests();
     // Demo photo for the sofa listing (also for persisted installs).
-    listingPhotos.putIfAbsent('demo-1', () => demoSofaPhotoBase64);
+    listingPhotos.putIfAbsent('demo-1', () => [demoSofaPhotoBase64]);
     final pi = requests.indexWhere((r) => r.id == 'demo-1');
-    if (pi != -1 && !requests[pi].hasPhoto) {
-      requests[pi] = requests[pi].copyWith(hasPhoto: true);
+    if (pi != -1 && requests[pi].photoCount != 1) {
+      requests[pi] = requests[pi].copyWith(photoCount: 1);
       _persistRequests();
     }
     // Persisted demo-group from before participants existed.
@@ -831,7 +872,7 @@ class DemoStore {
     setListingPhoto(listingId, null);
     final i = requests.indexWhere((r) => r.id == listingId);
     if (i != -1) {
-      requests[i] = requests[i].copyWith(hasPhoto: false);
+      requests[i] = requests[i].copyWith(photoCount: 0);
       _persistRequests();
     }
     _notify();
@@ -866,6 +907,38 @@ class DemoStore {
         'languages': profileLanguages,
       }));
 
+  // ---- Saved searches (demo mirror of users/{uid}/savedSearches) ----
+  final List<SavedSearch> savedSearches = [];
+
+  void _persistSavedSearches() => _saveString('demo_saved_searches',
+      jsonEncode(savedSearches.map((e) => e.toJson()).toList()));
+
+  void upsertSavedSearch(SavedSearch search) {
+    final i = savedSearches.indexWhere((e) => e.id == search.id);
+    if (i == -1) {
+      savedSearches.add(search);
+    } else {
+      savedSearches[i] = search;
+    }
+    _persistSavedSearches();
+    _notify();
+  }
+
+  void deleteSavedSearch(String id) {
+    savedSearches.removeWhere((e) => e.id == id);
+    _persistSavedSearches();
+    _notify();
+  }
+
+  // ---- Chat presence (demo mirror; in-memory only) ----
+  // threadKey (application id or group_<listingId>) -> uid -> state.
+  final Map<String, Map<String, ChatPresence>> presence = {};
+
+  void setPresence(String threadKey, String uid, ChatPresence state) {
+    presence.putIfAbsent(threadKey, () => {})[uid] = state;
+    _notify();
+  }
+
   // ---- Flags ----
   void setOnboardingSeen() {
     onboardingSeen = true;
@@ -896,6 +969,31 @@ class DemoStore {
   void setLanguageCode(String value) {
     languageCode = value;
     _prefs?.setString('language_code', value);
+  }
+
+  void setLanguageChosen() {
+    languageChosen = true;
+    _prefs?.setBool(kLanguageChosenKey, true);
+  }
+
+  void setPresenceEnabled(bool value) {
+    presenceEnabled = value;
+    _prefs?.setBool(kPresenceEnabledKey, value);
+    _notify();
+  }
+
+  void setInstallHintDismissed() {
+    installHintDismissed = true;
+    _prefs?.setBool(kInstallHintDismissedKey, true);
+  }
+
+  void setPendingReferral(String value) {
+    pendingReferral = value;
+    if (value.isEmpty) {
+      _prefs?.remove(kPendingReferralKey);
+    } else {
+      _prefs?.setString(kPendingReferralKey, value);
+    }
   }
 
   // ---- Profile ----
@@ -1014,6 +1112,9 @@ class DemoStore {
 
   void deleteRequest(String id) {
     requests.removeWhere((r) => r.id == id);
+    if (listingPhotos.remove(id) != null) {
+      _prefs?.setString('demo_listing_photos', jsonEncode(listingPhotos));
+    }
     applications.removeWhere((a) => a.requestId == id);
     messages.remove(id);
     final group = groupMessages.remove(id) ?? const <MessageModel>[];
@@ -1029,7 +1130,8 @@ class DemoStore {
     _notify();
   }
 
-  final Map<String, String> listingPhotos = {};
+  /// Listing photos by listing id: 1-4 base64 JPEGs, first = cover.
+  final Map<String, List<String>> listingPhotos = {};
 
   /// Chat photo bytes by message id (demo mirror of chatPhotos).
   final Map<String, String> chatPhotos = {};
@@ -1049,10 +1151,14 @@ class DemoStore {
   }
 
   void setListingPhoto(String requestId, String? base64) {
-    if (base64 == null) {
+    setListingPhotos(requestId, base64 == null ? const [] : [base64]);
+  }
+
+  void setListingPhotos(String requestId, List<String> base64s) {
+    if (base64s.isEmpty) {
       listingPhotos.remove(requestId);
     } else {
-      listingPhotos[requestId] = base64;
+      listingPhotos[requestId] = base64s.take(4).toList();
     }
     _prefs?.setString('demo_listing_photos', jsonEncode(listingPhotos));
     _notify();
@@ -1536,6 +1642,8 @@ class DemoStore {
     bannedUsers.clear();
     favorites.clear();
     readState.clear();
+    savedSearches.clear();
+    presence.clear();
     listingPhotos.clear();
     chatPhotos.clear();
     chatFiles.clear();

@@ -174,6 +174,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           body: l10n.notifSpotOpenedBody(_titleOf(n)),
           icon: Icons.event_available_rounded,
         ),
+      NotificationType.savedSearchMatch => (
+          title: l10n.notifSavedSearchTitle,
+          body: l10n.notifSavedSearchBody(_titleOf(n)),
+          icon: Icons.bookmark_rounded,
+        ),
       _ => (
           title: n.title,
           body: n.body,

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../demo/demo_store.dart';
+import '../saved_search.dart';
 
 /// Per-user private state: favorite listings and chat read markers.
 /// Streams are capped at 500 docs each (far beyond real use) so a
@@ -93,6 +94,60 @@ class PersonalRepository {
       // Read markers are best-effort; a failed write only means the
       // badge lingers until the next open.
     }
+  }
+
+  // ---- Saved searches ----
+  // users/{uid}/savedSearches/{id}, owner-only in rules, capped at
+  // 20 by the client (rules validate the field shapes).
+
+  Stream<List<SavedSearch>> watchSavedSearches(String uid) {
+    if (_demo) {
+      final store = DemoStore.instance;
+      return Stream.multi((controller) {
+        controller.add(List.of(store.savedSearches));
+        final sub = store.changes
+            .listen((_) => controller.add(List.of(store.savedSearches)));
+        controller.onCancel = sub.cancel;
+      });
+    }
+    if (uid.isEmpty) return Stream.value(const []);
+    return _db
+        .collection('users')
+        .doc(uid)
+        .collection('savedSearches')
+        .limit(20)
+        .snapshots()
+        .map((snap) => snap.docs
+            .map((d) => SavedSearch.fromJson(d.data(), id: d.id))
+            .toList());
+  }
+
+  Future<void> saveSavedSearch(String uid, SavedSearch search) async {
+    if (_demo) {
+      DemoStore.instance.upsertSavedSearch(search);
+      return;
+    }
+    if (uid.isEmpty) return;
+    await _db
+        .collection('users')
+        .doc(uid)
+        .collection('savedSearches')
+        .doc(search.id)
+        .set(search.toJson());
+  }
+
+  Future<void> deleteSavedSearch(String uid, String id) async {
+    if (_demo) {
+      DemoStore.instance.deleteSavedSearch(id);
+      return;
+    }
+    if (uid.isEmpty) return;
+    await _db
+        .collection('users')
+        .doc(uid)
+        .collection('savedSearches')
+        .doc(id)
+        .delete();
   }
 }
 

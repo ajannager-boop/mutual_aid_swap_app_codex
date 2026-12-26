@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/deep_link.dart';
+import '../../core/install_prompt.dart';
+import '../../core/saved_search.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../core/status.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/listing_discovery.dart';
@@ -41,6 +44,8 @@ import 'public_profile_screen.dart';
 import 'profile_edit_screen.dart';
 import 'request_detail_screen.dart';
 import 'request_form.dart';
+import 'saved_searches_screen.dart';
+import '../widgets/install_sheet.dart';
 import 'settings_screen.dart';
 import 'signup_screen.dart';
 
@@ -106,6 +111,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   // Filtered-feed cache: _filteredRequests() is called several
   // times per build (header count, feed, map) and sorts with a
   // match-score lookup; recompute only when inputs change.
+  bool _savedSearchesChecked = false;
+  bool _profileLoaded = false;
   List<RequestModel>? _filteredCache;
   String _filteredCacheKey = '';
   int _requestsVersion = 0;
@@ -134,6 +141,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       });
       _syncThreads();
       _consumeDeepLink(list);
+      _checkSavedSearches(list);
       _notifyExpiredOwnListings(list);
       _notifyUpcomingEvents(list);
       if (mounted) {
@@ -468,6 +476,83 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final user = await ref.read(userRepositoryProvider).getUser(_uid);
       if (user != null && mounted) setState(() => _profile = user);
     } catch (_) {}
+    _profileLoaded = true;
+    if (_allRequests.isNotEmpty) _checkSavedSearches(_allRequests);
+  }
+
+  /// Saved-search alerts, checked once per app open (no push
+  /// sender on Spark): new listings matching a saved search land
+  /// in the in-app inbox with a deterministic dedupe id, then the
+  /// search's lastCheckedAt advances so nothing alerts twice.
+  Future<void> _checkSavedSearches(List<RequestModel> list) async {
+    if (_savedSearchesChecked || _uid.isEmpty) return;
+    if (!DemoStore.instance.demoMode && !_profileLoaded) return;
+    _savedSearchesChecked = true;
+    try {
+      final personal = ref.read(personalRepositoryProvider);
+      final searches = await personal.watchSavedSearches(_uid).first;
+      final now = DateTime.now();
+      for (final search in searches) {
+        final matches = savedSearchNewMatches(
+          search,
+          list,
+          uid: _uid,
+          distanceKm: _distanceKm,
+        );
+        for (final r in matches) {
+          await ref.read(notificationRepositoryProvider).notify(
+                recipientId: _uid,
+                type: NotificationType.savedSearchMatch,
+                actorId: _uid,
+                listingId: r.id,
+                listingTitle: r.title,
+                dedupeKey: 'ss_${search.id}_${r.id}',
+              );
+        }
+        await personal.saveSavedSearch(
+            _uid, search.copyWith(lastCheckedAt: now));
+      }
+    } catch (_) {
+      // Alerts are best-effort; a failed check retries next open
+      // because lastCheckedAt only advances on success per search.
+      _savedSearchesChecked = false;
+    }
+  }
+
+  Future<void> _saveCurrentSearch() async {
+    final l10n = AppLocalizations.of(context)!;
+    final now = DateTime.now();
+    final search = SavedSearch(
+      id: 'ss${now.microsecondsSinceEpoch}',
+      query: _searchController.text.trim(),
+      category: _category,
+      kind: _kindFilter == 'favorites' ? 'all' : _kindFilter,
+      radiusKm: _radiusKm,
+      createdAt: now,
+      // Only listings from now on alert; the current feed is
+      // already visible to the user.
+      lastCheckedAt: now,
+    );
+    await ref
+        .read(personalRepositoryProvider)
+        .saveSavedSearch(_uid, search);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.savedSearchSaved)));
+  }
+
+  Future<void> _openSavedSearches() async {
+    final picked = await Navigator.of(context).push<SavedSearch>(
+      MaterialPageRoute(builder: (_) => const SavedSearchesScreen()),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _query = picked.query.trim().toLowerCase();
+      _searchController.text = picked.query;
+      _category = picked.category;
+      _kindFilter = picked.kind;
+      _radiusKm = picked.radiusKm;
+    });
   }
 
   static const _recentSearchesKey = 'recent_searches_v1';
@@ -874,6 +959,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               children: [
                 _buildVerifyBanner(),
                 _buildDemoBanner(),
+                _buildInstallHint(),
                 _buildSearchField(),
                 _buildRecentSearches(),
                 const SizedBox(height: 14),
@@ -1354,32 +1440,99 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _buildSearchField() {
     final muted = AppColors.mutedOf(context);
-    return TextField(
-      controller: _searchController,
-      focusNode: _searchFocus,
-      textInputAction: TextInputAction.search,
-      onSubmitted: _commitRecentSearch,
-      onChanged: (v) {
-        _debounce?.cancel();
-        _debounce = Timer(const Duration(milliseconds: 250), () {
-          if (!mounted) return;
-          setState(() => _query = v.trim().toLowerCase());
-        });
-      },
-      decoration: InputDecoration(
-        hintText: AppLocalizations.of(context)!.searchRequestsHint,
-        hintStyle: TextStyle(color: muted),
-        prefixIcon: Icon(Icons.search_rounded, color: muted),
-        suffixIcon: _query.isNotEmpty
-            ? IconButton(
-                tooltip: AppLocalizations.of(context)!.clearSearch,
-                icon: Icon(Icons.close_rounded, color: muted),
-                onPressed: () {
-                  _searchController.clear();
-                  setState(() => _query = '');
-                },
-              )
-            : null,
+    final l10n = AppLocalizations.of(context)!;
+    final canSave = _query.isNotEmpty ||
+        _category != 'all' ||
+        (_kindFilter != 'all' && _kindFilter != 'favorites') ||
+        _radiusKm != null;
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _searchController,
+            focusNode: _searchFocus,
+            textInputAction: TextInputAction.search,
+            onSubmitted: _commitRecentSearch,
+            onChanged: (v) {
+              _debounce?.cancel();
+              _debounce = Timer(const Duration(milliseconds: 250), () {
+                if (!mounted) return;
+                setState(() => _query = v.trim().toLowerCase());
+              });
+            },
+            decoration: InputDecoration(
+              hintText: l10n.searchRequestsHint,
+              hintStyle: TextStyle(color: muted),
+              prefixIcon: Icon(Icons.search_rounded, color: muted),
+              suffixIcon: _query.isNotEmpty
+                  ? IconButton(
+                      tooltip: l10n.clearSearch,
+                      icon: Icon(Icons.close_rounded, color: muted),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _query = '');
+                      },
+                    )
+                  : null,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: l10n.saveSearch,
+          icon: Icon(Icons.bookmark_add_outlined,
+              color: canSave ? AppColors.primary : muted),
+          onPressed: canSave ? _saveCurrentSearch : null,
+        ),
+        IconButton(
+          tooltip: l10n.savedSearches,
+          icon: Icon(Icons.bookmarks_outlined, color: muted),
+          onPressed: _openSavedSearches,
+        ),
+      ],
+    );
+  }
+
+  /// iOS Safari has no install prompt API: a dismissible hint
+  /// opens the Add-to-Home-Screen instruction sheet.
+  Widget _buildInstallHint() {
+    if (!kIsWeb ||
+        !isIosSafari ||
+        isStandalonePwa ||
+        DemoStore.instance.installHintDismissed) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+      decoration: BoxDecoration(
+        color: AppColors.softOf(context),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.borderOf(context)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.install_mobile_rounded,
+              color: AppColors.primary, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              l10n.installHintBody,
+              style: TextStyle(
+                  fontSize: 12.5, color: AppColors.textOf(context)),
+            ),
+          ),
+          TextButton(
+            onPressed: () => showInstallSheet(context),
+            child: Text(l10n.installNow),
+          ),
+          IconButton(
+            tooltip: l10n.installDismiss,
+            icon: const Icon(Icons.close_rounded, size: 18),
+            onPressed: () => setState(
+                () => DemoStore.instance.setInstallHintDismissed()),
+          ),
+        ],
       ),
     );
   }
