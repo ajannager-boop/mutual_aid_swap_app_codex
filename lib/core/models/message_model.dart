@@ -1,3 +1,5 @@
+import '../model_parse.dart';
+
 class MessageModel {
   final String id;
   final String applicationId;
@@ -47,17 +49,21 @@ class MessageModel {
 
   factory MessageModel.fromJson(Map<String, dynamic> json, {String? id}) {
     return MessageModel(
-      id: id ?? (json['id'] ?? '').toString(),
-      applicationId: (json['applicationId'] ?? '').toString(),
-      senderId: (json['senderId'] ?? '').toString(),
-      senderName: (json['senderName'] ?? '').toString(),
-      text: (json['text'] ?? '').toString(),
-      createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()) ?? DateTime.now(),
-      read: json['read'] == true,
-      kind: (json['kind'] ?? 'text').toString(),
-      fileName: (json['fileName'] ?? '').toString(),
-      fileSize: (json['fileSize'] as num?)?.toInt() ?? 0,
-      fileMime: (json['fileMime'] ?? '').toString(),
+      id: id ?? parseString(json['id']),
+      applicationId: parseString(json['applicationId']),
+      senderId: parseString(json['senderId']),
+      senderName: parseString(json['senderName']),
+      text: parseString(json['text']),
+      createdAt: parseDate(json['createdAt']),
+      read: parseBool(json['read']),
+      kind: switch (parseString(json['kind'], 'text')) {
+        'photo' => 'photo',
+        'file' => 'file',
+        _ => 'text',
+      },
+      fileName: parseString(json['fileName']),
+      fileSize: parseInt(json['fileSize']),
+      fileMime: parseString(json['fileMime']),
     );
   }
 }

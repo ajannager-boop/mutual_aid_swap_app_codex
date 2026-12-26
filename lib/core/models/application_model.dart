@@ -1,3 +1,5 @@
+import '../model_parse.dart';
+
 class ApplicationModel {
   final String id;
   final String requestId;
@@ -45,14 +47,20 @@ class ApplicationModel {
 
   factory ApplicationModel.fromJson(Map<String, dynamic> json, {String? id}) {
     return ApplicationModel(
-      id: id ?? (json['id'] ?? '').toString(),
-      requestId: (json['requestId'] ?? '').toString(),
-      ownerId: (json['ownerId'] ?? '').toString(),
-      applicantId: (json['applicantId'] ?? '').toString(),
-      status: (json['status'] ?? 'pending').toString(),
-      rsvp: (json['rsvp'] ?? '').toString(),
-      intro: (json['intro'] ?? '').toString(),
-      createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()) ?? DateTime.now(),
+      id: id ?? parseString(json['id']),
+      requestId: parseString(json['requestId']),
+      ownerId: parseString(json['ownerId']),
+      applicantId: parseString(json['applicantId']),
+      // Pre-selection-flow docs used 'accepted' for what is now
+      // 'active'; map it so old connections keep their meaning.
+      status: switch (parseString(json['status'], 'pending')) {
+        'accepted' => 'active',
+        '' => 'pending',
+        final v => v,
+      },
+      rsvp: parseString(json['rsvp']),
+      intro: parseString(json['intro']),
+      createdAt: parseDate(json['createdAt']),
     );
   }
 }

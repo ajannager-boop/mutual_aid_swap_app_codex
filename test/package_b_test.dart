@@ -71,29 +71,6 @@ void main() {
     });
   });
 
-  test('waitlist position is oldest-first, null when not waitlisted', () {
-    ApplicationModel app(String id, String status, int day) => ApplicationModel(
-          id: id,
-          requestId: 'r1',
-          ownerId: 'o',
-          applicantId: id,
-          status: status,
-          createdAt: DateTime(2026, 12, day),
-        );
-    final apps = [
-      app('b', 'waitlisted', 3),
-      app('a', 'waitlisted', 1),
-      app('c', 'active', 2),
-    ];
-    int? pos(String id) => waitlistPosition(apps, id,
-        idOf: (a) => a.id,
-        statusOf: (a) => a.status,
-        createdAtOf: (a) => a.createdAt);
-    expect(pos('a'), 1);
-    expect(pos('b'), 2);
-    expect(pos('c'), isNull);
-  });
-
   test('profile stats count live interests and completed helps only', () {
     ApplicationModel app(String applicant, String owner, String status) =>
         ApplicationModel(

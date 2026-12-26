@@ -1,3 +1,5 @@
+import '../model_parse.dart';
+
 /// In-app notification.
 ///
 /// New notifications are typed events with parameters, rendered in the
@@ -63,26 +65,19 @@ class AppNotification {
       };
 
   factory AppNotification.fromJson(Map<String, dynamic> json, {String? id}) {
-    final rawDate = json['createdAt'];
-    DateTime created;
-    if (rawDate is DateTime) {
-      created = rawDate;
-    } else {
-      created = DateTime.tryParse((rawDate ?? '').toString()) ?? DateTime.now();
-    }
     return AppNotification(
-      id: id ?? (json['id'] ?? '').toString(),
-      type: (json['type'] ?? '').toString(),
-      actorId: (json['actorId'] ?? '').toString(),
-      actorName: (json['actorName'] ?? '').toString(),
-      listingId: (json['listingId'] ?? '').toString(),
-      listingTitle: (json['listingTitle'] ?? '').toString(),
-      applicationId: (json['applicationId'] ?? '').toString(),
-      stars: (json['stars'] as num?)?.toInt() ?? 0,
-      title: (json['title'] ?? '').toString(),
-      body: (json['body'] ?? '').toString(),
-      createdAt: created,
-      read: json['read'] == true,
+      id: id ?? parseString(json['id']),
+      type: parseString(json['type']),
+      actorId: parseString(json['actorId']),
+      actorName: parseString(json['actorName']),
+      listingId: parseString(json['listingId']),
+      listingTitle: parseString(json['listingTitle']),
+      applicationId: parseString(json['applicationId']),
+      stars: parseInt(json['stars']),
+      title: parseString(json['title']),
+      body: parseString(json['body']),
+      createdAt: parseDate(json['createdAt']),
+      read: parseBool(json['read']),
     );
   }
 }
@@ -107,4 +102,5 @@ abstract final class NotificationType {
   static const applicantWithdrawn = 'applicant_withdrawn';
   static const listingRepublished = 'listing_republished';
   static const eventNoShow = 'event_no_show';
+  static const savedSearchMatch = 'saved_search_match';
 }

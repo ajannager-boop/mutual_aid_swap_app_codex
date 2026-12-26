@@ -1,4 +1,5 @@
 import '../categories.dart';
+import '../model_parse.dart';
 
 class UserModel {
   final String uid;
@@ -18,6 +19,10 @@ class UserModel {
   final int helpReceived;
   final bool emailVerified;
   final DateTime createdAt;
+  /// Optional "how did you hear about Elver" tag captured at signup
+  /// (friend | qr | poster | social | invite | other | ''). Set
+  /// once, never edited afterwards; absent on older profiles.
+  final String referralSource;
 
   UserModel({
     required this.uid,
@@ -36,6 +41,7 @@ class UserModel {
     this.helpGiven = 0,
     this.helpReceived = 0,
     this.emailVerified = false,
+    this.referralSource = '',
     DateTime? createdAt,
   })  : skills = (skills ?? const []).map(skillCode).toSet().toList(),
         languages = (languages ?? const [])
@@ -62,6 +68,7 @@ class UserModel {
     int? helpGiven,
     int? helpReceived,
     bool? emailVerified,
+    String? referralSource,
     DateTime? createdAt,
   }) {
     return UserModel(
@@ -81,6 +88,7 @@ class UserModel {
       helpGiven: helpGiven ?? this.helpGiven,
       helpReceived: helpReceived ?? this.helpReceived,
       emailVerified: emailVerified ?? this.emailVerified,
+      referralSource: referralSource ?? this.referralSource,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -102,32 +110,30 @@ class UserModel {
         'helpGiven': helpGiven,
         'helpReceived': helpReceived,
         'emailVerified': emailVerified,
+        if (referralSource.isNotEmpty) 'referralSource': referralSource,
         'createdAt': createdAt.toIso8601String(),
       };
 
   factory UserModel.fromJson(Map<String, dynamic> json, {String? uid}) {
     return UserModel(
-      uid: uid ?? (json['uid'] ?? '').toString(),
-      name: (json['name'] ?? '').toString(),
-      email: (json['email'] ?? '').toString(),
-      photoUrl: (json['photoUrl'] ?? '').toString(),
-      skills: (json['skills'] as List<dynamic>? ?? const [])
-          .map((e) => e.toString())
-          .toList(),
-      bio: (json['bio'] ?? '').toString(),
-      languages: (json['languages'] as List<dynamic>? ?? const [])
-          .map((e) => e.toString())
-          .toList(),
-      locationLabel: (json['locationLabel'] ?? '').toString(),
-      countryCode: (json['countryCode'] ?? '').toString(),
-      city: (json['city'] ?? '').toString(),
-      latitude: (json['latitude'] is num) ? (json['latitude'] as num).toDouble() : null,
-      longitude: (json['longitude'] is num) ? (json['longitude'] as num).toDouble() : null,
-      rating: (json['rating'] is num) ? (json['rating'] as num).toDouble() : 0,
-      helpGiven: (json['helpGiven'] is num) ? (json['helpGiven'] as num).toInt() : 0,
-      helpReceived: (json['helpReceived'] is num) ? (json['helpReceived'] as num).toInt() : 0,
-      emailVerified: json['emailVerified'] == true,
-      createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()) ?? DateTime.now(),
+      uid: uid ?? parseString(json['uid']),
+      name: parseString(json['name']),
+      email: parseString(json['email']),
+      photoUrl: parseString(json['photoUrl']),
+      skills: parseStringList(json['skills']),
+      bio: parseString(json['bio']),
+      languages: parseStringList(json['languages']),
+      locationLabel: parseString(json['locationLabel']),
+      countryCode: parseString(json['countryCode']),
+      city: parseString(json['city']),
+      latitude: parseDoubleOrNull(json['latitude']),
+      longitude: parseDoubleOrNull(json['longitude']),
+      rating: parseDouble(json['rating']),
+      helpGiven: parseInt(json['helpGiven']),
+      helpReceived: parseInt(json['helpReceived']),
+      emailVerified: parseBool(json['emailVerified']),
+      referralSource: parseString(json['referralSource']),
+      createdAt: parseDate(json['createdAt']),
     );
   }
 }

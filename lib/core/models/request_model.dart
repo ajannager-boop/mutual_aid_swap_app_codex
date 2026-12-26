@@ -1,4 +1,5 @@
 import '../categories.dart';
+import '../model_parse.dart';
 
 class RequestModel {
   final String id;
@@ -23,6 +24,9 @@ class RequestModel {
   final DateTime? eventAt;
   final List<String> participants; // owner + accepted applicants
   final bool hasPhoto;
+  /// 0-4 listing photos; the first is the card cover. Legacy docs
+  /// only carry [hasPhoto], which reads as photoCount 1.
+  final int photoCount;
   final bool repeatWeekly; // auto-republish on expiry (offers/groups)
   final int repeatDays; // lifetime to reuse when republishing
 
@@ -48,7 +52,8 @@ class RequestModel {
     this.capacity = 1,
     this.eventAt,
     List<String>? participants,
-    this.hasPhoto = false,
+    bool hasPhoto = false,
+    int? photoCount,
     this.repeatWeekly = false,
     this.repeatDays = 0,
   })  : offerCategory = categoryCode(offerCategory),
@@ -56,7 +61,12 @@ class RequestModel {
             ? subcategory
             : '',
         participants = participants ?? const [],
+        photoCount = _photoCount(photoCount, hasPhoto),
+        hasPhoto = _photoCount(photoCount, hasPhoto) > 0,
         createdAt = createdAt ?? DateTime.now();
+
+  static int _photoCount(int? count, bool hasPhoto) =>
+      (count ?? (hasPhoto ? 1 : 0)).clamp(0, 4);
 
   bool get isOpen => status == 'open';
   bool get isOffer => kind == 'offer';
@@ -90,6 +100,7 @@ class RequestModel {
     bool clearEventAt = false,
     List<String>? participants,
     bool? hasPhoto,
+    int? photoCount,
     bool? repeatWeekly,
     int? repeatDays,
   }) {
@@ -116,6 +127,10 @@ class RequestModel {
       eventAt: clearEventAt ? null : (eventAt ?? this.eventAt),
       participants: participants ?? this.participants,
       hasPhoto: hasPhoto ?? this.hasPhoto,
+      photoCount: photoCount ??
+          (hasPhoto == null
+              ? this.photoCount
+              : (hasPhoto ? (this.photoCount == 0 ? 1 : this.photoCount) : 0)),
       repeatWeekly: repeatWeekly ?? this.repeatWeekly,
       repeatDays: repeatDays ?? this.repeatDays,
     );
@@ -144,55 +159,54 @@ class RequestModel {
         'eventAt': eventAt?.toIso8601String(),
         'participants': participants,
         'hasPhoto': hasPhoto,
+        'photoCount': photoCount,
         'repeatWeekly': repeatWeekly,
         'repeatDays': repeatDays,
       };
 
   factory RequestModel.fromJson(Map<String, dynamic> json, {String? id}) {
+    // Tolerant of every older shape: missing fields, numbers as
+    // strings, participants as a single uid, Timestamp dates,
+    // pre-capacity / pre-photo / pre-taxonomy documents.
     return RequestModel(
-      id: id ?? (json['id'] ?? '').toString(),
-      ownerId: (json['ownerId'] ?? '').toString(),
-      ownerName: (json['ownerName'] ?? 'Demo Kullanıcı').toString(),
-      ownerVerified: json['ownerVerified'] == true,
-      title: (json['title'] ?? '').toString(),
-      description: (json['description'] ?? '').toString(),
-      offerCategory: (json['offerCategory'] ?? 'other').toString(),
-      subcategory: (json['subcategory'] ?? '').toString(),
-      kind: (json['kind'] ?? 'request').toString() == 'offer'
+      id: id ?? parseString(json['id']),
+      ownerId: parseString(json['ownerId']),
+      ownerName: parseString(json['ownerName'], 'Demo Kullanıcı'),
+      ownerVerified: parseBool(json['ownerVerified']),
+      title: parseString(json['title']),
+      description: parseString(json['description']),
+      offerCategory: parseString(json['offerCategory'], 'other'),
+      subcategory: parseString(json['subcategory']),
+      kind: parseString(json['kind'], 'request') == 'offer'
           ? 'offer'
           : 'request',
-      status: (json['status'] ?? 'open').toString(),
-      locationLabel: (json['locationLabel'] ?? '').toString(),
-      countryCode: (json['countryCode'] ?? '').toString(),
-      city: (json['city'] ?? '').toString(),
+      status: parseString(json['status'], 'open'),
+      locationLabel: parseString(json['locationLabel']),
+      countryCode: parseString(json['countryCode']),
+      city: parseString(json['city']),
       // Legacy docs may hold precise coordinates; round on read so
       // nothing precise ever reaches the UI or map.
       latitude: approxCoord(json['latitude']),
       longitude: approxCoord(json['longitude']),
-      rewardNote: (json['rewardNote'] ?? '').toString(),
-      createdAt: _parseDate(json['createdAt']),
-      expiresAt: _parseDate(json['expiresAt']),
-      capacity: (json['capacity'] is num)
-          ? (json['capacity'] as num).toInt().clamp(1, 50)
-          : 1,
-      eventAt: DateTime.tryParse((json['eventAt'] ?? '').toString()),
-      participants: (json['participants'] as List<dynamic>? ?? const [])
-          .map((e) => e.toString())
-          .toList(),
-      hasPhoto: json['hasPhoto'] == true,
-      repeatWeekly: json['repeatWeekly'] == true,
-      repeatDays: (json['repeatDays'] is num) ? (json['repeatDays'] as num).toInt() : 0,
+      rewardNote: parseString(json['rewardNote']),
+      createdAt: parseDate(json['createdAt']),
+      expiresAt: parseDate(json['expiresAt']),
+      capacity: parseInt(json['capacity'], 1).clamp(1, 50),
+      eventAt: parseDateOrNull(json['eventAt']),
+      participants: parseStringList(json['participants']),
+      hasPhoto: parseBool(json['hasPhoto']),
+      photoCount: json.containsKey('photoCount')
+          ? parseInt(json['photoCount'])
+          : null,
+      repeatWeekly: parseBool(json['repeatWeekly']),
+      repeatDays: parseInt(json['repeatDays']),
     );
   }
 
   static double? approxCoord(dynamic value) {
-    if (value is! num) return null;
-    return (value.toDouble() * 100).round() / 100;
+    final v = parseDoubleOrNull(value);
+    if (v == null) return null;
+    return (v * 100).round() / 100;
   }
 
-  static DateTime _parseDate(dynamic value) {
-    if (value == null) return DateTime.now();
-    if (value is DateTime) return value;
-    return DateTime.tryParse(value.toString()) ?? DateTime.now();
-  }
 }
