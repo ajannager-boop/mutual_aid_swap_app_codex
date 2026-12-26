@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/community_unread_badge.dart';
 import '../widgets/error_state.dart';
 import 'community_detail_screen.dart';
 
@@ -45,6 +46,52 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
       ),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: AppColors.heroGradient,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.rocket_launch_rounded,
+                      color: Colors.white, size: 26),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.pilotTemplateTitle,
+                            style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white)),
+                        const SizedBox(height: 4),
+                        Text(l10n.pilotTemplateHint,
+                            style: const TextStyle(
+                                fontSize: 12.5,
+                                height: 1.4,
+                                color: Colors.white70)),
+                        const SizedBox(height: 10),
+                        FilledButton(
+                          onPressed: () => showCommunityForm(context, ref,
+                              pilotTemplate: true),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppColors.primaryDark,
+                          ),
+                          child: Text(l10n.createCommunity),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
             child: TextField(
@@ -253,6 +300,20 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                         fontWeight: FontWeight.w600,
                         color: muted),
                   ),
+                  if (c.isApproval) ...[
+                    const SizedBox(width: 12),
+                    Icon(Icons.how_to_reg_rounded, size: 16, color: muted),
+                    const SizedBox(width: 4),
+                    Text(l10n.approvalBadge,
+                        style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: muted)),
+                  ],
+                  if (joined) ...[
+                    const SizedBox(width: 10),
+                    CommunityUnreadBadge(communityId: c.id, uid: uid),
+                  ],
                   if (c.ownerName.isNotEmpty) ...[
                     const SizedBox(width: 12),
                     Icon(Icons.person_outline_rounded,
@@ -280,16 +341,21 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
 /// Create (or owner-edit) a community: name, approximate area label,
 /// description. No exact address, no coordinates.
 Future<bool?> showCommunityForm(BuildContext context, WidgetRef ref,
-    {CommunityModel? existing}) {
+    {CommunityModel? existing, bool pilotTemplate = false}) {
   return showDialog<bool>(
     context: context,
-    builder: (_) => _CommunityFormDialog(existing: existing),
+    builder: (_) =>
+        _CommunityFormDialog(existing: existing, pilotTemplate: pilotTemplate),
   );
 }
 
 class _CommunityFormDialog extends ConsumerStatefulWidget {
   final CommunityModel? existing;
-  const _CommunityFormDialog({this.existing});
+
+  /// Eindhoven neighbourhood pilot starter: prefilled name/area/
+  /// description and approval-only joining.
+  final bool pilotTemplate;
+  const _CommunityFormDialog({this.existing, this.pilotTemplate = false});
 
   @override
   ConsumerState<_CommunityFormDialog> createState() =>
@@ -302,14 +368,29 @@ class _CommunityFormDialogState extends ConsumerState<_CommunityFormDialog> {
   late final TextEditingController _description;
   bool _busy = false;
   bool _submitted = false;
+  String _joinMode = 'open';
 
   @override
   void initState() {
     super.initState();
+    _joinMode = widget.existing?.joinMode ??
+        (widget.pilotTemplate ? 'approval' : 'open');
     _name = TextEditingController(text: widget.existing?.name ?? '');
     _area = TextEditingController(text: widget.existing?.areaLabel ?? '');
     _description =
         TextEditingController(text: widget.existing?.description ?? '');
+  }
+
+  bool _templateApplied = false;
+
+  void _applyTemplate(AppLocalizations l10n) {
+    if (_templateApplied || !widget.pilotTemplate) return;
+    _templateApplied = true;
+    if (_name.text.isEmpty) _name.text = l10n.pilotTemplateName;
+    if (_area.text.isEmpty) _area.text = l10n.pilotTemplateArea;
+    if (_description.text.isEmpty) {
+      _description.text = l10n.pilotTemplateDescription;
+    }
   }
 
   @override
@@ -333,6 +414,7 @@ class _CommunityFormDialogState extends ConsumerState<_CommunityFormDialog> {
           name: _name.text.trim(),
           areaLabel: _area.text.trim(),
           description: _description.text.trim(),
+          joinMode: _joinMode,
         ));
       } else {
         await repo.createCommunity(
@@ -341,6 +423,7 @@ class _CommunityFormDialogState extends ConsumerState<_CommunityFormDialog> {
           name: _name.text,
           areaLabel: _area.text,
           description: _description.text,
+          joinMode: _joinMode,
         );
       }
       if (!mounted) return;
@@ -357,6 +440,7 @@ class _CommunityFormDialogState extends ConsumerState<_CommunityFormDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    _applyTemplate(l10n);
     final isEdit = widget.existing != null;
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -394,6 +478,38 @@ class _CommunityFormDialogState extends ConsumerState<_CommunityFormDialog> {
               ),
               onChanged: (_) => setState(() {}),
             ),
+            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(l10n.joinModeLabel,
+                  style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textOf(context))),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ChoiceChip(
+                  label: Text(l10n.joinModeOpen),
+                  selected: _joinMode == 'open',
+                  onSelected: (_) => setState(() => _joinMode = 'open'),
+                ),
+                ChoiceChip(
+                  label: Text(l10n.joinModeApproval),
+                  selected: _joinMode == 'approval',
+                  onSelected: (_) =>
+                      setState(() => _joinMode = 'approval'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(l10n.joinModeHint,
+                style: TextStyle(
+                    fontSize: 12, height: 1.4, color: AppColors.mutedOf(context))),
             const SizedBox(height: 12),
             TextField(
               controller: _description,

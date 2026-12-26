@@ -41,3 +41,14 @@ String normalizeReferralTag(String? raw) {
   if (!RegExp(r'^[a-z0-9_-]+$').hasMatch(v)) return '';
   return v;
 }
+
+/// Community invite link: `?community=<id>&code=<invite code>`.
+/// Opening it lands on the community screen, which joins
+/// immediately when the code is valid (bypassing approval) or
+/// offers the normal join/request flow otherwise. The code is
+/// the owner's to regenerate/disable, invalidating old links.
+String communityInviteUrl(String communityId, [String code = '']) {
+  final params = <String, String>{'community': communityId};
+  if (code.isNotEmpty) params['code'] = code;
+  return Uri.parse(kLandingUrl).replace(queryParameters: params).toString();
+}

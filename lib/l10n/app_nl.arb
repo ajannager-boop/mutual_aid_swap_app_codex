@@ -1061,7 +1061,7 @@
   "communityJoinFailed": "Je lidmaatschap kon niet worden bijgewerkt. Probeer het opnieuw.",
   "listingCommunity": "Gemeenschap (optioneel)",
   "listingCommunityNone": "Geen gemeenschap — alleen algemene feed",
-  "listingCommunityHint": "Alleen gemeenschappen waar je lid van bent. De vermelding blijft ook in de algemene feed staan.",
+  "listingCommunityHint": "Alleen gemeenschappen waar je lid van bent. Kies hieronder wie de advertentie ziet.",
   "myCommunitiesFilter": "Mijn gemeenschappen",
   "translationStatusTitle": "Vertaalstatus",
   "translationReady": "Klaar — vertalingen draaien op dit apparaat.",
@@ -1084,5 +1084,87 @@
   "translationWebHint": "Deze browser vertaalt op het apparaat. Modellen downloaden één keer per taalpaar en werken daarna offline.",
   "alreadyInterestedSnack": "Je interesse voor deze oproep staat al open.",
   "selectConfirmBody": "{name} selecteren? Diegene neemt een van de {capacity} plek(ken) ({active} al bezet) en doet mee met de groep. Andere geinteresseerden blijven meedoen zolang er plekken over zijn.",
-  "selectConfirmLastSpot": "{name} selecteren? Daarmee is de laatste van de {capacity} plek(ken) bezet. Alle andere geinteresseerden gaan op de wachtlijst en krijgen bericht; als er weer een plek vrijkomt, kunnen ze daaruit gekozen worden."
+  "selectConfirmLastSpot": "{name} selecteren? Daarmee is de laatste van de {capacity} plek(ken) bezet. Alle andere geinteresseerden gaan op de wachtlijst en krijgen bericht; als er weer een plek vrijkomt, kunnen ze daaruit gekozen worden.",
+  "listingVisibility": "Wie kan deze advertentie zien?",
+  "visibilityCommunityOnly": "Alleen de gemeenschap",
+  "visibilityPublic": "Iedereen",
+  "visibilityCommunityHint": "Alleen leden van deze gemeenschap zien dit. Het blijft buiten de algemene feed, kaart en zoekresultaten.",
+  "visibilityPublicHint": "Iedereen ziet dit in de algemene feed, met deze gemeenschap als label.",
+  "communityOnlyBadge": "Alleen gemeenschap",
+  "joinModeLabel": "Wie kan lid worden?",
+  "joinModeOpen": "Open — iedereen kan lid worden",
+  "joinModeApproval": "Goedkeuring — jij keurt aanvragen goed",
+  "joinModeHint": "Met goedkeuring vragen buren om lid te worden en keur jij (of een moderator) ze goed. Een uitnodigingscode of QR-link maakt direct lid.",
+  "approvalBadge": "Goedkeuring nodig",
+  "requestToJoin": "Lidmaatschap aanvragen",
+  "joinPending": "Aanvraag in behandeling",
+  "joinPendingHint": "De eigenaar of een moderator beoordeelt je aanvraag. Je krijgt een melding.",
+  "cancelJoinRequest": "Aanvraag intrekken",
+  "joinRejected": "Aanvraag afgewezen",
+  "joinRejectedHint": "Je aanvraag is afgewezen. Je kunt het opnieuw proberen of lid worden met een uitnodigingscode.",
+  "haveInviteCode": "Ik heb een uitnodigingscode",
+  "inviteCodeLabel": "Uitnodigingscode",
+  "joinWithCode": "Lid worden met code",
+  "inviteCodeInvalid": "Deze uitnodigingscode is niet geldig voor deze gemeenschap.",
+  "joinRequestSent": "Aanvraag verzonden. Je krijgt een melding zodra deze is beoordeeld.",
+  "joinRequestsTitle": "Lidmaatschapsaanvragen",
+  "approveJoin": "Goedkeuren",
+  "noJoinRequests": "Geen openstaande aanvragen.",
+  "communityInviteTitle": "Buren uitnodigen",
+  "communityInviteHint": "Iedereen met deze link of code wordt direct lid, ook als goedkeuring aanstaat. Vernieuw de code om oude links ongeldig te maken.",
+  "regenerateCode": "Code vernieuwen",
+  "regenerateCodeConfirm": "De oude code en links werken dan niet meer. Doorgaan?",
+  "disableCode": "Code uitschakelen",
+  "codeDisabled": "De uitnodigingscode staat uit. Vernieuw om deze weer aan te zetten.",
+  "copyInviteText": "Uitnodigingstekst kopiëren",
+  "communityInviteMessage": "Word lid van onze Elver-gemeenschap \"{name}\" — buren helpen buren in de buurt. {url} (uitnodigingscode: {code})",
+  "@communityInviteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "communityChat": "Gemeenschapchat",
+  "communityChatHint": "Alleen voor leden. Exacte adressen deel je hier alleen als je dat zelf wilt.",
+  "pinnedAnnouncement": "Vastgezet bericht",
+  "pinMessage": "Vastzetten als aankondiging",
+  "unpinMessage": "Losmaken",
+  "deleteMessage": "Bericht verwijderen",
+  "chatMembersOnly": "Word lid van deze gemeenschap om de chat te lezen en te schrijven.",
+  "unreadCount": "{count} ongelezen",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pilotTemplateTitle": "Start een Eindhovense buurtpilot",
+  "pilotTemplateHint": "Een kant-en-klare gemeenschap met goedkeuring voor je straat of buurt. Pas naam en gebied aan en nodig buren uit met de QR-poster.",
+  "pilotTemplateName": "Onze straat in Eindhoven",
+  "pilotTemplateArea": "Eindhoven",
+  "pilotTemplateDescription": "Buren in ons deel van Eindhoven helpen elkaar: gereedschap lenen, vaardigheden delen, hulp vragen in de buurt. Alleen ons globale gebied is zichtbaar — exacte adressen blijven in de chat, alleen als je dat wilt.",
+  "posterTitle": "QR-poster",
+  "posterHeadline": "Buren helpen buren",
+  "posterSubtitle": "Scan om lid te worden van \"{name}\" op Elver — help een handje in de buurt.",
+  "@posterSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "posterScanHint": "Richt je camera op de code. Je exacte adres wordt nooit openbaar getoond.",
+  "communityMetricsTitle": "Gemeenschappen (pilot)",
+  "metricsMembers": "Leden",
+  "metricsPendingJoins": "Openstaande aanvragen",
+  "communityLinkUnavailable": "Die gemeenschapslink is niet meer beschikbaar.",
+  "openPoster": "QR-poster"
 }

@@ -19,6 +19,26 @@ abstract final class DeepLink {
   /// Listing id waiting to be opened by the home screen, if any.
   static String? pendingListingId;
 
+  /// Community invite link (`?community=<id>&code=<code>`) waiting
+  /// to be opened by the home screen. The code (when present) is
+  /// handed to the community screen, which joins immediately if
+  /// the code is still valid.
+  static String? pendingCommunityId;
+  static String pendingCommunityCode = '';
+
+  static String? _param(Uri uri, String key) {
+    var raw = uri.queryParameters[key];
+    if ((raw == null || raw.trim().isEmpty) && uri.fragment.contains('?')) {
+      raw = Uri.tryParse(uri.fragment)?.queryParameters[key];
+    }
+    final v = raw?.trim() ?? '';
+    if (v.isEmpty || v.length > 200) return null;
+    return v;
+  }
+
+  static String? parseCommunityId(Uri uri) => _param(uri, 'community');
+  static String parseCommunityCode(Uri uri) => _param(uri, 'code') ?? '';
+
   /// Extracts a referral tag (`?ref=`) from [uri], normalized;
   /// null when absent or not a safe tag.
   static String? parseReferral(Uri uri) {
@@ -52,15 +72,19 @@ abstract final class DeepLink {
       // Web: the PWA URL itself. Non-web Uri.base is a file path
       // with no query, so this is a harmless no-op there.
       pendingListingId = parseListingId(Uri.base);
+      pendingCommunityId = parseCommunityId(Uri.base);
+      pendingCommunityCode = parseCommunityCode(Uri.base);
       final ref = parseReferral(Uri.base);
       if (ref != null) DemoStore.instance.setPendingReferral(ref);
-      if (pendingListingId == null && !kIsWeb) {
+      if (pendingListingId == null && pendingCommunityId == null && !kIsWeb) {
         final initial = await _channel
             .invokeMethod<String>('getInitialLink')
             .timeout(const Duration(seconds: 2));
         if (initial != null) {
           final uri = Uri.parse(initial);
           pendingListingId = parseListingId(uri);
+          pendingCommunityId = parseCommunityId(uri);
+          pendingCommunityCode = parseCommunityCode(uri);
           final ref = parseReferral(uri);
           if (ref != null) DemoStore.instance.setPendingReferral(ref);
         }

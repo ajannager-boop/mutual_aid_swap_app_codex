@@ -1215,7 +1215,7 @@
   "communityJoinFailed": "Could not update your membership. Please try again.",
   "listingCommunity": "Community (optional)",
   "listingCommunityNone": "No community — general feed only",
-  "listingCommunityHint": "Only communities you joined. The listing also stays in the general feed.",
+  "listingCommunityHint": "Only communities you joined. Choose below who can see the listing.",
   "myCommunitiesFilter": "My communities",
   "translationStatusTitle": "Translation status",
   "translationReady": "Ready — translations run on this device.",
@@ -1275,5 +1275,87 @@
         "type": "int"
       }
     }
-  }
+  },
+  "listingVisibility": "Who can see this listing?",
+  "visibilityCommunityOnly": "Community only",
+  "visibilityPublic": "Everyone",
+  "visibilityCommunityHint": "Only members of this community can see it. It stays out of the general feed, map and search.",
+  "visibilityPublicHint": "Everyone can see it in the general feed, tagged with this community.",
+  "communityOnlyBadge": "Community only",
+  "joinModeLabel": "Who can join?",
+  "joinModeOpen": "Open — anyone can join",
+  "joinModeApproval": "Approval — you approve requests",
+  "joinModeHint": "With approval, neighbours request to join and you (or a moderator) approve them. An invite code or QR link still joins immediately.",
+  "approvalBadge": "Approval to join",
+  "requestToJoin": "Request to join",
+  "joinPending": "Request pending",
+  "joinPendingHint": "The community owner or a moderator will review your request. You will get a notification.",
+  "cancelJoinRequest": "Withdraw request",
+  "joinRejected": "Request declined",
+  "joinRejectedHint": "Your request was declined. You can try again, or join with an invite code.",
+  "haveInviteCode": "I have an invite code",
+  "inviteCodeLabel": "Invite code",
+  "joinWithCode": "Join with code",
+  "inviteCodeInvalid": "That invite code is not valid for this community.",
+  "joinRequestSent": "Request sent. You will be notified when it is reviewed.",
+  "joinRequestsTitle": "Join requests",
+  "approveJoin": "Approve",
+  "noJoinRequests": "No pending join requests.",
+  "communityInviteTitle": "Invite neighbours",
+  "communityInviteHint": "Anyone with this link or code joins immediately, even when approval is on. Regenerate the code to invalidate old links.",
+  "regenerateCode": "Regenerate code",
+  "regenerateCodeConfirm": "The old code and links stop working. Continue?",
+  "disableCode": "Disable code",
+  "codeDisabled": "Invite code is off. Regenerate to turn it back on.",
+  "copyInviteText": "Copy invite text",
+  "communityInviteMessage": "Join our Elver community \"{name}\" — neighbours helping neighbours nearby. {url} (invite code: {code})",
+  "@communityInviteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "communityChat": "Community chat",
+  "communityChatHint": "Members only. Exact addresses are shared here only if you choose to.",
+  "pinnedAnnouncement": "Pinned announcement",
+  "pinMessage": "Pin as announcement",
+  "unpinMessage": "Unpin",
+  "deleteMessage": "Delete message",
+  "chatMembersOnly": "Join this community to read and write in its chat.",
+  "unreadCount": "{count} unread",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pilotTemplateTitle": "Start an Eindhoven neighbourhood pilot",
+  "pilotTemplateHint": "A ready-made approval-only community for your street or neighbourhood. Edit the name and area, then invite neighbours with the QR poster.",
+  "pilotTemplateName": "Our street in Eindhoven",
+  "pilotTemplateArea": "Eindhoven",
+  "pilotTemplateDescription": "Neighbours in our part of Eindhoven helping each other: lend tools, share skills, ask for a hand nearby. Only our approximate area is shown — exact addresses stay in chat, shared by choice.",
+  "posterTitle": "QR poster",
+  "posterHeadline": "Neighbours helping neighbours",
+  "posterSubtitle": "Scan to join \"{name}\" on Elver — lend a hand, nearby.",
+  "@posterSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "posterScanHint": "Point your camera at the code. No exact address is ever shown publicly.",
+  "communityMetricsTitle": "Communities (pilot)",
+  "metricsMembers": "Members",
+  "metricsPendingJoins": "Pending joins",
+  "communityLinkUnavailable": "That community link is no longer available.",
+  "openPoster": "QR poster"
 }

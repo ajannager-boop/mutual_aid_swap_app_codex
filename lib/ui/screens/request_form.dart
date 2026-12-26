@@ -49,6 +49,11 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
   // Optional community tag: only communities the poster joined.
   String _communityId = '';
   String _communityName = '';
+
+  /// 'community' (members only, the default when posting into a
+  /// community) or 'public' (general feed). Irrelevant without a
+  /// community: those listings are always public.
+  String _visibility = 'community';
   List<CommunityModel> _joinedCommunities = const [];
   DateTime? _eventAt;
   bool _repeatWeekly = false;
@@ -94,6 +99,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     _kind = e?.kind ?? 'request';
     _communityId = e?.communityId ?? '';
     _communityName = e?.communityName ?? '';
+    _visibility = e?.visibility ?? 'community';
     _loadJoinedCommunities();
     // No silent default city: a new listing starts with the
     // profile city only when one is really set (demo profile, or
@@ -533,9 +539,8 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
           // community-only (the posting default); moving it out
           // makes it public. Unchanged community keeps the
           // existing visibility.
-          visibility: _communityId == existing.communityId
-              ? existing.visibility
-              : (_communityId.isEmpty ? 'public' : 'community'),
+          visibility:
+              _communityId.isEmpty ? 'public' : _visibility,
           // Editing must not silently extend expiry; republish does.
           expiresAt: existing.expiresAt,
         ));
@@ -572,6 +577,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
               rewardNote: _reward.text.trim(),
               communityId: _communityId,
               communityName: _communityId.isEmpty ? '' : _communityName,
+              visibility: _communityId.isEmpty ? 'public' : _visibility,
               ownerVerified: demo ? false : (fireUser?.emailVerified ?? false),
             );
         final reused = _createdListing != null;
@@ -594,6 +600,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
             rewardNote: _reward.text.trim(),
             communityId: _communityId,
             communityName: _communityId.isEmpty ? '' : _communityName,
+            visibility: _communityId.isEmpty ? 'public' : _visibility,
           ));
         }
         if (_photos.isNotEmpty) {
@@ -1085,7 +1092,15 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                       DropdownMenuItem(value: c.id, child: Text(c.name)),
                   ],
                   onChanged: (v) => setState(() {
+                    final previous = _communityId;
                     _communityId = v ?? '';
+                    if (_communityId.isNotEmpty &&
+                        _communityId != previous &&
+                        _communityId != widget.existing?.communityId) {
+                      // Posting into a (new) community defaults to
+                      // community-only; the user can switch below.
+                      _visibility = 'community';
+                    }
                     _communityName = _joinedCommunities
                             .where((c) => c.id == _communityId)
                             .map((c) => c.name)
@@ -1093,6 +1108,53 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                         (_communityId.isEmpty ? '' : _communityName);
                   }),
                 ),
+                if (_communityId.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      AppLocalizations.of(context)!.listingVisibility,
+                      style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textOf(context)),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        avatar: const Icon(Icons.lock_rounded, size: 16),
+                        label: Text(AppLocalizations.of(context)!
+                            .visibilityCommunityOnly),
+                        selected: _visibility == 'community',
+                        onSelected: (_) =>
+                            setState(() => _visibility = 'community'),
+                      ),
+                      ChoiceChip(
+                        avatar: const Icon(Icons.public_rounded, size: 16),
+                        label: Text(
+                            AppLocalizations.of(context)!.visibilityPublic),
+                        selected: _visibility == 'public',
+                        onSelected: (_) =>
+                            setState(() => _visibility = 'public'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _visibility == 'community'
+                        ? AppLocalizations.of(context)!
+                            .visibilityCommunityHint
+                        : AppLocalizations.of(context)!.visibilityPublicHint,
+                    style: TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: AppColors.mutedOf(context)),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Row(
                   children: [

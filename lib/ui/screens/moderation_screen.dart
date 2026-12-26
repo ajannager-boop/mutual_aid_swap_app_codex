@@ -30,6 +30,7 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
   // Streams/futures created once in state, not per build.
   late final Stream<List<ReportEntry>> _reports;
   late final Future<PilotMetrics> _metrics;
+  late final Future<List<CommunityPilotMetrics>> _communityMetrics;
   late final Stream<List<RequestModel>> _requests;
   final Map<String, Future<List<String>>> _nameFutures = {};
   final Map<String, Future<bool>> _bannedFutures = {};
@@ -43,6 +44,8 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
     super.initState();
     _reports = ref.read(moderationRepositoryProvider).watchReports();
     _metrics = ref.read(moderationRepositoryProvider).loadMetrics();
+    _communityMetrics =
+        ref.read(moderationRepositoryProvider).loadCommunityMetrics();
     _requests = ref.read(requestRepositoryProvider).watchRequests();
   }
 
@@ -262,6 +265,7 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
                     ),
                 ],
               ),
+              _buildCommunityMetrics(context),
               if (m.referralCounts.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Text(
@@ -275,6 +279,60 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
               ],
             ],
           ),
+        );
+      },
+    );
+  }
+
+
+  Widget _buildCommunityMetrics(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return FutureBuilder<List<CommunityPilotMetrics>>(
+      future: _communityMetrics,
+      builder: (context, snap) {
+        final items = snap.data ?? const <CommunityPilotMetrics>[];
+        if (items.isEmpty) return const SizedBox.shrink();
+        String pct(double v) => '${(v * 100).round()}%';
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 14),
+            Text(
+              l10n.communityMetricsTitle,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textOf(context),
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (final c in items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(c.name,
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textOf(context))),
+                    Text(
+                      '${l10n.metricsMembers} ${c.members} · '
+                      '${l10n.metricsListings} ${c.listings} '
+                      '(${l10n.metricsOpenListings} ${c.openListings}, '
+                      '${l10n.communityOnlyBadge} ${c.communityOnlyListings}) · '
+                      '${l10n.metricsCompleted} ${c.completedHelps} · '
+                      '${l10n.metricsResponseRate} ${pct(c.responseRate)}',
+                      style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.4,
+                          color: AppColors.mutedOf(context)),
+                    ),
+                  ],
+                ),
+              ),
+          ],
         );
       },
     );

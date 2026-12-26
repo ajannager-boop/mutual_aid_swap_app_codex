@@ -1,7 +1,11 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mutual_aid_swap_app/core/deep_link.dart';
 import 'package:mutual_aid_swap_app/core/demo/demo_store.dart';
+import 'package:mutual_aid_swap_app/core/invite.dart';
+import 'package:mutual_aid_swap_app/core/metrics.dart';
+import 'package:mutual_aid_swap_app/core/models/application_model.dart';
 import 'package:mutual_aid_swap_app/core/models/community_model.dart';
 import 'package:mutual_aid_swap_app/core/models/message_model.dart';
 import 'package:mutual_aid_swap_app/core/models/request_model.dart';
@@ -321,6 +325,62 @@ void main() {
               ownerId: gated.ownerId,
               applicantId: 'outsider'),
           isFalse);
+    });
+  });
+
+  group('community invite link + metrics', () {
+    test('invite url carries community and code', () {
+      final url = communityInviteUrl('abc123', 'ABCD-EFGH-JK');
+      expect(url, contains('community=abc123'));
+      expect(url, contains('code=ABCD-EFGH-JK'));
+      expect(communityInviteUrl('abc123'), isNot(contains('code=')));
+    });
+
+    test('deep link parses community + code (query and hash)', () {
+      final uri = Uri.parse(
+          'https://paylas-yardimlasma.web.app/?community=c1&code=ABCD-EFGH-JK');
+      expect(DeepLink.parseCommunityId(uri), 'c1');
+      expect(DeepLink.parseCommunityCode(uri), 'ABCD-EFGH-JK');
+      final hash = Uri.parse(
+          'https://paylas-yardimlasma.web.app/#/?community=c2');
+      expect(DeepLink.parseCommunityId(hash), 'c2');
+      expect(DeepLink.parseCommunityCode(hash), '');
+      expect(
+          DeepLink.parseCommunityId(
+              Uri.parse('https://paylas-yardimlasma.web.app/')),
+          isNull);
+    });
+
+    test('community metrics count members/listings/completed/response',
+        () {
+      final listing = _listing(visibility: 'community', communityId: 'c1');
+      final metrics = computeCommunityMetrics(
+        communities: [(id: 'c1', name: 'Neighbours', members: 12)],
+        listings: [listing],
+        applications: [
+          ApplicationModel(
+              id: 'a1',
+              requestId: listing.id,
+              ownerId: 'owner', applicantId: 'u1',
+              status: 'completed'),
+          ApplicationModel(
+              id: 'a2',
+              requestId: listing.id,
+              ownerId: 'owner', applicantId: 'u2',
+              status: 'pending'),
+          ApplicationModel(
+              id: 'a3',
+              requestId: 'other-listing',
+              ownerId: 'owner', applicantId: 'u3',
+              status: 'completed'),
+        ],
+      );
+      expect(metrics, hasLength(1));
+      expect(metrics.single.members, 12);
+      expect(metrics.single.listings, 1);
+      expect(metrics.single.communityOnlyListings, 1);
+      expect(metrics.single.completedHelps, 1);
+      expect(metrics.single.responseRate, 0.5);
     });
   });
 }

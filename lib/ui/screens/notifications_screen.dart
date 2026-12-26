@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/error_state.dart';
 import 'chat_screen.dart';
+import 'community_detail_screen.dart';
 import 'group_chat_screen.dart';
 import 'my_requests_screen.dart';
 
@@ -217,11 +218,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ref.read(notificationRepositoryProvider).markRead(_uid, n.id);
     }
     // Community join events: listingId is the community id, not a
-    // listing; routing to the community screen lands with the
-    // community UI work. Marking read is enough for now.
+    // listing; land on the community screen (approval queue for
+    // leaders, membership state for the requester).
     if (n.type == NotificationType.communityJoinRequest ||
         n.type == NotificationType.communityJoinApproved ||
         n.type == NotificationType.communityJoinRejected) {
+      if (n.listingId.isNotEmpty) {
+        Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => CommunityDetailScreen(communityId: n.listingId),
+        ));
+      }
       return;
     }
     // Owner-action events land on My Listings, focused on the

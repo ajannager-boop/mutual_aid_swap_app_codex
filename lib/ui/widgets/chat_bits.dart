@@ -420,6 +420,27 @@ Future<void> showMessageActions(
               title: Text(l10n.report),
               onTap: () => Navigator.pop(ctx, 'report'),
             ),
+          if (!mine && onBlockSender != null)
+            ListTile(
+              leading: const Icon(Icons.block_rounded),
+              title: Text(l10n.blockUser),
+              onTap: () => Navigator.pop(ctx, 'block'),
+            ),
+          if (canPin && onTogglePin != null)
+            ListTile(
+              leading: Icon(message.pinned
+                  ? Icons.push_pin_outlined
+                  : Icons.push_pin_rounded),
+              title:
+                  Text(message.pinned ? l10n.unpinMessage : l10n.pinMessage),
+              onTap: () => Navigator.pop(ctx, 'pin'),
+            ),
+          if (canDelete && onDeleteMessage != null)
+            ListTile(
+              leading: const Icon(Icons.delete_outline_rounded),
+              title: Text(l10n.deleteMessage),
+              onTap: () => Navigator.pop(ctx, 'delete'),
+            ),
         ],
       ),
     ),
@@ -427,6 +448,12 @@ Future<void> showMessageActions(
   if (!context.mounted) return;
   if (action == 'copy') {
     await copyChatText(context, message.text);
+  } else if (action == 'pin') {
+    await onTogglePin?.call();
+  } else if (action == 'delete') {
+    await onDeleteMessage?.call();
+  } else if (action == 'block') {
+    await onBlockSender?.call();
   } else if (action == 'report') {
     await showReportDialog(
       context,

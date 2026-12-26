@@ -64,3 +64,46 @@ komşularla sohbet et, uygun kişiyi seç, yardımı puanla. Tarayıcıda
 çalışır, ana ekrana eklenir; Android uygulaması yakında. Geri
 bildirimlerinizi bekliyoruz — özellikle her hafta kullanmanızı ne
 sağlardı? https://paylas-yardimlasma.web.app/get?ref=social
+
+## Community pilot (Eindhoven neighbourhood)
+
+For a street/neighbourhood community: create it in the app
+(Communities → "Start an Eindhoven neighbourhood pilot"), then use
+the community's invite section — the link/QR/code joins neighbours
+immediately, even though joining is approval-only for everyone
+else. Replace `<link>` and `<code>` with the values from that
+screen ("Copy invite text" does this for you). The QR poster page
+(community → Invite neighbours → QR poster) is the printable
+version for the hallway or community-centre board; regenerate the
+code there if a poster/link leaks.
+
+### WhatsApp (community)
+
+**TR:** Merhaba komşular! Sokağımız/mahallemiz için Elver'de kapalı
+bir topluluk kurduk — alet ödünç vermek, küçük yardımlar, beceri
+paylaşımı için. İlanlar sadece topluluk üyelerine görünür, tam
+adres asla herkese açık paylaşılmaz. Bu bağlantıyla hemen
+katılabilirsiniz: <link> (davet kodu: <code>)
+
+**NL:** Hoi buren! We hebben voor onze straat/buurt een besloten
+Elver-gemeenschap gestart — gereedschap lenen, kleine klusjes,
+vaardigheden delen. Advertenties zijn alleen zichtbaar voor leden
+en je exacte adres wordt nooit openbaar gedeeld. Via deze link
+word je direct lid: <link> (uitnodigingscode: <code>)
+
+**EN:** Hi neighbours! We started a closed Elver community for our
+street/neighbourhood — lending tools, small favours, sharing
+skills. Listings are visible to members only and your exact
+address is never shown publicly. Join instantly with this link:
+<link> (invite code: <code>)
+
+### WhatsApp (short reminder)
+
+**TR:** Elver topluluğumuzda bu hafta yeni ilanlar var — bakmak
+ister misin? <link>
+
+**NL:** Er staan deze week nieuwe advertenties in onze
+Elver-gemeenschap — kijk je mee? <link>
+
+**EN:** New listings in our Elver community this week — take a
+look: <link>

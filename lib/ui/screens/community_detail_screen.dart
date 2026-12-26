@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+
+import '../../core/invite.dart';
 
 import '../../core/models/community_model.dart';
 import '../../core/models/request_model.dart';
@@ -9,8 +13,11 @@ import '../../l10n/app_localizations.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/interest_flow.dart';
 import '../widgets/request_card.dart';
+import '../widgets/community_unread_badge.dart';
 import '../widgets/translatable_text.dart';
 import 'communities_screen.dart';
+import 'community_chat_screen.dart';
+import 'invite_screen.dart';
 import 'request_detail_screen.dart';
 
 /// Community detail: header + join/leave, owner/moderator
@@ -18,7 +25,13 @@ import 'request_detail_screen.dart';
 /// the member list (owner manages moderators / removes members).
 class CommunityDetailScreen extends ConsumerStatefulWidget {
   final String communityId;
-  const CommunityDetailScreen({super.key, required this.communityId});
+
+  /// Invite code from a deep link (?community=&code=): when set
+  /// and the user is not a member yet, joining is attempted once
+  /// automatically (valid code = immediate membership).
+  final String inviteCode;
+  const CommunityDetailScreen(
+      {super.key, required this.communityId, this.inviteCode = ''});
 
   @override
   ConsumerState<CommunityDetailScreen> createState() =>
@@ -27,6 +40,8 @@ class CommunityDetailScreen extends ConsumerStatefulWidget {
 
 class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
   bool _busy = false;
+  bool _inviteTried = false;
+  String? _inviteCodeCache;
   String _namesKey = '';
   Future<Map<String, String>>? _namesFuture;
 
@@ -237,43 +252,55 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
                   ],
                 ],
               ),
-              const SizedBox(height: 16),
-              if (!owner)
-                SizedBox(
-                  width: double.infinity,
-                  child: member
-                      ? OutlinedButton.icon(
-                          onPressed: _busy
-                              ? null
-                              : () => _run(() => ref
-                                  .read(communityRepositoryProvider)
-                                  .leave(c.id, _uid)),
-                          icon: const Icon(Icons.logout_rounded, size: 18),
-                          label: Text(l10n.leaveCommunity),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: Colors.white54),
-                            minimumSize: const Size.fromHeight(46),
-                          ),
-                        )
-                      : FilledButton.icon(
-                          onPressed: _busy
-                              ? null
-                              : () => _run(() => ref
-                                  .read(communityRepositoryProvider)
-                                  .join(c.id, _uid)),
-                          icon: const Icon(Icons.group_add_rounded, size: 18),
-                          label: Text(l10n.joinCommunity),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: AppColors.primaryDark,
-                            minimumSize: const Size.fromHeight(46),
-                          ),
-                        ),
+              if (c.isApproval) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    const Icon(Icons.how_to_reg_rounded,
+                        size: 16, color: Colors.white70),
+                    const SizedBox(width: 6),
+                    Text(l10n.approvalBadge,
+                        style: const TextStyle(
+                            fontSize: 12.5, color: Colors.white70)),
+                  ],
                 ),
+              ],
+              const SizedBox(height: 16),
+              _buildJoinArea(context, c, member: member, owner: owner),
             ],
           ),
         ),
+        if (member) ...[
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                    builder: (_) => CommunityChatScreen(community: c)),
+              ),
+              icon: const Icon(Icons.forum_rounded, size: 19),
+              label: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(l10n.communityChat),
+                  const SizedBox(width: 8),
+                  CommunityUnreadBadge(communityId: c.id, uid: _uid),
+                ],
+              ),
+              style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50)),
+            ),
+          ),
+        ],
+        if (c.isLeader(_uid)) ...[
+          const SizedBox(height: 22),
+          _sectionHeader(context, l10n.joinRequestsTitle),
+          _buildJoinRequests(context, c),
+          const SizedBox(height: 22),
+          _sectionHeader(context, l10n.communityInviteTitle),
+          _buildInvite(context, c),
+        ],
         const SizedBox(height: 22),
         _sectionHeader(
           context,
@@ -310,6 +337,490 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
         _buildMembers(context, c),
       ],
     );
+  }
+
+  /// Join/leave area in the header card. Open community: one-tap
+  /// join. Approval community: request -> pending (withdrawable)
+  /// or rejected (retry), plus invite-code entry that joins
+  /// immediately. A deep-link code is tried once automatically.
+  Widget _buildJoinArea(BuildContext context, CommunityModel c,
+      {required bool member, required bool owner}) {
+    final l10n = AppLocalizations.of(context)!;
+    if (owner) return const SizedBox.shrink();
+    if (member) {
+      return SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: _busy
+              ? null
+              : () => _run(() =>
+                  ref.read(communityRepositoryProvider).leave(c.id, _uid)),
+          icon: const Icon(Icons.logout_rounded, size: 18),
+          label: Text(l10n.leaveCommunity),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.white,
+            side: const BorderSide(color: Colors.white54),
+            minimumSize: const Size.fromHeight(46),
+          ),
+        ),
+      );
+    }
+    // Deep-link invite code: try once, silently fall back to the
+    // normal flow when the code is stale/invalid.
+    if (!_inviteTried && widget.inviteCode.isNotEmpty) {
+      _inviteTried = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _joinWithCode(c, widget.inviteCode, silent: true);
+      });
+    }
+    if (!c.isApproval) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton.icon(
+            onPressed: _busy ? null : () => _requestJoin(c),
+            icon: const Icon(Icons.group_add_rounded, size: 18),
+            label: Text(l10n.joinCommunity),
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: AppColors.primaryDark,
+              minimumSize: const Size.fromHeight(46),
+            ),
+          ),
+          TextButton(
+            onPressed: _busy ? null : () => _enterInviteCode(c),
+            style: TextButton.styleFrom(foregroundColor: Colors.white),
+            child: Text(l10n.haveInviteCode),
+          ),
+        ],
+      );
+    }
+    return StreamBuilder<CommunityJoinRequest?>(
+      stream: ref
+          .watch(communityRepositoryProvider)
+          .watchMyJoinRequest(c.id, _uid),
+      builder: (context, snap) {
+        final request = snap.data;
+        if (request != null && request.isPending) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.hourglass_top_rounded,
+                      size: 18, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text(l10n.joinPending,
+                      style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(l10n.joinPendingHint,
+                  style:
+                      const TextStyle(fontSize: 12.5, color: Colors.white70)),
+              const SizedBox(height: 10),
+              OutlinedButton(
+                onPressed: _busy
+                    ? null
+                    : () => _run(() => ref
+                        .read(communityRepositoryProvider)
+                        .cancelJoinRequest(c.id, _uid)),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Colors.white54),
+                  minimumSize: const Size.fromHeight(44),
+                ),
+                child: Text(l10n.cancelJoinRequest),
+              ),
+              TextButton(
+                onPressed: _busy ? null : () => _enterInviteCode(c),
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                child: Text(l10n.haveInviteCode),
+              ),
+            ],
+          );
+        }
+        final rejected = request != null && request.isRejected;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (rejected) ...[
+              Text(l10n.joinRejected,
+                  style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white)),
+              const SizedBox(height: 6),
+              Text(l10n.joinRejectedHint,
+                  style:
+                      const TextStyle(fontSize: 12.5, color: Colors.white70)),
+              const SizedBox(height: 10),
+            ],
+            FilledButton.icon(
+              onPressed: _busy ? null : () => _requestJoin(c),
+              icon: const Icon(Icons.group_add_rounded, size: 18),
+              label: Text(l10n.requestToJoin),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: AppColors.primaryDark,
+                minimumSize: const Size.fromHeight(46),
+              ),
+            ),
+            TextButton(
+              onPressed: _busy ? null : () => _enterInviteCode(c),
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              child: Text(l10n.haveInviteCode),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _requestJoin(CommunityModel c) async {
+    final l10n = AppLocalizations.of(context)!;
+    await _run(() async {
+      final joined = await ref.read(communityRepositoryProvider).requestJoin(
+            communityId: c.id,
+            uid: _uid,
+            name: communityActorName(),
+          );
+      if (!joined && mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.joinRequestSent)));
+      }
+    });
+  }
+
+  Future<void> _joinWithCode(CommunityModel c, String code,
+      {bool silent = false}) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(communityRepositoryProvider).requestJoin(
+            communityId: c.id,
+            uid: _uid,
+            name: communityActorName(),
+            inviteCode: code,
+          );
+    } catch (_) {
+      if (mounted && !silent) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.inviteCodeInvalid)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _enterInviteCode(CommunityModel c) async {
+    final l10n = AppLocalizations.of(context)!;
+    final controller = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(l10n.haveInviteCode),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.characters,
+          decoration: InputDecoration(
+            labelText: l10n.inviteCodeLabel,
+            hintText: 'ABCD-EFGH-JK',
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.commonCancel)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.joinWithCode)),
+        ],
+      ),
+    );
+    if (ok == true && mounted && controller.text.trim().isNotEmpty) {
+      await _joinWithCode(c, controller.text.trim());
+    }
+  }
+
+  /// Owner/moderator approval queue.
+  Widget _buildJoinRequests(BuildContext context, CommunityModel c) {
+    final l10n = AppLocalizations.of(context)!;
+    final muted = AppColors.mutedOf(context);
+    return StreamBuilder<List<CommunityJoinRequest>>(
+      stream:
+          ref.watch(communityRepositoryProvider).watchJoinRequests(c.id),
+      builder: (context, snap) {
+        final pending = (snap.data ?? const <CommunityJoinRequest>[])
+            .where((r) => r.isPending)
+            .toList();
+        if (pending.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(l10n.noJoinRequests,
+                style: TextStyle(fontSize: 13, color: muted)),
+          );
+        }
+        return Container(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceOf(context),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: AppColors.borderOf(context)),
+          ),
+          child: Column(
+            children: [
+              for (var i = 0; i < pending.length; i++) ...[
+                if (i > 0)
+                  Divider(height: 1, color: AppColors.borderOf(context)),
+                ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: AppColors.primary.withOpacity(
+                        AppColors.isDark(context) ? 0.25 : 0.12),
+                    child: Text(
+                      (pending[i].name.isEmpty ? '?' : pending[i].name)
+                          .substring(0, 1)
+                          .toUpperCase(),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primaryOf(context),
+                      ),
+                    ),
+                  ),
+                  title: Text(
+                    pending[i].name.isEmpty
+                        ? l10n.userFallback
+                        : pending[i].name,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textOf(context),
+                    ),
+                  ),
+                  subtitle: Text(
+                    '${pending[i].createdAt.day}.${pending[i].createdAt.month}.${pending[i].createdAt.year}',
+                    style: TextStyle(fontSize: 12, color: muted),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: l10n.commonReject,
+                        icon: Icon(Icons.close_rounded, color: muted),
+                        onPressed: _busy
+                            ? null
+                            : () => _run(() => ref
+                                .read(communityRepositoryProvider)
+                                .rejectJoinRequest(
+                                  communityId: c.id,
+                                  requesterId: pending[i].uid,
+                                  actorId: _uid,
+                                  actorName: communityActorName(),
+                                )),
+                      ),
+                      FilledButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _run(() => ref
+                                .read(communityRepositoryProvider)
+                                .approveJoinRequest(
+                                  communityId: c.id,
+                                  requesterId: pending[i].uid,
+                                  actorId: _uid,
+                                  actorName: communityActorName(),
+                                )),
+                        child: Text(l10n.approveJoin),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// Leader invite tools: code + QR link, copy text, poster,
+  /// regenerate / disable. The code itself is fetched from the
+  /// private invite doc (never on the public community doc).
+  Widget _buildInvite(BuildContext context, CommunityModel c) {
+    final l10n = AppLocalizations.of(context)!;
+    final muted = AppColors.mutedOf(context);
+    _inviteCodeCache ??= c.inviteCode.isNotEmpty ? c.inviteCode : null;
+    if (_inviteCodeCache == null) {
+      ref
+          .read(communityRepositoryProvider)
+          .getInviteCode(c.id)
+          .then((code) {
+        if (mounted) setState(() => _inviteCodeCache = code);
+      }).catchError((_) {
+        if (mounted) setState(() => _inviteCodeCache = '');
+      });
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    final code = _inviteCodeCache!;
+    final url = communityInviteUrl(c.id, code);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceOf(context),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.borderOf(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.communityInviteHint,
+              style: TextStyle(fontSize: 12.5, height: 1.4, color: muted)),
+          const SizedBox(height: 14),
+          if (code.isEmpty)
+            Text(l10n.codeDisabled,
+                style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textOf(context)))
+          else ...[
+            Center(
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.borderOf(context)),
+                ),
+                child: QrImageView(
+                  data: url,
+                  size: 168,
+                  backgroundColor: Colors.white,
+                  eyeStyle: const QrEyeStyle(
+                    eyeShape: QrEyeShape.square,
+                    color: AppColors.primaryDark,
+                  ),
+                  dataModuleStyle: const QrDataModuleStyle(
+                    dataModuleShape: QrDataModuleShape.square,
+                    color: AppColors.primaryDark,
+                  ),
+                  semanticsLabel: url,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SelectableText(
+              code,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.2,
+                color: AppColors.textOf(context),
+              ),
+            ),
+            const SizedBox(height: 4),
+            SelectableText(
+              url,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 12, color: AppColors.primaryOf(context)),
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(
+                    text: l10n.communityInviteMessage(c.name, url, code)));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.inviteLinkCopied)));
+                }
+              },
+              icon: const Icon(Icons.share_rounded, size: 18),
+              label: Text(l10n.copyInviteText),
+              style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48)),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      CommunityPosterScreen(community: c, inviteCode: code),
+                ),
+              ),
+              icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+              label: Text(l10n.openPoster),
+              style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48)),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _regenerateCode(c),
+                  icon: const Icon(Icons.refresh_rounded, size: 17),
+                  label: Text(l10n.regenerateCode),
+                ),
+              ),
+              if (code.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () => _run(() async {
+                              await ref
+                                  .read(communityRepositoryProvider)
+                                  .disableInviteCode(c.id);
+                              if (mounted) {
+                                setState(() => _inviteCodeCache = '');
+                              }
+                            }),
+                    icon: const Icon(Icons.block_rounded, size: 17),
+                    label: Text(l10n.disableCode),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _regenerateCode(CommunityModel c) async {
+    final l10n = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(l10n.regenerateCode),
+        content: Text(l10n.regenerateCodeConfirm),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.commonCancel)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.regenerateCode)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _run(() async {
+      final code =
+          await ref.read(communityRepositoryProvider).regenerateInviteCode(c.id);
+      if (mounted) setState(() => _inviteCodeCache = code);
+    });
   }
 
   Widget _sectionHeader(BuildContext context, String title,

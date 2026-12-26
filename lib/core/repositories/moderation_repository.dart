@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../demo/demo_store.dart';
 import '../metrics.dart';
 import '../models/application_model.dart';
+import '../models/community_model.dart';
 import '../models/request_model.dart';
 import '../models/user_model.dart';
 import '../models/warning_model.dart';
@@ -380,6 +381,48 @@ class ModerationRepository {
       users: usersSnap.docs
           .map((d) => UserModel.fromJson(d.data(), uid: d.id))
           .toList(),
+      listings: listingsSnap.docs
+          .map((d) => RequestModel.fromJson(d.data(), id: d.id))
+          .toList(),
+      applications: appsSnap.docs
+          .map((d) => ApplicationModel.fromJson(d.data(), id: d.id))
+          .toList(),
+    );
+  }
+
+  /// Per-community pilot metrics (members/listings/completed/
+  /// response rate) for the admin pilot view. Admin rules allow
+  /// reading every listing/application/community.
+  Future<List<CommunityPilotMetrics>> loadCommunityMetrics() async {
+    if (_demo) {
+      final store = DemoStore.instance;
+      return computeCommunityMetrics(
+        communities: [
+          for (final c in store.communities)
+            (id: c.id, name: c.name, members: c.memberCount),
+        ],
+        listings: store.requests,
+        applications: store.applications,
+      );
+    }
+    final communitiesSnap =
+        await _db.collection('communities').limit(200).get();
+    final listingsSnap = await _db
+        .collection('requests')
+        .orderBy('createdAt', descending: true)
+        .limit(1000)
+        .get();
+    final appsSnap = await _db.collection('applications').limit(1000).get();
+    return computeCommunityMetrics(
+      communities: [
+        for (final d in communitiesSnap.docs)
+          (
+            id: d.id,
+            name: CommunityModel.fromJson(d.data(), id: d.id).name,
+            members:
+                CommunityModel.fromJson(d.data(), id: d.id).memberCount,
+          ),
+      ],
       listings: listingsSnap.docs
           .map((d) => RequestModel.fromJson(d.data(), id: d.id))
           .toList(),

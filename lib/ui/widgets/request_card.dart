@@ -250,6 +250,9 @@ class RequestCard extends StatelessWidget {
                     if (request.communityName.isNotEmpty)
                       _chip(context, Icons.groups_outlined,
                           request.communityName, AppColors.primary),
+                    if (request.isCommunityOnly)
+                      _chip(context, Icons.lock_rounded,
+                          l10n.communityOnlyBadge, AppColors.primary),
                     if (isOwn)
                       _chip(context, Icons.person_rounded, l10n.yourListing,
                           AppColors.primary),

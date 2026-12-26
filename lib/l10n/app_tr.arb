@@ -1061,7 +1061,7 @@
   "communityJoinFailed": "Üyeliğin güncellenemedi. Lütfen tekrar dene.",
   "listingCommunity": "Topluluk (isteğe bağlı)",
   "listingCommunityNone": "Topluluk yok — yalnızca genel akış",
-  "listingCommunityHint": "Yalnızca katıldığın topluluklar. İlan genel akışta da görünür.",
+  "listingCommunityHint": "Sadece katıldığın topluluklar. İlanı kimlerin görebileceğini aşağıdan seç.",
   "myCommunitiesFilter": "Topluluklarım",
   "translationStatusTitle": "Çeviri durumu",
   "translationReady": "Hazır — çeviriler bu cihazda çalışıyor.",
@@ -1084,5 +1084,87 @@
   "translationWebHint": "Bu tarayıcı cihaz üzerinde çeviri yapar. Modeller dil çifti başına bir kez indirilir, sonra çevrimdışı çalışır.",
   "alreadyInterestedSnack": "Bu ilan için ilgin zaten açık.",
   "selectConfirmBody": "{name} seçilsin mi? {capacity} yerden birini alır (şu ana kadar {active} dolu) ve gruba katılır. Yer kaldıkça ilgilenen diğer kişiler yarışta kalır.",
-  "selectConfirmLastSpot": "{name} seçilsin mi? Bu, {capacity} yerin sonuncusunu doldurur. İlgilenen diğer herkes bekleme listesine alınır ve bilgilendirilir; yer açılırsa oradan seçilebilirler."
+  "selectConfirmLastSpot": "{name} seçilsin mi? Bu, {capacity} yerin sonuncusunu doldurur. İlgilenen diğer herkes bekleme listesine alınır ve bilgilendirilir; yer açılırsa oradan seçilebilirler.",
+  "listingVisibility": "Bu ilanı kimler görebilir?",
+  "visibilityCommunityOnly": "Sadece topluluk",
+  "visibilityPublic": "Herkes",
+  "visibilityCommunityHint": "Sadece bu topluluğun üyeleri görebilir. Genel akışta, haritada ve aramada görünmez.",
+  "visibilityPublicHint": "Herkes genel akışta bu topluluk etiketiyle görebilir.",
+  "communityOnlyBadge": "Sadece topluluk",
+  "joinModeLabel": "Kimler katılabilir?",
+  "joinModeOpen": "Açık — herkes katılabilir",
+  "joinModeApproval": "Onaylı — istekleri sen onaylarsın",
+  "joinModeHint": "Onaylı katılımda komşular istek gönderir, sen (veya bir moderatör) onaylarsın. Davet kodu veya QR bağlantısı yine anında katılır.",
+  "approvalBadge": "Onayla katılım",
+  "requestToJoin": "Katılma isteği gönder",
+  "joinPending": "İstek bekliyor",
+  "joinPendingHint": "Topluluk sahibi veya bir moderatör isteğini inceleyecek. Bildirim alacaksın.",
+  "cancelJoinRequest": "İsteği geri çek",
+  "joinRejected": "İstek reddedildi",
+  "joinRejectedHint": "İsteğin reddedildi. Tekrar deneyebilir veya davet koduyla katılabilirsin.",
+  "haveInviteCode": "Davet kodum var",
+  "inviteCodeLabel": "Davet kodu",
+  "joinWithCode": "Kodla katıl",
+  "inviteCodeInvalid": "Bu davet kodu bu topluluk için geçerli değil.",
+  "joinRequestSent": "İstek gönderildi. İncelendiğinde bildirim alacaksın.",
+  "joinRequestsTitle": "Katılma istekleri",
+  "approveJoin": "Onayla",
+  "noJoinRequests": "Bekleyen katılma isteği yok.",
+  "communityInviteTitle": "Komşuları davet et",
+  "communityInviteHint": "Bu bağlantı veya koda sahip herkes, onay açık olsa bile anında katılır. Eski bağlantıları geçersiz kılmak için kodu yenile.",
+  "regenerateCode": "Kodu yenile",
+  "regenerateCodeConfirm": "Eski kod ve bağlantılar çalışmaz olur. Devam edilsin mi?",
+  "disableCode": "Kodu kapat",
+  "codeDisabled": "Davet kodu kapalı. Açmak için kodu yenile.",
+  "copyInviteText": "Davet metnini kopyala",
+  "communityInviteMessage": "Elver topluluğumuza katıl: \"{name}\" — komşular birbirine yardım ediyor. {url} (davet kodu: {code})",
+  "@communityInviteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "communityChat": "Topluluk sohbeti",
+  "communityChatHint": "Sadece üyeler. Tam adresler burada yalnızca sen istersen paylaşılır.",
+  "pinnedAnnouncement": "Sabitlenmiş duyuru",
+  "pinMessage": "Duyuru olarak sabitle",
+  "unpinMessage": "Sabitlemeyi kaldır",
+  "deleteMessage": "Mesajı sil",
+  "chatMembersOnly": "Sohbeti okumak ve yazmak için bu topluluğa katıl.",
+  "unreadCount": "{count} okunmamış",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pilotTemplateTitle": "Eindhoven mahalle pilotu başlat",
+  "pilotTemplateHint": "Sokağın veya mahallen için hazır, onaylı katılım topluluğu. Adı ve bölgeyi düzenle, sonra QR afişiyle komşuları davet et.",
+  "pilotTemplateName": "Eindhoven'da sokağımız",
+  "pilotTemplateArea": "Eindhoven",
+  "pilotTemplateDescription": "Eindhoven'daki mahallemizde komşular birbirine yardım ediyor: alet ödünç ver, beceri paylaş, yakından yardım iste. Sadece yaklaşık bölge görünür — tam adresler sohbette, isteğe bağlı paylaşılır.",
+  "posterTitle": "QR afişi",
+  "posterHeadline": "Komşular birbirine yardım ediyor",
+  "posterSubtitle": "Elver'de \"{name}\" topluluğuna katılmak için tara — bir el de sen ver.",
+  "@posterSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "posterScanHint": "Kameranı koda doğrult. Tam adresin asla herkese açık gösterilmez.",
+  "communityMetricsTitle": "Topluluklar (pilot)",
+  "metricsMembers": "Üyeler",
+  "metricsPendingJoins": "Bekleyen katılımlar",
+  "communityLinkUnavailable": "Bu topluluk bağlantısı artık geçerli değil.",
+  "openPoster": "QR afişi"
 }

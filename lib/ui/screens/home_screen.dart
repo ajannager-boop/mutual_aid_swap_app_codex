@@ -38,6 +38,7 @@ import '../widgets/translatable_text.dart';
 import '../widgets/shimmer_card.dart';
 import 'chat_screen.dart';
 import 'communities_screen.dart';
+import 'community_detail_screen.dart';
 import 'group_chat_screen.dart';
 import 'login_screen.dart';
 import 'my_requests_screen.dart';
@@ -199,6 +200,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// feed proves the listing is not there; an empty first emission
   /// (still loading) keeps the link pending for the next one.
   void _consumeDeepLink(List<RequestModel> list) {
+    // Community invite link (?community=<id>&code=<code>): open
+    // the community once; the screen auto-joins with a valid code.
+    final communityId = DeepLink.pendingCommunityId;
+    if (communityId != null) {
+      final code = DeepLink.pendingCommunityCode;
+      DeepLink.pendingCommunityId = null;
+      DeepLink.pendingCommunityCode = '';
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => CommunityDetailScreen(
+                communityId: communityId, inviteCode: code),
+          ));
+        }
+      });
+    }
     final id = DeepLink.pendingListingId;
     if (id == null) return;
     RequestModel? match;

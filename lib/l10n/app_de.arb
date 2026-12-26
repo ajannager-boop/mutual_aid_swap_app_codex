@@ -1061,7 +1061,7 @@
   "communityJoinFailed": "Deine Mitgliedschaft konnte nicht aktualisiert werden. Bitte versuche es erneut.",
   "listingCommunity": "Gemeinschaft (optional)",
   "listingCommunityNone": "Keine Gemeinschaft — nur allgemeiner Feed",
-  "listingCommunityHint": "Nur Gemeinschaften, denen du beigetreten bist. Das Angebot bleibt auch im allgemeinen Feed.",
+  "listingCommunityHint": "Nur Gemeinschaften, denen du angehörst. Wähle unten, wer die Anzeige sehen kann.",
   "myCommunitiesFilter": "Meine Gemeinschaften",
   "translationStatusTitle": "Übersetzungsstatus",
   "translationReady": "Bereit — Übersetzungen laufen auf diesem Gerät.",
@@ -1084,5 +1084,87 @@
   "translationWebHint": "Dieser Browser übersetzt auf dem Gerät. Modelle werden einmal pro Sprachpaar heruntergeladen und funktionieren danach offline.",
   "alreadyInterestedSnack": "Dein Interesse an diesem Eintrag ist bereits offen.",
   "selectConfirmBody": "{name} auswaehlen? Die Person nimmt einen der {capacity} Plaetze ({active} bisher belegt) und kommt in die Gruppe. Andere Interessierte bleiben im Rennen, solange Plaetze frei sind.",
-  "selectConfirmLastSpot": "{name} auswaehlen? Damit ist der letzte der {capacity} Plaetze belegt. Alle anderen Interessierten kommen auf die Warteliste und werden benachrichtigt; wird ein Platz frei, koennen sie von dort ausgewaehlt werden."
+  "selectConfirmLastSpot": "{name} auswaehlen? Damit ist der letzte der {capacity} Plaetze belegt. Alle anderen Interessierten kommen auf die Warteliste und werden benachrichtigt; wird ein Platz frei, koennen sie von dort ausgewaehlt werden.",
+  "listingVisibility": "Wer kann diese Anzeige sehen?",
+  "visibilityCommunityOnly": "Nur die Gemeinschaft",
+  "visibilityPublic": "Alle",
+  "visibilityCommunityHint": "Nur Mitglieder dieser Gemeinschaft sehen sie. Sie erscheint nicht im allgemeinen Feed, auf der Karte oder in der Suche.",
+  "visibilityPublicHint": "Alle sehen sie im allgemeinen Feed, mit dieser Gemeinschaft als Kennzeichnung.",
+  "communityOnlyBadge": "Nur Gemeinschaft",
+  "joinModeLabel": "Wer kann beitreten?",
+  "joinModeOpen": "Offen — alle können beitreten",
+  "joinModeApproval": "Freigabe — du gibst Anfragen frei",
+  "joinModeHint": "Mit Freigabe stellen Nachbarn eine Anfrage und du (oder ein Moderator) gibst sie frei. Ein Einladungscode oder QR-Link tritt sofort bei.",
+  "approvalBadge": "Beitritt mit Freigabe",
+  "requestToJoin": "Beitritt anfragen",
+  "joinPending": "Anfrage ausstehend",
+  "joinPendingHint": "Der Eigentümer oder ein Moderator prüft deine Anfrage. Du erhältst eine Benachrichtigung.",
+  "cancelJoinRequest": "Anfrage zurückziehen",
+  "joinRejected": "Anfrage abgelehnt",
+  "joinRejectedHint": "Deine Anfrage wurde abgelehnt. Du kannst es erneut versuchen oder mit einem Einladungscode beitreten.",
+  "haveInviteCode": "Ich habe einen Einladungscode",
+  "inviteCodeLabel": "Einladungscode",
+  "joinWithCode": "Mit Code beitreten",
+  "inviteCodeInvalid": "Dieser Einladungscode ist für diese Gemeinschaft nicht gültig.",
+  "joinRequestSent": "Anfrage gesendet. Du wirst benachrichtigt, sobald sie geprüft wurde.",
+  "joinRequestsTitle": "Beitrittsanfragen",
+  "approveJoin": "Freigeben",
+  "noJoinRequests": "Keine offenen Beitrittsanfragen.",
+  "communityInviteTitle": "Nachbarn einladen",
+  "communityInviteHint": "Alle mit diesem Link oder Code treten sofort bei, auch bei aktiver Freigabe. Erneuere den Code, um alte Links ungültig zu machen.",
+  "regenerateCode": "Code erneuern",
+  "regenerateCodeConfirm": "Der alte Code und alte Links funktionieren dann nicht mehr. Fortfahren?",
+  "disableCode": "Code deaktivieren",
+  "codeDisabled": "Der Einladungscode ist aus. Erneuere ihn, um ihn wieder zu aktivieren.",
+  "copyInviteText": "Einladungstext kopieren",
+  "communityInviteMessage": "Tritt unserer Elver-Gemeinschaft \"{name}\" bei — Nachbarn helfen Nachbarn in der Nähe. {url} (Einladungscode: {code})",
+  "@communityInviteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "communityChat": "Gemeinschafts-Chat",
+  "communityChatHint": "Nur für Mitglieder. Genaue Adressen teilst du hier nur, wenn du möchtest.",
+  "pinnedAnnouncement": "Angeheftete Ankündigung",
+  "pinMessage": "Als Ankündigung anheften",
+  "unpinMessage": "Anheftung lösen",
+  "deleteMessage": "Nachricht löschen",
+  "chatMembersOnly": "Tritt dieser Gemeinschaft bei, um im Chat zu lesen und zu schreiben.",
+  "unreadCount": "{count} ungelesen",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pilotTemplateTitle": "Eindhovener Nachbarschafts-Pilot starten",
+  "pilotTemplateHint": "Eine fertige Gemeinschaft mit Freigabe für deine Straße oder Nachbarschaft. Name und Gebiet anpassen, dann Nachbarn mit dem QR-Plakat einladen.",
+  "pilotTemplateName": "Unsere Straße in Eindhoven",
+  "pilotTemplateArea": "Eindhoven",
+  "pilotTemplateDescription": "Nachbarn in unserem Teil von Eindhoven helfen einander: Werkzeug leihen, Fähigkeiten teilen, Hilfe in der Nähe anfragen. Nur unser ungefähres Gebiet ist sichtbar — genaue Adressen bleiben im Chat, nur wenn du möchtest.",
+  "posterTitle": "QR-Plakat",
+  "posterHeadline": "Nachbarn helfen Nachbarn",
+  "posterSubtitle": "Scanne, um \"{name}\" auf Elver beizutreten — hilf in der Nähe mit.",
+  "@posterSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "posterScanHint": "Richte deine Kamera auf den Code. Deine genaue Adresse wird nie öffentlich gezeigt.",
+  "communityMetricsTitle": "Gemeinschaften (Pilot)",
+  "metricsMembers": "Mitglieder",
+  "metricsPendingJoins": "Offene Beitritte",
+  "communityLinkUnavailable": "Dieser Gemeinschafts-Link ist nicht mehr verfügbar.",
+  "openPoster": "QR-Plakat"
 }

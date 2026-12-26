@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/invite.dart';
+import '../../core/models/community_model.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/app_logo.dart';
@@ -119,6 +120,117 @@ class InviteScreen extends StatelessWidget {
                   // invite: Play (coming soon) + iOS/Web.
                   const PlatformCard(showInviteButton: false),
                 ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Printable QR poster for a community pilot: big code, community
+/// name, invite code for people who prefer typing. Screenshot or
+/// print this page for the hallway / community centre board.
+class CommunityPosterScreen extends StatelessWidget {
+  final CommunityModel community;
+  final String inviteCode;
+  const CommunityPosterScreen(
+      {super.key, required this.community, required this.inviteCode});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final url = communityInviteUrl(community.id, inviteCode);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.posterTitle)),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(28, 32, 28, 32),
+                decoration: BoxDecoration(
+                  gradient: AppColors.heroGradient,
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(child: AppLogo(size: 56)),
+                    const SizedBox(height: 18),
+                    Text(
+                      l10n.posterHeadline,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      l10n.posterSubtitle(community.name),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontSize: 15, height: 1.45, color: Colors.white70),
+                    ),
+                    const SizedBox(height: 24),
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: QrImageView(
+                          data: url,
+                          size: 240,
+                          backgroundColor: Colors.white,
+                          eyeStyle: const QrEyeStyle(
+                            eyeShape: QrEyeShape.square,
+                            color: AppColors.primaryDark,
+                          ),
+                          dataModuleStyle: const QrDataModuleStyle(
+                            dataModuleShape: QrDataModuleShape.square,
+                            color: AppColors.primaryDark,
+                          ),
+                          semanticsLabel: url,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      '${l10n.inviteCodeLabel}: $inviteCode',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.1,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SelectableText(
+                      url,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontSize: 12.5, color: Colors.white70),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      l10n.posterScanHint,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontSize: 12.5, height: 1.4, color: Colors.white70),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

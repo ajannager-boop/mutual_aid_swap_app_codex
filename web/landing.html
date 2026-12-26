@@ -164,12 +164,16 @@
     var params = new URLSearchParams(location.search);
     var listing = params.get('listing');
     var ref = params.get('ref');
+    var community = params.get('community');
+    var code = params.get('code');
 
-    // Forward listing/ref into the app so deep links and referral
-    // tags survive the landing page.
+    // Forward listing/ref/community into the app so deep links
+    // and referral tags survive the landing page.
     var appParams = new URLSearchParams();
     if (listing) appParams.set('listing', listing);
     if (ref) appParams.set('ref', ref);
+    if (community) appParams.set('community', community);
+    if (community && code) appParams.set('code', code);
     var appUrl = '/' + (appParams.toString() ? '?' + appParams.toString() : '');
     document.getElementById('openApp').href = appUrl;
 
