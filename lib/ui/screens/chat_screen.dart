@@ -5,6 +5,7 @@ import '../../core/models/application_model.dart';
 import '../../core/models/message_model.dart';
 import '../../core/models/request_model.dart';
 import '../../core/providers.dart';
+import '../../core/application_flow.dart';
 import '../../core/connections_logic.dart';
 import '../../core/rate_limiter.dart';
 import '../../core/theme/app_theme.dart';
@@ -99,9 +100,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           .showSnackBar(SnackBar(content: Text(l10n.groupFull)));
       return;
     }
-    await ref
-        .read(applicationRepositoryProvider)
-        .setStatus(widget.application.id, 'active');
+    try {
+      await ref
+          .read(applicationRepositoryProvider)
+          .setStatus(widget.application.id, 'active');
+    } on CapacityFullException {
+      // Lost the race for the last spot (selection is transactional).
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.groupFull)));
+      return;
+    }
     await ref.read(notificationRepositoryProvider).notify(
           recipientId: widget.application.applicantId,
           type: NotificationType.applicationAccepted,
@@ -336,7 +345,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           await ref.read(notificationRepositoryProvider).notify(
                 recipientId: other.applicantId,
                 type: NotificationType.notSelected,
-                actorId: widget.application.ownerId,
+                actorId: _uid,
                 actorName: widget.request.ownerName,
                 listingId: widget.request.id,
                 listingTitle: widget.request.title,
@@ -474,9 +483,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         Align(
                       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
                       child: GestureDetector(
-                        onLongPress: m.isPhoto
-                            ? null
-                            : () => copyChatText(context, m.text),
+                        onLongPress: () => showMessageActions(
+                          context,
+                          message: m,
+                          listingId: widget.request.id,
+                          reporterId: _uid,
+                          scope: 'application',
+                          scopeId: widget.application.id,
+                        ),
                         child: Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

@@ -308,6 +308,47 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
                                       _snack(l10n.listingDeleted);
                                     },
                                   ),
+                                  if (report.targetType == 'photo' ||
+                                      report.targetType == 'message' ||
+                                      report.targetType == 'rating')
+                                    TextButton.icon(
+                                      icon: const Icon(
+                                          Icons.delete_sweep_outlined,
+                                          size: 16),
+                                      label: Text(l10n.deleteReportedContent),
+                                      style: TextButton.styleFrom(
+                                          foregroundColor:
+                                              const Color(0xFFC62828)),
+                                      onPressed: () async {
+                                        if (!await _confirm(
+                                            l10n.deleteReportedContent,
+                                            l10n.deleteReportedContentBody,
+                                            l10n.commonDelete)) {
+                                          return;
+                                        }
+                                        final repo = ref.read(
+                                            moderationRepositoryProvider);
+                                        switch (report.targetType) {
+                                          case 'photo':
+                                            await repo.deleteListingPhoto(
+                                                report.listingId);
+                                          case 'message':
+                                            await repo.deleteMessage(
+                                              scope: report.scope,
+                                              scopeId: report.scopeId,
+                                              messageId: report.targetId,
+                                            );
+                                          case 'rating':
+                                            await repo.deleteRating(
+                                                report.targetId);
+                                        }
+                                        await repo.setReportStatus(
+                                            report.id, 'reviewed');
+                                        if (!mounted) return;
+                                        setState(() => _openOnly = false);
+                                        _snack(l10n.reportedContentDeleted);
+                                      },
+                                    ),
                                   FutureBuilder<bool>(
                                     future: _isBanned(report.ownerId),
                                     builder: (ctx, bannedSnap) {

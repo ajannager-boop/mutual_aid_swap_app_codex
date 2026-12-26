@@ -43,7 +43,7 @@ class PersonalRepository {
         .collection('favorites')
         .doc(listingId);
     if (favorite) {
-      await doc.set({'createdAt': DateTime.now().toIso8601String()});
+      await doc.set({'createdAt': FieldValue.serverTimestamp()});
     } else {
       await doc.delete();
     }
@@ -67,10 +67,8 @@ class PersonalRepository {
         .snapshots()
         .map((snap) => {
               for (final d in snap.docs)
-                if (DateTime.tryParse(
-                        (d.data()['lastReadAt'] ?? '').toString()) !=
-                    null)
-                  d.id: DateTime.parse(d.data()['lastReadAt'].toString()),
+                if (_readAt(d.data()['lastReadAt']) != null)
+                  d.id: _readAt(d.data()['lastReadAt'])!,
             });
   }
 
@@ -86,10 +84,17 @@ class PersonalRepository {
           .doc(uid)
           .collection('readState')
           .doc(threadKey)
-          .set({'lastReadAt': DateTime.now().toIso8601String()});
+          .set({'lastReadAt': FieldValue.serverTimestamp()});
     } catch (_) {
       // Read markers are best-effort; a failed write only means the
       // badge lingers until the next open.
     }
   }
+}
+
+/// Read markers are server timestamps now; legacy docs hold ISO
+/// strings. Parse both.
+DateTime? _readAt(dynamic value) {
+  if (value is Timestamp) return value.toDate();
+  return DateTime.tryParse((value ?? '').toString());
 }

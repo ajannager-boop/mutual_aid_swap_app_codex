@@ -2,6 +2,25 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/notification_model.dart';
 import 'notification_repository.dart';
 
+/// Deterministic notification id used when the caller does not pass
+/// an explicit dedupe key: one notice per type + target + actor per
+/// day. Repeat events the same day collide (rules deny the update
+/// the second write becomes, which notify() swallows), which caps
+/// notification spam from a real connection without a server, and
+/// lets account deletion find and retract sent notices by id.
+String notificationDedupeKey({
+  required String type,
+  required String actorId,
+  String listingId = '',
+  String applicationId = '',
+  required DateTime day,
+}) {
+  final target = applicationId.isNotEmpty ? applicationId : listingId;
+  final stamp = '${day.year}${day.month.toString().padLeft(2, '0')}'
+      '${day.day.toString().padLeft(2, '0')}';
+  return '${type}_${target}_${actorId}_$stamp';
+}
+
 class NotificationRepositoryImpl implements NotificationRepository {
   final _db = FirebaseFirestore.instance;
 
@@ -65,10 +84,12 @@ class NotificationRepositoryImpl implements NotificationRepository {
   }) async {
     if (recipientId.isEmpty) return;
     // Self-notifications are blocked except the system-style
-    // listing-expiry notice the owner generates for themselves.
+    // notices the owner generates for themselves (expiry, event
+    // reminder, weekly republish).
     if (recipientId == actorId &&
         type != 'listing_expired' &&
-        type != 'event_reminder') {
+        type != 'event_reminder' &&
+        type != 'listing_republished') {
       return;
     }
     final data = <String, dynamic>{
@@ -84,14 +105,18 @@ class NotificationRepositoryImpl implements NotificationRepository {
       'createdAt': FieldValue.serverTimestamp(),
     };
     try {
-      if (dedupeKey != null && dedupeKey.isNotEmpty) {
-        // Deterministic id throttles repeats (e.g. one message
-        // notification per thread per day); rules deny the update a
-        // second write would become, and that denial is expected.
-        await _inbox(recipientId).doc(dedupeKey).set(data);
-      } else {
-        await _inbox(recipientId).add(data);
-      }
+      // Deterministic id throttles repeats (rules deny the update a
+      // second write would become, and that denial is expected).
+      final key = (dedupeKey != null && dedupeKey.isNotEmpty)
+          ? dedupeKey
+          : notificationDedupeKey(
+              type: type,
+              actorId: actorId,
+              listingId: listingId,
+              applicationId: applicationId,
+              day: DateTime.now(),
+            );
+      await _inbox(recipientId).doc(key).set(data);
     } catch (_) {
       // Notification delivery must never fail the underlying action.
     }

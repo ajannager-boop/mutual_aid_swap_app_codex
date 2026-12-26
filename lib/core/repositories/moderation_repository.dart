@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../demo/demo_store.dart';
+import 'listing_cascade.dart';
 
 /// One filed report (moderation view).
 class ReportEntry {
@@ -11,6 +12,12 @@ class ReportEntry {
   final String reason;
   final String status; // open | reviewed | dismissed
   final DateTime? createdAt;
+  // Exact moderation target: listing | photo | message | rating |
+  // user, plus scope/scopeId locating a reported message's thread.
+  final String targetType;
+  final String targetId;
+  final String scope;
+  final String scopeId;
 
   const ReportEntry({
     required this.id,
@@ -20,6 +27,10 @@ class ReportEntry {
     required this.reason,
     required this.status,
     this.createdAt,
+    this.targetType = 'listing',
+    this.targetId = '',
+    this.scope = '',
+    this.scopeId = '',
   });
 }
 
@@ -59,6 +70,10 @@ class ModerationRepository {
                 reason: (r['reason'] ?? 'other').toString(),
                 status: (r['status'] ?? 'open').toString(),
                 createdAt: DateTime.tryParse((r['createdAt'] ?? '').toString()),
+                targetType: (r['targetType'] ?? 'listing').toString(),
+                targetId: (r['targetId'] ?? r['listingId'] ?? '').toString(),
+                scope: (r['scope'] ?? '').toString(),
+                scopeId: (r['scopeId'] ?? '').toString(),
               ))
           .toList()
         ..sort((a, b) => (b.createdAt ?? DateTime(0))
@@ -85,6 +100,11 @@ class ModerationRepository {
                 reason: (data['reason'] ?? 'other').toString(),
                 status: (data['status'] ?? 'open').toString(),
                 createdAt: ts is Timestamp ? ts.toDate() : null,
+                targetType: (data['targetType'] ?? 'listing').toString(),
+                targetId:
+                    (data['targetId'] ?? data['listingId'] ?? '').toString(),
+                scope: (data['scope'] ?? '').toString(),
+                scopeId: (data['scopeId'] ?? '').toString(),
               );
             }).toList());
   }
@@ -100,16 +120,59 @@ class ModerationRepository {
     });
   }
 
-  /// Removes a listing and its photo doc (moderation action).
+  /// Removes a listing with its applications, chats and photo
+  /// (moderation cascade; admin rules allow deleting all of it).
   Future<void> deleteListing(String listingId) async {
     if (_demo) {
       DemoStore.instance.deleteRequest(listingId);
       return;
     }
+    await deleteListingCascade(_db, listingId,
+        deleterUid: '', isModerator: true);
+  }
+
+  /// Removes a reported listing photo and clears the listing's
+  /// hasPhoto flag (admin rules allow exactly that flag flip).
+  Future<void> deleteListingPhoto(String listingId) async {
+    if (_demo) {
+      DemoStore.instance.deleteListingPhotoById(listingId);
+      return;
+    }
+    await _db.collection('listingPhotos').doc(listingId).delete();
     try {
-      await _db.collection('listingPhotos').doc(listingId).delete();
+      await _db
+          .collection('requests')
+          .doc(listingId)
+          .update({'hasPhoto': false});
     } catch (_) {}
-    await _db.collection('requests').doc(listingId).delete();
+  }
+
+  /// Removes a reported message and its chat-photo bytes, if any.
+  Future<void> deleteMessage({
+    required String scope,
+    required String scopeId,
+    required String messageId,
+  }) async {
+    if (_demo) {
+      DemoStore.instance.deleteMessageById(scope, scopeId, messageId);
+      return;
+    }
+    try {
+      await _db.collection('chatPhotos').doc(messageId).delete();
+    } catch (_) {}
+    final messages = scope == 'group'
+        ? _db.collection('requests').doc(scopeId).collection('groupMessages')
+        : _db.collection('applications').doc(scopeId).collection('messages');
+    await messages.doc(messageId).delete();
+  }
+
+  /// Removes a reported rating.
+  Future<void> deleteRating(String ratingId) async {
+    if (_demo) {
+      DemoStore.instance.deleteRatingById(ratingId);
+      return;
+    }
+    await _db.collection('ratings').doc(ratingId).delete();
   }
 
   Future<bool> isBanned(String uid) async {

@@ -8,7 +8,9 @@ import 'package:intl/intl.dart';
 import '../../core/chat_format.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/models/message_model.dart';
 import '../../l10n/app_localizations.dart';
+import 'safety_menu.dart';
 
 String chatTimeLabel(DateTime at) =>
     '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
@@ -221,6 +223,61 @@ class ChatPhotoBubble extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Long-press actions for a chat bubble: copy (text messages) and
+/// report (other people's messages/photos). The report names the
+/// exact message id + thread so moderation can delete precisely
+/// that message and its photo bytes.
+Future<void> showMessageActions(
+  BuildContext context, {
+  required MessageModel message,
+  required String listingId,
+  required String reporterId,
+  required String scope,
+  required String scopeId,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  final mine = message.senderId == reporterId;
+  final action = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!message.isPhoto)
+            ListTile(
+              leading: const Icon(Icons.copy_rounded),
+              title: Text(l10n.copyMessage),
+              onTap: () => Navigator.pop(ctx, 'copy'),
+            ),
+          if (!mine)
+            ListTile(
+              leading: const Icon(Icons.flag_outlined),
+              title: Text(l10n.report),
+              onTap: () => Navigator.pop(ctx, 'report'),
+            ),
+        ],
+      ),
+    ),
+  );
+  if (!context.mounted) return;
+  if (action == 'copy') {
+    await copyChatText(context, message.text);
+  } else if (action == 'report') {
+    await showReportDialog(
+      context,
+      listingId: listingId,
+      ownerId: message.senderId,
+      reporterId: reporterId,
+      targetType: 'message',
+      targetId: message.id,
+      scope: scope,
+      scopeId: scopeId,
+      hasPhoto: message.isPhoto,
     );
   }
 }

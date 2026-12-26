@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../application_flow.dart';
 import '../models/application_model.dart';
 import 'application_repository.dart';
 
@@ -102,34 +103,83 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
       status: waitlist ? 'waitlisted' : 'pending',
       intro: intro.trim(),
     );
-    await doc.set(application.toJson()..remove('id'));
+    await doc.set(application.toJson()
+      ..remove('id')
+      // Server timestamp the client cannot forge (rules require
+      // createdAtTs == request.time on create, immutable after).
+      ..['createdAtTs'] = FieldValue.serverTimestamp());
     return true;
   }
 
+  /// Status transitions that touch the listing's participant list
+  /// (select / remove / withdraw / complete) run as one Firestore
+  /// transaction over the application + listing documents: the
+  /// capacity check reads the live participants list inside the
+  /// transaction, so two concurrent selections for the last spot
+  /// cannot both commit (the loser retries, sees the listing full
+  /// and throws [CapacityFullException]). Rules independently cap
+  /// participants at capacity + 1 and require added participants
+  /// to hold a real application.
   @override
   Future<void> setStatus(String applicationId, String status) async {
     final ref = _db.collection('applications').doc(applicationId);
-    await ref.update({'status': status});
-    if (status == 'active') {
-      // Keep the accepted applicant in participants so they may mark
-      // the listing completed; chat itself is gated by the application.
-      final snap = await ref.get();
-      final data = snap.data();
-      if (data != null) {
-        await _db.collection('requests').doc(data['requestId'] as String).update({
-          'participants': FieldValue.arrayUnion([data['applicantId']]),
+    const transactional = {'active', 'removed', 'withdrawn', 'completed'};
+    if (!transactional.contains(status)) {
+      await ref.update({'status': status});
+      return;
+    }
+    await _db.runTransaction((txn) async {
+      final appSnap = await txn.get(ref);
+      final app = appSnap.data();
+      if (app == null) throw StateError('application-missing');
+      final requestId = app['requestId'] as String;
+      final applicantId = app['applicantId'] as String;
+      final listingRef = _db.collection('requests').doc(requestId);
+      final listingSnap = await txn.get(listingRef);
+      final listing = listingSnap.data();
+      final participants = ((listing?['participants'] as List<dynamic>?) ??
+              const [])
+          .map((e) => e.toString())
+          .toList();
+      final ownerId = (listing?['ownerId'] ?? app['ownerId']).toString();
+      final capacity = (listing?['capacity'] as num?)?.toInt() ?? 1;
+
+      if (status == 'active') {
+        if (!canSelectInto(
+          participants: participants,
+          ownerId: ownerId,
+          capacity: capacity,
+          applicantId: applicantId,
+        )) {
+          throw const CapacityFullException();
+        }
+        txn.update(ref, {'status': status});
+        if (listing != null && !participants.contains(applicantId)) {
+          txn.update(listingRef, {
+            'participants': [...participants, applicantId],
+          });
+        }
+        return;
+      }
+      txn.update(ref, {'status': status});
+      if (listing == null) return;
+      if ((status == 'removed' || status == 'withdrawn') &&
+          participants.contains(applicantId)) {
+        // Only touch the listing when the applicant actually holds
+        // a spot: a no-op participants write by a non-participant
+        // withdrawer would be denied by rules and fail the txn.
+        txn.update(listingRef, {
+          'participants':
+              participants.where((p) => p != applicantId).toList(),
         });
       }
-    }
-    if (status == 'removed' || status == 'rejected' || status == 'withdrawn') {
-      final snap = await ref.get();
-      final data = snap.data();
-      if (data != null) {
-        await _db.collection('requests').doc(data['requestId'] as String).update({
-          'participants': FieldValue.arrayRemove([data['applicantId']]),
-        });
+      if (status == 'completed' && capacity <= 1) {
+        // One-to-one completion closes the listing atomically with
+        // the connection (group events close separately once every
+        // participant is resolved).
+        txn.update(listingRef, {'status': 'completed'});
       }
-    }
+    });
   }
 
   @override

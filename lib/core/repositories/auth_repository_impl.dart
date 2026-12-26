@@ -104,6 +104,21 @@ class AuthRepositoryImpl implements AuthRepository {
       throw FirebaseAuthException(code: 'requires-recent-login');
     }
 
+    // Best-effort orphan cleanup: each step is isolated so one
+    // denied query (e.g. messages under an application that is not
+    // in a chat status, which rules make unreadable) cannot abort
+    // the whole deletion half-way. Critical steps (own listings,
+    // applications, profile) still throw so the user can retry
+    // while the account exists; the rest is documented residue in
+    // docs/SECURITY_NOTES.md (counterparty messages, ratings about
+    // the user, reports about the user, block entries naming the
+    // uid in other users' private lists).
+    Future<void> bestEffort(Future<void> Function() step) async {
+      try {
+        await step();
+      } catch (_) {}
+    }
+
     Future<void> deleteDocs(
         Iterable<DocumentReference<Map<String, dynamic>>> refs) async {
       var batch = _db.batch();
@@ -124,7 +139,9 @@ class AuthRepositoryImpl implements AuthRepository {
       await deleteDocs(snap.docs.map((d) => d.reference));
     }
 
-    // Own sent messages plus their chat-photo bytes.
+    // Own sent messages plus their chat-photo bytes. Querying a
+    // thread rules make unreadable (non-chat status) throws; the
+    // caller isolates that per thread.
     Future<void> deleteOwnMessages(
         CollectionReference<Map<String, dynamic>> messages) async {
       final snap =
@@ -135,39 +152,126 @@ class AuthRepositoryImpl implements AuthRepository {
       await deleteDocs(snap.docs.map((d) => d.reference));
     }
 
-    // Own listing photos, then own listings.
+    // Gather everything first; ids are needed for the deterministic
+    // notification cleanup after the source docs are gone.
     final ownListings = await _db
         .collection('requests')
         .where('ownerId', isEqualTo: uid)
         .get();
-    await deleteDocs(ownListings.docs
-        .where((d) => d.data()['hasPhoto'] == true)
-        .map((d) => _db.collection('listingPhotos').doc(d.id)));
-    await deleteDocs(ownListings.docs.map((d) => d.reference));
-    // Group messages sent in other people's groups.
     final joined = await _db
         .collection('requests')
         .where('participants', arrayContains: uid)
         .get();
-    for (final listing in joined.docs) {
-      if (listing.data()['ownerId'] == uid) continue;
-      await deleteOwnMessages(
-          listing.reference.collection('groupMessages'));
-    }
-    // Applications on both sides, with own sent messages first.
+    final appsById = <String, Map<String, dynamic>>{};
     for (final field in ['applicantId', 'ownerId']) {
       final apps = await _db
           .collection('applications')
           .where(field, isEqualTo: uid)
           .get();
       for (final app in apps.docs) {
-        await deleteOwnMessages(app.reference.collection('messages'));
+        appsById[app.id] = app.data();
       }
-      await deleteDocs(apps.docs.map((d) => d.reference));
     }
-    // Ratings given, then profile subcollections and the profile.
-    await deleteQuery(
-        _db.collection('ratings').where('fromUid', isEqualTo: uid));
+
+    // Own group messages everywhere: own groups and joined groups.
+    for (final listing in [...ownListings.docs, ...joined.docs]) {
+      await bestEffort(() =>
+          deleteOwnMessages(listing.reference.collection('groupMessages')));
+    }
+    // Own 1:1 messages in every application thread.
+    for (final appId in appsById.keys) {
+      await bestEffort(() => deleteOwnMessages(
+          _db.collection('applications').doc(appId).collection('messages')));
+    }
+    // Leave other people's groups (participants self-removal).
+    for (final listing in joined.docs) {
+      if (listing.data()['ownerId'] == uid) continue;
+      await bestEffort(() => listing.reference.update({
+            'participants': FieldValue.arrayRemove([uid]),
+          }));
+    }
+    // Notifications sent to others: deterministic ids only, and
+    // rules let the actor retract their own notices. Day-stamped
+    // ids are swept for the last 30 days; deleting a missing doc
+    // is a no-op. Legacy random-id notices cannot be found.
+    await bestEffort(() async {
+      final refs = <DocumentReference<Map<String, dynamic>>>[];
+      DocumentReference<Map<String, dynamic>> inbox(
+              String recipient, String id) =>
+          _db.collection('users').doc(recipient).collection('notifications').doc(id);
+      String stamp(DateTime d) =>
+          '${d.year}${d.month.toString().padLeft(2, '0')}'
+          '${d.day.toString().padLeft(2, '0')}';
+      final days = [
+        for (var i = 0; i < 30; i++)
+          stamp(DateTime.now().subtract(Duration(days: i))),
+      ];
+      for (final entry in appsById.entries) {
+        final app = entry.value;
+        final other = (app['ownerId'] == uid
+                ? app['applicantId']
+                : app['ownerId'])
+            .toString();
+        final requestId = (app['requestId'] ?? '').toString();
+        if (app['applicantId'] == uid) {
+          refs.add(inbox(other, 'interest_${requestId}_$uid'));
+        }
+        for (final day in days) {
+          refs.add(inbox(other, 'msg_${entry.key}_${other}_$day'));
+          for (final type in const [
+            'application_accepted',
+            'application_rejected',
+            'chat_started',
+            'not_selected',
+            'spot_opened',
+            'participant_removed',
+            'applicant_withdrawn',
+            'message_received',
+            'help_completed',
+            'event_completed',
+            'listing_closed',
+          ]) {
+            refs.add(inbox(other, '${type}_${entry.key}_${uid}_$day'));
+          }
+        }
+      }
+      for (final listing in [...ownListings.docs, ...joined.docs]) {
+        final participants =
+            ((listing.data()['participants'] as List<dynamic>?) ?? const [])
+                .map((e) => e.toString())
+                .where((p) => p != uid);
+        for (final participant in participants) {
+          for (final day in days) {
+            refs.add(inbox(
+                participant, 'gm_${listing.id}_${participant}_$day'));
+            refs.add(inbox(participant,
+                'group_message_${listing.id}_${uid}_$day'));
+            refs.add(inbox(
+                participant, 'event_cancelled_${listing.id}_${uid}_$day'));
+          }
+        }
+      }
+      await deleteDocs(refs);
+    });
+    // Reports filed by this user (rules allow the reporter to list
+    // and delete their own). Reports about the user stay.
+    await bestEffort(() => deleteQuery(
+        _db.collection('reports').where('reporterId', isEqualTo: uid)));
+    // Ratings given.
+    await bestEffort(() => deleteQuery(
+        _db.collection('ratings').where('fromUid', isEqualTo: uid)));
+
+    // Own listings with photo docs (critical: retryable on failure).
+    await deleteDocs(ownListings.docs
+        .where((d) => d.data()['hasPhoto'] == true)
+        .map((d) => _db.collection('listingPhotos').doc(d.id)));
+    await deleteDocs(ownListings.docs.map((d) => d.reference));
+    // Applications on both sides (critical). Counterparty messages
+    // in the threads stay orphaned under the deleted application,
+    // which rules make unreadable; see docs/SECURITY_NOTES.md.
+    await deleteDocs(appsById.keys
+        .map((id) => _db.collection('applications').doc(id)));
+    // Profile subcollections and the profile (critical).
     final userDoc = _db.collection('users').doc(uid);
     for (final sub in accountDeletionSubcollections) {
       await deleteQuery(userDoc.collection(sub));
@@ -237,7 +341,10 @@ class AuthRepositoryImpl implements AuthRepository {
     final publicData = user.toJson()
       ..remove('uid')
       ..remove('email')
-      ..['emailVerified'] = _auth.currentUser?.emailVerified ?? false;
+      ..['emailVerified'] = _auth.currentUser?.emailVerified ?? false
+      // Server timestamp the client cannot forge (rules require
+      // createdAtTs == request.time on profile create).
+      ..['createdAtTs'] = FieldValue.serverTimestamp();
     await _db.collection('users').doc(user.uid).set(publicData);
     if (user.email.isNotEmpty) {
       await _db

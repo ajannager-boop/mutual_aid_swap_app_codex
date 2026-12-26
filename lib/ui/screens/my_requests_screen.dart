@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/models/application_model.dart';
 import '../../core/models/request_model.dart';
+import '../../core/application_flow.dart';
 import '../../core/constants.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
@@ -266,9 +267,14 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       _snack(l10n.groupFull);
       return;
     }
-    await ref
-        .read(applicationRepositoryProvider)
-        .setStatus(a.id, 'active');
+    try {
+      await ref
+          .read(applicationRepositoryProvider)
+          .setStatus(a.id, 'active');
+    } on CapacityFullException {
+      _snack(l10n.groupFull);
+      return;
+    }
     await _notifyApp(a, NotificationType.applicationAccepted);
     if (active + 1 >= listing.capacity) {
       final others = _apps.where((x) =>

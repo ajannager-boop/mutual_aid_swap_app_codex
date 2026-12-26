@@ -714,9 +714,14 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                       alignment:
                           mine ? Alignment.centerRight : Alignment.centerLeft,
                       child: GestureDetector(
-                        onLongPress: m.isPhoto
-                            ? null
-                            : () => copyChatText(context, m.text),
+                        onLongPress: () => showMessageActions(
+                          context,
+                          message: m,
+                          listingId: _req.id,
+                          reporterId: _uid,
+                          scope: 'group',
+                          scopeId: _req.id,
+                        ),
                         child: Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.symmetric(

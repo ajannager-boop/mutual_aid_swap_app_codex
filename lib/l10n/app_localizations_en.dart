@@ -1346,6 +1346,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteListing => 'Delete listing';
 
   @override
+  String get deleteReportedContent => 'Delete reported content';
+
+  @override
+  String get deleteReportedContentBody =>
+      'The reported content will be permanently deleted.';
+
+  @override
+  String get reportedContentDeleted => 'Reported content deleted.';
+
+  @override
   String get deleteListingBody =>
       'This listing and its photo will be permanently deleted.';
 
@@ -1629,6 +1639,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messageCopied => 'Message copied';
+
+  @override
+  String get copyMessage => 'Copy message';
 
   @override
   String get linkCopied => 'Link copied';

@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../geo.dart';
 import '../models/request_model.dart';
+import 'listing_cascade.dart';
 import 'request_repository.dart';
 
 class RequestRepositoryImpl implements RequestRepository {
@@ -69,7 +71,10 @@ class RequestRepositoryImpl implements RequestRepository {
     );
     await doc.set(request.toJson()
       ..remove('id')
-      ..['participants'] = [ownerId]);
+      ..['participants'] = [ownerId]
+      // Server timestamp the client cannot forge (rules require
+      // createdAtTs == request.time on create, immutable after).
+      ..['createdAtTs'] = FieldValue.serverTimestamp());
     return request;
   }
 
@@ -90,7 +95,14 @@ class RequestRepositoryImpl implements RequestRepository {
 
   @override
   Future<void> deleteRequest(String id) async {
-    await _db.collection('requests').doc(id).delete();
+    // Cascade applications/chats/photo best-effort so deleting a
+    // listing does not orphan them (see listing_cascade.dart).
+    await deleteListingCascade(
+      _db,
+      id,
+      deleterUid: FirebaseAuth.instance.currentUser?.uid ?? '',
+      isModerator: false,
+    );
   }
 
   @override

@@ -2,6 +2,75 @@ import 'package:flutter/material.dart';
 import '../../core/repositories/safety_repository.dart';
 import '../../l10n/app_localizations.dart';
 
+/// Shared report dialog: reason picker, then a deterministic-id
+/// report naming the exact target (listing/photo/message/rating)
+/// so moderation can delete precisely that content. Repeat reports
+/// of the same target collide instead of flooding the queue.
+Future<void> showReportDialog(
+  BuildContext context, {
+  required String listingId,
+  required String ownerId,
+  required String reporterId,
+  String targetType = 'listing',
+  String targetId = '',
+  String scope = '',
+  String scopeId = '',
+  bool hasPhoto = false,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  final reasons = <(String, String)>[
+    if (hasPhoto) ('photo', l10n.reportReasonPhoto),
+    ('spam', l10n.reportReasonSpam),
+    ('inappropriate', l10n.reportReasonInappropriate),
+    ('safety', l10n.reportReasonSafety),
+    ('other', l10n.reportReasonOther),
+  ];
+  final selected = await showDialog<String>(
+    context: context,
+    builder: (ctx) => SimpleDialog(
+      title: Text(l10n.reportListingTitle),
+      children: reasons
+          .map(
+            (r) => SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, r.$1),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(r.$2),
+              ),
+            ),
+          )
+          .toList(),
+    ),
+  );
+  if (selected == null || !context.mounted) return;
+  try {
+    await SafetyRepository().reportListing(
+      listingId: listingId,
+      ownerId: ownerId,
+      reporterId: reporterId,
+      reason: selected,
+      // A photo-reason report on a listing targets the photo doc
+      // so moderation can remove just the photo.
+      targetType: selected == 'photo' && targetType == 'listing'
+          ? 'photo'
+          : targetType,
+      targetId: targetId,
+      scope: scope,
+      scopeId: scopeId,
+    );
+  } catch (_) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.errorStateHint)),
+    );
+    return;
+  }
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(l10n.reportSent)),
+  );
+}
+
 /// Overflow menu with Report / Block for a listing or chat partner.
 class SafetyMenu extends StatelessWidget {
   final String listingId;
@@ -24,52 +93,13 @@ class SafetyMenu extends StatelessWidget {
     this.hasPhoto = false,
   });
 
-  Future<void> _report(BuildContext context) async {
-    final l10n = AppLocalizations.of(context)!;
-    final reasons = <(String, String)>[
-      if (hasPhoto) ('photo', l10n.reportReasonPhoto),
-      ('spam', l10n.reportReasonSpam),
-      ('inappropriate', l10n.reportReasonInappropriate),
-      ('safety', l10n.reportReasonSafety),
-      ('other', l10n.reportReasonOther),
-    ];
-    final selected = await showDialog<String>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: Text(l10n.reportListingTitle),
-        children: reasons
-            .map(
-              (r) => SimpleDialogOption(
-                onPressed: () => Navigator.pop(ctx, r.$1),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Text(r.$2),
-                ),
-              ),
-            )
-            .toList(),
-      ),
-    );
-    if (selected == null || !context.mounted) return;
-    try {
-      await SafetyRepository().reportListing(
+  Future<void> _report(BuildContext context) => showReportDialog(
+        context,
         listingId: listingId,
         ownerId: ownerId,
         reporterId: reporterId,
-        reason: selected,
+        hasPhoto: hasPhoto,
       );
-    } catch (_) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.errorStateHint)),
-      );
-      return;
-    }
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.reportSent)),
-    );
-  }
 
   Future<void> _block(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;

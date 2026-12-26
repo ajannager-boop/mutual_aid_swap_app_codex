@@ -11,6 +11,7 @@ import '../../core/taxonomy.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/category_style.dart';
+import '../widgets/safety_menu.dart';
 import 'request_detail_screen.dart';
 
 const _languageNames = {
@@ -292,6 +293,30 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                         style: TextStyle(
                                             fontSize: 12, color: muted),
                                       ),
+                                      if (r.fromUid.isNotEmpty &&
+                                          r.fromUid !=
+                                              (DemoStore.instance.demoMode
+                                                  ? DemoStore.demoUid
+                                                  : currentFirebaseUid()))
+                                        IconButton(
+                                          tooltip: l10n.report,
+                                          visualDensity:
+                                              VisualDensity.compact,
+                                          icon: const Icon(
+                                              Icons.flag_outlined,
+                                              size: 17),
+                                          onPressed: () => showReportDialog(
+                                            context,
+                                            listingId: r.requestId,
+                                            ownerId: r.fromUid,
+                                            reporterId:
+                                                DemoStore.instance.demoMode
+                                                    ? DemoStore.demoUid
+                                                    : currentFirebaseUid(),
+                                            targetType: 'rating',
+                                            targetId: r.id,
+                                          ),
+                                        ),
                                     ],
                                   ),
                                   if (r.comment.isNotEmpty) ...[

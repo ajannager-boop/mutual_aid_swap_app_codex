@@ -25,7 +25,9 @@ class RatingRepositoryImpl implements RatingRepository {
       comment: comment,
     );
     try {
-      await _db.collection('ratings').doc(id).set(rating.toJson()..remove('id'));
+      await _db.collection('ratings').doc(id).set(rating.toJson()
+        ..remove('id')
+        ..['createdAtTs'] = FieldValue.serverTimestamp());
     } on FirebaseException catch (e) {
       // Already rated (rules deny updates) — treat as done.
       if (e.code != 'permission-denied') rethrow;

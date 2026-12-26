@@ -1354,6 +1354,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get deleteListing => 'Advertentie verwijderen';
 
   @override
+  String get deleteReportedContent => 'Gemelde inhoud verwijderen';
+
+  @override
+  String get deleteReportedContentBody =>
+      'De gemelde inhoud wordt permanent verwijderd.';
+
+  @override
+  String get reportedContentDeleted => 'Gemelde inhoud verwijderd.';
+
+  @override
   String get deleteListingBody =>
       'Deze advertentie en de foto worden permanent verwijderd.';
 
@@ -1642,6 +1652,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get messageCopied => 'Bericht gekopieerd';
+
+  @override
+  String get copyMessage => 'Bericht kopiëren';
 
   @override
   String get linkCopied => 'Link gekopieerd';

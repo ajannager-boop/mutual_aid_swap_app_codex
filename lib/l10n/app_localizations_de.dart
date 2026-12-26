@@ -1358,6 +1358,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deleteListing => 'Anzeige löschen';
 
   @override
+  String get deleteReportedContent => 'Gemeldeten Inhalt löschen';
+
+  @override
+  String get deleteReportedContentBody =>
+      'Der gemeldete Inhalt wird endgültig gelöscht.';
+
+  @override
+  String get reportedContentDeleted => 'Gemeldeter Inhalt gelöscht.';
+
+  @override
   String get deleteListingBody =>
       'Diese Anzeige und ihr Foto werden dauerhaft gelöscht.';
 
@@ -1648,6 +1658,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get messageCopied => 'Nachricht kopiert';
+
+  @override
+  String get copyMessage => 'Nachricht kopieren';
 
   @override
   String get linkCopied => 'Link kopiert';

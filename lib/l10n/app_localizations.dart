@@ -2523,6 +2523,24 @@ abstract class AppLocalizations {
   /// **'Delete listing'**
   String get deleteListing;
 
+  /// No description provided for @deleteReportedContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete reported content'**
+  String get deleteReportedContent;
+
+  /// No description provided for @deleteReportedContentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The reported content will be permanently deleted.'**
+  String get deleteReportedContentBody;
+
+  /// No description provided for @reportedContentDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported content deleted.'**
+  String get reportedContentDeleted;
+
   /// No description provided for @deleteListingBody.
   ///
   /// In en, this message translates to:
@@ -3020,6 +3038,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Message copied'**
   String get messageCopied;
+
+  /// No description provided for @copyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy message'**
+  String get copyMessage;
 
   /// No description provided for @linkCopied.
   ///

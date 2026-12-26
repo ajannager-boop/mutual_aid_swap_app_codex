@@ -36,7 +36,9 @@ class MessageRepositoryImpl implements MessageRepository {
       senderId: senderId,
       text: text,
     );
-    await doc.set(message.toJson()..remove('id'));
+    await doc.set(message.toJson()
+      ..remove('id')
+      ..['createdAtTs'] = FieldValue.serverTimestamp());
   }
 
   static final Map<String, Uint8List?> _photoCache = {};
@@ -49,7 +51,11 @@ class MessageRepositoryImpl implements MessageRepository {
     required Uint8List bytes,
   }) async {
     final batch = _db.batch();
-    batch.set(messageDoc, message.toJson()..remove('id'));
+    batch.set(
+        messageDoc,
+        message.toJson()
+          ..remove('id')
+          ..['createdAtTs'] = FieldValue.serverTimestamp());
     batch.set(_db.collection('chatPhotos').doc(message.id), {
       'senderId': message.senderId,
       'scope': scope,
@@ -153,6 +159,8 @@ class MessageRepositoryImpl implements MessageRepository {
       senderName: senderName,
       text: text,
     );
-    await doc.set(message.toJson()..remove('id'));
+    await doc.set(message.toJson()
+      ..remove('id')
+      ..['createdAtTs'] = FieldValue.serverTimestamp());
   }
 }

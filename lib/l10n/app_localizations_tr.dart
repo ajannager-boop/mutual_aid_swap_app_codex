@@ -1346,6 +1346,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get deleteListing => 'İlanı sil';
 
   @override
+  String get deleteReportedContent => 'Bildirilen içeriği sil';
+
+  @override
+  String get deleteReportedContentBody =>
+      'Bildirilen içerik kalıcı olarak silinecek.';
+
+  @override
+  String get reportedContentDeleted => 'Bildirilen içerik silindi.';
+
+  @override
   String get deleteListingBody =>
       'Bu ilan ve fotoğrafı kalıcı olarak silinecek.';
 
@@ -1632,6 +1642,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get messageCopied => 'Mesaj kopyalandı';
+
+  @override
+  String get copyMessage => 'Mesajı kopyala';
 
   @override
   String get linkCopied => 'Bağlantı kopyalandı';

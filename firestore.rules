@@ -37,15 +37,37 @@ service cloud.firestore {
             && math.abs(v * 100 - math.floor(v * 100 + 0.5)) < 0.001);
     }
 
+    function isBoundedString(v, max) {
+      return v is string && v.size() <= max;
+    }
+
+    // Display/order dates stay ISO strings for compatibility with
+    // existing documents (mixed string/timestamp ordering would
+    // bury new docs under legacy ones in the feed and thread
+    // limits). Every main collection additionally carries a
+    // server-timestamp field the client cannot forge:
+    // createdAtTs == request.time on create, immutable afterwards.
+    function isIsoDateString(v) {
+      return v is string && v.size() >= 10 && v.size() <= 40;
+    }
+
     function validProfileFields(data) {
-      return data.get('name', '') is string
-        && data.get('name', '').size() <= 80
-        && data.get('bio', '') is string
-        && data.get('bio', '').size() <= 240
+      return data.keys().hasOnly([
+               'name', 'photoUrl', 'skills', 'bio', 'languages',
+               'locationLabel', 'countryCode', 'city', 'latitude',
+               'longitude', 'rating', 'helpGiven', 'helpReceived',
+               'emailVerified', 'createdAt', 'createdAtTs'])
+        && isBoundedString(data.get('name', ''), 80)
+        && isBoundedString(data.get('photoUrl', ''), 500)
+        && isBoundedString(data.get('bio', ''), 240)
         && data.get('skills', []) is list
         && data.get('skills', []).size() <= 12
         && data.get('languages', []) is list
         && data.get('languages', []).size() <= 8
+        && isBoundedString(data.get('locationLabel', ''), 80)
+        && isBoundedString(data.get('countryCode', ''), 3)
+        && isBoundedString(data.get('city', ''), 80)
+        && isIsoDateString(data.get('createdAt', ''))
         && isApproxCoord(data.get('latitude', null), 90)
         && isApproxCoord(data.get('longitude', null), 180);
     }
@@ -61,96 +83,222 @@ service cloud.firestore {
     // Public profiles: signed-in members can read the public doc, which
     // must never contain email/contact data. Private contact data lives
     // in users/{uid}/private/contact, readable/writable only by the owner.
+    // Banned users cannot create or update anything meaningful;
+    // deletes stay allowed so a banned user can still erase their
+    // account and data (account deletion must keep working).
     match /users/{userId} {
       allow get: if isSignedIn();
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId)
+      allow create: if isOwner(userId) && !isBanned()
         && validProfileFields(request.resource.data)
-        && !('email' in request.resource.data)
+        && request.resource.data.createdAtTs == request.time
         && request.resource.data.get('emailVerified', false)
              == request.auth.token.get('email_verified', false)
         && request.resource.data.get('rating', 0) == 0
         && request.resource.data.get('helpGiven', 0) == 0
         && request.resource.data.get('helpReceived', 0) == 0;
-      allow update: if isOwner(userId)
+      allow update: if isOwner(userId) && !isBanned()
         && validProfileFields(request.resource.data)
-        && !('email' in request.resource.data)
+        && request.resource.data.get('createdAtTs', null)
+             == resource.data.get('createdAtTs', null)
+        // Verified flag follows the token, or stays at its stored
+        // value (grandfathered if verification state changed).
         && request.resource.data.get('emailVerified',
              resource.data.get('emailVerified', false))
-             == request.auth.token.get('email_verified', false)
+             in [request.auth.token.get('email_verified', false),
+                 resource.data.get('emailVerified', false)]
         && request.resource.data.get('rating', 0)
              == resource.data.get('rating', 0)
         && request.resource.data.get('helpGiven', 0)
              == resource.data.get('helpGiven', 0)
         && request.resource.data.get('helpReceived', 0)
              == resource.data.get('helpReceived', 0);
-      allow delete: if isOwner(userId);
+      allow delete: if isOwner(userId) || resource == null;
 
       match /private/{docId} {
-        allow read, write: if isOwner(userId);
+        allow get, list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && !isBanned()
+          && request.resource.data.keys().hasOnly(['email'])
+          && isBoundedString(request.resource.data.get('email', ''), 254);
+        allow delete: if isOwner(userId) || resource == null;
       }
 
       // Who this user blocked; only they can see or change it.
       match /blocks/{blockedId} {
-        allow read, write: if isOwner(userId);
+        allow get, list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && !isBanned()
+          && blockedId != userId
+          && request.resource.data.keys().hasOnly(['name', 'createdAt'])
+          && isBoundedString(request.resource.data.get('name', ''), 80)
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isOwner(userId) || resource == null;
       }
 
       // Favorite listings and chat read markers: private per user.
       match /favorites/{listingId} {
-        allow read, write: if isOwner(userId);
+        allow get, list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && !isBanned()
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isOwner(userId) || resource == null;
       }
       match /readState/{threadKey} {
-        allow read, write: if isOwner(userId);
+        allow get, list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && !isBanned()
+          && request.resource.data.keys().hasOnly(['lastReadAt'])
+          && request.resource.data.lastReadAt == request.time;
+        allow delete: if isOwner(userId) || resource == null;
       }
 
       // In-app notification inbox. Other signed-in users may drop a
-      // typed event here (actor must be themselves, never a
-      // self-notification); only the recipient can read, mark read,
-      // or delete. Text is rendered client-side from type + params.
+      // typed event here (actor must be themselves); only the
+      // recipient can read or mark read. Without Cloud Functions
+      // (Blaze) the event cannot be generated server-side, so each
+      // type is verified against live state instead: the referenced
+      // application/listing must exist with the actor, recipient
+      // and status the type claims. A forged event therefore needs
+      // a real connection in the claimed state, which bounds abuse
+      // to the two parties of a real thread. Text is rendered
+      // client-side from type + params; actorName is display-only
+      // (actorId is the verified identity).
       match /notifications/{notificationId} {
+        function appData() {
+          return get(/databases/$(database)/documents/applications/$(request.resource.data.applicationId)).data;
+        }
+        function listingData() {
+          return get(/databases/$(database)/documents/requests/$(request.resource.data.listingId)).data;
+        }
+        // The actor's own application on the same listing (used by
+        // spot_opened / not_selected, where the actor is not the
+        // listing owner). Errors (no such application) deny.
+        function actorAppData() {
+          return get(/databases/$(database)/documents/applications/$(request.resource.data.listingId + '_' + request.auth.uid)).data;
+        }
+        function verifiedEvent() {
+          let d = request.resource.data;
+          let actor = request.auth.uid;
+          return (d.type == 'application_received'
+              && d.applicationId == d.listingId + '_' + actor
+              && appData().applicantId == actor
+              && appData().ownerId == userId
+              && appData().requestId == d.listingId
+              && appData().status
+                   in ['pending', 'waitlisted', 'chatting', 'active'])
+            || (d.type == 'chat_started'
+              && appData().ownerId == actor
+              && appData().applicantId == userId
+              && appData().requestId == d.listingId
+              && appData().status in ['chatting', 'active'])
+            || (d.type == 'application_accepted'
+              && appData().ownerId == actor
+              && appData().applicantId == userId
+              && appData().requestId == d.listingId
+              && appData().status in ['active', 'completed'])
+            || (d.type == 'application_rejected'
+              && appData().ownerId == actor
+              && appData().applicantId == userId
+              && appData().requestId == d.listingId
+              && appData().status == 'rejected')
+            || (d.type == 'not_selected'
+              && appData().applicantId == userId
+              && appData().requestId == d.listingId
+              && appData().status in ['waitlisted', 'not_selected']
+              && (appData().ownerId == actor
+                  || actorAppData().status in ['active', 'completed']))
+            || (d.type == 'spot_opened'
+              && appData().applicantId == userId
+              && appData().requestId == d.listingId
+              && appData().status == 'waitlisted'
+              && (appData().ownerId == actor
+                  || actorAppData().status in ['withdrawn', 'removed']))
+            || (d.type == 'participant_removed'
+              && ((d.applicationId != ''
+                    && appData().ownerId == actor
+                    && appData().applicantId == userId
+                    && appData().requestId == d.listingId
+                    && appData().status == 'removed')
+                  || (d.applicationId == ''
+                    && listingData().ownerId == actor
+                    && !(userId in listingData().get('participants', [])))))
+            || (d.type == 'applicant_withdrawn'
+              && appData().applicantId == actor
+              && appData().ownerId == userId
+              && appData().requestId == d.listingId
+              && appData().status == 'withdrawn')
+            || (d.type == 'message_received'
+              && appData().requestId == d.listingId
+              && appData().status in ['chatting', 'active', 'completed']
+              && ((appData().ownerId == actor
+                    && appData().applicantId == userId)
+                  || (appData().applicantId == actor
+                    && appData().ownerId == userId)))
+            || (d.type == 'help_completed'
+              && appData().requestId == d.listingId
+              && appData().status == 'completed'
+              && ((appData().ownerId == actor
+                    && appData().applicantId == userId)
+                  || (appData().applicantId == actor
+                    && appData().ownerId == userId))
+              && get(/databases/$(database)/documents/ratings/$(d.applicationId + '_' + actor)).data.stars
+                   == d.stars)
+            || (d.type == 'group_message'
+              && d.applicationId == ''
+              && actor in listingData().get('participants', [])
+              && userId in listingData().get('participants', []))
+            || (d.type == 'event_cancelled'
+              && listingData().ownerId == actor
+              && listingData().status == 'closed'
+              && (userId in listingData().get('participants', [])
+                  || get(/databases/$(database)/documents/applications/$(d.listingId + '_' + userId)).data.status
+                       == 'active'))
+            || (d.type == 'event_completed'
+              && appData().ownerId == actor
+              && appData().applicantId == userId
+              && appData().requestId == d.listingId
+              && appData().status == 'completed')
+            || (d.type == 'listing_closed'
+              && appData().ownerId == actor
+              && appData().applicantId == userId
+              && appData().requestId == d.listingId
+              && appData().status == 'not_selected')
+            // Self-generated notices: own listing expiry/republish
+            // and own upcoming-event reminder (no server scheduler).
+            || (userId == actor
+              && ((d.type in ['listing_expired', 'listing_republished']
+                    && listingData().ownerId == actor)
+                  || (d.type == 'event_reminder'
+                    && (listingData().ownerId == actor
+                        || actor in listingData().get('participants', [])))));
+        }
         allow read: if isOwner(userId);
-        // Recipient deletes own; the actor may retract their own
-        // "New interest" notice when withdrawing that interest.
+        // Recipient deletes own; the actor may retract a notice
+        // they sent (withdrawn interest, account deletion cleanup
+        // of deterministic notification ids in other inboxes).
         allow delete: if isOwner(userId)
-          || (isSignedIn() && resource.data.actorId == request.auth.uid
-              && resource.data.type == 'application_received'
-              && notificationId == 'interest_' + resource.data.applicationId);
+          || (isSignedIn()
+              && (resource == null
+                  || resource.data.actorId == request.auth.uid));
         allow create: if isSignedIn() && !isBanned()
+          && request.resource.data.actorId == request.auth.uid
           && (userId == request.auth.uid
               || !blockedEither(request.auth.uid, userId))
-          && request.resource.data.get('listingId', '') is string
-          && request.resource.data.get('listingId', '').size() <= 200
-          && request.resource.data.get('applicationId', '') is string
-          && request.resource.data.get('applicationId', '').size() <= 200
-          && request.resource.data.get('stars', 0) is int
-          && request.resource.data.get('stars', 0) >= 0
-          && request.resource.data.get('stars', 0) <= 5
-          && request.resource.data.actorId == request.auth.uid
-          && ((userId != request.auth.uid
-               && request.resource.data.type in [
-                    'application_received', 'application_accepted',
-                    'application_rejected', 'message_received',
-                    'help_completed', 'group_message',
-                    'event_cancelled', 'participant_removed',
-                    'event_completed', 'chat_started', 'not_selected',
-                    'spot_opened', 'listing_closed',
-                    'applicant_withdrawn'])
-              // Self-generated notices: own listing expiry and own
-              // upcoming-event reminder (no server scheduler).
-              || (userId == request.auth.uid
-                  && request.resource.data.type
-                     in ['listing_expired', 'event_reminder',
-                     'listing_republished']))
-          && request.resource.data.read == false
-          && request.resource.data.createdAt == request.time
-          && request.resource.data.actorName is string
-          && request.resource.data.actorName.size() <= 80
-          && request.resource.data.listingTitle is string
-          && request.resource.data.listingTitle.size() <= 120
           && request.resource.data.keys().hasOnly([
                'type', 'actorId', 'actorName', 'listingId',
                'listingTitle', 'applicationId', 'stars', 'read',
-               'createdAt']);
+               'createdAt'])
+          && isBoundedString(request.resource.data.get('listingId', ''), 200)
+          && request.resource.data.get('listingId', '').size() > 0
+          && isBoundedString(request.resource.data.get('applicationId', ''), 200)
+          && request.resource.data.get('stars', 0) is int
+          && request.resource.data.get('stars', 0) >= 0
+          && request.resource.data.get('stars', 0) <= 5
+          && (request.resource.data.type == 'help_completed'
+              || request.resource.data.get('stars', 0) == 0)
+          && request.resource.data.read == false
+          && request.resource.data.createdAt == request.time
+          && isBoundedString(request.resource.data.actorName, 80)
+          && isBoundedString(request.resource.data.listingTitle, 120)
+          && verifiedEvent();
         allow update: if isOwner(userId)
           && request.resource.data.diff(resource.data)
                .affectedKeys().hasOnly(['read'])
@@ -160,76 +308,109 @@ service cloud.firestore {
 
     // Listings (requests + offers): members read, owner writes.
     // participants[] holds the owner plus accepted applicants and gates
-    // the chat subcollection below.
+    // the chat subcollection below. Selection is atomic client-side
+    // (Firestore transaction over application + listing); rules cap
+    // the participant list and require any added participant to hold
+    // a real application on this listing, so a direct API call can
+    // neither overfill capacity nor grant group access to fake uids.
     match /requests/{requestId} {
+      function validListing(data) {
+        return data.keys().hasOnly([
+                 'ownerId', 'ownerName', 'ownerVerified', 'title',
+                 'description', 'offerCategory', 'subcategory', 'kind',
+                 'status', 'locationLabel', 'countryCode', 'city',
+                 'latitude', 'longitude', 'rewardNote', 'createdAt',
+                 'createdAtTs', 'expiresAt', 'capacity', 'eventAt',
+                 'participants', 'hasPhoto', 'repeatWeekly',
+                 'repeatDays'])
+          && isBoundedString(data.get('ownerName', ''), 80)
+          && data.get('kind', 'request') in ['request', 'offer']
+          && isValidCategory(data.get('offerCategory', 'other'))
+          && isBoundedString(data.get('subcategory', ''), 40)
+          && data.get('capacity', 1) is int
+          && data.get('capacity', 1) >= 1
+          && data.get('capacity', 1) <= 50
+          && data.get('repeatWeekly', false) is bool
+          && data.get('repeatDays', 0) is int
+          && data.get('repeatDays', 0) >= 0
+          && data.get('repeatDays', 0) <= 90
+          && data.title is string
+          && data.title.size() > 0
+          && data.title.size() <= 120
+          && data.description is string
+          && data.description.size() <= 2000
+          && isBoundedString(data.get('locationLabel', ''), 80)
+          && isBoundedString(data.get('countryCode', ''), 3)
+          && isBoundedString(data.get('city', ''), 80)
+          && isBoundedString(data.get('rewardNote', ''), 200)
+          && isIsoDateString(data.get('createdAt', ''))
+          && isIsoDateString(data.get('expiresAt', ''))
+          && (data.get('eventAt', null) == null
+              || isIsoDateString(data.get('eventAt', '')))
+          && data.get('hasPhoto', false) is bool
+          && data.get('participants', []) is list
+          && data.get('participants', []).size() <= 51
+          && isApproxCoord(data.get('latitude', null), 90)
+          && isApproxCoord(data.get('longitude', null), 180);
+      }
+      // Participants added by this write (empty for edits/removals).
+      function addedParticipants() {
+        return request.resource.data.get('participants', [])
+          .removeAll(resource.data.get('participants', []));
+      }
       allow read: if isSignedIn();
       allow create: if isSignedIn() && !isBanned()
+        && validListing(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid
-        && request.resource.data.kind in ['request', 'offer']
-        && isValidCategory(request.resource.data.offerCategory)
-        && request.resource.data.get('subcategory', '') is string
-        && request.resource.data.get('subcategory', '').size() <= 40
-        && request.resource.data.get('capacity', 1) is int
-        && request.resource.data.get('capacity', 1) >= 1
-        && request.resource.data.get('capacity', 1) <= 50
-        && request.resource.data.get('repeatWeekly', false) is bool
-        && request.resource.data.get('repeatDays', 0) is int
-        && request.resource.data.get('repeatDays', 0) >= 0
-        && request.resource.data.get('repeatDays', 0) <= 90
         && request.resource.data.status == 'open'
-        && request.resource.data.title is string
-        && request.resource.data.title.size() > 0
-        && request.resource.data.title.size() <= 120
-        && request.resource.data.description is string
-        && request.resource.data.description.size() <= 2000
         && request.resource.data.participants == [request.auth.uid]
-        && isApproxCoord(request.resource.data.get('latitude', null), 90)
-        && isApproxCoord(request.resource.data.get('longitude', null), 180)
+        && request.resource.data.createdAtTs == request.time
         && request.resource.data.get('ownerVerified', false)
              == request.auth.token.get('email_verified', false);
-      // Owner edits their listing; an accepted applicant may only be
-      // added to participants (done by the owner's client on accept)
-      // and status may move to completed by a participant.
       allow update: if isSignedIn() && (
-        (resource.data.ownerId == request.auth.uid
+        (resource.data.ownerId == request.auth.uid && !isBanned()
+          && validListing(request.resource.data)
           && request.resource.data.ownerId == resource.data.ownerId
-          && request.resource.data.get('kind', 'request') in ['request', 'offer']
-          && isValidCategory(request.resource.data.get('offerCategory', 'other'))
-          && request.resource.data.get('capacity', 1) is int
-          && request.resource.data.get('capacity', 1) >= 1
-          && request.resource.data.get('capacity', 1) <= 50
           && request.resource.data.status
                in ['open', 'closed', 'completed', 'expired']
-          && request.resource.data.title is string
-          && request.resource.data.title.size() > 0
-          && request.resource.data.title.size() <= 120
-          && request.resource.data.description is string
-          && request.resource.data.description.size() <= 2000
+          && request.resource.data.get('createdAtTs', null)
+               == resource.data.get('createdAtTs', null)
           && request.resource.data.get('ownerVerified', false)
-               == request.auth.token.get('email_verified', false)
-          && isApproxCoord(request.resource.data.get('latitude', null), 90)
-          && isApproxCoord(request.resource.data.get('longitude', null), 180)
+               in [request.auth.token.get('email_verified', false),
+                   resource.data.get('ownerVerified', false)]
           // Capacity is enforced here, not only in the client: when
           // participants change, the list may hold at most the owner
-          // plus `capacity` accepted applicants. Without this, a
-          // direct API call could add unlimited (or fake) uids and
-          // grant them group-chat access (found by two-account E2E,
-          // 2026-12-25). Shrinking capacity alone stays allowed so
-          // existing participants are grandfathered.
+          // plus `capacity` accepted applicants, must keep the
+          // owner, and may add at most one person, who must hold a
+          // real application on this listing (selection writes the
+          // application status in the same transaction; rules see
+          // the pre-transaction status, hence pending/waitlisted/
+          // chatting are accepted alongside active). Shrinking
+          // capacity alone stays allowed so existing participants
+          // are grandfathered.
           && (!request.resource.data.diff(resource.data)
                  .affectedKeys().hasAny(['participants'])
               || (request.resource.data.get('participants', []).size()
                     <= request.resource.data.get('capacity', 1) + 1
-                  && request.auth.uid
-                     in request.resource.data.get('participants', []))))
+                  && resource.data.ownerId
+                     in request.resource.data.get('participants', [])
+                  && (addedParticipants().size() == 0
+                      || (addedParticipants().size() == 1
+                          && get(/databases/$(database)/documents/applications/$(requestId + '_' + addedParticipants()[0])).data.applicantId
+                               == addedParticipants()[0]
+                          && get(/databases/$(database)/documents/applications/$(requestId + '_' + addedParticipants()[0])).data.requestId
+                               == requestId
+                          && get(/databases/$(database)/documents/applications/$(requestId + '_' + addedParticipants()[0])).data.status
+                               in ['pending', 'waitlisted', 'chatting',
+                                   'active'])))))
         || (request.auth.uid in resource.data.get('participants', [])
+          && !isBanned()
           && request.resource.data.diff(resource.data)
                .affectedKeys().hasOnly(['status'])
           && request.resource.data.status in ['completed', 'closed'])
         // A participant giving up their spot removes only
-        // themselves from participants (withdraw path). Without
-        // this, applicant withdraw threw after the status flip
-        // and group access was retained (security audit).
+        // themselves from participants (withdraw path, also while
+        // banned: leaving is always allowed).
         || (request.auth.uid in resource.data.get('participants', [])
           && request.auth.uid != resource.data.ownerId
           && request.resource.data.diff(resource.data)
@@ -237,9 +418,15 @@ service cloud.firestore {
           && request.resource.data.participants
                == resource.data.participants
                     .removeAll([request.auth.uid]))
+        // Moderation photo removal also clears the hasPhoto flag.
+        || (isAdmin()
+          && request.resource.data.diff(resource.data)
+               .affectedKeys().hasOnly(['hasPhoto'])
+          && request.resource.data.hasPhoto == false)
       );
       allow delete: if isSignedIn()
-        && (resource.data.ownerId == request.auth.uid || isAdmin());
+        && (resource == null
+            || resource.data.ownerId == request.auth.uid || isAdmin());
 
       // Legacy listing-level chat is closed: threads now live under
       // applications/{applicationId}/messages, one per connection.
@@ -248,49 +435,65 @@ service cloud.firestore {
       }
 
       // Group-activity chat: organizer + accepted participants only,
-      // gated by the listing's participants list.
+      // gated by the listing's participants list. Block enforcement:
+      // the organizer pair is checked here (either direction).
+      // Rules cannot iterate participants, so "blocked by any
+      // participant" is not expressible without a server function;
+      // the client additionally hides messages from senders the
+      // reader blocked, and any message can be reported for
+      // moderation. See docs/SECURITY_NOTES.md.
       match /groupMessages/{messageId} {
+        function listing() {
+          return get(/databases/$(database)/documents/requests/$(requestId)).data;
+        }
         function isParticipant() {
           return isSignedIn()
-            && request.auth.uid in
-               get(/databases/$(database)/documents/requests/$(requestId))
-                 .data.get('participants', []);
+            && request.auth.uid in listing().get('participants', []);
         }
-        allow read: if isParticipant();
+        allow read: if isParticipant() || isAdmin();
         allow create: if isParticipant() && !isBanned()
+          && request.resource.data.keys().hasOnly([
+               'applicationId', 'senderId', 'senderName', 'text',
+               'createdAt', 'createdAtTs', 'read', 'kind'])
           && request.resource.data.senderId == request.auth.uid
-          && !blockedEither(request.auth.uid,
-               get(/databases/$(database)/documents/requests/$(requestId))
-                 .data.ownerId)
+          && request.resource.data.applicationId == requestId
+          && !blockedEither(request.auth.uid, listing().ownerId)
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 2000
           && (request.resource.data.text.size() > 0
               || request.resource.data.get('kind', 'text') == 'photo')
           && request.resource.data.get('kind', 'text')
                in ['text', 'photo']
-          && request.resource.data.get('senderName', '') is string
-          && request.resource.data.get('senderName', '').size() <= 80;
+          && isBoundedString(request.resource.data.get('senderName', ''), 80)
+          && isIsoDateString(request.resource.data.get('createdAt', ''))
+          && request.resource.data.createdAtTs == request.time
+          && request.resource.data.get('read', false) is bool;
         allow update: if false;
         allow delete: if isSignedIn()
-          && resource.data.senderId == request.auth.uid;
+          && (resource == null
+              || resource.data.senderId == request.auth.uid || isAdmin());
       }
     }
 
     // One optional listing photo (compressed JPEG base64). Separate
     // doc so feed streams never carry image data. Only the listing
-    // owner writes; any signed-in user reads (listing is public to
-    // members). Size cap keeps docs far below the 1 MiB limit.
+    // owner writes; any signed-in user may fetch one photo by id,
+    // but the collection is not listable (no bulk photo harvest).
     match /listingPhotos/{requestId} {
       function listingOwner() {
         return get(/databases/$(database)/documents/requests/$(requestId))
           .data.ownerId;
       }
-      allow read: if isSignedIn();
-      allow create, update: if isSignedIn()
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create, update: if isSignedIn() && !isBanned()
         && request.auth.uid == listingOwner()
+        && request.resource.data.keys()
+             .hasOnly(['ownerId', 'data', 'updatedAt'])
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.data is string
-        && request.resource.data.data.size() <= 400000;
+        && request.resource.data.data.size() <= 400000
+        && request.resource.data.updatedAt == request.time;
       // resource == null: deleting a photo doc that never existed
       // (account deletion batches every own listing) must not fail.
       allow delete: if isSignedIn()
@@ -299,7 +502,8 @@ service cloud.firestore {
             || isAdmin());
     }
 
-    // Connection applications: only the two parties can see them.
+    // Connection applications: only the two parties can see them
+    // (moderators can, for cascade deletion of reported listings).
     match /applications/{applicationId} {
       function isParty() {
         return isSignedIn() && resource != null && (
@@ -317,51 +521,59 @@ service cloud.firestore {
       // "could not save" (live bug 2026-12-26). Only the would-be
       // applicant (id suffix is their uid) may probe absence;
       // outsiders still get 403 and learn nothing.
-      allow get: if isParty()
+      allow get: if isParty() || isAdmin()
         || (isSignedIn() && resource == null
             && applicationId.matches('.*_' + request.auth.uid));
-      allow list: if isParty();
+      allow list: if isParty() || isAdmin();
       allow create: if isSignedIn() && !isBanned()
+        && request.resource.data.keys().hasOnly([
+             'requestId', 'ownerId', 'applicantId', 'status', 'rsvp',
+             'intro', 'createdAt', 'createdAtTs'])
         && applicationId == request.resource.data.requestId + '_' + request.auth.uid
         && request.resource.data.applicantId == request.auth.uid
         && request.resource.data.ownerId != request.auth.uid
         && request.resource.data.status in ['pending', 'waitlisted']
-        && request.resource.data.get('intro', '') is string
-        && request.resource.data.get('intro', '').size() <= 280
+        && request.resource.data.get('rsvp', '') in ['', 'yes', 'no']
+        && isBoundedString(request.resource.data.get('intro', ''), 280)
+        && isIsoDateString(request.resource.data.get('createdAt', ''))
+        && request.resource.data.createdAtTs == request.time
         && referencedListing().ownerId == request.resource.data.ownerId
         && referencedListing().status == 'open'
         && !blockedEither(request.auth.uid, request.resource.data.ownerId);
       // Only the listing owner can accept/reject a pending application;
       // either party can complete an active connection. This prevents an
       // applicant from self-accepting through a direct API call.
-      allow update: if isParty() && (
-          // Selection flow: owner chats with several interested
-          // people first (pending/waitlisted -> chatting), then
-          // selects up to capacity ( -> active). When spots fill,
-          // the rest move to the waitlist; when the listing closes,
-          // they become not_selected. Either party completes active.
+      // Banned users cannot select/reject/complete/rsvp; withdrawing
+      // (leaving) stays allowed.
+      allow update: if isParty()
+        && request.resource.data.keys().hasOnly([
+             'requestId', 'ownerId', 'applicantId', 'status', 'rsvp',
+             'intro', 'createdAt', 'createdAtTs'])
+        && request.resource.data.get('createdAtTs', null)
+             == resource.data.get('createdAtTs', null)
+        && (
           (request.resource.data.diff(resource.data)
                .affectedKeys().hasOnly(['status', 'intro'])
-            && request.resource.data.get('intro', '') is string
-            && request.resource.data.get('intro', '').size() <= 280
+            && isBoundedString(request.resource.data.get('intro', ''), 280)
             && (!request.resource.data.diff(resource.data)
                   .affectedKeys().hasAny(['intro'])
                 || resource.data.applicantId == request.auth.uid)
             && (
-              (resource.data.ownerId == request.auth.uid
+              (resource.data.ownerId == request.auth.uid && !isBanned()
                 && resource.data.status in ['pending', 'waitlisted']
                 && request.resource.data.status
                      in ['chatting', 'active', 'rejected', 'waitlisted',
                          'not_selected'])
-              || (resource.data.ownerId == request.auth.uid
+              || (resource.data.ownerId == request.auth.uid && !isBanned()
                 && resource.data.status == 'chatting'
                 && request.resource.data.status
                      in ['active', 'rejected', 'waitlisted',
                          'not_selected'])
-              || (resource.data.ownerId == request.auth.uid
+              || (resource.data.ownerId == request.auth.uid && !isBanned()
                 && resource.data.status == 'active'
                 && request.resource.data.status == 'removed')
-              || (resource.data.status == 'active'
+              || (!isBanned()
+                && resource.data.status == 'active'
                 && request.resource.data.status == 'completed')
               // Applicant withdraws interest or gives up a spot.
               || (resource.data.applicantId == request.auth.uid
@@ -380,16 +592,17 @@ service cloud.firestore {
                      in ['pending', 'waitlisted'])
             ))
           // RSVP: only the applicant, only the rsvp field.
-          || (resource.data.applicantId == request.auth.uid
+          || (resource.data.applicantId == request.auth.uid && !isBanned()
             && resource.data.status == 'active'
             && request.resource.data.diff(resource.data)
                  .affectedKeys().hasOnly(['rsvp'])
             && request.resource.data.rsvp in ['', 'yes', 'no'])
         );
-      allow delete: if isParty();
+      allow delete: if isParty() || isAdmin() || resource == null;
     }
 
-    // Chat thread for one connection: only its two parties.
+    // Chat thread for one connection: only its two parties
+    // (moderators can read/delete for abuse handling and cascades).
     match /applications/{applicationId}/messages/{messageId} {
       function parentApplication() {
         return get(/databases/$(database)/documents/applications/$(applicationId)).data;
@@ -403,10 +616,13 @@ service cloud.firestore {
             || parentApplication().applicantId == request.auth.uid
           );
       }
-      allow read: if isChatParty();
+      allow read: if isChatParty() || isAdmin();
       allow create: if isChatParty() && !isBanned()
         && !blockedEither(parentApplication().ownerId,
              parentApplication().applicantId)
+        && request.resource.data.keys().hasOnly([
+             'applicationId', 'senderId', 'senderName', 'text',
+             'createdAt', 'createdAtTs', 'read', 'kind'])
         && request.resource.data.senderId == request.auth.uid
         && request.resource.data.applicationId == applicationId
         && request.resource.data.text is string
@@ -414,16 +630,22 @@ service cloud.firestore {
         && (request.resource.data.text.size() > 0
             || request.resource.data.get('kind', 'text') == 'photo')
         && request.resource.data.get('kind', 'text')
-             in ['text', 'photo'];
+             in ['text', 'photo']
+        && isBoundedString(request.resource.data.get('senderName', ''), 80)
+        && isIsoDateString(request.resource.data.get('createdAt', ''))
+        && request.resource.data.createdAtTs == request.time
+        && request.resource.data.get('read', false) is bool;
       allow update: if false;
-      // A sender may delete their own messages (account deletion).
+      // A sender may delete their own messages (account deletion);
+      // moderators may delete abusive ones.
       allow delete: if isSignedIn()
-        && resource.data.senderId == request.auth.uid;
+        && (resource == null
+            || resource.data.senderId == request.auth.uid || isAdmin());
     }
 
     // Chat photo bytes (compressed JPEG base64), one doc per photo
-    // message, separate so message streams stay light. Readable
-    // only by the conversation's parties/participants.
+    // message, separate so message streams stay light. Fetchable by
+    // id for the conversation's parties/participants, never listable.
     match /chatPhotos/{messageId} {
       function photoParty(data) {
         return isSignedIn() && (
@@ -440,40 +662,67 @@ service cloud.firestore {
                  .data.get('participants', []))
         );
       }
-      allow read: if photoParty(resource.data);
+      // Same block pairs as the message rules: application parties,
+      // or group sender vs organizer.
+      function photoBlocked(data) {
+        return (data.scope == 'application'
+            && blockedEither(
+                 get(/databases/$(database)/documents/applications/$(data.scopeId)).data.ownerId,
+                 get(/databases/$(database)/documents/applications/$(data.scopeId)).data.applicantId))
+          || (data.scope == 'group'
+            && blockedEither(request.auth.uid,
+                 get(/databases/$(database)/documents/requests/$(data.scopeId)).data.ownerId));
+      }
+      allow get: if photoParty(resource.data) || isAdmin();
+      allow list: if false;
       allow create: if photoParty(request.resource.data)
         && !isBanned()
+        && !photoBlocked(request.resource.data)
+        && request.resource.data.keys().hasOnly([
+             'senderId', 'scope', 'scopeId', 'data', 'createdAt'])
         && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.scope in ['application', 'group']
+        && isBoundedString(request.resource.data.scopeId, 200)
         && request.resource.data.data is string
-        && request.resource.data.data.size() <= 400000;
+        && request.resource.data.data.size() <= 400000
+        && request.resource.data.createdAt == request.time;
       allow update: if false;
       allow delete: if isSignedIn()
-        && resource.data.senderId == request.auth.uid;
+        && (resource == null
+            || resource.data.senderId == request.auth.uid || isAdmin());
     }
 
     // Ratings: public reputation, written once per completed
     // connection by one party about the other, never edited.
-    // Document id is applicationId_fromUid (enforced by the client;
-    // update denial makes a second write fail).
+    // Document id is applicationId_fromUid. Fetchable by id;
+    // listable only scoped to one side of the rating (profile
+    // reviews query toUid == uid, account deletion fromUid == uid),
+    // so the collection cannot be bulk-harvested.
     match /ratings/{ratingId} {
       function ratedApplication() {
         return get(/databases/$(database)/documents/applications/$(request.resource.data.applicationId)).data;
       }
-      allow read: if isSignedIn();
+      allow get: if isSignedIn();
+      allow list: if isSignedIn()
+        && (resource.data.fromUid == request.auth.uid
+            || resource.data.toUid == request.auth.uid);
       allow create: if isSignedIn() && !isBanned()
         && ratingId == request.resource.data.applicationId
              + '_' + request.auth.uid
-        && request.resource.data.get('comment', '') is string
-        && request.resource.data.get('comment', '').size() <= 300
+        && isBoundedString(request.resource.data.get('comment', ''), 300)
         && request.resource.data.keys().hasOnly([
-             'id', 'applicationId', 'requestId', 'fromUid', 'toUid',
-             'stars', 'comment', 'createdAt'])
+             'applicationId', 'requestId', 'fromUid', 'toUid',
+             'stars', 'comment', 'createdAt', 'createdAtTs'])
+        && isIsoDateString(request.resource.data.get('createdAt', ''))
+        && request.resource.data.createdAtTs == request.time
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.toUid != request.auth.uid
         && request.resource.data.stars is int
         && request.resource.data.stars >= 1
         && request.resource.data.stars <= 5
         && ratedApplication().status == 'completed'
+        && ratedApplication().requestId
+             == request.resource.data.requestId
         && (
           (ratedApplication().ownerId == request.auth.uid
             && ratedApplication().applicantId == request.resource.data.toUid)
@@ -483,27 +732,61 @@ service cloud.firestore {
       allow update: if false;
       // Ratings you gave can be removed with your account; ratings
       // about you are the other party's record and stay profile-less.
+      // Moderators may delete abusive ratings.
       allow delete: if isSignedIn()
-        && resource.data.fromUid == request.auth.uid;
+        && (resource == null
+            || resource.data.fromUid == request.auth.uid || isAdmin());
     }
 
-    // Reports: anyone signed in can file one; only allowlisted
-    // moderators (admins/{uid}, created in the console) can read,
-    // resolve or delete them.
+    // Reports: anyone signed in can file one per target; only
+    // allowlisted moderators (admins/{uid}, created in the console)
+    // can read the queue, resolve or delete them. The deterministic
+    // id report_{reporterId}_{targetType}_{targetId} makes repeat
+    // reports of the same target collide instead of flooding the
+    // queue (a second create becomes an update, which reporters
+    // cannot perform). targetType/targetId (+ scope/scopeId for
+    // messages) tell moderation exactly what to delete.
     match /reports/{reportId} {
       allow create: if isSignedIn() && !isBanned()
+        && request.resource.data.keys().hasOnly([
+             'listingId', 'ownerId', 'reporterId', 'reason', 'status',
+             'createdAt', 'targetType', 'targetId', 'scope', 'scopeId'])
+        && reportId == 'report_' + request.auth.uid + '_'
+             + request.resource.data.targetType + '_'
+             + request.resource.data.targetId
         && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.ownerId != request.auth.uid
+        && isBoundedString(request.resource.data.ownerId, 128)
+        && request.resource.data.ownerId.size() > 0
+        && isBoundedString(request.resource.data.get('listingId', ''), 200)
+        && request.resource.data.targetType
+             in ['listing', 'photo', 'message', 'rating', 'user']
+        && isBoundedString(request.resource.data.targetId, 200)
+        && request.resource.data.targetId.size() > 0
+        && request.resource.data.get('scope', '')
+             in ['', 'application', 'group']
+        && isBoundedString(request.resource.data.get('scopeId', ''), 200)
         && request.resource.data.reason
              in ['spam', 'inappropriate', 'safety', 'other', 'photo']
-        && request.resource.data.status == 'open';
-      allow read: if isAdmin();
-      // Reporter may withdraw their own still-open report.
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time;
+      allow get: if isAdmin()
+        || (isSignedIn() && resource.data.reporterId == request.auth.uid);
+      allow list: if isAdmin()
+        || (isSignedIn() && resource.data.reporterId == request.auth.uid);
+      // Reporter may withdraw/delete their own reports (also part
+      // of account deletion); reports about a user stay for
+      // moderation even if that user deletes their account.
       allow delete: if isAdmin()
-        || (resource.data.reporterId == request.auth.uid
-            && resource.data.status == 'open');
+        || (isSignedIn()
+            && (resource == null
+                || resource.data.reporterId == request.auth.uid));
       allow update: if isAdmin()
+        && request.resource.data.diff(resource.data)
+             .affectedKeys().hasOnly(['status', 'reviewedAt'])
         && request.resource.data.status
-             in ['open', 'reviewed', 'dismissed'];
+             in ['open', 'reviewed', 'dismissed']
+        && request.resource.data.reviewedAt == request.time;
     }
 
     // Moderator allowlist: readable by the moderator themselves
@@ -514,13 +797,18 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
-    // Banned users cannot create listings, applications or messages
-    // (enforced above). They may read their own ban doc; only
-    // moderators write bans.
+    // Banned users cannot create or update anything meaningful
+    // (enforced above); they can still read, leave groups, withdraw
+    // and delete their own data/account. They may read their own
+    // ban doc; only moderators write bans.
     match /banned/{uid} {
       allow get: if isOwner(uid) || isAdmin();
       allow list: if isAdmin();
-      allow create, update, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'createdAt'])
+        && isBoundedString(request.resource.data.get('name', ''), 80)
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isAdmin();
     }
   }
 }

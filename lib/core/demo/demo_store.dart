@@ -5,6 +5,7 @@ import 'demo_photo.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../application_flow.dart';
 import '../categories.dart';
 import '../geo.dart';
 import '../models/application_model.dart';
@@ -670,14 +671,27 @@ class DemoStore {
     required String listingId,
     required String ownerId,
     required String reason,
+    String targetType = 'listing',
+    String targetId = '',
+    String scope = '',
+    String scopeId = '',
   }) {
+    // Deterministic id mirrors Firestore: one open report per
+    // reporter + target, repeats collide instead of flooding.
+    final id = 'report_${demoUid}_${targetType}_'
+        '${targetId.isEmpty ? listingId : targetId}';
+    if (reports.any((r) => r['id'] == id)) return;
     reports.add({
-      'id': 'report-${DateTime.now().microsecondsSinceEpoch}',
+      'id': id,
       'listingId': listingId,
       'ownerId': ownerId,
       'reporterId': demoUid,
       'reason': reason,
       'status': 'open',
+      'targetType': targetType,
+      'targetId': targetId.isEmpty ? listingId : targetId,
+      'scope': scope,
+      'scopeId': scopeId,
       'createdAt': DateTime.now().toIso8601String(),
     });
     _saveString('demo_reports', jsonEncode(reports));
@@ -689,6 +703,32 @@ class DemoStore {
       if (r['id'] == id) r['status'] = status;
     }
     _saveString('demo_reports', jsonEncode(reports));
+    _notify();
+  }
+
+  /// Moderation deletions (demo mirror of the admin rules paths).
+  void deleteMessageById(String scope, String scopeId, String messageId) {
+    final map = scope == 'group' ? groupMessages : messages;
+    map[scopeId]?.removeWhere((m) => m.id == messageId);
+    chatPhotos.remove(messageId);
+    _saveString('demo_chat_photos', jsonEncode(chatPhotos));
+    _persistMessages();
+    _notify();
+  }
+
+  void deleteRatingById(String ratingId) {
+    ratings.removeWhere((r) => r.id == ratingId);
+    _persistRatings();
+    _notify();
+  }
+
+  void deleteListingPhotoById(String listingId) {
+    setListingPhoto(listingId, null);
+    final i = requests.indexWhere((r) => r.id == listingId);
+    if (i != -1) {
+      requests[i] = requests[i].copyWith(hasPhoto: false);
+      _persistRequests();
+    }
     _notify();
   }
 
@@ -1115,6 +1155,21 @@ class DemoStore {
   void setApplicationStatus(String id, String status) {
     final i = applications.indexWhere((a) => a.id == id);
     if (i == -1) return;
+    // Mirror the Firestore selection transaction: selecting into a
+    // full listing fails instead of overfilling participants.
+    if (status == 'active') {
+      final app = applications[i];
+      final ri = requests.indexWhere((r) => r.id == app.requestId);
+      if (ri != -1 &&
+          !canSelectInto(
+            participants: requests[ri].participants,
+            ownerId: requests[ri].ownerId,
+            capacity: requests[ri].capacity,
+            applicantId: app.applicantId,
+          )) {
+        throw const CapacityFullException();
+      }
+    }
     applications[i] = applications[i].copyWith(status: status);
     // Keep the listing's participants in sync, like the Firestore
     // repository's arrayUnion/arrayRemove on accept/remove.
@@ -1128,7 +1183,12 @@ class DemoStore {
       if (status == 'removed' || status == 'rejected' || status == 'withdrawn') {
         parts.remove(app.applicantId);
       }
-      requests[ri] = requests[ri].copyWith(participants: parts);
+      requests[ri] = requests[ri].copyWith(
+        participants: parts,
+        status: status == 'completed' && requests[ri].capacity <= 1
+            ? 'completed'
+            : requests[ri].status,
+      );
       _persistRequests();
     }
     _persistApplications();
