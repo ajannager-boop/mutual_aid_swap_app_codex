@@ -450,7 +450,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'Demo modunda her şey cihazında kalır, sunucuya hiçbir şey gönderilmez.\n\nHesapla verilerin Google Firebase\'de (Auth + Firestore) saklanır. E-postan gizlidir, herkese açık profilinde gösterilmez; yalnızca yaklaşık şehir bölgesi gösterilir, kesin adres asla — adresi yalnızca istersen sohbette paylaş.\n\nBaşkalarının ilan ve mesajları desteklenen yerlerde cihazında çevrilir. Verilerini Ayarlar\'dan dışa aktarabilir veya hesabını silebilirsin; silme profilini, ilanlarını, başvurularını ve gönderdiğin mesajları kaldırır.';
+      'Demo modunda her şey cihazında kalır, sunucuya hiçbir şey gönderilmez.\n\nHesapla verilerin Google Firebase\'de (Auth + Firestore) saklanır. E-postan gizlidir, herkese açık profilinde gösterilmez; yalnızca yaklaşık mahalle bölgesi gösterilir, kesin adres veya sokak numarası asla — adresi yalnızca istersen sohbette paylaş.\n\nBaşkalarının ilan ve mesajları desteklenen yerlerde cihazında çevrilir. Verilerini Ayarlar\'dan dışa aktarabilir veya hesabını silebilirsin; silme profilini, ilanlarını, başvurularını ve gönderdiğin mesajları kaldırır.';
 
   @override
   String get helpFaq => 'Yardım & SSS';
@@ -460,7 +460,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get helpFaqBody =>
-      '• Nasıl ilan oluştururum? Ana sayfadaki “Yeni ilan”ı kullan.\n• “Yardım edebilirim” ne yapar? İlginı (isteğe bağlı tanıtımla) gönderir. Sahibi birkaç kişiyle sohbet edip yeri kimin alacağını seçer — durumu Bağlantılar\'dan takip et.\n• Grup dolu mu? Bekleme listesine katılmak sıranı korur; yer açılırsa sahibi seninle iletişime geçebilir.\n• Yardımı nasıl tamamlarım? Sohbette tamamla düğmesine dokun; puan vermek isteğe bağlıdır.\n• Konumum neden yaklaşık? Yalnızca şehir bölgen herkese açıktır. Kesin adresi yalnızca istersen sohbette paylaş.\n• Demo modu nedir? Yalnızca cihazındaki örnek veriler; gerçekten bağlanmak için hesap oluştur.';
+      '• Nasıl ilan oluştururum? Ana sayfadaki “Yeni ilan”ı kullan.\n• “Yardım edebilirim” ne yapar? İlginı (isteğe bağlı tanıtımla) gönderir. Sahibi birkaç kişiyle sohbet edip yeri kimin alacağını seçer — durumu Bağlantılar\'dan takip et.\n• Grup dolu mu? Bekleme listesine katılmak sıranı korur; yer açılırsa sahibi seninle iletişime geçebilir.\n• Yardımı nasıl tamamlarım? Sohbette tamamla düğmesine dokun; puan vermek isteğe bağlıdır.\n• Konumum neden yaklaşık? Yalnızca mahalle bölgen herkese açıktır. Kesin adresi yalnızca istersen sohbette paylaş.\n• Demo modu nedir? Yalnızca cihazındaki örnek veriler; gerçekten bağlanmak için hesap oluştur.';
 
   @override
   String get aboutApp => 'Uygulama Hakkında';
@@ -714,7 +714,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get locationPrivacyNote =>
-      'Herkese yalnızca tahmini bölgen (şehir) gösterilir. Tam adresini istersen sohbette kendin paylaşırsın.';
+      'Herkese yalnızca tahmini bölgen (mahalle ve şehir) gösterilir — sokak numaran asla. Tam adresini istersen sohbette kendin paylaşırsın.';
 
   @override
   String get showOriginal => 'Orijinal';
@@ -1657,7 +1657,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ownStatusEnded => 'Bu ilana ilgin sona erdi.';
 
   @override
-  String get placeRequired => 'Yaklaşık bölgenin bilinmesi için şehrini seç.';
+  String get placeRequired =>
+      'Komşuların tahmini bölgeyi bilmesi için mahalleni veya şehrini seç.';
 
   @override
   String get kindCapacityLocked =>

@@ -30,11 +30,13 @@ service cloud.firestore {
     }
 
     // Approximate-location privacy, enforced server-side: stored
-    // coordinates must be rounded to 2 decimals (~1 km grid).
+    // coordinates must sit on a 0.005-degree grid (~500 m,
+    // neighbourhood level). Legacy 2-decimal city coordinates are
+    // multiples of 0.005 too, so old listings keep working.
     function isApproxCoord(v, limit) {
       return v == null
         || (v is number && v >= -limit && v <= limit
-            && math.abs(v * 100 - math.floor(v * 100 + 0.5)) < 0.001);
+            && math.abs(v * 200 - math.floor(v * 200 + 0.5)) < 0.001);
     }
 
     function isBoundedString(v, max) {

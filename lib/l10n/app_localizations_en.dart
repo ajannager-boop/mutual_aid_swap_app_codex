@@ -451,7 +451,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'In demo mode, everything stays on your device and nothing is sent to a server.\n\nWith an account, your data is stored in Google Firebase (Auth + Firestore). Your email is private and never shown on your public profile; only an approximate city area is shown, never an exact address — share that in chat only if you choose.\n\nOther people\'s listings and messages are translated on your device where supported. You can export your data or delete your account in Settings; deletion removes your profile, listings, applications and your sent messages.';
+      'In demo mode, everything stays on your device and nothing is sent to a server.\n\nWith an account, your data is stored in Google Firebase (Auth + Firestore). Your email is private and never shown on your public profile; only an approximate neighbourhood area is shown, never an exact address or street number — share that in chat only if you choose.\n\nOther people\'s listings and messages are translated on your device where supported. You can export your data or delete your account in Settings; deletion removes your profile, listings, applications and your sent messages.';
 
   @override
   String get helpFaq => 'Help & FAQ';
@@ -461,7 +461,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpFaqBody =>
-      '• How do I create a listing? Use “New listing” on the home screen.\n• What does “I can help” do? It sends your interest (with an optional intro). The owner can chat with a few people, then selects who gets the spot — follow the status in Connections.\n• Group full? Join the waitlist and we will let you know if a spot opens.\n• How do I complete a help? In the chat, tap the complete button; rating is optional.\n• Why is my location approximate? Only your city area is public. Share an exact address in chat only if you choose.\n• What is demo mode? Sample data on your device only; create an account to connect for real.';
+      '• How do I create a listing? Use “New listing” on the home screen.\n• What does “I can help” do? It sends your interest (with an optional intro). The owner can chat with a few people, then selects who gets the spot — follow the status in Connections.\n• Group full? Join the waitlist and we will let you know if a spot opens.\n• How do I complete a help? In the chat, tap the complete button; rating is optional.\n• Why is my location approximate? Only your neighbourhood area is public. Share an exact address in chat only if you choose.\n• What is demo mode? Sample data on your device only; create an account to connect for real.';
 
   @override
   String get aboutApp => 'About the app';
@@ -714,7 +714,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locationPrivacyNote =>
-      'Only your approximate area (city) is shown publicly. Share your exact address in chat only if you choose to.';
+      'Only your approximate area (neighbourhood and city) is shown publicly — never your street number. Share your exact address in chat only if you choose to.';
 
   @override
   String get showOriginal => 'Original';
@@ -1655,7 +1655,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placeRequired =>
-      'Choose your city so neighbours know the approximate area.';
+      'Choose your neighbourhood or city so neighbours know the approximate area.';
 
   @override
   String get kindCapacityLocked =>

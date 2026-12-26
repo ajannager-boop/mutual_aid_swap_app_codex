@@ -7,16 +7,25 @@ import 'geo.dart';
 /// search. The picker list is a seed set for the first launch regions;
 /// free-text / geocoded places replace it when real location search lands.
 class Place {
-  final String id; // e.g. 'nl-eindhoven'
+  final String id; // e.g. 'nl-eindhoven' or 'nl-eindhoven-strijp'
   final String city;
   final String countryCode; // ISO 3166-1 alpha-2
   final double latitude;
   final double longitude;
 
-  const Place(
-      this.id, this.city, this.countryCode, this.latitude, this.longitude);
+  /// Neighbourhood/district (or a street-area name the user picked),
+  /// '' for city-level places. Never contains a house number.
+  final String neighborhood;
 
-  String get label => '$city, $countryCode';
+  const Place(this.id, this.city, this.countryCode, this.latitude,
+      this.longitude,
+      {this.neighborhood = ''});
+
+  /// "Neighbourhood, City" or just "City" — stored as locationLabel.
+  String get areaLabel =>
+      neighborhood.isEmpty ? city : '$neighborhood, $city';
+
+  String get label => '$areaLabel, $countryCode';
 }
 
 const List<Place> kPlaces = [
@@ -90,9 +99,25 @@ Place placeFromStored({
   final c = (city ?? '').trim();
   final cc = (countryCode ?? '').trim().toUpperCase();
   if (c.isNotEmpty && cc.length == 2 && latitude != null && longitude != null) {
-    return placeByLabel(c) ??
-        Place('${cc.toLowerCase()}-${c.toLowerCase()}', c, cc,
-            approximateCoordinate(latitude), approximateCoordinate(longitude));
+    // Stored label may be "Neighbourhood, City" (or legacy "City").
+    var neighborhood = '';
+    final parts = (label ?? '').split(',').map((e) => e.trim()).toList();
+    if (parts.length >= 2 && parts.last == c) {
+      neighborhood = parts.sublist(0, parts.length - 1).join(', ');
+    }
+    if (neighborhood.isEmpty) {
+      final known = placeByLabel(c);
+      if (known != null) return known;
+    }
+    return Place(
+      '${cc.toLowerCase()}-${c.toLowerCase()}'
+      '${neighborhood.isEmpty ? '' : '-${neighborhood.toLowerCase()}'}',
+      c,
+      cc,
+      approximateCoordinate(latitude),
+      approximateCoordinate(longitude),
+      neighborhood: neighborhood,
+    );
   }
   final known = placeByLabel(label ?? city);
   if (known != null) return known;

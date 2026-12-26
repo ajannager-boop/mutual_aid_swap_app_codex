@@ -456,7 +456,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'Im Demo-Modus bleibt alles auf deinem Gerät und nichts wird an einen Server gesendet.\n\nMit einem Konto werden deine Daten in Google Firebase (Auth + Firestore) gespeichert. Deine E-Mail ist privat und nie auf deinem öffentlichen Profil sichtbar; gezeigt wird nur ein ungefähres Stadtgebiet, nie eine genaue Adresse — teile sie nur im Chat, wenn du möchtest.\n\nAngebote und Nachrichten anderer werden, wo unterstützt, auf deinem Gerät übersetzt. Du kannst deine Daten in den Einstellungen exportieren oder dein Konto löschen; die Löschung entfernt dein Profil, deine Angebote, Bewerbungen und gesendeten Nachrichten.';
+      'Im Demo-Modus bleibt alles auf deinem Gerät und nichts wird an einen Server gesendet.\n\nMit einem Konto werden deine Daten in Google Firebase (Auth + Firestore) gespeichert. Deine E-Mail ist privat und nie auf deinem öffentlichen Profil sichtbar; gezeigt wird nur ein ungefähres Stadtteilgebiet, nie eine genaue Adresse oder Hausnummer — teile sie nur im Chat, wenn du möchtest.\n\nAngebote und Nachrichten anderer werden, wo unterstützt, auf deinem Gerät übersetzt. Du kannst deine Daten in den Einstellungen exportieren oder dein Konto löschen; die Löschung entfernt dein Profil, deine Angebote, Bewerbungen und gesendeten Nachrichten.';
 
   @override
   String get helpFaq => 'Hilfe & FAQ';
@@ -466,7 +466,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get helpFaqBody =>
-      '• Wie erstelle ich ein Angebot? Nutze „Neues Angebot“ auf dem Startbildschirm.\n• Was macht „Ich kann helfen“? Es sendet dein Interesse (mit optionaler Vorstellung). Die Eigentümerin/der Eigentümer kann mit einigen Personen chatten und wählt dann, wer den Platz bekommt — verfolge den Status unter Verbindungen.\n• Gruppe voll? Die Warteliste sichert deinen Platz in der Reihe; die Organisation kann dich kontaktieren, wenn ein Platz frei wird.\n• Wie schließe ich eine Hilfe ab? Tippe im Chat auf Abschließen; Bewerten ist optional.\n• Warum ist mein Standort ungefähr? Öffentlich ist nur dein Stadtgebiet. Teile eine genaue Adresse nur im Chat, wenn du möchtest.\n• Was ist der Demo-Modus? Beispieldaten nur auf deinem Gerät; erstelle ein Konto, um dich wirklich zu verbinden.';
+      '• Wie erstelle ich ein Angebot? Nutze „Neues Angebot“ auf dem Startbildschirm.\n• Was macht „Ich kann helfen“? Es sendet dein Interesse (mit optionaler Vorstellung). Die Eigentümerin/der Eigentümer kann mit einigen Personen chatten und wählt dann, wer den Platz bekommt — verfolge den Status unter Verbindungen.\n• Gruppe voll? Die Warteliste sichert deinen Platz in der Reihe; die Organisation kann dich kontaktieren, wenn ein Platz frei wird.\n• Wie schließe ich eine Hilfe ab? Tippe im Chat auf Abschließen; Bewerten ist optional.\n• Warum ist mein Standort ungefähr? Öffentlich ist nur dein Stadtteilgebiet. Teile eine genaue Adresse nur im Chat, wenn du möchtest.\n• Was ist der Demo-Modus? Beispieldaten nur auf deinem Gerät; erstelle ein Konto, um dich wirklich zu verbinden.';
 
   @override
   String get aboutApp => 'Über die App';
@@ -723,7 +723,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get locationPrivacyNote =>
-      'Öffentlich wird nur deine ungefähre Gegend (Stadt) gezeigt. Deine genaue Adresse teilst du nur im Chat, wenn du es möchtest.';
+      'Öffentlich wird nur deine ungefähre Gegend (Stadtteil und Stadt) gezeigt — nie deine Hausnummer. Deine genaue Adresse teilst du nur im Chat, wenn du es möchtest.';
 
   @override
   String get showOriginal => 'Original';
@@ -1679,7 +1679,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get placeRequired =>
-      'Wähle deine Stadt, damit Nachbarn das ungefähre Gebiet kennen.';
+      'Wähle deinen Stadtteil oder deine Stadt, damit Nachbarn die ungefähre Gegend kennen.';
 
   @override
   String get kindCapacityLocked =>

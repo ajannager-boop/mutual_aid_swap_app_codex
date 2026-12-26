@@ -114,7 +114,7 @@ void verifiedTests() {
 }
 
 void placeSearchTests() {
-  test('Nominatim parser keeps city-level places and dedupes', () {
+  test('Nominatim parser keeps places and dedupes', () {
     const body = '''
     [
       {"lat":"51.6978","lon":"5.3037","address":{"city":"s-Hertogenbosch","country_code":"nl"}},
@@ -126,9 +126,9 @@ void placeSearchTests() {
     final places = parseNominatimResults(body);
     expect(places.length, 2);
     expect(places.first.label, 's-Hertogenbosch, NL');
-    // Coordinates are snapped to a ~1 km grid, never exact.
+    // Coordinates are snapped to a ~500 m grid, never exact.
     expect(places.first.latitude, 51.7);
-    expect(places.first.longitude, 5.3);
+    expect(places.first.longitude, 5.305);
     expect(places.last.city, 'Üsküdar');
     expect(parseNominatimResults('{}'), isEmpty);
   });

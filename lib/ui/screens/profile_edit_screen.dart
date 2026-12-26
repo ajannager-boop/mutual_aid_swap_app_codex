@@ -83,7 +83,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
         DemoStore.instance.saveProfile(
           name: _name.text.trim(),
           email: _email.text.trim(),
-          locationLabel: _place?.city ?? '',
+          locationLabel: _place?.areaLabel ?? '',
           countryCode: _place?.countryCode ?? '',
           city: _place?.city ?? '',
           latitude: _place?.latitude,
@@ -100,7 +100,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
               uid: uid,
               name: _name.text.trim(),
               email: currentFirebaseUser()?.email ?? _email.text.trim(),
-              locationLabel: _place?.city ?? '',
+              locationLabel: _place?.areaLabel ?? '',
               countryCode: _place?.countryCode ?? '',
               city: _place?.city ?? '',
               latitude: _place?.latitude,

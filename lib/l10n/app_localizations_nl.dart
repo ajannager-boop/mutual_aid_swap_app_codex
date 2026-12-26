@@ -453,7 +453,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'In de demomodus blijft alles op je apparaat en wordt niets naar een server gestuurd.\n\nMet een account worden je gegevens opgeslagen in Google Firebase (Auth + Firestore). Je e-mail is privé en nooit zichtbaar op je openbare profiel; alleen een globaal stadsgebied wordt getoond, nooit een exact adres — deel dat alleen in de chat als je dat wilt.\n\nVermeldingen en berichten van anderen worden waar ondersteund op je apparaat vertaald. Je kunt je gegevens exporteren of je account verwijderen in Instellingen; verwijdering verwijdert je profiel, vermeldingen, aanvragen en verzonden berichten.';
+      'In de demomodus blijft alles op je apparaat en wordt niets naar een server gestuurd.\n\nMet een account worden je gegevens opgeslagen in Google Firebase (Auth + Firestore). Je e-mail is privé en nooit zichtbaar op je openbare profiel; alleen een globaal wijkgebied wordt getoond, nooit een exact adres of huisnummer — deel dat alleen in de chat als je dat wilt.\n\nVermeldingen en berichten van anderen worden waar ondersteund op je apparaat vertaald. Je kunt je gegevens exporteren of je account verwijderen in Instellingen; verwijdering verwijdert je profiel, vermeldingen, aanvragen en verzonden berichten.';
 
   @override
   String get helpFaq => 'Hulp & FAQ';
@@ -463,7 +463,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get helpFaqBody =>
-      '• Hoe maak ik een vermelding? Gebruik “Nieuwe vermelding” op het homescherm.\n• Wat doet “Ik kan helpen”? Het stuurt je interesse (met optionele intro). De eigenaar kan met een paar mensen chatten en kiest dan wie de plek krijgt — volg de status in Verbindingen.\n• Groep vol? De wachtlijst bewaart je plek in de rij; de eigenaar kan je contacteren als er plek vrijkomt.\n• Hoe rond ik hulp af? Tik in de chat op de afrondknop; beoordelen is optioneel.\n• Waarom is mijn locatie globaal? Alleen je stadsgebied is openbaar. Deel een exact adres alleen in de chat als je dat wilt.\n• Wat is de demomodus? Voorbeeldgegevens alleen op je apparaat; maak een account om echt te verbinden.';
+      '• Hoe maak ik een vermelding? Gebruik “Nieuwe vermelding” op het homescherm.\n• Wat doet “Ik kan helpen”? Het stuurt je interesse (met optionele intro). De eigenaar kan met een paar mensen chatten en kiest dan wie de plek krijgt — volg de status in Verbindingen.\n• Groep vol? De wachtlijst bewaart je plek in de rij; de eigenaar kan je contacteren als er plek vrijkomt.\n• Hoe rond ik hulp af? Tik in de chat op de afrondknop; beoordelen is optioneel.\n• Waarom is mijn locatie globaal? Alleen je wijkgebied is openbaar. Deel een exact adres alleen in de chat als je dat wilt.\n• Wat is de demomodus? Voorbeeldgegevens alleen op je apparaat; maak een account om echt te verbinden.';
 
   @override
   String get aboutApp => 'Over de app';
@@ -719,7 +719,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get locationPrivacyNote =>
-      'Alleen je globale omgeving (stad) is openbaar zichtbaar. Deel je exacte adres alleen in de chat als je dat zelf wilt.';
+      'Alleen je globale omgeving (wijk en stad) is openbaar zichtbaar — nooit je huisnummer. Deel je exacte adres alleen in de chat als je dat zelf wilt.';
 
   @override
   String get showOriginal => 'Origineel';
@@ -1671,7 +1671,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get placeRequired =>
-      'Kies je stad zodat buren het globale gebied kennen.';
+      'Kies je wijk of stad zodat buren de globale omgeving kennen.';
 
   @override
   String get kindCapacityLocked =>
