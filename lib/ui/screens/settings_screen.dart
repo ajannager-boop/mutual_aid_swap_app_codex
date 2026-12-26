@@ -20,7 +20,6 @@ import 'invite_screen.dart';
 import 'moderation_screen.dart';
 import 'saved_searches_screen.dart';
 import '../widgets/install_sheet.dart';
-import '../widgets/platform_card.dart';
 import '../../core/install_prompt.dart';
 import 'profile_edit_screen.dart';
 import 'signup_screen.dart';
@@ -455,10 +454,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const InviteScreen()),
             ),
-          ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(0, 4, 0, 8),
-            child: PlatformCard(),
           ),
           if (kIsWeb && !isStandalonePwa)
             _tile(

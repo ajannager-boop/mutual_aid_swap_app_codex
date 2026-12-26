@@ -7,10 +7,10 @@ import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../screens/invite_screen.dart';
 
-/// "Invite / get Elver on every platform" card, shared by Home
-/// (top of the feed), Settings and the Invite screen so the QR,
-/// the Play Store status and the iOS/Web link are findable from
-/// everywhere — not buried in Settings only.
+/// "Invite / get Elver on every platform" card, used on the
+/// login/welcome page and the Invite screen. Home and Settings
+/// deliberately have no platform panel (Ercan 2026-12-26):
+/// Settings keeps only the small QR row + install-shortcut row.
 ///
 /// Google Play shows a disabled "coming soon" button until
 /// [kPlayStoreUrl] is set. iOS/Web opens the /get landing page
