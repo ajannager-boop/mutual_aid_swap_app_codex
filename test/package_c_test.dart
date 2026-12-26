@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mutual_aid_swap_app/core/chat_file.dart';
+import 'package:mutual_aid_swap_app/core/chat_presence.dart';
 import 'package:mutual_aid_swap_app/core/data_export.dart';
 import 'package:mutual_aid_swap_app/core/demo/demo_store.dart';
 import 'package:mutual_aid_swap_app/core/map_clustering.dart';
@@ -100,6 +101,30 @@ class _FailingMessageRepository implements MessageRepository {
       required String senderId,
       required String senderName,
       required String text}) async {}
+
+  @override
+  Stream<List<ChatPresence>> watchChatPresence(String applicationId) =>
+      Stream.value(const []);
+
+  @override
+  Stream<List<ChatPresence>> watchGroupPresence(String requestId) =>
+      Stream.value(const []);
+
+  @override
+  Future<void> setChatTyping(
+      String applicationId, String uid, String name, bool typing) async {}
+
+  @override
+  Future<void> setGroupTyping(
+      String requestId, String uid, String name, bool typing) async {}
+
+  @override
+  Future<void> markChatReadPresence(
+      String applicationId, String uid, String name) async {}
+
+  @override
+  Future<void> markGroupReadPresence(
+      String requestId, String uid, String name) async {}
 }
 
 void main() {

@@ -10,6 +10,7 @@ import '../../core/models/application_model.dart';
 import '../../core/models/message_model.dart';
 import '../../core/models/request_model.dart';
 import '../../core/providers.dart';
+import '../../core/repositories/message_repository.dart';
 import '../../core/connections_logic.dart';
 import '../../core/rate_limiter.dart';
 import '../../core/theme/app_theme.dart';
@@ -17,6 +18,9 @@ import '../../l10n/app_localizations.dart';
 import '../../core/chat_format.dart';
 import '../widgets/translatable_text.dart';
 import '../widgets/chat_bits.dart';
+import '../widgets/calendar_button.dart';
+import '../widgets/presence_bits.dart';
+import '../../core/chat_presence.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/error_state.dart';
 import 'request_detail_screen.dart';
@@ -45,6 +49,15 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
   final Set<String> _ratedApps = {};
   DateTime? _readMarkedThrough;
   late Stream<List<MessageModel>> _messages;
+  List<ChatPresence> _presence = const [];
+  StreamSubscription<List<ChatPresence>>? _presenceSub;
+  // Repository captured on first use: dispose() must not touch ref.
+  MessageRepository? _presenceRepo;
+  late final TypingSignal _typing = TypingSignal((typing) {
+    if (!DemoStore.instance.presenceEnabled) return;
+    _presenceRepo ??= ref.read(messageRepositoryProvider);
+    _presenceRepo!.setGroupTyping(_req.id, _uid, _myName, typing);
+  });
 
   Stream<List<MessageModel>> _watch() => ref
       .read(messageRepositoryProvider)
@@ -69,6 +82,11 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(personalRepositoryProvider).markRead(_uid, 'group_${_req.id}');
+      if (DemoStore.instance.presenceEnabled) {
+        ref
+            .read(messageRepositoryProvider)
+            .markGroupReadPresence(_req.id, _uid, _myName);
+      }
     });
   }
 
@@ -106,6 +124,22 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     _req = widget.request;
     _messages = _watch();
     ref.read(personalRepositoryProvider).markRead(_uid, 'group_${_req.id}');
+    if (DemoStore.instance.presenceEnabled) {
+      _presenceSub = ref
+          .read(messageRepositoryProvider)
+          .watchGroupPresence(_req.id)
+          .listen((list) {
+        if (mounted) setState(() => _presence = list);
+      }, onError: (_) {});
+      ref
+          .read(messageRepositoryProvider)
+          .markGroupReadPresence(_req.id, _uid, _myName);
+    }
+    _controller.addListener(() {
+      if (DemoStore.instance.presenceEnabled && _canWrite) {
+        _typing.onTextChanged(_controller.text);
+      }
+    });
     _reqSub =
         ref.read(requestRepositoryProvider).watchRequests().listen((list) {
       for (final r in list) {
@@ -259,6 +293,8 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
   void dispose() {
     _reqSub?.cancel();
     _appSub?.cancel();
+    _presenceSub?.cancel();
+    _typing.dispose();
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -296,6 +332,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
       return;
     }
     _controller.clear();
+    _typing.stop();
     await ref.read(messageRepositoryProvider).sendGroupMessage(
           requestId: _req.id,
           senderId: _uid,
@@ -715,6 +752,12 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     return Scaffold(
       appBar: AppBar(
         actions: [
+          if (req.eventAt != null && req.eventAt!.isAfter(DateTime.now()))
+            IconButton(
+              icon: const Icon(Icons.event_available_rounded),
+              tooltip: l10n.addToCalendar,
+              onPressed: () => addEventToCalendar(context, req),
+            ),
           IconButton(
             icon: const Icon(Icons.groups_rounded),
             tooltip: l10n.members,
@@ -867,6 +910,14 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                             ),
                           ),
                         ),
+                        if (DemoStore.instance.presenceEnabled &&
+                            mine &&
+                            i == list.length - 1)
+                          SeenLine(
+                            group: true,
+                            seenBy: seenByCount(
+                                _presence, _uid, m.createdAt),
+                          ),
                       ],
                     );
                   },
@@ -874,6 +925,8 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
               },
             ),
           ),
+          if (DemoStore.instance.presenceEnabled)
+            TypingIndicator(presence: _presence, selfUid: _uid),
           _eventActionBanner(),
           if (_myApp?.status == ApplicationStatus.active && req.eventAt != null)
             Padding(

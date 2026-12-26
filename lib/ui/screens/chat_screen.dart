@@ -8,6 +8,7 @@ import '../../core/models/application_model.dart';
 import '../../core/models/message_model.dart';
 import '../../core/models/request_model.dart';
 import '../../core/providers.dart';
+import '../../core/repositories/message_repository.dart';
 import '../../core/application_flow.dart';
 import '../../core/connections_logic.dart';
 import '../../core/rate_limiter.dart';
@@ -15,6 +16,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/chat_format.dart';
 import '../widgets/translatable_text.dart';
 import '../widgets/chat_bits.dart';
+import '../widgets/presence_bits.dart';
+import '../../core/chat_presence.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/error_state.dart';
 import '../../l10n/app_localizations.dart';
@@ -45,6 +48,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   StreamSubscription<List<ApplicationModel>>? _appSub;
   String _partnerName = '';
   int _activeCount = 0;
+  List<ChatPresence> _presence = const [];
+  StreamSubscription<List<ChatPresence>>? _presenceSub;
+  // Repository captured on first use: dispose() must not touch ref.
+  MessageRepository? _presenceRepo;
+  late final TypingSignal _typing = TypingSignal((typing) {
+    if (!DemoStore.instance.presenceEnabled) return;
+    _presenceRepo ??= ref.read(messageRepositoryProvider);
+    _presenceRepo!.setChatTyping(widget.application.id, _uid, _myName, typing);
+  });
+
+  String get _myName => DemoStore.instance.demoMode
+      ? DemoStore.instance.profileName
+      : (currentFirebaseUser()?.displayName ?? '');
   DateTime? _lastPartnerActivity;
 
   Stream<List<MessageModel>> _watch() => ref
@@ -83,6 +99,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ref
           .read(personalRepositoryProvider)
           .markRead(_uid, widget.application.id);
+      if (DemoStore.instance.presenceEnabled) {
+        ref.read(messageRepositoryProvider).markChatReadPresence(
+            widget.application.id, _uid, _myName);
+      }
     });
   }
 
@@ -171,6 +191,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     super.initState();
     _messages = _watch();
     ref.read(personalRepositoryProvider).markRead(_uid, widget.application.id);
+    if (DemoStore.instance.presenceEnabled) {
+      _presenceSub = ref
+          .read(messageRepositoryProvider)
+          .watchChatPresence(widget.application.id)
+          .listen((list) {
+        if (mounted) setState(() => _presence = list);
+      }, onError: (_) {});
+      ref.read(messageRepositoryProvider).markChatReadPresence(
+          widget.application.id, _uid, _myName);
+    }
+    _controller.addListener(() {
+      if (DemoStore.instance.presenceEnabled && _canWrite) {
+        _typing.onTextChanged(_controller.text);
+      }
+    });
     _partnerName = _isOwner ? '' : widget.request.ownerName;
     _loadPartnerName();
     // Live status + capacity: the constructor snapshot goes stale
@@ -247,6 +282,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void dispose() {
     _appSub?.cancel();
+    _presenceSub?.cancel();
+    _typing.dispose();
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -280,6 +317,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       return;
     }
     _controller.clear();
+    _typing.stop();
     await ref.read(messageRepositoryProvider).sendMessage(
           applicationId: widget.application.id,
           senderId: _uid,
@@ -750,6 +788,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             ),
                           ),
                         ),
+                        if (DemoStore.instance.presenceEnabled &&
+                            mine &&
+                            i == list.length - 1)
+                          SeenLine(
+                            seenBy: seenByCount(
+                                _presence, _uid, m.createdAt),
+                          ),
                       ],
                     );
                   },
@@ -757,6 +802,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               },
             ),
           ),
+          if (DemoStore.instance.presenceEnabled)
+            TypingIndicator(presence: _presence, selfUid: _uid),
           if (_isOwner && _status == ApplicationStatus.chatting)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

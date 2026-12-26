@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../chat_file.dart';
+import '../chat_presence.dart';
 import '../models/message_model.dart';
 
 /// Chat is scoped to one application (one accepted connection), never
@@ -49,6 +50,20 @@ abstract class MessageRepository {
   Future<ChatFileData?> getChatFile(String messageId);
 
   Stream<List<MessageModel>> watchGroupMessages(String requestId, {int? limit});
+
+  // Typing indicator + read receipts (see chat_presence.dart).
+  // Writes are best-effort and only happen when the user's
+  // presence privacy toggle is on.
+  Stream<List<ChatPresence>> watchChatPresence(String applicationId);
+  Stream<List<ChatPresence>> watchGroupPresence(String requestId);
+  Future<void> setChatTyping(
+      String applicationId, String uid, String name, bool typing);
+  Future<void> setGroupTyping(
+      String requestId, String uid, String name, bool typing);
+  Future<void> markChatReadPresence(
+      String applicationId, String uid, String name);
+  Future<void> markGroupReadPresence(
+      String requestId, String uid, String name);
   Future<void> sendGroupMessage({
     required String requestId,
     required String senderId,

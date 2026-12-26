@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../chat_file.dart';
+import '../chat_presence.dart';
 import '../demo/demo_store.dart';
 import '../models/application_model.dart';
 import '../models/message_model.dart';
@@ -151,6 +152,7 @@ class DemoMessageRepository implements MessageRepository {
     required String text,
   }) async {
     _store.addMessage(applicationId, senderId: senderId, text: text);
+    _simulatePartnerPresence(applicationId, senderId);
   }
 
   @override
@@ -257,6 +259,96 @@ class DemoMessageRepository implements MessageRepository {
   }) async {
     _store.addGroupMessage(requestId,
         senderId: senderId, senderName: senderName, text: text);
+    _simulatePartnerPresence('group_$requestId', senderId);
+  }
+
+  // Demo presence: the seeded partner "reads" your messages and
+  // briefly "types" after you send, so receipts/typing are visible
+  // in demo mode exactly as with a real partner.
+  void _simulatePartnerPresence(String threadKey, String senderId) {
+    if (senderId != DemoStore.demoUid) return;
+    final others = <String>{};
+    if (threadKey.startsWith('group_')) {
+      final reqId = threadKey.substring(6);
+      for (final r in _store.requests.where((r) => r.id == reqId)) {
+        others.addAll(r.participants.where((p) => p != senderId));
+      }
+    } else {
+      for (final a in _store.applications.where((a) => a.id == threadKey)) {
+        others.add(a.ownerId == senderId ? a.applicantId : a.ownerId);
+      }
+    }
+    for (final other in others) {
+      Future<void>.delayed(const Duration(milliseconds: 900), () {
+        _store.setPresence(
+            threadKey,
+            other,
+            ChatPresence(
+              uid: other,
+              typingUntil: DateTime.now().add(const Duration(seconds: 3)),
+              lastReadAt: DateTime.now(),
+            ));
+      });
+    }
+  }
+
+  Stream<List<ChatPresence>> _watchPresence(String threadKey) async* {
+    List<ChatPresence> current() =>
+        (_store.presence[threadKey] ?? const {}).values.toList();
+    yield current();
+    await for (final _ in _store.changes) {
+      yield current();
+    }
+  }
+
+  void _writePresence(String threadKey, String uid, String name,
+      {bool? typing, bool read = false}) {
+    final existing = _store.presence[threadKey]?[uid];
+    _store.setPresence(
+        threadKey,
+        uid,
+        ChatPresence(
+          uid: uid,
+          name: name.isNotEmpty ? name : (existing?.name ?? ''),
+          typingUntil: typing == null
+              ? existing?.typingUntil
+              : (typing
+                  ? DateTime.now().add(kTypingWindow)
+                  : DateTime.now()),
+          lastReadAt: read ? DateTime.now() : existing?.lastReadAt,
+        ));
+  }
+
+  @override
+  Stream<List<ChatPresence>> watchChatPresence(String applicationId) =>
+      _watchPresence(applicationId);
+
+  @override
+  Stream<List<ChatPresence>> watchGroupPresence(String requestId) =>
+      _watchPresence('group_$requestId');
+
+  @override
+  Future<void> setChatTyping(
+      String applicationId, String uid, String name, bool typing) async {
+    _writePresence(applicationId, uid, name, typing: typing);
+  }
+
+  @override
+  Future<void> setGroupTyping(
+      String requestId, String uid, String name, bool typing) async {
+    _writePresence('group_$requestId', uid, name, typing: typing);
+  }
+
+  @override
+  Future<void> markChatReadPresence(
+      String applicationId, String uid, String name) async {
+    _writePresence(applicationId, uid, name, read: true);
+  }
+
+  @override
+  Future<void> markGroupReadPresence(
+      String requestId, String uid, String name) async {
+    _writePresence('group_$requestId', uid, name, read: true);
   }
 }
 

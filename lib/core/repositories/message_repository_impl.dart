@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../chat_file.dart';
+import '../chat_presence.dart';
 import '../lru_cache.dart';
 import '../models/message_model.dart';
 import 'message_repository.dart';
@@ -282,4 +283,69 @@ class MessageRepositoryImpl implements MessageRepository {
       ..remove('id')
       ..['createdAtTs'] = FieldValue.serverTimestamp());
   }
+
+  // ---- Presence (typing + read receipts) ----
+  CollectionReference<Map<String, dynamic>> _chatPresence(
+          String applicationId) =>
+      _db.collection('applications').doc(applicationId).collection('presence');
+
+  CollectionReference<Map<String, dynamic>> _groupPresence(String requestId) =>
+      _db.collection('requests').doc(requestId).collection('groupPresence');
+
+  Stream<List<ChatPresence>> _watchPresence(
+      CollectionReference<Map<String, dynamic>> col) {
+    return col.limit(60).snapshots().map((snap) => snap.docs
+        .map((d) => ChatPresence.fromJson(d.data(), uid: d.id))
+        .toList());
+  }
+
+  @override
+  Stream<List<ChatPresence>> watchChatPresence(String applicationId) =>
+      _watchPresence(_chatPresence(applicationId));
+
+  @override
+  Stream<List<ChatPresence>> watchGroupPresence(String requestId) =>
+      _watchPresence(_groupPresence(requestId));
+
+  Future<void> _writePresence(
+    CollectionReference<Map<String, dynamic>> col,
+    String uid,
+    String name, {
+    bool? typing,
+    bool read = false,
+  }) async {
+    if (uid.isEmpty) return;
+    try {
+      await col.doc(uid).set({
+        'name': name,
+        if (typing != null)
+          'typingUntil': typing
+              ? Timestamp.fromDate(DateTime.now().add(kTypingWindow))
+              : Timestamp.fromDate(DateTime.now()),
+        if (read) 'lastReadAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (_) {
+      // Presence is best-effort; never block chat on it.
+    }
+  }
+
+  @override
+  Future<void> setChatTyping(
+          String applicationId, String uid, String name, bool typing) =>
+      _writePresence(_chatPresence(applicationId), uid, name, typing: typing);
+
+  @override
+  Future<void> setGroupTyping(
+          String requestId, String uid, String name, bool typing) =>
+      _writePresence(_groupPresence(requestId), uid, name, typing: typing);
+
+  @override
+  Future<void> markChatReadPresence(
+          String applicationId, String uid, String name) =>
+      _writePresence(_chatPresence(applicationId), uid, name, read: true);
+
+  @override
+  Future<void> markGroupReadPresence(
+          String requestId, String uid, String name) =>
+      _writePresence(_groupPresence(requestId), uid, name, read: true);
 }
