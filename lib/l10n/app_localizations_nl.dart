@@ -38,7 +38,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get onboarding2Body =>
-      'Plaats wat je kunt aanbieden, verbind je rond verzoeken en begin direct te chatten.';
+      'Plaats wat je kunt aanbieden en toon interesse in verzoeken. De eigenaar kiest met wie te chatten, daarna spreken jullie de details samen af.';
 
   @override
   String get onboarding3Title => 'Laat de kring van vriendelijkheid beginnen';
@@ -475,7 +475,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String interestSentBody(String title) {
-    return 'Je interesse in \"$title\" is opgeslagen. Je kunt chatten via het tabblad Verbindingen.';
+    return 'Je interesse in \"$title\" is opgeslagen. De eigenaar beslist met wie te chatten; volg het in het tabblad Verbindingen.';
   }
 
   @override
@@ -555,7 +555,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'In de demomodus worden alle gegevens alleen op je apparaat opgeslagen en nooit naar een server gestuurd.\n\nIn Firebase-modus worden gegevens opgeslagen in Google Firebase (Auth + Firestore). Je locatie wordt alleen op wijk-/districtniveau gedeeld; je exacte locatie wordt nooit gedeeld.';
+      'In de demomodus blijft alles op je apparaat en wordt niets naar een server gestuurd.\n\nMet een account worden je gegevens opgeslagen in Google Firebase (Auth + Firestore). Je e-mail is privé en nooit zichtbaar op je openbare profiel; alleen een globaal stadsgebied wordt getoond, nooit een exact adres — deel dat alleen in de chat als je dat wilt.\n\nVermeldingen en berichten van anderen worden waar ondersteund op je apparaat vertaald. Je kunt je gegevens exporteren of je account verwijderen in Instellingen; verwijdering verwijdert je profiel, vermeldingen, aanvragen en verzonden berichten.';
 
   @override
   String get helpFaq => 'Hulp & FAQ';
@@ -565,14 +565,14 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get helpFaqBody =>
-      '• Hoe maak ik een verzoek? Gebruik de knop \"Verzoek toevoegen\" op het homescherm.\n• Wat doet \"Ik kan helpen\"? Het stuurt een verbindingsverzoek; je kunt chatten via het tabblad Verbindingen.\n• Hoe voltooi ik hulp? Gebruik de ✓-knop in het chatscherm om af te ronden en een beoordeling te geven.\n• Wat is de demomodus? Een serverloze modus met voorbeeldgegevens; je gegevens blijven op je apparaat.';
+      '• Hoe maak ik een vermelding? Gebruik “Nieuwe vermelding” op het homescherm.\n• Wat doet “Ik kan helpen”? Het stuurt je interesse (met optionele intro). De eigenaar kan met een paar mensen chatten en kiest dan wie de plek krijgt — volg de status in Verbindingen.\n• Groep vol? De wachtlijst bewaart je plek in de rij; de eigenaar kan je contacteren als er plek vrijkomt.\n• Hoe rond ik hulp af? Tik in de chat op de afrondknop; beoordelen is optioneel.\n• Waarom is mijn locatie globaal? Alleen je stadsgebied is openbaar. Deel een exact adres alleen in de chat als je dat wilt.\n• Wat is de demomodus? Voorbeeldgegevens alleen op je apparaat; maak een account om echt te verbinden.';
 
   @override
   String get aboutApp => 'Over de app';
 
   @override
   String get aboutBody =>
-      'Elver — Steek een handje toe, in de buurt\nVersie 1.0.0\n\nEen platform voor wederzijdse hulp in de buurt. Vriendelijkheid groeit als je deelt.';
+      'Elver — Steek een handje toe, in de buurt\n\nEen platform voor wederzijdse hulp in de buurt. Vraag hulp, bied aan wat je kunt, en laat vriendelijkheid groeien als je deelt.';
 
   @override
   String durationDays(int count) {
@@ -1209,7 +1209,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get groupFull => 'Groep is vol';
 
   @override
-  String get joinGroup => 'Deelnemen aan groep';
+  String get joinGroup => 'Verzoek om deel te nemen';
 
   @override
   String get settingsAccount => 'Account';
@@ -1231,7 +1231,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get waitlistSnack =>
-      'Groep is vol — je staat op de wachtlijst. We laten het weten als er plek vrijkomt.';
+      'Je staat op de wachtlijst. Als er plek vrijkomt, kan de eigenaar je van daaruit contacteren.';
 
   @override
   String get members => 'Leden';
@@ -1740,4 +1740,217 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get connFilterFinished => 'Afgerond';
+
+  @override
+  String get showPassword => 'Wachtwoord tonen';
+
+  @override
+  String get hidePassword => 'Wachtwoord verbergen';
+
+  @override
+  String get signUpEmailInUse =>
+      'Er bestaat al een account met dit e-mailadres. Probeer in te loggen.';
+
+  @override
+  String get signUpWeakPassword =>
+      'Dat wachtwoord is te zwak. Gebruik minstens 6 tekens, liefst langer.';
+
+  @override
+  String get signUpInvalidEmail => 'Dat e-mailadres lijkt niet geldig.';
+
+  @override
+  String get signUpPrivacyPrefix =>
+      'Door een account te maken ga je akkoord met ons ';
+
+  @override
+  String get sessionExpired => 'Je sessie is beëindigd. Log opnieuw in.';
+
+  @override
+  String get radiusNeedsLocation =>
+      'Stel eerst je stad in zodat afstandsfiltering werkt.';
+
+  @override
+  String get setMyCity => 'Mijn stad instellen';
+
+  @override
+  String get ownStatusPending =>
+      'Interesse verstuurd — wachten op reactie van de eigenaar.';
+
+  @override
+  String get ownStatusChatting =>
+      'Je chat met de eigenaar over deze vermelding.';
+
+  @override
+  String get ownStatusActive => 'Je bent geselecteerd voor deze vermelding.';
+
+  @override
+  String get ownStatusWaitlisted =>
+      'Je staat op de wachtlijst voor deze vermelding.';
+
+  @override
+  String get ownStatusCompleted => 'Deze verbinding is afgerond.';
+
+  @override
+  String get ownStatusEnded => 'Je interesse in deze vermelding is beëindigd.';
+
+  @override
+  String waitlistPosition(int position) {
+    return 'Wachtlijstpositie $position';
+  }
+
+  @override
+  String get placeRequired =>
+      'Kies je stad zodat buren het globale gebied kennen.';
+
+  @override
+  String get kindCapacityLocked =>
+      'Type en capaciteit zijn vergrendeld terwijl er mensen geselecteerd zijn. Verwijder eerst de selectie om ze te wijzigen.';
+
+  @override
+  String get eventDatePast =>
+      'De evenementdatum ligt in het verleden. Kies een toekomstige datum en tijd.';
+
+  @override
+  String get photoUploadFailedRetry =>
+      'Je vermelding is opgeslagen, maar de foto is niet geüpload. Tik opnieuw op opslaan om de foto te herproberen — er wordt geen duplicaat gemaakt.';
+
+  @override
+  String get actionFailedRetry =>
+      'Dat lukte niet. Controleer je verbinding en probeer opnieuw.';
+
+  @override
+  String get listingClosedSnack => 'Vermelding gesloten.';
+
+  @override
+  String get listingDeletedSnack => 'Vermelding verwijderd.';
+
+  @override
+  String get listingRepublishedSnack => 'Vermelding opnieuw gepubliceerd.';
+
+  @override
+  String chatWithPartner(String name) {
+    return 'Chat met $name';
+  }
+
+  @override
+  String get partnerIntroLabel => 'Hun introductie';
+
+  @override
+  String get skipRating => 'Afronden zonder beoordeling';
+
+  @override
+  String get ratingPickStars =>
+      'Tik op een ster om te beoordelen, of rond af zonder beoordeling.';
+
+  @override
+  String notifHelpCompletedNoStarsBody(String actor, String listing) {
+    return '$actor heeft “$listing” als afgerond gemarkeerd.';
+  }
+
+  @override
+  String get groupComposerClosed =>
+      'Alleen geselecteerde deelnemers kunnen in deze groepschat schrijven.';
+
+  @override
+  String get completeEventEarlyTitle => 'Afronden vóór het evenement?';
+
+  @override
+  String get completeEventEarlyBody =>
+      'Het evenement heeft nog niet plaatsgevonden. Nu afronden sluit de groep en vraagt wie er kwam. Ga alleen door als het al plaatsvond of niet doorgaat.';
+
+  @override
+  String get notifEventNoShowTitle => 'Gemarkeerd als niet aanwezig';
+
+  @override
+  String notifEventNoShowBody(String title) {
+    return 'De organisator heeft je gemarkeerd als niet aanwezig bij “$title”, dus die plek is beëindigd. Neem bij een vergissing contact op met de organisator.';
+  }
+
+  @override
+  String get rsvpHint =>
+      'RSVP vertelt de organisator of je van plan bent te komen. Het geeft geen plek op of claimt er geen — gebruik daarvoor Intrekken.';
+
+  @override
+  String get markAllRead => 'Alles als gelezen markeren';
+
+  @override
+  String get themeLabel => 'Thema';
+
+  @override
+  String get themeSystem => 'Systeem';
+
+  @override
+  String get themeLight => 'Licht';
+
+  @override
+  String get themeDark => 'Donker';
+
+  @override
+  String get notifReminders => 'Herinneringen voor vervaldatum & evenementen';
+
+  @override
+  String get notifRemindersSubtitle =>
+      'Herinneringen op je apparaat vóór je vermelding verloopt en vóór groepsevenementen. In-app meldingen blijven altijd in je inbox.';
+
+  @override
+  String get changePassword => 'Wachtwoord wijzigen';
+
+  @override
+  String get currentPassword => 'Huidig wachtwoord';
+
+  @override
+  String get newPassword => 'Nieuw wachtwoord';
+
+  @override
+  String get passwordChanged => 'Je wachtwoord is gewijzigd.';
+
+  @override
+  String get passwordChangeFailed =>
+      'Wachtwoord kon niet worden gewijzigd. Controleer je huidige wachtwoord en probeer opnieuw.';
+
+  @override
+  String get passwordChangeGoogleOnly =>
+      'Je logt in met Google, dus er is geen Elver-wachtwoord om te wijzigen.';
+
+  @override
+  String appVersion(String version) {
+    return 'Elver v$version';
+  }
+
+  @override
+  String get demoSignUpCta => 'Maak een gratis account';
+
+  @override
+  String get demoBannerBody =>
+      'Je verkent voorbeeldgegevens. Maak een account om echt te plaatsen en te verbinden.';
+
+  @override
+  String get demoOwnerReplied =>
+      'Demo: de eigenaar heeft gereageerd en een chat met je gestart.';
+
+  @override
+  String get browseListings => 'Bekijk vermeldingen';
+
+  @override
+  String get yourListing => 'Jouw vermelding';
+
+  @override
+  String get mapTilesFailed =>
+      'Kaarttegels konden niet laden. Controleer je verbinding; pinnen en vermeldingen werken nog.';
+
+  @override
+  String get listingLinkUnavailable =>
+      'Die link naar die vermelding is niet meer beschikbaar.';
+
+  @override
+  String get listingLinkBlocked =>
+      'Die vermelding is van iemand die je hebt geblokkeerd, dus blijft verborgen.';
+
+  @override
+  String get draftReset => 'Opnieuw beginnen';
+
+  @override
+  String charCount(int count, int max) {
+    return '$count/$max';
+  }
 }

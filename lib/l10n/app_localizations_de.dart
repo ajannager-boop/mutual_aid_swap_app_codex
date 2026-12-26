@@ -38,7 +38,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get onboarding2Body =>
-      'Teile, was du anbieten kannst, vernetze dich rund um Anfragen und chatte sofort los.';
+      'Teile, was du anbieten kannst, und zeige Interesse an Anfragen. Die Eigentümerin/der Eigentümer wählt, mit wem sie/er chattet, dann klärt ihr die Details gemeinsam.';
 
   @override
   String get onboarding3Title =>
@@ -478,7 +478,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String interestSentBody(String title) {
-    return 'Dein Interesse an „$title\" wurde gespeichert. Du kannst im Tab Verbindungen chatten.';
+    return 'Dein Interesse an \"$title\" wurde gespeichert. Die Eigentümerin/der Eigentümer entscheidet, mit wem sie/er chattet; verfolge es im Tab Verbindungen.';
   }
 
   @override
@@ -558,7 +558,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'Im Demo-Modus werden alle Daten nur auf deinem Gerät gespeichert und nie an einen Server gesendet.\n\nIm Firebase-Modus werden Daten in Google Firebase (Auth + Firestore) gespeichert. Dein Standort wird nur auf Viertel-/Bezirksebene geteilt; dein genauer Standort wird nie geteilt.';
+      'Im Demo-Modus bleibt alles auf deinem Gerät und nichts wird an einen Server gesendet.\n\nMit einem Konto werden deine Daten in Google Firebase (Auth + Firestore) gespeichert. Deine E-Mail ist privat und nie auf deinem öffentlichen Profil sichtbar; gezeigt wird nur ein ungefähres Stadtgebiet, nie eine genaue Adresse — teile sie nur im Chat, wenn du möchtest.\n\nAngebote und Nachrichten anderer werden, wo unterstützt, auf deinem Gerät übersetzt. Du kannst deine Daten in den Einstellungen exportieren oder dein Konto löschen; die Löschung entfernt dein Profil, deine Angebote, Bewerbungen und gesendeten Nachrichten.';
 
   @override
   String get helpFaq => 'Hilfe & FAQ';
@@ -568,14 +568,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get helpFaqBody =>
-      '• Wie erstelle ich eine Anfrage? Nutze die Schaltfläche „Anfrage hinzufügen\" auf dem Startbildschirm.\n• Was macht „Ich kann helfen\"? Es sendet eine Verbindungsanfrage; du kannst im Tab Verbindungen chatten.\n• Wie schließe ich eine Hilfe ab? Nutze die ✓-Schaltfläche im Chat, um abzuschließen und zu bewerten.\n• Was ist der Demo-Modus? Ein serverloser Modus mit Beispieldaten; deine Daten bleiben auf deinem Gerät.';
+      '• Wie erstelle ich ein Angebot? Nutze „Neues Angebot“ auf dem Startbildschirm.\n• Was macht „Ich kann helfen“? Es sendet dein Interesse (mit optionaler Vorstellung). Die Eigentümerin/der Eigentümer kann mit einigen Personen chatten und wählt dann, wer den Platz bekommt — verfolge den Status unter Verbindungen.\n• Gruppe voll? Die Warteliste sichert deinen Platz in der Reihe; die Organisation kann dich kontaktieren, wenn ein Platz frei wird.\n• Wie schließe ich eine Hilfe ab? Tippe im Chat auf Abschließen; Bewerten ist optional.\n• Warum ist mein Standort ungefähr? Öffentlich ist nur dein Stadtgebiet. Teile eine genaue Adresse nur im Chat, wenn du möchtest.\n• Was ist der Demo-Modus? Beispieldaten nur auf deinem Gerät; erstelle ein Konto, um dich wirklich zu verbinden.';
 
   @override
   String get aboutApp => 'Über die App';
 
   @override
   String get aboutBody =>
-      'Elver — Hilf mit, gleich in der Nähe\nVersion 1.0.0\n\nEine Plattform für gegenseitige Hilfe in der Nachbarschaft. Freundlichkeit wächst, wenn man sie teilt.';
+      'Elver — Hilf mit, gleich in der Nähe\n\nEine Plattform für gegenseitige Hilfe in der Nachbarschaft. Bitte um Hilfe, biete an, was du kannst, und lass Freundlichkeit wachsen, wenn man sie teilt.';
 
   @override
   String durationDays(int count) {
@@ -1213,7 +1213,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get groupFull => 'Gruppe ist voll';
 
   @override
-  String get joinGroup => 'Gruppe beitreten';
+  String get joinGroup => 'Teilnahme anfragen';
 
   @override
   String get settingsAccount => 'Konto';
@@ -1235,7 +1235,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get waitlistSnack =>
-      'Gruppe ist voll — du bist auf der Warteliste. Wir melden uns, wenn ein Platz frei wird.';
+      'Du bist auf der Warteliste. Wenn ein Platz frei wird, kann die Organisation dich von dort kontaktieren.';
 
   @override
   String get members => 'Mitglieder';
@@ -1746,4 +1746,219 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get connFilterFinished => 'Beendet';
+
+  @override
+  String get showPassword => 'Passwort anzeigen';
+
+  @override
+  String get hidePassword => 'Passwort verbergen';
+
+  @override
+  String get signUpEmailInUse =>
+      'Es gibt bereits ein Konto mit dieser E-Mail. Melde dich stattdessen an.';
+
+  @override
+  String get signUpWeakPassword =>
+      'Dieses Passwort ist zu schwach. Nutze mindestens 6 Zeichen, am besten mehr.';
+
+  @override
+  String get signUpInvalidEmail =>
+      'Diese E-Mail-Adresse scheint ungültig zu sein.';
+
+  @override
+  String get signUpPrivacyPrefix =>
+      'Mit der Kontoerstellung stimmst du unserer ';
+
+  @override
+  String get sessionExpired =>
+      'Deine Sitzung ist beendet. Bitte melde dich erneut an.';
+
+  @override
+  String get radiusNeedsLocation =>
+      'Lege zuerst deine Stadt fest, damit der Entfernungsfilter funktioniert.';
+
+  @override
+  String get setMyCity => 'Meine Stadt festlegen';
+
+  @override
+  String get ownStatusPending =>
+      'Interesse gesendet — warte auf Antwort der Eigentümerin/des Eigentümers.';
+
+  @override
+  String get ownStatusChatting =>
+      'Du chattest mit der Eigentümerin/dem Eigentümer über dieses Angebot.';
+
+  @override
+  String get ownStatusActive => 'Du wurdest für dieses Angebot ausgewählt.';
+
+  @override
+  String get ownStatusWaitlisted =>
+      'Du bist auf der Warteliste für dieses Angebot.';
+
+  @override
+  String get ownStatusCompleted => 'Diese Verbindung ist abgeschlossen.';
+
+  @override
+  String get ownStatusEnded => 'Dein Interesse an diesem Angebot ist beendet.';
+
+  @override
+  String waitlistPosition(int position) {
+    return 'Wartelistenplatz $position';
+  }
+
+  @override
+  String get placeRequired =>
+      'Wähle deine Stadt, damit Nachbarn das ungefähre Gebiet kennen.';
+
+  @override
+  String get kindCapacityLocked =>
+      'Art und Kapazität sind gesperrt, solange Personen ausgewählt sind. Entferne zuerst die Auswahl, um sie zu ändern.';
+
+  @override
+  String get eventDatePast =>
+      'Das Veranstaltungsdatum liegt in der Vergangenheit. Wähle ein zukünftiges Datum und eine Uhrzeit.';
+
+  @override
+  String get photoUploadFailedRetry =>
+      'Dein Angebot wurde gespeichert, aber das Foto wurde nicht hochgeladen. Tippe erneut auf Speichern, um das Foto zu wiederholen — es entsteht kein Duplikat.';
+
+  @override
+  String get actionFailedRetry =>
+      'Das hat nicht funktioniert. Prüfe deine Verbindung und versuche es erneut.';
+
+  @override
+  String get listingClosedSnack => 'Angebot geschlossen.';
+
+  @override
+  String get listingDeletedSnack => 'Angebot gelöscht.';
+
+  @override
+  String get listingRepublishedSnack => 'Angebot erneut veröffentlicht.';
+
+  @override
+  String chatWithPartner(String name) {
+    return 'Chat mit $name';
+  }
+
+  @override
+  String get partnerIntroLabel => 'Ihre Vorstellung';
+
+  @override
+  String get skipRating => 'Ohne Bewertung abschließen';
+
+  @override
+  String get ratingPickStars =>
+      'Tippe auf einen Stern, um zu bewerten, oder schließe ohne Bewertung ab.';
+
+  @override
+  String notifHelpCompletedNoStarsBody(String actor, String listing) {
+    return '$actor hat „$listing“ als abgeschlossen markiert.';
+  }
+
+  @override
+  String get groupComposerClosed =>
+      'Nur ausgewählte Teilnehmende können in diesem Gruppenchat schreiben.';
+
+  @override
+  String get completeEventEarlyTitle => 'Vor der Veranstaltung abschließen?';
+
+  @override
+  String get completeEventEarlyBody =>
+      'Die Veranstaltung hat noch nicht stattgefunden. Jetzt abzuschließen schließt die Gruppe und fragt, wer da war. Fahre nur fort, wenn sie schon stattfand oder ausfällt.';
+
+  @override
+  String get notifEventNoShowTitle => 'Als nicht teilgenommen markiert';
+
+  @override
+  String notifEventNoShowBody(String title) {
+    return 'Die Organisatorin/der Organisator hat dich als nicht teilgenommen bei „$title“ markiert, daher endete dieser Platz. Melde dich bei einem Fehler bei der Organisation.';
+  }
+
+  @override
+  String get rsvpHint =>
+      'Die Rückmeldung sagt der Organisation, ob du kommen willst. Sie gibt keinen Platz auf und sichert keinen — nutze dafür Zurückziehen.';
+
+  @override
+  String get markAllRead => 'Alle als gelesen markieren';
+
+  @override
+  String get themeLabel => 'Design';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Hell';
+
+  @override
+  String get themeDark => 'Dunkel';
+
+  @override
+  String get notifReminders => 'Ablauf- & Veranstaltungs-Erinnerungen';
+
+  @override
+  String get notifRemindersSubtitle =>
+      'Erinnerungen auf dem Gerät, bevor dein Angebot abläuft und vor Gruppenveranstaltungen. In-App-Benachrichtigungen bleiben immer in deinem Postfach.';
+
+  @override
+  String get changePassword => 'Passwort ändern';
+
+  @override
+  String get currentPassword => 'Aktuelles Passwort';
+
+  @override
+  String get newPassword => 'Neues Passwort';
+
+  @override
+  String get passwordChanged => 'Dein Passwort wurde geändert.';
+
+  @override
+  String get passwordChangeFailed =>
+      'Passwort konnte nicht geändert werden. Prüfe dein aktuelles Passwort und versuche es erneut.';
+
+  @override
+  String get passwordChangeGoogleOnly =>
+      'Du meldest dich mit Google an, daher gibt es kein Elver-Passwort zu ändern.';
+
+  @override
+  String appVersion(String version) {
+    return 'Elver v$version';
+  }
+
+  @override
+  String get demoSignUpCta => 'Kostenloses Konto erstellen';
+
+  @override
+  String get demoBannerBody =>
+      'Du erkundest Beispieldaten. Erstelle ein Konto, um wirklich zu posten und dich zu verbinden.';
+
+  @override
+  String get demoOwnerReplied =>
+      'Demo: Die Eigentümerin/der Eigentümer hat geantwortet und einen Chat mit dir gestartet.';
+
+  @override
+  String get browseListings => 'Angebote ansehen';
+
+  @override
+  String get yourListing => 'Dein Angebot';
+
+  @override
+  String get mapTilesFailed =>
+      'Kartenkacheln konnten nicht laden. Prüfe deine Verbindung; Pins und Angebote funktionieren weiterhin.';
+
+  @override
+  String get listingLinkUnavailable =>
+      'Dieser Angebotslink ist nicht mehr verfügbar.';
+
+  @override
+  String get listingLinkBlocked =>
+      'Dieses Angebot gehört zu jemandem, den du blockiert hast, und bleibt daher verborgen.';
+
+  @override
+  String get draftReset => 'Von vorn beginnen';
+
+  @override
+  String charCount(int count, int max) {
+    return '$count/$max';
+  }
 }

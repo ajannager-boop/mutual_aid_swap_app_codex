@@ -38,7 +38,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get onboarding2Body =>
-      'Sunabileceğin şeyi paylaş, isteklere bağlan ve hemen sohbete başla.';
+      'Sunabileceğin şeyi paylaş ve isteklere ilgi göster. Kiminle sohbet edeceğini sahibi seçer, sonra ayrıntıları birlikte netleştirirsiniz.';
 
   @override
   String get onboarding3Title => 'İyilik döngüsü başlasın';
@@ -474,7 +474,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String interestSentBody(String title) {
-    return '\"$title\" için ilgi kaydedildi. Bağlantılar sekmesinden sohbete başlayabilirsin.';
+    return '\"$title\" ilanına ilgin kaydedildi. Kiminle sohbet edeceğine sahibi karar verir; Bağlantılar sekmesinden takip et.';
   }
 
   @override
@@ -551,7 +551,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'Demo modunda tüm veriler yalnızca cihazınızda saklanır ve sunucuya gönderilmez.\n\nFirebase modunda veriler Google Firebase (Auth + Firestore) altyapısında saklanır. Konumunuz yalnızca semt/ilçe düzeyinde paylaşılır; kesin konumunuz kimseyle paylaşılmaz.';
+      'Demo modunda her şey cihazında kalır, sunucuya hiçbir şey gönderilmez.\n\nHesapla verilerin Google Firebase\'de (Auth + Firestore) saklanır. E-postan gizlidir, herkese açık profilinde gösterilmez; yalnızca yaklaşık şehir bölgesi gösterilir, kesin adres asla — adresi yalnızca istersen sohbette paylaş.\n\nBaşkalarının ilan ve mesajları desteklenen yerlerde cihazında çevrilir. Verilerini Ayarlar\'dan dışa aktarabilir veya hesabını silebilirsin; silme profilini, ilanlarını, başvurularını ve gönderdiğin mesajları kaldırır.';
 
   @override
   String get helpFaq => 'Yardım & SSS';
@@ -561,14 +561,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get helpFaqBody =>
-      '• Nasıl istek oluştururum? Ana sayfadaki \"İstek Ekle\" butonunu kullan.\n• \"Yardım edebilirim\" ne yapar? İsteğe bağlantı isteği gönderir; Bağlantılar sekmesinden sohbete başlayabilirsin.\n• Yardımı nasıl tamamlarım? Sohbet ekranındaki ✓ butonuyla tamamlayıp puan verebilirsin.\n• Demo modu nedir? Sunucusuz çalışan örnek veri modudur; veriler cihazında saklanır.';
+      '• Nasıl ilan oluştururum? Ana sayfadaki “Yeni ilan”ı kullan.\n• “Yardım edebilirim” ne yapar? İlginı (isteğe bağlı tanıtımla) gönderir. Sahibi birkaç kişiyle sohbet edip yeri kimin alacağını seçer — durumu Bağlantılar\'dan takip et.\n• Grup dolu mu? Bekleme listesine katılmak sıranı korur; yer açılırsa sahibi seninle iletişime geçebilir.\n• Yardımı nasıl tamamlarım? Sohbette tamamla düğmesine dokun; puan vermek isteğe bağlıdır.\n• Konumum neden yaklaşık? Yalnızca şehir bölgen herkese açıktır. Kesin adresi yalnızca istersen sohbette paylaş.\n• Demo modu nedir? Yalnızca cihazındaki örnek veriler; gerçekten bağlanmak için hesap oluştur.';
 
   @override
   String get aboutApp => 'Uygulama Hakkında';
 
   @override
   String get aboutBody =>
-      'Elver — Bir el de sen ver\nSürüm 1.0.0\n\nKomşular arası yardımlaşma ve karşılıklı destek platformu. İyilik paylaştıkça çoğalır.';
+      'Elver — Bir el de sen ver\n\nKomşular arası yardımlaşma platformu. Yardım iste, sunabileceğin şeyi paylaş; iyilik paylaştıkça çoğalsın.';
 
   @override
   String durationDays(int count) {
@@ -1201,7 +1201,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get groupFull => 'Grup doldu';
 
   @override
-  String get joinGroup => 'Gruba katıl';
+  String get joinGroup => 'Katılma isteği gönder';
 
   @override
   String get settingsAccount => 'Hesap';
@@ -1223,7 +1223,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get waitlistSnack =>
-      'Grup dolu — bekleme listesindesin. Yer açılırsa haber vereceğiz.';
+      'Bekleme listesindesin. Yer açılırsa sahibi oradan seninle iletişime geçebilir.';
 
   @override
   String get members => 'Üyeler';
@@ -1729,4 +1729,213 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get connFilterFinished => 'Biten';
+
+  @override
+  String get showPassword => 'Şifreyi göster';
+
+  @override
+  String get hidePassword => 'Şifreyi gizle';
+
+  @override
+  String get signUpEmailInUse =>
+      'Bu e-postayla zaten bir hesap var. Giriş yapmayı dene.';
+
+  @override
+  String get signUpWeakPassword =>
+      'Bu şifre çok zayıf. En az 6 karakter kullan, mümkünse daha uzun.';
+
+  @override
+  String get signUpInvalidEmail => 'Bu e-posta adresi geçerli görünmüyor.';
+
+  @override
+  String get signUpPrivacyPrefix => 'Hesap oluşturarak şunu kabul edersin: ';
+
+  @override
+  String get sessionExpired => 'Oturumun sona erdi. Lütfen tekrar giriş yap.';
+
+  @override
+  String get radiusNeedsLocation => 'Mesafe filtresi için önce şehrini ayarla.';
+
+  @override
+  String get setMyCity => 'Şehrimi ayarla';
+
+  @override
+  String get ownStatusPending =>
+      'İlgin gönderildi — sahibinin yanıtı bekleniyor.';
+
+  @override
+  String get ownStatusChatting =>
+      'Bu ilan hakkında sahibiyle sohbet ediyorsun.';
+
+  @override
+  String get ownStatusActive => 'Bu ilan için seçildin.';
+
+  @override
+  String get ownStatusWaitlisted => 'Bu ilanın bekleme listesindesin.';
+
+  @override
+  String get ownStatusCompleted => 'Bu bağlantı tamamlandı.';
+
+  @override
+  String get ownStatusEnded => 'Bu ilana ilgin sona erdi.';
+
+  @override
+  String waitlistPosition(int position) {
+    return 'Bekleme listesinde $position. sıradasın';
+  }
+
+  @override
+  String get placeRequired => 'Yaklaşık bölgenin bilinmesi için şehrini seç.';
+
+  @override
+  String get kindCapacityLocked =>
+      'Kişiler seçiliyken tür ve kapasite kilitli. Değiştirmek için önce seçimi kaldır.';
+
+  @override
+  String get eventDatePast =>
+      'Etkinlik tarihi geçmişte. Gelecek bir tarih ve saat seç.';
+
+  @override
+  String get photoUploadFailedRetry =>
+      'İlanın kaydedildi ama fotoğraf yüklenemedi. Fotoğrafı tekrar denemek için yeniden kaydet; kopya oluşturulmayacak.';
+
+  @override
+  String get actionFailedRetry =>
+      'Bu işlem olmadı. Bağlantını kontrol edip tekrar dene.';
+
+  @override
+  String get listingClosedSnack => 'İlan kapatıldı.';
+
+  @override
+  String get listingDeletedSnack => 'İlan silindi.';
+
+  @override
+  String get listingRepublishedSnack => 'İlan yeniden yayınlandı.';
+
+  @override
+  String chatWithPartner(String name) {
+    return '$name ile sohbet';
+  }
+
+  @override
+  String get partnerIntroLabel => 'Tanıtım mesajı';
+
+  @override
+  String get skipRating => 'Puan vermeden tamamla';
+
+  @override
+  String get ratingPickStars =>
+      'Puan vermek için bir yıldıza dokun ya da puansız tamamla.';
+
+  @override
+  String notifHelpCompletedNoStarsBody(String actor, String listing) {
+    return '$actor, “$listing” ilanını tamamlandı olarak işaretledi.';
+  }
+
+  @override
+  String get groupComposerClosed =>
+      'Bu grup sohbetinde yalnızca seçilen katılımcılar yazabilir.';
+
+  @override
+  String get completeEventEarlyTitle => 'Etkinlikten önce tamamlansın mı?';
+
+  @override
+  String get completeEventEarlyBody =>
+      'Etkinlik henüz gerçekleşmedi. Şimdi tamamlamak grubu kapatır ve kimlerin geldiğini sorar. Yalnızca etkinlik olduysa ya da olmayacaksa devam et.';
+
+  @override
+  String get notifEventNoShowTitle => 'Katılmadın olarak işaretlendi';
+
+  @override
+  String notifEventNoShowBody(String title) {
+    return 'Düzenleyen, “$title” etkinliğine katılmadığını işaretledi; bu yüzden yerin sona erdi. Yanlışsa düzenleyenle iletişime geç.';
+  }
+
+  @override
+  String get rsvpHint =>
+      'Katılım yanıtı, düzenleyene gelmeyi planlayıp planlamadığını söyler. Yerini bırakmaz ya da yer kazandırmaz; bunun için Geri Çekil\'i kullan.';
+
+  @override
+  String get markAllRead => 'Tümünü okundu işaretle';
+
+  @override
+  String get themeLabel => 'Tema';
+
+  @override
+  String get themeSystem => 'Sistem';
+
+  @override
+  String get themeLight => 'Açık';
+
+  @override
+  String get themeDark => 'Koyu';
+
+  @override
+  String get notifReminders => 'Süre ve etkinlik hatırlatmaları';
+
+  @override
+  String get notifRemindersSubtitle =>
+      'İlanının süresi dolmadan ve grup etkinliklerinden önce cihaz içi hatırlatmalar. Uygulama içi bildirimler her zaman gelen kutunda kalır.';
+
+  @override
+  String get changePassword => 'Şifreyi değiştir';
+
+  @override
+  String get currentPassword => 'Mevcut şifre';
+
+  @override
+  String get newPassword => 'Yeni şifre';
+
+  @override
+  String get passwordChanged => 'Şifren değiştirildi.';
+
+  @override
+  String get passwordChangeFailed =>
+      'Şifre değiştirilemedi. Mevcut şifreni kontrol edip tekrar dene.';
+
+  @override
+  String get passwordChangeGoogleOnly =>
+      'Google ile giriş yapıyorsun; değiştirilecek bir Elver şifren yok.';
+
+  @override
+  String appVersion(String version) {
+    return 'Elver v$version';
+  }
+
+  @override
+  String get demoSignUpCta => 'Ücretsiz hesap oluştur';
+
+  @override
+  String get demoBannerBody =>
+      'Örnek verileri inceliyorsun. Gerçekten paylaşmak ve bağlanmak için hesap oluştur.';
+
+  @override
+  String get demoOwnerReplied =>
+      'Demo: sahibi yanıt verdi ve seninle sohbet başlattı.';
+
+  @override
+  String get browseListings => 'İlanlara göz at';
+
+  @override
+  String get yourListing => 'Senin ilanın';
+
+  @override
+  String get mapTilesFailed =>
+      'Harita karoları yüklenemedi. Bağlantını kontrol et; iğneler ve ilanlar hâlâ çalışır.';
+
+  @override
+  String get listingLinkUnavailable =>
+      'Bu ilan bağlantısı artık kullanılamıyor.';
+
+  @override
+  String get listingLinkBlocked =>
+      'Bu ilan engellediğin birine ait, bu yüzden gizli kalıyor.';
+
+  @override
+  String get draftReset => 'Baştan başla';
+
+  @override
+  String charCount(int count, int max) {
+    return '$count/$max';
+  }
 }

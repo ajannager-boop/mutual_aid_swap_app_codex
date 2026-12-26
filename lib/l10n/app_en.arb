@@ -9,7 +9,7 @@
   "onboarding1Title": "Asking for help is easy",
   "onboarding1Body": "Describe what you need, pick a category and share it. People in your neighbourhood will see you.",
   "onboarding2Title": "Offer, match, help each other",
-  "onboarding2Body": "Post what you can offer, connect around requests and start chatting right away.",
+  "onboarding2Body": "Post what you can offer and show interest in requests. The owner chooses who to chat with, then you agree the details together.",
   "onboarding3Title": "Let the kindness cycle begin",
   "onboarding3Body": "Earn trust as you help and become a valued part of your community.",
   "loginWelcome": "Welcome back",
@@ -234,7 +234,7 @@
   "skillsLabel": "Skills / what you can offer",
   "couldNotSaveRetry": "Could not save, please try again.",
   "interestSentTitle": "Interest sent",
-  "interestSentBody": "Your interest in \"{title}\" was saved. You can start chatting from the Connections tab.",
+  "interestSentBody": "Your interest in \"{title}\" was saved. The owner decides who to chat with; follow it in the Connections tab.",
   "@interestSentBody": {
     "placeholders": {
       "title": {
@@ -271,12 +271,12 @@
   "cannotBeUndone": "This cannot be undone",
   "privacyPolicy": "Privacy policy",
   "privacySubtitle": "How is your data used?",
-  "privacyBody": "In demo mode, all data is stored only on your device and never sent to a server.\n\nIn Firebase mode, data is stored in Google Firebase (Auth + Firestore). Your location is shared only at neighbourhood/district level; your exact location is never shared.",
+  "privacyBody": "In demo mode, everything stays on your device and nothing is sent to a server.\n\nWith an account, your data is stored in Google Firebase (Auth + Firestore). Your email is private and never shown on your public profile; only an approximate city area is shown, never an exact address — share that in chat only if you choose.\n\nOther people's listings and messages are translated on your device where supported. You can export your data or delete your account in Settings; deletion removes your profile, listings, applications and your sent messages.",
   "helpFaq": "Help & FAQ",
   "helpFaqSubtitle": "Frequently asked questions",
-  "helpFaqBody": "• How do I create a request? Use the \"Add request\" button on the home screen.\n• What does \"I can help\" do? It sends a connection request; you can start chatting from the Connections tab.\n• How do I complete a help? Use the ✓ button in the chat screen to complete it and give a rating.\n• What is demo mode? A serverless mode with sample data; your data stays on your device.",
+  "helpFaqBody": "• How do I create a listing? Use “New listing” on the home screen.\n• What does “I can help” do? It sends your interest (with an optional intro). The owner can chat with a few people, then selects who gets the spot — follow the status in Connections.\n• Group full? Joining the waitlist keeps your place in line; the owner can contact you if a spot opens.\n• How do I complete a help? In the chat, tap the complete button; rating is optional.\n• Why is my location approximate? Only your city area is public. Share an exact address in chat only if you choose.\n• What is demo mode? Sample data on your device only; create an account to connect for real.",
   "aboutApp": "About the app",
-  "aboutBody": "Elver — Lend a hand, nearby\nVersion 1.0.0\n\nA neighbourhood mutual-aid and support platform. Kindness grows when shared.",
+  "aboutBody": "Elver — Lend a hand, nearby\n\nA neighbourhood mutual-aid platform. Ask for help, offer what you can, and let kindness grow when shared.",
   "durationDays": "{count, plural, =1{1 day} other{{count} days}}",
   "@durationDays": {
     "placeholders": {
@@ -600,14 +600,14 @@
     }
   },
   "groupFull": "Group is full",
-  "joinGroup": "Join group",
+  "joinGroup": "Request to join",
   "settingsAccount": "Account",
   "settingsPreferences": "Preferences",
   "settingsPrivacySafety": "Privacy & safety",
   "settingsHelp": "Help & about",
   "joinWaitlist": "Join waitlist",
   "waitlisted": "Waitlisted",
-  "waitlistSnack": "Group is full — you are on the waitlist. We will notify you if a spot opens.",
+  "waitlistSnack": "You are on the waitlist. If a spot opens, the owner can contact you from there.",
   "members": "Members",
   "organizer": "Organizer",
   "removeParticipant": "Remove from group",
@@ -923,5 +923,112 @@
   "photoPreview": "📷 Photo",
   "connFilterActive": "Active",
   "connFilterWaiting": "Waiting",
-  "connFilterFinished": "Finished"
+  "connFilterFinished": "Finished",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "signUpEmailInUse": "An account with this email already exists. Try signing in instead.",
+  "signUpWeakPassword": "That password is too weak. Use at least 6 characters, ideally longer.",
+  "signUpInvalidEmail": "That email address does not look valid.",
+  "signUpPrivacyPrefix": "By creating an account you agree to our ",
+  "sessionExpired": "Your session ended. Please sign in again.",
+  "radiusNeedsLocation": "Set your city first so distance filtering can work.",
+  "setMyCity": "Set my city",
+  "ownStatusPending": "Interest sent — waiting for the owner to reply.",
+  "ownStatusChatting": "You are chatting with the owner about this listing.",
+  "ownStatusActive": "You were selected for this listing.",
+  "ownStatusWaitlisted": "You are on the waitlist for this listing.",
+  "ownStatusCompleted": "This connection is completed.",
+  "ownStatusEnded": "Your interest in this listing has ended.",
+  "waitlistPosition": "Waitlist position {position}",
+  "@waitlistPosition": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "placeRequired": "Choose your city so neighbours know the approximate area.",
+  "kindCapacityLocked": "Kind and capacity are locked while people are selected. Remove the selection first to change them.",
+  "eventDatePast": "The event date is in the past. Pick a future date and time.",
+  "photoUploadFailedRetry": "Your listing was saved, but the photo did not upload. Tap save again to retry the photo — no duplicate will be created.",
+  "actionFailedRetry": "That did not work. Check your connection and try again.",
+  "listingClosedSnack": "Listing closed.",
+  "listingDeletedSnack": "Listing deleted.",
+  "listingRepublishedSnack": "Listing republished.",
+  "chatWithPartner": "Chat with {name}",
+  "@chatWithPartner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "partnerIntroLabel": "Their introduction",
+  "skipRating": "Complete without rating",
+  "ratingPickStars": "Tap a star to rate, or complete without rating.",
+  "notifHelpCompletedNoStarsBody": "{actor} marked “{listing}” completed.",
+  "@notifHelpCompletedNoStarsBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "listing": {
+        "type": "String"
+      }
+    }
+  },
+  "groupComposerClosed": "Only selected participants can write in this group chat.",
+  "completeEventEarlyTitle": "Complete before the event?",
+  "completeEventEarlyBody": "The event has not happened yet. Completing now closes the group and asks who came. Continue only if it already took place or will not happen.",
+  "notifEventNoShowTitle": "Marked as not attended",
+  "notifEventNoShowBody": "The organizer marked you as not having attended “{title}”, so that spot ended. If this is a mistake, contact the organizer.",
+  "@notifEventNoShowBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "rsvpHint": "RSVP tells the organizer whether you plan to come. It does not give up or claim a spot — use Withdraw for that.",
+  "markAllRead": "Mark all read",
+  "themeLabel": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "notifReminders": "Expiry & event reminders",
+  "notifRemindersSubtitle": "On-device reminders before your listing expires and before group events. In-app notifications always stay in your inbox.",
+  "changePassword": "Change password",
+  "currentPassword": "Current password",
+  "newPassword": "New password",
+  "passwordChanged": "Your password was changed.",
+  "passwordChangeFailed": "Password could not be changed. Check your current password and try again.",
+  "passwordChangeGoogleOnly": "You sign in with Google, so there is no Elver password to change.",
+  "appVersion": "Elver v{version}",
+  "@appVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "demoSignUpCta": "Create a free account",
+  "demoBannerBody": "You are exploring sample data. Create an account to post and connect for real.",
+  "demoOwnerReplied": "Demo: the owner replied and started a chat with you.",
+  "browseListings": "Browse listings",
+  "yourListing": "Your listing",
+  "mapTilesFailed": "Map tiles could not load. Check your connection; pins and listings still work.",
+  "listingLinkUnavailable": "That listing link is no longer available.",
+  "listingLinkBlocked": "That listing belongs to someone you blocked, so it stays hidden.",
+  "draftReset": "Start over",
+  "charCount": "{count}/{max}",
+  "@charCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  }
 }

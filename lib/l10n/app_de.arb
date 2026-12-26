@@ -9,7 +9,7 @@
   "onboarding1Title": "Hilfe zu bitten ist einfach",
   "onboarding1Body": "Beschreibe, was du brauchst, wähle eine Kategorie und teile es. Menschen in deiner Nachbarschaft sehen dich.",
   "onboarding2Title": "Anbieten, matchen, einander helfen",
-  "onboarding2Body": "Teile, was du anbieten kannst, vernetze dich rund um Anfragen und chatte sofort los.",
+  "onboarding2Body": "Teile, was du anbieten kannst, und zeige Interesse an Anfragen. Die Eigentümerin/der Eigentümer wählt, mit wem sie/er chattet, dann klärt ihr die Details gemeinsam.",
   "onboarding3Title": "Lass den Kreislauf der Freundlichkeit beginnen",
   "onboarding3Body": "Gewinne Vertrauen, indem du hilfst, und werde ein geschätzter Teil deiner Gemeinschaft.",
   "loginWelcome": "Willkommen zurück",
@@ -234,7 +234,7 @@
   "skillsLabel": "Fähigkeiten / was du anbieten kannst",
   "couldNotSaveRetry": "Speichern fehlgeschlagen, bitte erneut versuchen.",
   "interestSentTitle": "Interesse gesendet",
-  "interestSentBody": "Dein Interesse an „{title}\" wurde gespeichert. Du kannst im Tab Verbindungen chatten.",
+  "interestSentBody": "Dein Interesse an \"{title}\" wurde gespeichert. Die Eigentümerin/der Eigentümer entscheidet, mit wem sie/er chattet; verfolge es im Tab Verbindungen.",
   "@interestSentBody": {
     "placeholders": {
       "title": {
@@ -271,12 +271,12 @@
   "cannotBeUndone": "Das kann nicht rückgängig gemacht werden",
   "privacyPolicy": "Datenschutz",
   "privacySubtitle": "Wie werden deine Daten verwendet?",
-  "privacyBody": "Im Demo-Modus werden alle Daten nur auf deinem Gerät gespeichert und nie an einen Server gesendet.\n\nIm Firebase-Modus werden Daten in Google Firebase (Auth + Firestore) gespeichert. Dein Standort wird nur auf Viertel-/Bezirksebene geteilt; dein genauer Standort wird nie geteilt.",
+  "privacyBody": "Im Demo-Modus bleibt alles auf deinem Gerät und nichts wird an einen Server gesendet.\n\nMit einem Konto werden deine Daten in Google Firebase (Auth + Firestore) gespeichert. Deine E-Mail ist privat und nie auf deinem öffentlichen Profil sichtbar; gezeigt wird nur ein ungefähres Stadtgebiet, nie eine genaue Adresse — teile sie nur im Chat, wenn du möchtest.\n\nAngebote und Nachrichten anderer werden, wo unterstützt, auf deinem Gerät übersetzt. Du kannst deine Daten in den Einstellungen exportieren oder dein Konto löschen; die Löschung entfernt dein Profil, deine Angebote, Bewerbungen und gesendeten Nachrichten.",
   "helpFaq": "Hilfe & FAQ",
   "helpFaqSubtitle": "Häufige Fragen",
-  "helpFaqBody": "• Wie erstelle ich eine Anfrage? Nutze die Schaltfläche „Anfrage hinzufügen\" auf dem Startbildschirm.\n• Was macht „Ich kann helfen\"? Es sendet eine Verbindungsanfrage; du kannst im Tab Verbindungen chatten.\n• Wie schließe ich eine Hilfe ab? Nutze die ✓-Schaltfläche im Chat, um abzuschließen und zu bewerten.\n• Was ist der Demo-Modus? Ein serverloser Modus mit Beispieldaten; deine Daten bleiben auf deinem Gerät.",
+  "helpFaqBody": "• Wie erstelle ich ein Angebot? Nutze „Neues Angebot“ auf dem Startbildschirm.\n• Was macht „Ich kann helfen“? Es sendet dein Interesse (mit optionaler Vorstellung). Die Eigentümerin/der Eigentümer kann mit einigen Personen chatten und wählt dann, wer den Platz bekommt — verfolge den Status unter Verbindungen.\n• Gruppe voll? Die Warteliste sichert deinen Platz in der Reihe; die Organisation kann dich kontaktieren, wenn ein Platz frei wird.\n• Wie schließe ich eine Hilfe ab? Tippe im Chat auf Abschließen; Bewerten ist optional.\n• Warum ist mein Standort ungefähr? Öffentlich ist nur dein Stadtgebiet. Teile eine genaue Adresse nur im Chat, wenn du möchtest.\n• Was ist der Demo-Modus? Beispieldaten nur auf deinem Gerät; erstelle ein Konto, um dich wirklich zu verbinden.",
   "aboutApp": "Über die App",
-  "aboutBody": "Elver — Hilf mit, gleich in der Nähe\nVersion 1.0.0\n\nEine Plattform für gegenseitige Hilfe in der Nachbarschaft. Freundlichkeit wächst, wenn man sie teilt.",
+  "aboutBody": "Elver — Hilf mit, gleich in der Nähe\n\nEine Plattform für gegenseitige Hilfe in der Nachbarschaft. Bitte um Hilfe, biete an, was du kannst, und lass Freundlichkeit wachsen, wenn man sie teilt.",
   "durationDays": "{count, plural, =1{1 Tag} other{{count} Tage}}",
   "@durationDays": {
     "placeholders": {
@@ -484,14 +484,14 @@
   "spotsUpTo": "Gruppe · bis zu {count} Personen",
   "participantsOf": "{count}/{capacity} Teilnehmer",
   "groupFull": "Gruppe ist voll",
-  "joinGroup": "Gruppe beitreten",
+  "joinGroup": "Teilnahme anfragen",
   "settingsAccount": "Konto",
   "settingsPreferences": "Einstellungen",
   "settingsPrivacySafety": "Datenschutz & Sicherheit",
   "settingsHelp": "Hilfe & Über",
   "joinWaitlist": "Auf Warteliste",
   "waitlisted": "Auf Warteliste",
-  "waitlistSnack": "Gruppe ist voll — du bist auf der Warteliste. Wir melden uns, wenn ein Platz frei wird.",
+  "waitlistSnack": "Du bist auf der Warteliste. Wenn ein Platz frei wird, kann die Organisation dich von dort kontaktieren.",
   "members": "Mitglieder",
   "organizer": "Organisator",
   "removeParticipant": "Aus Gruppe entfernen",
@@ -786,5 +786,112 @@
   "photoPreview": "📷 Foto",
   "connFilterActive": "Aktiv",
   "connFilterWaiting": "Wartend",
-  "connFilterFinished": "Beendet"
+  "connFilterFinished": "Beendet",
+  "showPassword": "Passwort anzeigen",
+  "hidePassword": "Passwort verbergen",
+  "signUpEmailInUse": "Es gibt bereits ein Konto mit dieser E-Mail. Melde dich stattdessen an.",
+  "signUpWeakPassword": "Dieses Passwort ist zu schwach. Nutze mindestens 6 Zeichen, am besten mehr.",
+  "signUpInvalidEmail": "Diese E-Mail-Adresse scheint ungültig zu sein.",
+  "signUpPrivacyPrefix": "Mit der Kontoerstellung stimmst du unserer ",
+  "sessionExpired": "Deine Sitzung ist beendet. Bitte melde dich erneut an.",
+  "radiusNeedsLocation": "Lege zuerst deine Stadt fest, damit der Entfernungsfilter funktioniert.",
+  "setMyCity": "Meine Stadt festlegen",
+  "ownStatusPending": "Interesse gesendet — warte auf Antwort der Eigentümerin/des Eigentümers.",
+  "ownStatusChatting": "Du chattest mit der Eigentümerin/dem Eigentümer über dieses Angebot.",
+  "ownStatusActive": "Du wurdest für dieses Angebot ausgewählt.",
+  "ownStatusWaitlisted": "Du bist auf der Warteliste für dieses Angebot.",
+  "ownStatusCompleted": "Diese Verbindung ist abgeschlossen.",
+  "ownStatusEnded": "Dein Interesse an diesem Angebot ist beendet.",
+  "waitlistPosition": "Wartelistenplatz {position}",
+  "@waitlistPosition": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "placeRequired": "Wähle deine Stadt, damit Nachbarn das ungefähre Gebiet kennen.",
+  "kindCapacityLocked": "Art und Kapazität sind gesperrt, solange Personen ausgewählt sind. Entferne zuerst die Auswahl, um sie zu ändern.",
+  "eventDatePast": "Das Veranstaltungsdatum liegt in der Vergangenheit. Wähle ein zukünftiges Datum und eine Uhrzeit.",
+  "photoUploadFailedRetry": "Dein Angebot wurde gespeichert, aber das Foto wurde nicht hochgeladen. Tippe erneut auf Speichern, um das Foto zu wiederholen — es entsteht kein Duplikat.",
+  "actionFailedRetry": "Das hat nicht funktioniert. Prüfe deine Verbindung und versuche es erneut.",
+  "listingClosedSnack": "Angebot geschlossen.",
+  "listingDeletedSnack": "Angebot gelöscht.",
+  "listingRepublishedSnack": "Angebot erneut veröffentlicht.",
+  "chatWithPartner": "Chat mit {name}",
+  "@chatWithPartner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "partnerIntroLabel": "Ihre Vorstellung",
+  "skipRating": "Ohne Bewertung abschließen",
+  "ratingPickStars": "Tippe auf einen Stern, um zu bewerten, oder schließe ohne Bewertung ab.",
+  "notifHelpCompletedNoStarsBody": "{actor} hat „{listing}“ als abgeschlossen markiert.",
+  "@notifHelpCompletedNoStarsBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "listing": {
+        "type": "String"
+      }
+    }
+  },
+  "groupComposerClosed": "Nur ausgewählte Teilnehmende können in diesem Gruppenchat schreiben.",
+  "completeEventEarlyTitle": "Vor der Veranstaltung abschließen?",
+  "completeEventEarlyBody": "Die Veranstaltung hat noch nicht stattgefunden. Jetzt abzuschließen schließt die Gruppe und fragt, wer da war. Fahre nur fort, wenn sie schon stattfand oder ausfällt.",
+  "notifEventNoShowTitle": "Als nicht teilgenommen markiert",
+  "notifEventNoShowBody": "Die Organisatorin/der Organisator hat dich als nicht teilgenommen bei „{title}“ markiert, daher endete dieser Platz. Melde dich bei einem Fehler bei der Organisation.",
+  "@notifEventNoShowBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "rsvpHint": "Die Rückmeldung sagt der Organisation, ob du kommen willst. Sie gibt keinen Platz auf und sichert keinen — nutze dafür Zurückziehen.",
+  "markAllRead": "Alle als gelesen markieren",
+  "themeLabel": "Design",
+  "themeSystem": "System",
+  "themeLight": "Hell",
+  "themeDark": "Dunkel",
+  "notifReminders": "Ablauf- & Veranstaltungs-Erinnerungen",
+  "notifRemindersSubtitle": "Erinnerungen auf dem Gerät, bevor dein Angebot abläuft und vor Gruppenveranstaltungen. In-App-Benachrichtigungen bleiben immer in deinem Postfach.",
+  "changePassword": "Passwort ändern",
+  "currentPassword": "Aktuelles Passwort",
+  "newPassword": "Neues Passwort",
+  "passwordChanged": "Dein Passwort wurde geändert.",
+  "passwordChangeFailed": "Passwort konnte nicht geändert werden. Prüfe dein aktuelles Passwort und versuche es erneut.",
+  "passwordChangeGoogleOnly": "Du meldest dich mit Google an, daher gibt es kein Elver-Passwort zu ändern.",
+  "appVersion": "Elver v{version}",
+  "@appVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "demoSignUpCta": "Kostenloses Konto erstellen",
+  "demoBannerBody": "Du erkundest Beispieldaten. Erstelle ein Konto, um wirklich zu posten und dich zu verbinden.",
+  "demoOwnerReplied": "Demo: Die Eigentümerin/der Eigentümer hat geantwortet und einen Chat mit dir gestartet.",
+  "browseListings": "Angebote ansehen",
+  "yourListing": "Dein Angebot",
+  "mapTilesFailed": "Kartenkacheln konnten nicht laden. Prüfe deine Verbindung; Pins und Angebote funktionieren weiterhin.",
+  "listingLinkUnavailable": "Dieser Angebotslink ist nicht mehr verfügbar.",
+  "listingLinkBlocked": "Dieses Angebot gehört zu jemandem, den du blockiert hast, und bleibt daher verborgen.",
+  "draftReset": "Von vorn beginnen",
+  "charCount": "{count}/{max}",
+  "@charCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  }
 }

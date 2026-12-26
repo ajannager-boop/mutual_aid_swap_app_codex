@@ -38,7 +38,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboarding2Body =>
-      'Post what you can offer, connect around requests and start chatting right away.';
+      'Post what you can offer and show interest in requests. The owner chooses who to chat with, then you agree the details together.';
 
   @override
   String get onboarding3Title => 'Let the kindness cycle begin';
@@ -474,7 +474,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String interestSentBody(String title) {
-    return 'Your interest in \"$title\" was saved. You can start chatting from the Connections tab.';
+    return 'Your interest in \"$title\" was saved. The owner decides who to chat with; follow it in the Connections tab.';
   }
 
   @override
@@ -553,7 +553,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'In demo mode, all data is stored only on your device and never sent to a server.\n\nIn Firebase mode, data is stored in Google Firebase (Auth + Firestore). Your location is shared only at neighbourhood/district level; your exact location is never shared.';
+      'In demo mode, everything stays on your device and nothing is sent to a server.\n\nWith an account, your data is stored in Google Firebase (Auth + Firestore). Your email is private and never shown on your public profile; only an approximate city area is shown, never an exact address — share that in chat only if you choose.\n\nOther people\'s listings and messages are translated on your device where supported. You can export your data or delete your account in Settings; deletion removes your profile, listings, applications and your sent messages.';
 
   @override
   String get helpFaq => 'Help & FAQ';
@@ -563,14 +563,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpFaqBody =>
-      '• How do I create a request? Use the \"Add request\" button on the home screen.\n• What does \"I can help\" do? It sends a connection request; you can start chatting from the Connections tab.\n• How do I complete a help? Use the ✓ button in the chat screen to complete it and give a rating.\n• What is demo mode? A serverless mode with sample data; your data stays on your device.';
+      '• How do I create a listing? Use “New listing” on the home screen.\n• What does “I can help” do? It sends your interest (with an optional intro). The owner can chat with a few people, then selects who gets the spot — follow the status in Connections.\n• Group full? Joining the waitlist keeps your place in line; the owner can contact you if a spot opens.\n• How do I complete a help? In the chat, tap the complete button; rating is optional.\n• Why is my location approximate? Only your city area is public. Share an exact address in chat only if you choose.\n• What is demo mode? Sample data on your device only; create an account to connect for real.';
 
   @override
   String get aboutApp => 'About the app';
 
   @override
   String get aboutBody =>
-      'Elver — Lend a hand, nearby\nVersion 1.0.0\n\nA neighbourhood mutual-aid and support platform. Kindness grows when shared.';
+      'Elver — Lend a hand, nearby\n\nA neighbourhood mutual-aid platform. Ask for help, offer what you can, and let kindness grow when shared.';
 
   @override
   String durationDays(int count) {
@@ -1203,7 +1203,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupFull => 'Group is full';
 
   @override
-  String get joinGroup => 'Join group';
+  String get joinGroup => 'Request to join';
 
   @override
   String get settingsAccount => 'Account';
@@ -1225,7 +1225,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get waitlistSnack =>
-      'Group is full — you are on the waitlist. We will notify you if a spot opens.';
+      'You are on the waitlist. If a spot opens, the owner can contact you from there.';
 
   @override
   String get members => 'Members';
@@ -1726,4 +1726,215 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connFilterFinished => 'Finished';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get signUpEmailInUse =>
+      'An account with this email already exists. Try signing in instead.';
+
+  @override
+  String get signUpWeakPassword =>
+      'That password is too weak. Use at least 6 characters, ideally longer.';
+
+  @override
+  String get signUpInvalidEmail => 'That email address does not look valid.';
+
+  @override
+  String get signUpPrivacyPrefix => 'By creating an account you agree to our ';
+
+  @override
+  String get sessionExpired => 'Your session ended. Please sign in again.';
+
+  @override
+  String get radiusNeedsLocation =>
+      'Set your city first so distance filtering can work.';
+
+  @override
+  String get setMyCity => 'Set my city';
+
+  @override
+  String get ownStatusPending =>
+      'Interest sent — waiting for the owner to reply.';
+
+  @override
+  String get ownStatusChatting =>
+      'You are chatting with the owner about this listing.';
+
+  @override
+  String get ownStatusActive => 'You were selected for this listing.';
+
+  @override
+  String get ownStatusWaitlisted => 'You are on the waitlist for this listing.';
+
+  @override
+  String get ownStatusCompleted => 'This connection is completed.';
+
+  @override
+  String get ownStatusEnded => 'Your interest in this listing has ended.';
+
+  @override
+  String waitlistPosition(int position) {
+    return 'Waitlist position $position';
+  }
+
+  @override
+  String get placeRequired =>
+      'Choose your city so neighbours know the approximate area.';
+
+  @override
+  String get kindCapacityLocked =>
+      'Kind and capacity are locked while people are selected. Remove the selection first to change them.';
+
+  @override
+  String get eventDatePast =>
+      'The event date is in the past. Pick a future date and time.';
+
+  @override
+  String get photoUploadFailedRetry =>
+      'Your listing was saved, but the photo did not upload. Tap save again to retry the photo — no duplicate will be created.';
+
+  @override
+  String get actionFailedRetry =>
+      'That did not work. Check your connection and try again.';
+
+  @override
+  String get listingClosedSnack => 'Listing closed.';
+
+  @override
+  String get listingDeletedSnack => 'Listing deleted.';
+
+  @override
+  String get listingRepublishedSnack => 'Listing republished.';
+
+  @override
+  String chatWithPartner(String name) {
+    return 'Chat with $name';
+  }
+
+  @override
+  String get partnerIntroLabel => 'Their introduction';
+
+  @override
+  String get skipRating => 'Complete without rating';
+
+  @override
+  String get ratingPickStars =>
+      'Tap a star to rate, or complete without rating.';
+
+  @override
+  String notifHelpCompletedNoStarsBody(String actor, String listing) {
+    return '$actor marked “$listing” completed.';
+  }
+
+  @override
+  String get groupComposerClosed =>
+      'Only selected participants can write in this group chat.';
+
+  @override
+  String get completeEventEarlyTitle => 'Complete before the event?';
+
+  @override
+  String get completeEventEarlyBody =>
+      'The event has not happened yet. Completing now closes the group and asks who came. Continue only if it already took place or will not happen.';
+
+  @override
+  String get notifEventNoShowTitle => 'Marked as not attended';
+
+  @override
+  String notifEventNoShowBody(String title) {
+    return 'The organizer marked you as not having attended “$title”, so that spot ended. If this is a mistake, contact the organizer.';
+  }
+
+  @override
+  String get rsvpHint =>
+      'RSVP tells the organizer whether you plan to come. It does not give up or claim a spot — use Withdraw for that.';
+
+  @override
+  String get markAllRead => 'Mark all read';
+
+  @override
+  String get themeLabel => 'Theme';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get notifReminders => 'Expiry & event reminders';
+
+  @override
+  String get notifRemindersSubtitle =>
+      'On-device reminders before your listing expires and before group events. In-app notifications always stay in your inbox.';
+
+  @override
+  String get changePassword => 'Change password';
+
+  @override
+  String get currentPassword => 'Current password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get passwordChanged => 'Your password was changed.';
+
+  @override
+  String get passwordChangeFailed =>
+      'Password could not be changed. Check your current password and try again.';
+
+  @override
+  String get passwordChangeGoogleOnly =>
+      'You sign in with Google, so there is no Elver password to change.';
+
+  @override
+  String appVersion(String version) {
+    return 'Elver v$version';
+  }
+
+  @override
+  String get demoSignUpCta => 'Create a free account';
+
+  @override
+  String get demoBannerBody =>
+      'You are exploring sample data. Create an account to post and connect for real.';
+
+  @override
+  String get demoOwnerReplied =>
+      'Demo: the owner replied and started a chat with you.';
+
+  @override
+  String get browseListings => 'Browse listings';
+
+  @override
+  String get yourListing => 'Your listing';
+
+  @override
+  String get mapTilesFailed =>
+      'Map tiles could not load. Check your connection; pins and listings still work.';
+
+  @override
+  String get listingLinkUnavailable =>
+      'That listing link is no longer available.';
+
+  @override
+  String get listingLinkBlocked =>
+      'That listing belongs to someone you blocked, so it stays hidden.';
+
+  @override
+  String get draftReset => 'Start over';
+
+  @override
+  String charCount(int count, int max) {
+    return '$count/$max';
+  }
 }

@@ -156,7 +156,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboarding2Body.
   ///
   /// In en, this message translates to:
-  /// **'Post what you can offer, connect around requests and start chatting right away.'**
+  /// **'Post what you can offer and show interest in requests. The owner chooses who to chat with, then you agree the details together.'**
   String get onboarding2Body;
 
   /// No description provided for @onboarding3Title.
@@ -942,7 +942,7 @@ abstract class AppLocalizations {
   /// No description provided for @interestSentBody.
   ///
   /// In en, this message translates to:
-  /// **'Your interest in \"{title}\" was saved. You can start chatting from the Connections tab.'**
+  /// **'Your interest in \"{title}\" was saved. The owner decides who to chat with; follow it in the Connections tab.'**
   String interestSentBody(String title);
 
   /// No description provided for @interestSavedSnack.
@@ -1080,7 +1080,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyBody.
   ///
   /// In en, this message translates to:
-  /// **'In demo mode, all data is stored only on your device and never sent to a server.\n\nIn Firebase mode, data is stored in Google Firebase (Auth + Firestore). Your location is shared only at neighbourhood/district level; your exact location is never shared.'**
+  /// **'In demo mode, everything stays on your device and nothing is sent to a server.\n\nWith an account, your data is stored in Google Firebase (Auth + Firestore). Your email is private and never shown on your public profile; only an approximate city area is shown, never an exact address — share that in chat only if you choose.\n\nOther people\'s listings and messages are translated on your device where supported. You can export your data or delete your account in Settings; deletion removes your profile, listings, applications and your sent messages.'**
   String get privacyBody;
 
   /// No description provided for @helpFaq.
@@ -1098,7 +1098,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpFaqBody.
   ///
   /// In en, this message translates to:
-  /// **'• How do I create a request? Use the \"Add request\" button on the home screen.\n• What does \"I can help\" do? It sends a connection request; you can start chatting from the Connections tab.\n• How do I complete a help? Use the ✓ button in the chat screen to complete it and give a rating.\n• What is demo mode? A serverless mode with sample data; your data stays on your device.'**
+  /// **'• How do I create a listing? Use “New listing” on the home screen.\n• What does “I can help” do? It sends your interest (with an optional intro). The owner can chat with a few people, then selects who gets the spot — follow the status in Connections.\n• Group full? Joining the waitlist keeps your place in line; the owner can contact you if a spot opens.\n• How do I complete a help? In the chat, tap the complete button; rating is optional.\n• Why is my location approximate? Only your city area is public. Share an exact address in chat only if you choose.\n• What is demo mode? Sample data on your device only; create an account to connect for real.'**
   String get helpFaqBody;
 
   /// No description provided for @aboutApp.
@@ -1110,7 +1110,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutBody.
   ///
   /// In en, this message translates to:
-  /// **'Elver — Lend a hand, nearby\nVersion 1.0.0\n\nA neighbourhood mutual-aid and support platform. Kindness grows when shared.'**
+  /// **'Elver — Lend a hand, nearby\n\nA neighbourhood mutual-aid platform. Ask for help, offer what you can, and let kindness grow when shared.'**
   String get aboutBody;
 
   /// No description provided for @durationDays.
@@ -2274,7 +2274,7 @@ abstract class AppLocalizations {
   /// No description provided for @joinGroup.
   ///
   /// In en, this message translates to:
-  /// **'Join group'**
+  /// **'Request to join'**
   String get joinGroup;
 
   /// No description provided for @settingsAccount.
@@ -2316,7 +2316,7 @@ abstract class AppLocalizations {
   /// No description provided for @waitlistSnack.
   ///
   /// In en, this message translates to:
-  /// **'Group is full — you are on the waitlist. We will notify you if a spot opens.'**
+  /// **'You are on the waitlist. If a spot opens, the owner can contact you from there.'**
   String get waitlistSnack;
 
   /// No description provided for @members.
@@ -3188,6 +3188,360 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finished'**
   String get connFilterFinished;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @signUpEmailInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'An account with this email already exists. Try signing in instead.'**
+  String get signUpEmailInUse;
+
+  /// No description provided for @signUpWeakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'That password is too weak. Use at least 6 characters, ideally longer.'**
+  String get signUpWeakPassword;
+
+  /// No description provided for @signUpInvalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'That email address does not look valid.'**
+  String get signUpInvalidEmail;
+
+  /// No description provided for @signUpPrivacyPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'By creating an account you agree to our '**
+  String get signUpPrivacyPrefix;
+
+  /// No description provided for @sessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session ended. Please sign in again.'**
+  String get sessionExpired;
+
+  /// No description provided for @radiusNeedsLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Set your city first so distance filtering can work.'**
+  String get radiusNeedsLocation;
+
+  /// No description provided for @setMyCity.
+  ///
+  /// In en, this message translates to:
+  /// **'Set my city'**
+  String get setMyCity;
+
+  /// No description provided for @ownStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest sent — waiting for the owner to reply.'**
+  String get ownStatusPending;
+
+  /// No description provided for @ownStatusChatting.
+  ///
+  /// In en, this message translates to:
+  /// **'You are chatting with the owner about this listing.'**
+  String get ownStatusChatting;
+
+  /// No description provided for @ownStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'You were selected for this listing.'**
+  String get ownStatusActive;
+
+  /// No description provided for @ownStatusWaitlisted.
+  ///
+  /// In en, this message translates to:
+  /// **'You are on the waitlist for this listing.'**
+  String get ownStatusWaitlisted;
+
+  /// No description provided for @ownStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This connection is completed.'**
+  String get ownStatusCompleted;
+
+  /// No description provided for @ownStatusEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your interest in this listing has ended.'**
+  String get ownStatusEnded;
+
+  /// No description provided for @waitlistPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Waitlist position {position}'**
+  String waitlistPosition(int position);
+
+  /// No description provided for @placeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your city so neighbours know the approximate area.'**
+  String get placeRequired;
+
+  /// No description provided for @kindCapacityLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind and capacity are locked while people are selected. Remove the selection first to change them.'**
+  String get kindCapacityLocked;
+
+  /// No description provided for @eventDatePast.
+  ///
+  /// In en, this message translates to:
+  /// **'The event date is in the past. Pick a future date and time.'**
+  String get eventDatePast;
+
+  /// No description provided for @photoUploadFailedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Your listing was saved, but the photo did not upload. Tap save again to retry the photo — no duplicate will be created.'**
+  String get photoUploadFailedRetry;
+
+  /// No description provided for @actionFailedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Check your connection and try again.'**
+  String get actionFailedRetry;
+
+  /// No description provided for @listingClosedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Listing closed.'**
+  String get listingClosedSnack;
+
+  /// No description provided for @listingDeletedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Listing deleted.'**
+  String get listingDeletedSnack;
+
+  /// No description provided for @listingRepublishedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Listing republished.'**
+  String get listingRepublishedSnack;
+
+  /// No description provided for @chatWithPartner.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat with {name}'**
+  String chatWithPartner(String name);
+
+  /// No description provided for @partnerIntroLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Their introduction'**
+  String get partnerIntroLabel;
+
+  /// No description provided for @skipRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete without rating'**
+  String get skipRating;
+
+  /// No description provided for @ratingPickStars.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a star to rate, or complete without rating.'**
+  String get ratingPickStars;
+
+  /// No description provided for @notifHelpCompletedNoStarsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} marked “{listing}” completed.'**
+  String notifHelpCompletedNoStarsBody(String actor, String listing);
+
+  /// No description provided for @groupComposerClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Only selected participants can write in this group chat.'**
+  String get groupComposerClosed;
+
+  /// No description provided for @completeEventEarlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete before the event?'**
+  String get completeEventEarlyTitle;
+
+  /// No description provided for @completeEventEarlyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The event has not happened yet. Completing now closes the group and asks who came. Continue only if it already took place or will not happen.'**
+  String get completeEventEarlyBody;
+
+  /// No description provided for @notifEventNoShowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as not attended'**
+  String get notifEventNoShowTitle;
+
+  /// No description provided for @notifEventNoShowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The organizer marked you as not having attended “{title}”, so that spot ended. If this is a mistake, contact the organizer.'**
+  String notifEventNoShowBody(String title);
+
+  /// No description provided for @rsvpHint.
+  ///
+  /// In en, this message translates to:
+  /// **'RSVP tells the organizer whether you plan to come. It does not give up or claim a spot — use Withdraw for that.'**
+  String get rsvpHint;
+
+  /// No description provided for @markAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all read'**
+  String get markAllRead;
+
+  /// No description provided for @themeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get themeLabel;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @notifReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry & event reminders'**
+  String get notifReminders;
+
+  /// No description provided for @notifRemindersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On-device reminders before your listing expires and before group events. In-app notifications always stay in your inbox.'**
+  String get notifRemindersSubtitle;
+
+  /// No description provided for @changePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get changePassword;
+
+  /// No description provided for @currentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get currentPassword;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPassword;
+
+  /// No description provided for @passwordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password was changed.'**
+  String get passwordChanged;
+
+  /// No description provided for @passwordChangeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Password could not be changed. Check your current password and try again.'**
+  String get passwordChangeFailed;
+
+  /// No description provided for @passwordChangeGoogleOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'You sign in with Google, so there is no Elver password to change.'**
+  String get passwordChangeGoogleOnly;
+
+  /// No description provided for @appVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Elver v{version}'**
+  String appVersion(String version);
+
+  /// No description provided for @demoSignUpCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a free account'**
+  String get demoSignUpCta;
+
+  /// No description provided for @demoBannerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are exploring sample data. Create an account to post and connect for real.'**
+  String get demoBannerBody;
+
+  /// No description provided for @demoOwnerReplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo: the owner replied and started a chat with you.'**
+  String get demoOwnerReplied;
+
+  /// No description provided for @browseListings.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse listings'**
+  String get browseListings;
+
+  /// No description provided for @yourListing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your listing'**
+  String get yourListing;
+
+  /// No description provided for @mapTilesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Map tiles could not load. Check your connection; pins and listings still work.'**
+  String get mapTilesFailed;
+
+  /// No description provided for @listingLinkUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'That listing link is no longer available.'**
+  String get listingLinkUnavailable;
+
+  /// No description provided for @listingLinkBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'That listing belongs to someone you blocked, so it stays hidden.'**
+  String get listingLinkBlocked;
+
+  /// No description provided for @draftReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Start over'**
+  String get draftReset;
+
+  /// No description provided for @charCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}/{max}'**
+  String charCount(int count, int max);
 }
 
 class _AppLocalizationsDelegate
