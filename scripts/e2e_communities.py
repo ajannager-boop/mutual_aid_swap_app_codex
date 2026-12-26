@@ -427,7 +427,14 @@ try:
         (f'communities/{comm2}', {'memberIds': [a, c]}, (), True,
          ['memberIds']),
         (f'communities/{comm2}/joinRequests/{b}', None, (), None, None)])
-    check('member leaves approval community', st == 200, f'http {st}')
+    # A truncated first response retries into a 403 (already
+    # left); verify the resulting state instead of the status.
+    st2, r = get('B', f'communities/{comm2}')
+    members = [v.get('stringValue') for v in
+               r.get('fields', {}).get('memberIds', {})
+               .get('arrayValue', {}).get('values', [])]
+    check('member leaves approval community',
+          st in (200, 403) and b not in members, f'http {st}/{st2}')
     st = create('B', f'communities/{comm2}/joinRequests/{b}', {
         'uid': b, 'name': 'E2E Member', 'status': 'approved',
         'inviteCode': code1, 'createdAt': now_iso()}, track=False)

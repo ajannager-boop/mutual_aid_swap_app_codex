@@ -787,7 +787,14 @@ class DemoStore {
         ownerId: demoUid,
         ownerName: profileName,
         moderatorIds: const ['seed-demo-2'],
-        memberIds: const [demoUid, 'seed-demo-2', 'seed-demo-5', 'seed-demo-7'],
+        memberIds: const [
+          demoUid,
+          'seed-demo-1',
+          'seed-demo-2',
+          'seed-demo-4',
+          'seed-demo-5',
+          'seed-demo-7'
+        ],
         createdAt: now.subtract(const Duration(days: 21)),
         inviteCode: 'STRP-DEMO-26',
       ));
@@ -823,6 +830,21 @@ class DemoStore {
       } else if (c.id == 'demo-community-bikes') {
         communities[i] =
             c.copyWith(inviteCode: 'BIKE-DEMO-26', joinMode: 'approval');
+        toppedUp = true;
+      }
+    }
+    // Seed listing owners (demo-1/demo-4) must be members of
+    // Strijp, or the community feed rightly hides their
+    // community-only listings as ex-member listings.
+    for (var i = 0; i < communities.length; i++) {
+      final c = communities[i];
+      if (c.id != 'demo-community-strijp') continue;
+      final missing = ['seed-demo-1', 'seed-demo-4']
+          .where((id) => !c.memberIds.contains(id))
+          .toList();
+      if (missing.isNotEmpty) {
+        communities[i] =
+            c.copyWith(memberIds: [...c.memberIds, ...missing]);
         toppedUp = true;
       }
     }

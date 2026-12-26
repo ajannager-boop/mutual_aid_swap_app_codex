@@ -44,6 +44,22 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
   String? _inviteCodeCache;
   String _namesKey = '';
   Future<Map<String, String>>? _namesFuture;
+  // Streams created once: demo async* streams are
+  // single-subscription, so recreating them in build() and
+  // resubscribing on every rebuild can double-listen and throw
+  // (seen live on the announcements section).
+  late final Stream<CommunityModel?> _communityStream;
+  late final Stream<List<CommunityJoinRequest>> _joinRequestsStream;
+  late final Stream<List<CommunityAnnouncement>> _announcementsStream;
+
+  @override
+  void initState() {
+    super.initState();
+    final repo = ref.read(communityRepositoryProvider);
+    _communityStream = repo.watchCommunity(widget.communityId);
+    _joinRequestsStream = repo.watchJoinRequests(widget.communityId);
+    _announcementsStream = repo.watchAnnouncements(widget.communityId);
+  }
 
   String get _uid => communityUid();
 
@@ -84,9 +100,7 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return StreamBuilder<CommunityModel?>(
-      stream: ref
-          .watch(communityRepositoryProvider)
-          .watchCommunity(widget.communityId),
+      stream: _communityStream,
       builder: (context, snap) {
         final community = snap.data;
         return Scaffold(
@@ -601,8 +615,7 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
     final muted = AppColors.mutedOf(context);
     return StreamBuilder<List<CommunityJoinRequest>>(
-      stream:
-          ref.watch(communityRepositoryProvider).watchJoinRequests(c.id),
+      stream: _joinRequestsStream,
       builder: (context, snap) {
         final pending = (snap.data ?? const <CommunityJoinRequest>[])
             .where((r) => r.isPending)
@@ -893,9 +906,7 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
     final muted = AppColors.mutedOf(context);
     return StreamBuilder<List<CommunityAnnouncement>>(
-      stream: ref
-          .watch(communityRepositoryProvider)
-          .watchAnnouncements(c.id),
+      stream: _announcementsStream,
       builder: (context, snap) {
         final items = snap.data ?? const <CommunityAnnouncement>[];
         if (items.isEmpty) {

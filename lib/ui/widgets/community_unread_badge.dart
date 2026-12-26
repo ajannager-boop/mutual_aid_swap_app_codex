@@ -43,7 +43,7 @@ class CommunityUnreadBadge extends ConsumerWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
+                  color: AppColors.badgeRed,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Text(
