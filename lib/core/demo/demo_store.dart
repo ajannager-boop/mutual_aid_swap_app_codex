@@ -9,6 +9,7 @@ import '../application_flow.dart';
 import '../categories.dart';
 import '../geo.dart';
 import '../models/application_model.dart';
+import '../models/community_model.dart';
 import '../models/message_model.dart';
 import '../models/notification_model.dart';
 import '../models/request_model.dart';
@@ -60,6 +61,11 @@ class DemoStore {
   List<String> profileLanguages = ['tr', 'en'];
 
   final List<RequestModel> requests = [];
+  final List<CommunityModel> communities = [];
+
+  /// Community announcements by community id (demo mirror of
+  /// communities/{id}/announcements).
+  final Map<String, List<CommunityAnnouncement>> announcements = {};
   final List<ApplicationModel> applications = [];
   final Map<String, List<MessageModel>> messages = {};
   final Map<String, List<MessageModel>> groupMessages = {};
@@ -177,6 +183,22 @@ class DemoStore {
     }
 
     _loadList('demo_requests', RequestModel.fromJson, requests);
+    _loadList('demo_communities', CommunityModel.fromJson, communities);
+    final annRaw = _prefs!.getString('demo_announcements');
+    if (annRaw != null) {
+      try {
+        (jsonDecode(annRaw) as Map<String, dynamic>).forEach((k, v) {
+          if (v is List) {
+            announcements[k] = v
+                .whereType<Map>()
+                .map((e) => CommunityAnnouncement.fromJson(
+                    Map<String, dynamic>.from(e),
+                    communityId: k))
+                .toList();
+          }
+        });
+      } catch (_) {}
+    }
     _loadList('demo_applications', ApplicationModel.fromJson, applications);
     _loadList('demo_notifications', (m, {id}) => AppNotification.fromJson(m),
         notifications);
@@ -728,6 +750,96 @@ class DemoStore {
       requests[oi] = requests[oi].copyWith(repeatWeekly: true);
       _persistRequests();
     }
+
+    // Seed communities: one the demo user owns (announcements,
+    // moderators, member listings) and one to discover/join.
+    // Idempotent by id, like the rest of the seed top-up.
+    if (!communities.any((c) => c.id == 'demo-community-strijp')) {
+      communities.add(CommunityModel(
+        id: 'demo-community-strijp',
+        name: 'Strijp Neighbours',
+        areaLabel: 'Strijp, Eindhoven',
+        description:
+            'Neighbours around Strijp helping each other with groceries, '
+            'small repairs, shared meals and lifts. Approximate area only '
+            '— exact addresses stay in chat.',
+        ownerId: demoUid,
+        ownerName: profileName,
+        moderatorIds: const ['seed-demo-2'],
+        memberIds: const [demoUid, 'seed-demo-2', 'seed-demo-5', 'seed-demo-7'],
+        createdAt: now.subtract(const Duration(days: 21)),
+      ));
+      _persistCommunities();
+    }
+    if (!communities.any((c) => c.id == 'demo-community-bikes')) {
+      communities.add(CommunityModel(
+        id: 'demo-community-bikes',
+        name: 'Eindhoven Bike Helpers',
+        areaLabel: 'Eindhoven',
+        description:
+            'Flat tyres, loose brakes, borrowed pumps: bike help from '
+            'people nearby. Bring your own parts, labour is neighbourly.',
+        ownerId: 'seed-demo-2',
+        ownerName: 'Emre K.',
+        moderatorIds: const [],
+        memberIds: const ['seed-demo-2', 'seed-demo-5', 'seed-demo-8'],
+        createdAt: now.subtract(const Duration(days: 9)),
+      ));
+      _persistCommunities();
+    }
+    void seedAnnouncement(String communityId, CommunityAnnouncement a) {
+      final list = announcements.putIfAbsent(communityId, () => []);
+      if (!list.any((e) => e.id == a.id)) {
+        list.add(a);
+        _persistAnnouncements();
+      }
+    }
+
+    seedAnnouncement(
+      'demo-community-strijp',
+      CommunityAnnouncement(
+        id: 'demo-ann-strijp-1',
+        communityId: 'demo-community-strijp',
+        authorId: 'seed-demo-2',
+        authorName: 'Emre K.',
+        title: 'Saturday tool swap at the community centre',
+        body:
+            'Bring tools you can lend and a list of what you need. '
+            'Coffee from 10:00, swap table until noon.',
+        createdAt: now.subtract(const Duration(days: 2)),
+      ),
+    );
+    seedAnnouncement(
+      'demo-community-bikes',
+      CommunityAnnouncement(
+        id: 'demo-ann-bikes-1',
+        communityId: 'demo-community-bikes',
+        authorId: 'seed-demo-2',
+        authorName: 'Emre K.',
+        title: 'Winter check evenings',
+        body:
+            'Every Thursday evening we check lights and brakes together. '
+            'Join the community to see the details and post your bike.',
+        createdAt: now.subtract(const Duration(days: 1)),
+      ),
+    );
+    // Tag a few seed listings into the communities so the community
+    // feed and the home "my communities" filter have content.
+    const seedCommunityOf = {
+      'demo-1': ('demo-community-strijp', 'Strijp Neighbours'),
+      'demo-4': ('demo-community-strijp', 'Strijp Neighbours'),
+      'demo-2': ('demo-community-bikes', 'Eindhoven Bike Helpers'),
+    };
+    var taggedSeed = false;
+    for (var i = 0; i < requests.length; i++) {
+      final tag = seedCommunityOf[requests[i].id];
+      if (tag != null && requests[i].communityId.isEmpty) {
+        requests[i] = requests[i]
+            .copyWith(communityId: tag.$1, communityName: tag.$2);
+        taggedSeed = true;
+      }
+    }
+    if (taggedSeed) _persistRequests();
     // Seed favorites so the Favorites segment is not empty in demo.
     if (favorites.isEmpty) {
       favorites.addAll(const ['demo-4', 'demo-group']);
@@ -791,6 +903,14 @@ class DemoStore {
 
   void _persistRequests() => _saveString(
       'demo_requests', jsonEncode(requests.map((r) => r.toJson()).toList()));
+
+  void _persistCommunities() => _saveString(
+      'demo_communities', jsonEncode(communities.map((c) => c.toJson()).toList()));
+
+  void _persistAnnouncements() => _saveString(
+      'demo_announcements',
+      jsonEncode(announcements
+          .map((k, v) => MapEntry(k, v.map((a) => a.toJson()).toList()))));
 
   void _persistApplications() => _saveString('demo_applications',
       jsonEncode(applications.map((a) => a.toJson()).toList()));
@@ -1186,6 +1306,8 @@ class DemoStore {
     int capacity = 1,
     DateTime? eventAt,
     bool repeatWeekly = false,
+    String communityId = '',
+    String communityName = '',
   }) {
     final now = DateTime.now();
     final req = RequestModel(
@@ -1210,6 +1332,8 @@ class DemoStore {
       eventAt: eventAt,
       repeatWeekly: repeatWeekly,
       repeatDays: validDays,
+      communityId: communityId,
+      communityName: communityName,
       participants: [ownerId],
     );
     requests.insert(0, req);
@@ -1450,6 +1574,117 @@ class DemoStore {
         validDays: 10,
       ),
     ]);
+  }
+
+
+  // ---- Communities ----
+  CommunityModel addCommunity({
+    required String ownerId,
+    required String ownerName,
+    required String name,
+    required String areaLabel,
+    required String description,
+  }) {
+    final community = CommunityModel(
+      id: 'c-${DateTime.now().millisecondsSinceEpoch}',
+      name: name.trim(),
+      areaLabel: areaLabel.trim(),
+      description: description.trim(),
+      ownerId: ownerId,
+      ownerName: ownerName,
+      memberIds: [ownerId],
+      createdAt: DateTime.now(),
+    );
+    communities.insert(0, community);
+    _persistCommunities();
+    _notify();
+    return community;
+  }
+
+  void updateCommunity(CommunityModel community) {
+    final i = communities.indexWhere((c) => c.id == community.id);
+    if (i == -1) return;
+    // Join/leave owns memberIds; edits never overwrite it.
+    communities[i] = community.copyWith(memberIds: communities[i].memberIds);
+    _persistCommunities();
+    _notify();
+  }
+
+  void deleteCommunity(String id) {
+    communities.removeWhere((c) => c.id == id);
+    announcements.remove(id);
+    _persistCommunities();
+    _persistAnnouncements();
+    _notify();
+  }
+
+  void joinCommunity(String communityId, String uid) {
+    final i = communities.indexWhere((c) => c.id == communityId);
+    if (i == -1 || communities[i].memberIds.contains(uid)) return;
+    communities[i] = communities[i]
+        .copyWith(memberIds: [...communities[i].memberIds, uid]);
+    _persistCommunities();
+    _notify();
+  }
+
+  void leaveCommunity(String communityId, String uid) {
+    final i = communities.indexWhere((c) => c.id == communityId);
+    // The owner cannot leave their own community (delete instead),
+    // mirroring the Firestore rules.
+    if (i == -1 || communities[i].ownerId == uid) return;
+    communities[i] = communities[i].copyWith(
+        memberIds: communities[i].memberIds.where((m) => m != uid).toList(),
+        moderatorIds:
+            communities[i].moderatorIds.where((m) => m != uid).toList());
+    _persistCommunities();
+    _notify();
+  }
+
+  void removeCommunityMember(String communityId, String uid) {
+    final i = communities.indexWhere((c) => c.id == communityId);
+    if (i == -1 || communities[i].ownerId == uid) return;
+    communities[i] = communities[i].copyWith(
+        memberIds: communities[i].memberIds.where((m) => m != uid).toList(),
+        moderatorIds:
+            communities[i].moderatorIds.where((m) => m != uid).toList());
+    _persistCommunities();
+    _notify();
+  }
+
+  List<CommunityAnnouncement> announcementsOf(String communityId) {
+    final list =
+        List<CommunityAnnouncement>.from(announcements[communityId] ?? const []);
+    list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  }
+
+  void addAnnouncement({
+    required String communityId,
+    required String authorId,
+    required String authorName,
+    required String title,
+    required String body,
+  }) {
+    announcements.putIfAbsent(communityId, () => []).insert(
+          0,
+          CommunityAnnouncement(
+            id: 'ann-${DateTime.now().microsecondsSinceEpoch}',
+            communityId: communityId,
+            authorId: authorId,
+            authorName: authorName,
+            title: title.trim(),
+            body: body.trim(),
+            createdAt: DateTime.now(),
+          ),
+        );
+    _persistAnnouncements();
+    _notify();
+  }
+
+  void deleteAnnouncement(String communityId, String announcementId) {
+    announcements[communityId]?.removeWhere((a) => a.id == announcementId);
+    _persistAnnouncements();
+    _notify();
   }
 
   // ---- Applications / Connections ----
@@ -1749,6 +1984,8 @@ class DemoStore {
 
   Future<void> clearAll() async {
     requests.clear();
+    communities.clear();
+    announcements.clear();
     applications.clear();
     messages.clear();
     notifications.clear();

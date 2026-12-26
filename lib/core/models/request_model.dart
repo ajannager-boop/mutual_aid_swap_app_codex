@@ -30,6 +30,13 @@ class RequestModel {
   final bool repeatWeekly; // auto-republish on expiry (offers/groups)
   final int repeatDays; // lifetime to reuse when republishing
 
+  /// Community this listing was posted to ('' = general feed only).
+  /// [communityName] is denormalized for card/detail display; the
+  /// rules verify it matches the community doc when the id is set
+  /// or changed, and that the poster is a member.
+  final String communityId;
+  final String communityName;
+
   RequestModel({
     required this.id,
     required this.ownerId,
@@ -56,6 +63,8 @@ class RequestModel {
     int? photoCount,
     this.repeatWeekly = false,
     this.repeatDays = 0,
+    this.communityId = '',
+    this.communityName = '',
   })  : offerCategory = categoryCode(offerCategory),
         subcategory = kSkillCategory[subcategory] == categoryCode(offerCategory)
             ? subcategory
@@ -103,6 +112,8 @@ class RequestModel {
     int? photoCount,
     bool? repeatWeekly,
     int? repeatDays,
+    String? communityId,
+    String? communityName,
   }) {
     return RequestModel(
       id: id ?? this.id,
@@ -133,6 +144,8 @@ class RequestModel {
               : (hasPhoto ? (this.photoCount == 0 ? 1 : this.photoCount) : 0)),
       repeatWeekly: repeatWeekly ?? this.repeatWeekly,
       repeatDays: repeatDays ?? this.repeatDays,
+      communityId: communityId ?? this.communityId,
+      communityName: communityName ?? this.communityName,
     );
   }
 
@@ -162,6 +175,8 @@ class RequestModel {
         'photoCount': photoCount,
         'repeatWeekly': repeatWeekly,
         'repeatDays': repeatDays,
+        'communityId': communityId,
+        'communityName': communityName,
       };
 
   factory RequestModel.fromJson(Map<String, dynamic> json, {String? id}) {
@@ -200,6 +215,8 @@ class RequestModel {
           : null,
       repeatWeekly: parseBool(json['repeatWeekly']),
       repeatDays: parseInt(json['repeatDays']),
+      communityId: parseString(json['communityId']),
+      communityName: parseString(json['communityName']),
     );
   }
 

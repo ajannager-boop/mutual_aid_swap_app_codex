@@ -43,6 +43,8 @@ class RequestRepositoryImpl implements RequestRepository {
     int capacity = 1,
     DateTime? eventAt,
     bool repeatWeekly = false,
+    String communityId = '',
+    String communityName = '',
   }) async {
     final doc = _db.collection('requests').doc();
     final now = DateTime.now();
@@ -68,6 +70,8 @@ class RequestRepositoryImpl implements RequestRepository {
       eventAt: eventAt,
       repeatWeekly: repeatWeekly,
       repeatDays: validDays,
+      communityId: communityId,
+      communityName: communityName,
     );
     await doc.set(request.toJson()
       ..remove('id')

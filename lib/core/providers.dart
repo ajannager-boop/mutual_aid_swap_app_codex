@@ -5,6 +5,7 @@ import 'repositories/application_repository.dart';
 import 'repositories/application_repository_impl.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/auth_repository_impl.dart';
+import 'repositories/community_repository.dart';
 import 'repositories/demo_repositories.dart';
 import 'repositories/message_repository.dart';
 import 'repositories/message_repository_impl.dart';
@@ -65,6 +66,11 @@ final personalRepositoryProvider = Provider<PersonalRepository>((ref) {
 final photoRepositoryProvider = Provider<PhotoRepository>((ref) {
   ref.watch(demoModeProvider);
   return PhotoRepository.create();
+});
+
+final communityRepositoryProvider = Provider<CommunityRepository>((ref) {
+  ref.watch(demoModeProvider);
+  return CommunityRepository.create();
 });
 
 final userRepositoryProvider = Provider<UserRepository>((ref) {

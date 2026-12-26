@@ -190,7 +190,7 @@
   "cannotBeUndone": "This cannot be undone",
   "privacyPolicy": "Privacy policy",
   "privacySubtitle": "How is your data used?",
-  "privacyBody": "In demo mode, everything stays on your device and nothing is sent to a server.\n\nWith an account, your data is stored in Google Firebase (Auth + Firestore). Your email is private and never shown on your public profile; only an approximate neighbourhood area is shown, never an exact address or street number — share that in chat only if you choose.\n\nOther people's listings and messages are translated on your device where supported. You can export your data or delete your account in Settings; deletion removes your profile, listings, applications and your sent messages.",
+  "privacyBody": "In demo mode, everything stays on your device and nothing is sent to a server.\n\nWith an account, your data is stored in Google Firebase (Auth + Firestore). Your email is private and never shown on your public profile; only an approximate neighbourhood area is shown, never an exact address or street number — share that in chat only if you choose.\n\nOther people's listings and messages are translated on your device where supported. Your data lives in your account. You can delete your account in Settings; deletion removes your profile, listings, applications and your sent messages.",
   "helpFaq": "Help & FAQ",
   "helpFaqSubtitle": "Frequently asked questions",
   "helpFaqBody": "• How do I create a listing? Use “New listing” on the home screen.\n• What does “I can help” do? It sends your interest (with an optional intro). The owner can chat with a few people, then selects who gets the spot — follow the status in Connections.\n• Group full? Join the waitlist and we will let you know if a spot opens.\n• How do I complete a help? In the chat, tap the complete button; rating is optional.\n• Why is my location approximate? Only your neighbourhood area is public. Share an exact address in chat only if you choose.\n• What is demo mode? Sample data on your device only; create an account to connect for real.",
@@ -804,25 +804,6 @@
   "onboardingNotifBody": "Get a gentle reminder before your listing expires and before group events you joined — no spam, only your own activity.",
   "onboardingNotifEnable": "Enable notifications",
   "onboardingNotifLater": "Not now",
-  "exportData": "Export my data",
-  "exportDataSubtitle": "Profile, listings, applications and favorites as JSON",
-  "exportDataCopied": "Your data was copied as JSON ({size}). Paste it somewhere safe.",
-  "@exportDataCopied": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "exportDataDownloaded": "Your data was downloaded as JSON ({size}).",
-  "@exportDataDownloaded": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "exportDataFailed": "Export failed. Please try again.",
   "feedShowMore": "Show {count} more",
   "@feedShowMore": {
     "placeholders": {
@@ -936,7 +917,6 @@
   "mapPinLabel": "{title}, {location}",
   "chatPhotoLabel": "Photo message. Tap to view full screen.",
   "messageActionsHint": "Long-press for message actions",
-  "exportTruncatedNote": "Note: some lists were capped for export; counts show what is included.",
   "resultsCappedNote": "Showing the newest {count}. Older entries are not loaded.",
   "@mapClusterCount": {
     "placeholders": {
@@ -1150,5 +1130,88 @@
   "tplLanguageHelpTitle": "Language help and conversation",
   "tplLanguageHelpDesc": "I am happy to help you practice speaking, read letters together or prepare for an appointment. We can meet in a café nearby.",
   "tplChildcareSwapTitle": "Childcare swap with another family",
-  "tplChildcareSwapDesc": "We would love to swap occasional childcare with a nearby family: we watch your kids one evening, you watch ours another. Let's meet first and see if it fits."
+  "tplChildcareSwapDesc": "We would love to swap occasional childcare with a nearby family: we watch your kids one evening, you watch ours another. Let's meet first and see if it fits.",
+  "communitiesTitle": "Communities",
+  "communitiesSubtitle": "Neighbourhood groups near you",
+  "myCommunities": "My communities",
+  "discoverCommunities": "Discover",
+  "createCommunity": "Create community",
+  "editCommunity": "Edit community",
+  "communityName": "Community name",
+  "communityNameHint": "e.g. Strijp Neighbours",
+  "communityArea": "Approximate area",
+  "communityAreaHint": "e.g. Strijp, Eindhoven — neighbourhood only, no exact address",
+  "communityDescription": "Description",
+  "communityDescriptionHint": "What does this community help each other with?",
+  "communityNameRequired": "Give the community a name.",
+  "communityAreaRequired": "Add an approximate area (neighbourhood or city).",
+  "communityMembersCount": "{count} members",
+  "@communityMembersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityJoined": "Joined",
+  "joinCommunity": "Join",
+  "leaveCommunity": "Leave",
+  "communityOwner": "Owner",
+  "communityModerator": "Moderator",
+  "makeModerator": "Make moderator",
+  "removeModerator": "Remove moderator",
+  "removeMember": "Remove member",
+  "communityMembersTitle": "Members",
+  "communityAnnouncements": "Announcements",
+  "postAnnouncement": "Post announcement",
+  "announcementTitle": "Announcement title",
+  "announcementBody": "Announcement",
+  "noAnnouncements": "No announcements yet.",
+  "announcementsMembersOnly": "Join this community to read its announcements.",
+  "communityListings": "Listings in this community",
+  "noCommunityListings": "No listings here yet. Post the first one!",
+  "communitySearchHint": "Search communities or areas…",
+  "noCommunitiesFound": "No communities found",
+  "noCommunitiesHint": "Try another search, or create the first community for your neighbourhood.",
+  "deleteCommunity": "Delete community",
+  "deleteCommunityBody": "This deletes the community and its announcements for everyone. Listings stay, but lose their community tag. This cannot be undone.",
+  "communitySaveFailed": "Could not save the community. Please try again.",
+  "communityJoinFailed": "Could not update your membership. Please try again.",
+  "listingCommunity": "Community (optional)",
+  "listingCommunityNone": "No community — general feed only",
+  "listingCommunityHint": "Only communities you joined. The listing also stays in the general feed.",
+  "myCommunitiesFilter": "My communities",
+  "translationStatusTitle": "Translation status",
+  "translationReady": "Ready — translations run on this device.",
+  "translationPreparing": "Preparing translation…",
+  "translationDownloadingModel": "Downloading the {language} translation model…",
+  "@translationDownloadingModel": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "translationDownloadingProgress": "Downloading translation model… {percent}%",
+  "@translationDownloadingProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "translationModelDownloaded": "Downloaded",
+  "translationModelNotDownloaded": "Not downloaded yet",
+  "translationModelDownloading": "Downloading…",
+  "translationModelAvailable": "Available in this browser",
+  "translationModelDownloadable": "Will download when needed",
+  "translationUnavailableBrowser": "Translation is not available in this browser. Original texts are shown.",
+  "translationUnavailable": "Translation unavailable — showing the original.",
+  "translationOffline": "You appear to be offline. Translation models cannot download right now; original texts are shown.",
+  "translationFailed": "Translation could not be prepared. Check your connection and try again.",
+  "translationRetry": "Retry translation",
+  "translationDownloadModel": "Download model",
+  "translationCheckAgain": "Check again",
+  "translationModelsHint": "Models download once per language (about 30 MB each) and then work offline. Nothing you read leaves this device.",
+  "translationWebHint": "This browser translates on-device. Models download once per language pair, then work offline."
 }

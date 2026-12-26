@@ -450,7 +450,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'Demo modunda her şey cihazında kalır, sunucuya hiçbir şey gönderilmez.\n\nHesapla verilerin Google Firebase\'de (Auth + Firestore) saklanır. E-postan gizlidir, herkese açık profilinde gösterilmez; yalnızca yaklaşık mahalle bölgesi gösterilir, kesin adres veya sokak numarası asla — adresi yalnızca istersen sohbette paylaş.\n\nBaşkalarının ilan ve mesajları desteklenen yerlerde cihazında çevrilir. Verilerini Ayarlar\'dan dışa aktarabilir veya hesabını silebilirsin; silme profilini, ilanlarını, başvurularını ve gönderdiğin mesajları kaldırır.';
+      'Demo modunda her şey cihazında kalır, sunucuya hiçbir şey gönderilmez.\n\nHesapla verilerin Google Firebase\'de (Auth + Firestore) saklanır. E-postan gizlidir, herkese açık profilinde gösterilmez; yalnızca yaklaşık mahalle bölgesi gösterilir, kesin adres veya sokak numarası asla — adresi yalnızca istersen sohbette paylaş.\n\nBaşkalarının ilan ve mesajları desteklenen yerlerde cihazında çevrilir. Verilerin hesabında saklanır. Hesabını Ayarlar\'dan silebilirsin; silme profilini, ilanlarını, başvurularını ve gönderdiğin mesajları kaldırır.';
 
   @override
   String get helpFaq => 'Yardım & SSS';
@@ -1568,26 +1568,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get onboardingNotifLater => 'Şimdi değil';
 
   @override
-  String get exportData => 'Verilerimi dışa aktar';
-
-  @override
-  String get exportDataSubtitle =>
-      'Profil, ilanlar, başvurular ve favoriler (JSON)';
-
-  @override
-  String exportDataCopied(String size) {
-    return 'Verilerin JSON olarak kopyalandı ($size). Güvenli bir yere yapıştır.';
-  }
-
-  @override
-  String exportDataDownloaded(String size) {
-    return 'Verilerin JSON olarak indirildi ($size).';
-  }
-
-  @override
-  String get exportDataFailed => 'Dışa aktarılamadı. Lütfen tekrar dene.';
-
-  @override
   String feedShowMore(int count) {
     return '$count tane daha göster';
   }
@@ -1848,10 +1828,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get messageActionsHint => 'Mesaj işlemleri için uzun bas';
-
-  @override
-  String get exportTruncatedNote =>
-      'Not: bazı listeler dışa aktarımda sınırlandırıldı; sayılar dahil edilenleri gösterir.';
 
   @override
   String resultsCappedNote(int count) {
@@ -2267,4 +2243,211 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get tplChildcareSwapDesc =>
       'Yakındaki bir aileyle ara sıra çocuk bakımı değişimi yapmak isteriz: bir akşam biz sizin çocuklarınıza bakalım, başka bir akşam siz bizimkilere. Önce tanışıp uyup uymadığına bakalım.';
+
+  @override
+  String get communitiesTitle => 'Topluluklar';
+
+  @override
+  String get communitiesSubtitle => 'Yakınındaki mahalle grupları';
+
+  @override
+  String get myCommunities => 'Topluluklarım';
+
+  @override
+  String get discoverCommunities => 'Keşfet';
+
+  @override
+  String get createCommunity => 'Topluluk oluştur';
+
+  @override
+  String get editCommunity => 'Topluluğu düzenle';
+
+  @override
+  String get communityName => 'Topluluk adı';
+
+  @override
+  String get communityNameHint => 'örn. Strijp Komşuları';
+
+  @override
+  String get communityArea => 'Yaklaşık bölge';
+
+  @override
+  String get communityAreaHint =>
+      'örn. Strijp, Eindhoven — yalnızca mahalle, kesin adres yok';
+
+  @override
+  String get communityDescription => 'Açıklama';
+
+  @override
+  String get communityDescriptionHint =>
+      'Bu topluluk birbirine hangi konularda yardım ediyor?';
+
+  @override
+  String get communityNameRequired => 'Topluluğa bir ad ver.';
+
+  @override
+  String get communityAreaRequired =>
+      'Yaklaşık bir bölge ekle (mahalle veya şehir).';
+
+  @override
+  String communityMembersCount(int count) {
+    return '$count üye';
+  }
+
+  @override
+  String get communityJoined => 'Üyesin';
+
+  @override
+  String get joinCommunity => 'Katıl';
+
+  @override
+  String get leaveCommunity => 'Ayrıl';
+
+  @override
+  String get communityOwner => 'Sahibi';
+
+  @override
+  String get communityModerator => 'Moderatör';
+
+  @override
+  String get makeModerator => 'Moderatör yap';
+
+  @override
+  String get removeModerator => 'Moderatörlüğü kaldır';
+
+  @override
+  String get removeMember => 'Üyeyi çıkar';
+
+  @override
+  String get communityMembersTitle => 'Üyeler';
+
+  @override
+  String get communityAnnouncements => 'Duyurular';
+
+  @override
+  String get postAnnouncement => 'Duyuru yayınla';
+
+  @override
+  String get announcementTitle => 'Duyuru başlığı';
+
+  @override
+  String get announcementBody => 'Duyuru';
+
+  @override
+  String get noAnnouncements => 'Henüz duyuru yok.';
+
+  @override
+  String get announcementsMembersOnly =>
+      'Duyuruları okumak için bu topluluğa katıl.';
+
+  @override
+  String get communityListings => 'Bu topluluktaki ilanlar';
+
+  @override
+  String get noCommunityListings => 'Henüz ilan yok. İlk ilanı sen yayınla!';
+
+  @override
+  String get communitySearchHint => 'Topluluk veya bölge ara…';
+
+  @override
+  String get noCommunitiesFound => 'Topluluk bulunamadı';
+
+  @override
+  String get noCommunitiesHint =>
+      'Başka bir arama dene veya mahallen için ilk topluluğu oluştur.';
+
+  @override
+  String get deleteCommunity => 'Topluluğu sil';
+
+  @override
+  String get deleteCommunityBody =>
+      'Bu, topluluğu ve duyurularını herkes için siler. İlanlar kalır ama topluluk etiketi kalkar. Bu geri alınamaz.';
+
+  @override
+  String get communitySaveFailed =>
+      'Topluluk kaydedilemedi. Lütfen tekrar dene.';
+
+  @override
+  String get communityJoinFailed =>
+      'Üyeliğin güncellenemedi. Lütfen tekrar dene.';
+
+  @override
+  String get listingCommunity => 'Topluluk (isteğe bağlı)';
+
+  @override
+  String get listingCommunityNone => 'Topluluk yok — yalnızca genel akış';
+
+  @override
+  String get listingCommunityHint =>
+      'Yalnızca katıldığın topluluklar. İlan genel akışta da görünür.';
+
+  @override
+  String get myCommunitiesFilter => 'Topluluklarım';
+
+  @override
+  String get translationStatusTitle => 'Çeviri durumu';
+
+  @override
+  String get translationReady => 'Hazır — çeviriler bu cihazda çalışıyor.';
+
+  @override
+  String get translationPreparing => 'Çeviri hazırlanıyor…';
+
+  @override
+  String translationDownloadingModel(String language) {
+    return '$language çeviri modeli indiriliyor…';
+  }
+
+  @override
+  String translationDownloadingProgress(int percent) {
+    return 'Çeviri modeli indiriliyor… %$percent';
+  }
+
+  @override
+  String get translationModelDownloaded => 'İndirildi';
+
+  @override
+  String get translationModelNotDownloaded => 'Henüz indirilmedi';
+
+  @override
+  String get translationModelDownloading => 'İndiriliyor…';
+
+  @override
+  String get translationModelAvailable => 'Bu tarayıcıda kullanılabilir';
+
+  @override
+  String get translationModelDownloadable => 'Gerektiğinde indirilecek';
+
+  @override
+  String get translationUnavailableBrowser =>
+      'Bu tarayıcıda çeviri kullanılamıyor. Orijinal metinler gösteriliyor.';
+
+  @override
+  String get translationUnavailable =>
+      'Çeviri kullanılamıyor — orijinal gösteriliyor.';
+
+  @override
+  String get translationOffline =>
+      'Çevrimdışı görünüyorsun. Çeviri modelleri şu an indirilemiyor; orijinal metinler gösteriliyor.';
+
+  @override
+  String get translationFailed =>
+      'Çeviri hazırlanamadı. Bağlantını kontrol edip tekrar dene.';
+
+  @override
+  String get translationRetry => 'Çeviriyi tekrar dene';
+
+  @override
+  String get translationDownloadModel => 'Modeli indir';
+
+  @override
+  String get translationCheckAgain => 'Tekrar kontrol et';
+
+  @override
+  String get translationModelsHint =>
+      'Modeller dil başına bir kez indirilir (her biri yaklaşık 30 MB) ve sonra çevrimdışı çalışır. Okudukların bu cihazdan ayrılmaz.';
+
+  @override
+  String get translationWebHint =>
+      'Bu tarayıcı cihaz üzerinde çeviri yapar. Modeller dil çifti başına bir kez indirilir, sonra çevrimdışı çalışır.';
 }

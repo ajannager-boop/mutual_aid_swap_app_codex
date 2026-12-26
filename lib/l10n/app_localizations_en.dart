@@ -451,7 +451,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'In demo mode, everything stays on your device and nothing is sent to a server.\n\nWith an account, your data is stored in Google Firebase (Auth + Firestore). Your email is private and never shown on your public profile; only an approximate neighbourhood area is shown, never an exact address or street number — share that in chat only if you choose.\n\nOther people\'s listings and messages are translated on your device where supported. You can export your data or delete your account in Settings; deletion removes your profile, listings, applications and your sent messages.';
+      'In demo mode, everything stays on your device and nothing is sent to a server.\n\nWith an account, your data is stored in Google Firebase (Auth + Firestore). Your email is private and never shown on your public profile; only an approximate neighbourhood area is shown, never an exact address or street number — share that in chat only if you choose.\n\nOther people\'s listings and messages are translated on your device where supported. Your data lives in your account. You can delete your account in Settings; deletion removes your profile, listings, applications and your sent messages.';
 
   @override
   String get helpFaq => 'Help & FAQ';
@@ -1564,26 +1564,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingNotifLater => 'Not now';
 
   @override
-  String get exportData => 'Export my data';
-
-  @override
-  String get exportDataSubtitle =>
-      'Profile, listings, applications and favorites as JSON';
-
-  @override
-  String exportDataCopied(String size) {
-    return 'Your data was copied as JSON ($size). Paste it somewhere safe.';
-  }
-
-  @override
-  String exportDataDownloaded(String size) {
-    return 'Your data was downloaded as JSON ($size).';
-  }
-
-  @override
-  String get exportDataFailed => 'Export failed. Please try again.';
-
-  @override
   String feedShowMore(int count) {
     return 'Show $count more';
   }
@@ -1845,10 +1825,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messageActionsHint => 'Long-press for message actions';
-
-  @override
-  String get exportTruncatedNote =>
-      'Note: some lists were capped for export; counts show what is included.';
 
   @override
   String resultsCappedNote(int count) {
@@ -2263,4 +2239,211 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tplChildcareSwapDesc =>
       'We would love to swap occasional childcare with a nearby family: we watch your kids one evening, you watch ours another. Let\'s meet first and see if it fits.';
+
+  @override
+  String get communitiesTitle => 'Communities';
+
+  @override
+  String get communitiesSubtitle => 'Neighbourhood groups near you';
+
+  @override
+  String get myCommunities => 'My communities';
+
+  @override
+  String get discoverCommunities => 'Discover';
+
+  @override
+  String get createCommunity => 'Create community';
+
+  @override
+  String get editCommunity => 'Edit community';
+
+  @override
+  String get communityName => 'Community name';
+
+  @override
+  String get communityNameHint => 'e.g. Strijp Neighbours';
+
+  @override
+  String get communityArea => 'Approximate area';
+
+  @override
+  String get communityAreaHint =>
+      'e.g. Strijp, Eindhoven — neighbourhood only, no exact address';
+
+  @override
+  String get communityDescription => 'Description';
+
+  @override
+  String get communityDescriptionHint =>
+      'What does this community help each other with?';
+
+  @override
+  String get communityNameRequired => 'Give the community a name.';
+
+  @override
+  String get communityAreaRequired =>
+      'Add an approximate area (neighbourhood or city).';
+
+  @override
+  String communityMembersCount(int count) {
+    return '$count members';
+  }
+
+  @override
+  String get communityJoined => 'Joined';
+
+  @override
+  String get joinCommunity => 'Join';
+
+  @override
+  String get leaveCommunity => 'Leave';
+
+  @override
+  String get communityOwner => 'Owner';
+
+  @override
+  String get communityModerator => 'Moderator';
+
+  @override
+  String get makeModerator => 'Make moderator';
+
+  @override
+  String get removeModerator => 'Remove moderator';
+
+  @override
+  String get removeMember => 'Remove member';
+
+  @override
+  String get communityMembersTitle => 'Members';
+
+  @override
+  String get communityAnnouncements => 'Announcements';
+
+  @override
+  String get postAnnouncement => 'Post announcement';
+
+  @override
+  String get announcementTitle => 'Announcement title';
+
+  @override
+  String get announcementBody => 'Announcement';
+
+  @override
+  String get noAnnouncements => 'No announcements yet.';
+
+  @override
+  String get announcementsMembersOnly =>
+      'Join this community to read its announcements.';
+
+  @override
+  String get communityListings => 'Listings in this community';
+
+  @override
+  String get noCommunityListings => 'No listings here yet. Post the first one!';
+
+  @override
+  String get communitySearchHint => 'Search communities or areas…';
+
+  @override
+  String get noCommunitiesFound => 'No communities found';
+
+  @override
+  String get noCommunitiesHint =>
+      'Try another search, or create the first community for your neighbourhood.';
+
+  @override
+  String get deleteCommunity => 'Delete community';
+
+  @override
+  String get deleteCommunityBody =>
+      'This deletes the community and its announcements for everyone. Listings stay, but lose their community tag. This cannot be undone.';
+
+  @override
+  String get communitySaveFailed =>
+      'Could not save the community. Please try again.';
+
+  @override
+  String get communityJoinFailed =>
+      'Could not update your membership. Please try again.';
+
+  @override
+  String get listingCommunity => 'Community (optional)';
+
+  @override
+  String get listingCommunityNone => 'No community — general feed only';
+
+  @override
+  String get listingCommunityHint =>
+      'Only communities you joined. The listing also stays in the general feed.';
+
+  @override
+  String get myCommunitiesFilter => 'My communities';
+
+  @override
+  String get translationStatusTitle => 'Translation status';
+
+  @override
+  String get translationReady => 'Ready — translations run on this device.';
+
+  @override
+  String get translationPreparing => 'Preparing translation…';
+
+  @override
+  String translationDownloadingModel(String language) {
+    return 'Downloading the $language translation model…';
+  }
+
+  @override
+  String translationDownloadingProgress(int percent) {
+    return 'Downloading translation model… $percent%';
+  }
+
+  @override
+  String get translationModelDownloaded => 'Downloaded';
+
+  @override
+  String get translationModelNotDownloaded => 'Not downloaded yet';
+
+  @override
+  String get translationModelDownloading => 'Downloading…';
+
+  @override
+  String get translationModelAvailable => 'Available in this browser';
+
+  @override
+  String get translationModelDownloadable => 'Will download when needed';
+
+  @override
+  String get translationUnavailableBrowser =>
+      'Translation is not available in this browser. Original texts are shown.';
+
+  @override
+  String get translationUnavailable =>
+      'Translation unavailable — showing the original.';
+
+  @override
+  String get translationOffline =>
+      'You appear to be offline. Translation models cannot download right now; original texts are shown.';
+
+  @override
+  String get translationFailed =>
+      'Translation could not be prepared. Check your connection and try again.';
+
+  @override
+  String get translationRetry => 'Retry translation';
+
+  @override
+  String get translationDownloadModel => 'Download model';
+
+  @override
+  String get translationCheckAgain => 'Check again';
+
+  @override
+  String get translationModelsHint =>
+      'Models download once per language (about 30 MB each) and then work offline. Nothing you read leaves this device.';
+
+  @override
+  String get translationWebHint =>
+      'This browser translates on-device. Models download once per language pair, then work offline.';
 }

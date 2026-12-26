@@ -453,7 +453,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'In de demomodus blijft alles op je apparaat en wordt niets naar een server gestuurd.\n\nMet een account worden je gegevens opgeslagen in Google Firebase (Auth + Firestore). Je e-mail is privé en nooit zichtbaar op je openbare profiel; alleen een globaal wijkgebied wordt getoond, nooit een exact adres of huisnummer — deel dat alleen in de chat als je dat wilt.\n\nVermeldingen en berichten van anderen worden waar ondersteund op je apparaat vertaald. Je kunt je gegevens exporteren of je account verwijderen in Instellingen; verwijdering verwijdert je profiel, vermeldingen, aanvragen en verzonden berichten.';
+      'In de demomodus blijft alles op je apparaat en wordt niets naar een server gestuurd.\n\nMet een account worden je gegevens opgeslagen in Google Firebase (Auth + Firestore). Je e-mail is privé en nooit zichtbaar op je openbare profiel; alleen een globaal wijkgebied wordt getoond, nooit een exact adres of huisnummer — deel dat alleen in de chat als je dat wilt.\n\nVermeldingen en berichten van anderen worden waar ondersteund op je apparaat vertaald. Je gegevens staan in je account. Je kunt je account verwijderen in Instellingen; verwijdering verwijdert je profiel, vermeldingen, aanvragen en verzonden berichten.';
 
   @override
   String get helpFaq => 'Hulp & FAQ';
@@ -1578,26 +1578,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get onboardingNotifLater => 'Niet nu';
 
   @override
-  String get exportData => 'Mijn gegevens exporteren';
-
-  @override
-  String get exportDataSubtitle =>
-      'Profiel, advertenties, aanmeldingen en favorieten als JSON';
-
-  @override
-  String exportDataCopied(String size) {
-    return 'Je gegevens zijn als JSON gekopieerd ($size). Plak ze op een veilige plek.';
-  }
-
-  @override
-  String exportDataDownloaded(String size) {
-    return 'Je gegevens zijn als JSON gedownload ($size).';
-  }
-
-  @override
-  String get exportDataFailed => 'Exporteren mislukt. Probeer het opnieuw.';
-
-  @override
   String feedShowMore(int count) {
     return 'Nog $count tonen';
   }
@@ -1861,10 +1841,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get messageActionsHint => 'Houd ingedrukt voor berichtacties';
-
-  @override
-  String get exportTruncatedNote =>
-      'Let op: sommige lijsten zijn begrensd voor export; aantallen tonen wat is opgenomen.';
 
   @override
   String resultsCappedNote(int count) {
@@ -2282,4 +2258,211 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get tplChildcareSwapDesc =>
       'We ruilen graag af en toe kinderopvang met een gezin in de buurt: wij passen een avond op jullie kinderen, jullie een andere avond op de onze. Laten we eerst kennismaken.';
+
+  @override
+  String get communitiesTitle => 'Gemeenschappen';
+
+  @override
+  String get communitiesSubtitle => 'Buurtgroepen bij jou in de buurt';
+
+  @override
+  String get myCommunities => 'Mijn gemeenschappen';
+
+  @override
+  String get discoverCommunities => 'Ontdekken';
+
+  @override
+  String get createCommunity => 'Gemeenschap maken';
+
+  @override
+  String get editCommunity => 'Gemeenschap bewerken';
+
+  @override
+  String get communityName => 'Naam van de gemeenschap';
+
+  @override
+  String get communityNameHint => 'bijv. Strijp Buren';
+
+  @override
+  String get communityArea => 'Globale buurt';
+
+  @override
+  String get communityAreaHint =>
+      'bijv. Strijp, Eindhoven — alleen de buurt, geen exact adres';
+
+  @override
+  String get communityDescription => 'Beschrijving';
+
+  @override
+  String get communityDescriptionHint =>
+      'Waarmee helpt deze gemeenschap elkaar?';
+
+  @override
+  String get communityNameRequired => 'Geef de gemeenschap een naam.';
+
+  @override
+  String get communityAreaRequired =>
+      'Voeg een globale buurt toe (wijk of stad).';
+
+  @override
+  String communityMembersCount(int count) {
+    return '$count leden';
+  }
+
+  @override
+  String get communityJoined => 'Lid';
+
+  @override
+  String get joinCommunity => 'Word lid';
+
+  @override
+  String get leaveCommunity => 'Verlaten';
+
+  @override
+  String get communityOwner => 'Eigenaar';
+
+  @override
+  String get communityModerator => 'Moderator';
+
+  @override
+  String get makeModerator => 'Maak moderator';
+
+  @override
+  String get removeModerator => 'Moderator verwijderen';
+
+  @override
+  String get removeMember => 'Lid verwijderen';
+
+  @override
+  String get communityMembersTitle => 'Leden';
+
+  @override
+  String get communityAnnouncements => 'Aankondigingen';
+
+  @override
+  String get postAnnouncement => 'Aankondiging plaatsen';
+
+  @override
+  String get announcementTitle => 'Titel van aankondiging';
+
+  @override
+  String get announcementBody => 'Aankondiging';
+
+  @override
+  String get noAnnouncements => 'Nog geen aankondigingen.';
+
+  @override
+  String get announcementsMembersOnly =>
+      'Word lid van deze gemeenschap om de aankondigingen te lezen.';
+
+  @override
+  String get communityListings => 'Vermeldingen in deze gemeenschap';
+
+  @override
+  String get noCommunityListings => 'Nog geen vermeldingen. Plaats de eerste!';
+
+  @override
+  String get communitySearchHint => 'Zoek gemeenschappen of buurten…';
+
+  @override
+  String get noCommunitiesFound => 'Geen gemeenschappen gevonden';
+
+  @override
+  String get noCommunitiesHint =>
+      'Probeer een andere zoekopdracht, of maak de eerste gemeenschap voor je buurt.';
+
+  @override
+  String get deleteCommunity => 'Gemeenschap verwijderen';
+
+  @override
+  String get deleteCommunityBody =>
+      'Dit verwijdert de gemeenschap en haar aankondigingen voor iedereen. Vermeldingen blijven, maar verliezen hun gemeenschapstag. Dit kan niet ongedaan worden gemaakt.';
+
+  @override
+  String get communitySaveFailed =>
+      'De gemeenschap kon niet worden opgeslagen. Probeer het opnieuw.';
+
+  @override
+  String get communityJoinFailed =>
+      'Je lidmaatschap kon niet worden bijgewerkt. Probeer het opnieuw.';
+
+  @override
+  String get listingCommunity => 'Gemeenschap (optioneel)';
+
+  @override
+  String get listingCommunityNone => 'Geen gemeenschap — alleen algemene feed';
+
+  @override
+  String get listingCommunityHint =>
+      'Alleen gemeenschappen waar je lid van bent. De vermelding blijft ook in de algemene feed staan.';
+
+  @override
+  String get myCommunitiesFilter => 'Mijn gemeenschappen';
+
+  @override
+  String get translationStatusTitle => 'Vertaalstatus';
+
+  @override
+  String get translationReady => 'Klaar — vertalingen draaien op dit apparaat.';
+
+  @override
+  String get translationPreparing => 'Vertaling voorbereiden…';
+
+  @override
+  String translationDownloadingModel(String language) {
+    return 'Het vertaalmodel voor $language wordt gedownload…';
+  }
+
+  @override
+  String translationDownloadingProgress(int percent) {
+    return 'Vertaalmodel downloaden… $percent%';
+  }
+
+  @override
+  String get translationModelDownloaded => 'Gedownload';
+
+  @override
+  String get translationModelNotDownloaded => 'Nog niet gedownload';
+
+  @override
+  String get translationModelDownloading => 'Downloaden…';
+
+  @override
+  String get translationModelAvailable => 'Beschikbaar in deze browser';
+
+  @override
+  String get translationModelDownloadable => 'Wordt gedownload wanneer nodig';
+
+  @override
+  String get translationUnavailableBrowser =>
+      'Vertalen is niet beschikbaar in deze browser. Originele teksten worden getoond.';
+
+  @override
+  String get translationUnavailable =>
+      'Vertaling niet beschikbaar — het origineel wordt getoond.';
+
+  @override
+  String get translationOffline =>
+      'Je lijkt offline te zijn. Vertaalmodellen kunnen nu niet downloaden; originele teksten worden getoond.';
+
+  @override
+  String get translationFailed =>
+      'De vertaling kon niet worden voorbereid. Controleer je verbinding en probeer het opnieuw.';
+
+  @override
+  String get translationRetry => 'Vertaling opnieuw proberen';
+
+  @override
+  String get translationDownloadModel => 'Model downloaden';
+
+  @override
+  String get translationCheckAgain => 'Opnieuw controleren';
+
+  @override
+  String get translationModelsHint =>
+      'Modellen downloaden één keer per taal (ongeveer 30 MB elk) en werken daarna offline. Niets wat je leest verlaat dit apparaat.';
+
+  @override
+  String get translationWebHint =>
+      'Deze browser vertaalt op het apparaat. Modellen downloaden één keer per taalpaar en werken daarna offline.';
 }

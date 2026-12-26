@@ -9,6 +9,7 @@ import '../../core/constants.dart';
 import '../../core/listing_draft.dart';
 import '../../core/listing_templates.dart';
 import '../../core/demo/demo_store.dart';
+import '../../core/models/community_model.dart';
 import '../../core/models/request_model.dart';
 import '../../core/places.dart';
 import '../../core/providers.dart';
@@ -45,6 +46,10 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
   bool _photosTouched = false;
   bool _photoLoaded = false;
   int _capacity = 1;
+  // Optional community tag: only communities the poster joined.
+  String _communityId = '';
+  String _communityName = '';
+  List<CommunityModel> _joinedCommunities = const [];
   DateTime? _eventAt;
   bool _repeatWeekly = false;
 
@@ -87,6 +92,9 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     _repeatWeekly = e?.repeatWeekly ?? false;
     _eventAt = e?.eventAt;
     _kind = e?.kind ?? 'request';
+    _communityId = e?.communityId ?? '';
+    _communityName = e?.communityName ?? '';
+    _loadJoinedCommunities();
     // No silent default city: a new listing starts with the
     // profile city only when one is really set (demo profile, or
     // the signed-in profile loaded below); otherwise the user
@@ -127,6 +135,26 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
       _validDays =
           options.firstWhere((d) => d >= remaining, orElse: () => options.last);
     }
+  }
+
+
+  Future<void> _loadJoinedCommunities() async {
+    try {
+      final uid = DemoStore.instance.demoMode
+          ? DemoStore.demoUid
+          : currentFirebaseUid();
+      if (uid.isEmpty) return;
+      final all =
+          await ref.read(communityRepositoryProvider).watchCommunities().first;
+      if (!mounted) return;
+      setState(() {
+        _joinedCommunities = all.where((c) => c.isMember(uid)).toList();
+        // Keep the stored name fresh when still a member.
+        for (final c in _joinedCommunities) {
+          if (c.id == _communityId) _communityName = c.name;
+        }
+      });
+    } catch (_) {}
   }
 
   /// Restores an autosaved draft into a fresh form. Skipped if
@@ -499,6 +527,8 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
           latitude: place.latitude,
           longitude: place.longitude,
           rewardNote: _reward.text.trim(),
+          communityId: _communityId,
+          communityName: _communityId.isEmpty ? '' : _communityName,
           // Editing must not silently extend expiry; republish does.
           expiresAt: existing.expiresAt,
         ));
@@ -533,6 +563,8 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
               latitude: place.latitude,
               longitude: place.longitude,
               rewardNote: _reward.text.trim(),
+              communityId: _communityId,
+              communityName: _communityId.isEmpty ? '' : _communityName,
               ownerVerified: demo ? false : (fireUser?.emailVerified ?? false),
             );
         final reused = _createdListing != null;
@@ -553,6 +585,8 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
             latitude: place.latitude,
             longitude: place.longitude,
             rewardNote: _reward.text.trim(),
+            communityId: _communityId,
+            communityName: _communityId.isEmpty ? '' : _communityName,
           ));
         }
         if (_photos.isNotEmpty) {
@@ -1010,6 +1044,46 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                   onChanged: (p) => setState(() {
                     _place = p;
                     _placeTouched = true;
+                  }),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: _communityId,
+                  decoration: InputDecoration(
+                    labelText:
+                        AppLocalizations.of(context)!.listingCommunity,
+                    helperText:
+                        AppLocalizations.of(context)!.listingCommunityHint,
+                    helperMaxLines: 2,
+                    prefixIcon: const Icon(Icons.groups_outlined),
+                  ),
+                  items: [
+                    DropdownMenuItem(
+                      value: '',
+                      child: Text(AppLocalizations.of(context)!
+                          .listingCommunityNone),
+                    ),
+                    // A community the poster has since left stays
+                    // selectable as-is so editing never drops the tag
+                    // silently (rules grandfather an unchanged tag).
+                    if (_communityId.isNotEmpty &&
+                        !_joinedCommunities
+                            .any((c) => c.id == _communityId))
+                      DropdownMenuItem(
+                        value: _communityId,
+                        child: Text(_communityName),
+                      ),
+                    for (final c in _joinedCommunities)
+                      DropdownMenuItem(value: c.id, child: Text(c.name)),
+                  ],
+                  onChanged: (v) => setState(() {
+                    _communityId = v ?? '';
+                    _communityName = _joinedCommunities
+                            .where((c) => c.id == _communityId)
+                            .map((c) => c.name)
+                            .firstOrNull ??
+                        (_communityId.isEmpty ? '' : _communityName);
                   }),
                 ),
                 const SizedBox(height: 12),

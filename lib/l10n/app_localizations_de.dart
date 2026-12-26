@@ -456,7 +456,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get privacyBody =>
-      'Im Demo-Modus bleibt alles auf deinem Gerät und nichts wird an einen Server gesendet.\n\nMit einem Konto werden deine Daten in Google Firebase (Auth + Firestore) gespeichert. Deine E-Mail ist privat und nie auf deinem öffentlichen Profil sichtbar; gezeigt wird nur ein ungefähres Stadtteilgebiet, nie eine genaue Adresse oder Hausnummer — teile sie nur im Chat, wenn du möchtest.\n\nAngebote und Nachrichten anderer werden, wo unterstützt, auf deinem Gerät übersetzt. Du kannst deine Daten in den Einstellungen exportieren oder dein Konto löschen; die Löschung entfernt dein Profil, deine Angebote, Bewerbungen und gesendeten Nachrichten.';
+      'Im Demo-Modus bleibt alles auf deinem Gerät und nichts wird an einen Server gesendet.\n\nMit einem Konto werden deine Daten in Google Firebase (Auth + Firestore) gespeichert. Deine E-Mail ist privat und nie auf deinem öffentlichen Profil sichtbar; gezeigt wird nur ein ungefähres Stadtteilgebiet, nie eine genaue Adresse oder Hausnummer — teile sie nur im Chat, wenn du möchtest.\n\nAngebote und Nachrichten anderer werden, wo unterstützt, auf deinem Gerät übersetzt. Deine Daten liegen in deinem Konto. Du kannst dein Konto in den Einstellungen löschen; die Löschung entfernt dein Profil, deine Angebote, Bewerbungen und gesendeten Nachrichten.';
 
   @override
   String get helpFaq => 'Hilfe & FAQ';
@@ -1583,27 +1583,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get onboardingNotifLater => 'Nicht jetzt';
 
   @override
-  String get exportData => 'Meine Daten exportieren';
-
-  @override
-  String get exportDataSubtitle =>
-      'Profil, Inserate, Bewerbungen und Favoriten als JSON';
-
-  @override
-  String exportDataCopied(String size) {
-    return 'Deine Daten wurden als JSON kopiert ($size). Füge sie an einem sicheren Ort ein.';
-  }
-
-  @override
-  String exportDataDownloaded(String size) {
-    return 'Deine Daten wurden als JSON heruntergeladen ($size).';
-  }
-
-  @override
-  String get exportDataFailed =>
-      'Export fehlgeschlagen. Bitte versuch es erneut.';
-
-  @override
   String feedShowMore(int count) {
     return '$count weitere anzeigen';
   }
@@ -1869,10 +1848,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get messageActionsHint => 'Lang drücken für Nachrichtenaktionen';
-
-  @override
-  String get exportTruncatedNote =>
-      'Hinweis: Einige Listen wurden für den Export begrenzt; die Zahlen zeigen, was enthalten ist.';
 
   @override
   String resultsCappedNote(int count) {
@@ -2291,4 +2266,213 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get tplChildcareSwapDesc =>
       'Wir würden gerne gelegentlich Kinderbetreuung mit einer Familie in der Nähe tauschen: Wir passen einen Abend auf eure Kinder auf, ihr einen anderen auf unsere. Lasst uns uns erst kennenlernen.';
+
+  @override
+  String get communitiesTitle => 'Gemeinschaften';
+
+  @override
+  String get communitiesSubtitle => 'Nachbarschaftsgruppen in deiner Nähe';
+
+  @override
+  String get myCommunities => 'Meine Gemeinschaften';
+
+  @override
+  String get discoverCommunities => 'Entdecken';
+
+  @override
+  String get createCommunity => 'Gemeinschaft erstellen';
+
+  @override
+  String get editCommunity => 'Gemeinschaft bearbeiten';
+
+  @override
+  String get communityName => 'Name der Gemeinschaft';
+
+  @override
+  String get communityNameHint => 'z. B. Strijp Nachbarn';
+
+  @override
+  String get communityArea => 'Ungefähres Gebiet';
+
+  @override
+  String get communityAreaHint =>
+      'z. B. Strijp, Eindhoven — nur das Viertel, keine genaue Adresse';
+
+  @override
+  String get communityDescription => 'Beschreibung';
+
+  @override
+  String get communityDescriptionHint =>
+      'Wobei hilft sich diese Gemeinschaft gegenseitig?';
+
+  @override
+  String get communityNameRequired => 'Gib der Gemeinschaft einen Namen.';
+
+  @override
+  String get communityAreaRequired =>
+      'Füge ein ungefähres Gebiet hinzu (Viertel oder Stadt).';
+
+  @override
+  String communityMembersCount(int count) {
+    return '$count Mitglieder';
+  }
+
+  @override
+  String get communityJoined => 'Mitglied';
+
+  @override
+  String get joinCommunity => 'Beitreten';
+
+  @override
+  String get leaveCommunity => 'Verlassen';
+
+  @override
+  String get communityOwner => 'Inhaber';
+
+  @override
+  String get communityModerator => 'Moderator';
+
+  @override
+  String get makeModerator => 'Zum Moderator machen';
+
+  @override
+  String get removeModerator => 'Moderator entfernen';
+
+  @override
+  String get removeMember => 'Mitglied entfernen';
+
+  @override
+  String get communityMembersTitle => 'Mitglieder';
+
+  @override
+  String get communityAnnouncements => 'Ankündigungen';
+
+  @override
+  String get postAnnouncement => 'Ankündigung posten';
+
+  @override
+  String get announcementTitle => 'Titel der Ankündigung';
+
+  @override
+  String get announcementBody => 'Ankündigung';
+
+  @override
+  String get noAnnouncements => 'Noch keine Ankündigungen.';
+
+  @override
+  String get announcementsMembersOnly =>
+      'Tritt dieser Gemeinschaft bei, um ihre Ankündigungen zu lesen.';
+
+  @override
+  String get communityListings => 'Angebote in dieser Gemeinschaft';
+
+  @override
+  String get noCommunityListings => 'Noch keine Angebote. Poste das erste!';
+
+  @override
+  String get communitySearchHint => 'Gemeinschaften oder Gebiete suchen…';
+
+  @override
+  String get noCommunitiesFound => 'Keine Gemeinschaften gefunden';
+
+  @override
+  String get noCommunitiesHint =>
+      'Versuche eine andere Suche oder erstelle die erste Gemeinschaft für dein Viertel.';
+
+  @override
+  String get deleteCommunity => 'Gemeinschaft löschen';
+
+  @override
+  String get deleteCommunityBody =>
+      'Dies löscht die Gemeinschaft und ihre Ankündigungen für alle. Angebote bleiben, verlieren aber ihre Gemeinschaftsmarkierung. Das kann nicht rückgängig gemacht werden.';
+
+  @override
+  String get communitySaveFailed =>
+      'Die Gemeinschaft konnte nicht gespeichert werden. Bitte versuche es erneut.';
+
+  @override
+  String get communityJoinFailed =>
+      'Deine Mitgliedschaft konnte nicht aktualisiert werden. Bitte versuche es erneut.';
+
+  @override
+  String get listingCommunity => 'Gemeinschaft (optional)';
+
+  @override
+  String get listingCommunityNone =>
+      'Keine Gemeinschaft — nur allgemeiner Feed';
+
+  @override
+  String get listingCommunityHint =>
+      'Nur Gemeinschaften, denen du beigetreten bist. Das Angebot bleibt auch im allgemeinen Feed.';
+
+  @override
+  String get myCommunitiesFilter => 'Meine Gemeinschaften';
+
+  @override
+  String get translationStatusTitle => 'Übersetzungsstatus';
+
+  @override
+  String get translationReady =>
+      'Bereit — Übersetzungen laufen auf diesem Gerät.';
+
+  @override
+  String get translationPreparing => 'Übersetzung wird vorbereitet…';
+
+  @override
+  String translationDownloadingModel(String language) {
+    return 'Das Übersetzungsmodell für $language wird heruntergeladen…';
+  }
+
+  @override
+  String translationDownloadingProgress(int percent) {
+    return 'Übersetzungsmodell wird heruntergeladen… $percent %';
+  }
+
+  @override
+  String get translationModelDownloaded => 'Heruntergeladen';
+
+  @override
+  String get translationModelNotDownloaded => 'Noch nicht heruntergeladen';
+
+  @override
+  String get translationModelDownloading => 'Wird heruntergeladen…';
+
+  @override
+  String get translationModelAvailable => 'In diesem Browser verfügbar';
+
+  @override
+  String get translationModelDownloadable => 'Wird bei Bedarf heruntergeladen';
+
+  @override
+  String get translationUnavailableBrowser =>
+      'Übersetzung ist in diesem Browser nicht verfügbar. Originaltexte werden angezeigt.';
+
+  @override
+  String get translationUnavailable =>
+      'Übersetzung nicht verfügbar — das Original wird angezeigt.';
+
+  @override
+  String get translationOffline =>
+      'Du scheinst offline zu sein. Übersetzungsmodelle können gerade nicht heruntergeladen werden; Originaltexte werden angezeigt.';
+
+  @override
+  String get translationFailed =>
+      'Die Übersetzung konnte nicht vorbereitet werden. Prüfe deine Verbindung und versuche es erneut.';
+
+  @override
+  String get translationRetry => 'Übersetzung erneut versuchen';
+
+  @override
+  String get translationDownloadModel => 'Modell herunterladen';
+
+  @override
+  String get translationCheckAgain => 'Erneut prüfen';
+
+  @override
+  String get translationModelsHint =>
+      'Modelle werden einmal pro Sprache heruntergeladen (je etwa 30 MB) und funktionieren danach offline. Nichts, was du liest, verlässt dieses Gerät.';
+
+  @override
+  String get translationWebHint =>
+      'Dieser Browser übersetzt auf dem Gerät. Modelle werden einmal pro Sprachpaar heruntergeladen und funktionieren danach offline.';
 }

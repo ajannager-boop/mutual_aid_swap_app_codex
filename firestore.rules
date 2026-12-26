@@ -457,7 +457,8 @@ service cloud.firestore {
                  'latitude', 'longitude', 'rewardNote', 'createdAt',
                  'createdAtTs', 'expiresAt', 'capacity', 'eventAt',
                  'participants', 'hasPhoto', 'photoCount',
-                 'repeatWeekly', 'repeatDays'])
+                 'repeatWeekly', 'repeatDays',
+                 'communityId', 'communityName'])
           && isBoundedString(data.get('ownerName', ''), 80)
           && data.get('kind', 'request') in ['request', 'offer']
           && isValidCategory(data.get('offerCategory', 'other'))
@@ -489,7 +490,18 @@ service cloud.firestore {
           && data.get('participants', []) is list
           && data.get('participants', []).size() <= 51
           && isApproxCoord(data.get('latitude', null), 90)
-          && isApproxCoord(data.get('longitude', null), 180);
+          && isApproxCoord(data.get('longitude', null), 180)
+          && isBoundedString(data.get('communityId', ''), 200)
+          && isBoundedString(data.get('communityName', ''), 80);
+      }
+      // A listing may be posted into a community only by a member,
+      // and the denormalized name must be the community's real name.
+      function validCommunityRef(data) {
+        return data.get('communityId', '') == ''
+          || (exists(/databases/$(database)/documents/communities/$(data.communityId))
+              && request.auth.uid in get(/databases/$(database)/documents/communities/$(data.communityId)).data.get('memberIds', [])
+              && data.get('communityName', '')
+                   == get(/databases/$(database)/documents/communities/$(data.communityId)).data.name);
       }
       // Participants added by this write (empty for edits/removals).
       function addedParticipants() {
@@ -504,7 +516,8 @@ service cloud.firestore {
         && request.resource.data.participants == [request.auth.uid]
         && request.resource.data.createdAtTs == request.time
         && request.resource.data.get('ownerVerified', false)
-             == request.auth.token.get('email_verified', false);
+             == request.auth.token.get('email_verified', false)
+        && validCommunityRef(request.resource.data);
       allow update: if isSignedIn() && (
         (resource.data.ownerId == request.auth.uid && !isBanned()
           && validListing(request.resource.data)
@@ -516,6 +529,13 @@ service cloud.firestore {
           && request.resource.data.get('ownerVerified', false)
                in [request.auth.token.get('email_verified', false),
                    resource.data.get('ownerVerified', false)]
+          // Community tag: unchanged (grandfathered even after
+          // leaving/rename) or a community the owner belongs to.
+          && ((request.resource.data.get('communityId', '')
+                 == resource.data.get('communityId', '')
+               && request.resource.data.get('communityName', '')
+                 == resource.data.get('communityName', ''))
+              || validCommunityRef(request.resource.data))
           // Capacity is enforced here, not only in the client: when
           // participants change, the list may hold at most the owner
           // plus `capacity` accepted applicants, must keep the
@@ -1103,6 +1123,134 @@ service cloud.firestore {
         && request.resource.data.status
              in ['open', 'reviewed', 'dismissed']
         && request.resource.data.reviewedAt == request.time;
+    }
+
+
+    // Communities: neighbourhood groups around an approximate area
+    // label (no coordinates stored). Signed-in members read/discover;
+    // join/leave touches only the caller's own membership; the owner
+    // manages name/area/description/moderators and may remove members
+    // (never add others, never remove themselves). Announcements are
+    // written by owner/moderators and read by members only.
+    match /communities/{communityId} {
+      function communityData() {
+        return get(/databases/$(database)/documents/communities/$(communityId)).data;
+      }
+      function isCommunityMember() {
+        return isSignedIn()
+          && request.auth.uid in communityData().get('memberIds', []);
+      }
+      function isCommunityOwnerOrMod() {
+        // Membership required too: a moderator who left (or was
+        // removed) must not keep announcement rights via a stale
+        // moderatorIds entry.
+        return isCommunityMember() && (
+          communityData().ownerId == request.auth.uid
+          || request.auth.uid in communityData().get('moderatorIds', []));
+      }
+      function validCommunity(data) {
+        return data.keys().hasOnly([
+                 'name', 'areaLabel', 'description', 'ownerId',
+                 'ownerName', 'moderatorIds', 'memberIds',
+                 'createdAt', 'createdAtTs'])
+          && data.name is string
+          && data.name.size() > 0
+          && data.name.size() <= 80
+          && data.areaLabel is string
+          && data.areaLabel.size() > 0
+          && data.areaLabel.size() <= 80
+          && isBoundedString(data.get('description', ''), 1000)
+          && isBoundedString(data.get('ownerName', ''), 80)
+          && data.get('moderatorIds', []) is list
+          && data.get('moderatorIds', []).size() <= 20
+          && data.get('memberIds', []) is list
+          && data.get('memberIds', []).size() >= 1
+          && data.get('memberIds', []).size() <= 2000
+          && isIsoDateString(data.get('createdAt', ''));
+      }
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && !isBanned()
+        && validCommunity(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.memberIds == [request.auth.uid]
+        && request.resource.data.get('moderatorIds', []) == []
+        && request.resource.data.createdAtTs == request.time;
+      allow update: if isSignedIn() && !isBanned()
+        && validCommunity(request.resource.data)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.get('createdAtTs', null)
+             == resource.data.get('createdAtTs', null)
+        && (
+          // Owner manage: profile fields + moderators (moderators
+          // must be members), and member removal only.
+          (resource.data.ownerId == request.auth.uid
+            && resource.data.ownerId
+                 in request.resource.data.get('memberIds', [])
+            && request.resource.data.get('memberIds', []).toSet()
+                 .difference(resource.data.get('memberIds', []).toSet())
+                 .size() == 0
+            && request.resource.data.get('moderatorIds', []).toSet()
+                 .difference(request.resource.data.get('memberIds', []).toSet())
+                 .size() == 0)
+          // Join: only memberIds changes, adding exactly the caller.
+          || (request.resource.data.diff(resource.data)
+                .affectedKeys().hasOnly(['memberIds'])
+              && !(request.auth.uid
+                     in resource.data.get('memberIds', []))
+              && request.auth.uid
+                   in request.resource.data.get('memberIds', [])
+              && request.resource.data.get('memberIds', []).size()
+                   == resource.data.get('memberIds', []).size() + 1
+              && resource.data.get('memberIds', []).toSet()
+                   .difference(
+                     request.resource.data.get('memberIds', []).toSet())
+                   .size() == 0)
+          // Leave: only memberIds changes, removing exactly the
+          // caller; the owner cannot leave (delete instead).
+          || (request.resource.data.diff(resource.data)
+                .affectedKeys().hasOnly(['memberIds', 'moderatorIds'])
+              && !(request.auth.uid
+                     in request.resource.data.get('moderatorIds', []))
+              && request.resource.data.get('moderatorIds', []).toSet()
+                   .difference(resource.data.get('moderatorIds', []).toSet())
+                   .size() == 0
+              && resource.data.ownerId != request.auth.uid
+              && request.auth.uid
+                   in resource.data.get('memberIds', [])
+              && !(request.auth.uid
+                     in request.resource.data.get('memberIds', []))
+              && request.resource.data.get('memberIds', []).size()
+                   == resource.data.get('memberIds', []).size() - 1
+              && request.resource.data.get('memberIds', []).toSet()
+                   .difference(resource.data.get('memberIds', []).toSet())
+                   .size() == 0)
+        );
+      allow delete: if isSignedIn()
+        && (resource == null
+            || resource.data.ownerId == request.auth.uid || isAdmin());
+
+      match /announcements/{announcementId} {
+        allow read: if isCommunityMember() || isAdmin();
+        allow create: if isCommunityOwnerOrMod() && !isBanned()
+          && request.resource.data.keys().hasOnly([
+               'authorId', 'authorName', 'title', 'body',
+               'createdAt', 'createdAtTs'])
+          && request.resource.data.authorId == request.auth.uid
+          && isBoundedString(request.resource.data.get('authorName', ''), 80)
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 120
+          && request.resource.data.body is string
+          && request.resource.data.body.size() > 0
+          && request.resource.data.body.size() <= 2000
+          && isIsoDateString(request.resource.data.get('createdAt', ''))
+          && request.resource.data.createdAtTs == request.time;
+        allow update: if false;
+        allow delete: if isSignedIn()
+          && (resource == null
+              || resource.data.authorId == request.auth.uid
+              || isCommunityOwnerOrMod() || isAdmin());
+      }
     }
 
     // Moderator allowlist: readable by the moderator themselves

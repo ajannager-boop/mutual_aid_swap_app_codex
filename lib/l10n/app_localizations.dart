@@ -906,7 +906,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyBody.
   ///
   /// In en, this message translates to:
-  /// **'In demo mode, everything stays on your device and nothing is sent to a server.\n\nWith an account, your data is stored in Google Firebase (Auth + Firestore). Your email is private and never shown on your public profile; only an approximate neighbourhood area is shown, never an exact address or street number — share that in chat only if you choose.\n\nOther people\'s listings and messages are translated on your device where supported. You can export your data or delete your account in Settings; deletion removes your profile, listings, applications and your sent messages.'**
+  /// **'In demo mode, everything stays on your device and nothing is sent to a server.\n\nWith an account, your data is stored in Google Firebase (Auth + Firestore). Your email is private and never shown on your public profile; only an approximate neighbourhood area is shown, never an exact address or street number — share that in chat only if you choose.\n\nOther people\'s listings and messages are translated on your device where supported. Your data lives in your account. You can delete your account in Settings; deletion removes your profile, listings, applications and your sent messages.'**
   String get privacyBody;
 
   /// No description provided for @helpFaq.
@@ -2907,36 +2907,6 @@ abstract class AppLocalizations {
   /// **'Not now'**
   String get onboardingNotifLater;
 
-  /// No description provided for @exportData.
-  ///
-  /// In en, this message translates to:
-  /// **'Export my data'**
-  String get exportData;
-
-  /// No description provided for @exportDataSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile, listings, applications and favorites as JSON'**
-  String get exportDataSubtitle;
-
-  /// No description provided for @exportDataCopied.
-  ///
-  /// In en, this message translates to:
-  /// **'Your data was copied as JSON ({size}). Paste it somewhere safe.'**
-  String exportDataCopied(String size);
-
-  /// No description provided for @exportDataDownloaded.
-  ///
-  /// In en, this message translates to:
-  /// **'Your data was downloaded as JSON ({size}).'**
-  String exportDataDownloaded(String size);
-
-  /// No description provided for @exportDataFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Export failed. Please try again.'**
-  String get exportDataFailed;
-
   /// No description provided for @feedShowMore.
   ///
   /// In en, this message translates to:
@@ -3386,12 +3356,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Long-press for message actions'**
   String get messageActionsHint;
-
-  /// No description provided for @exportTruncatedNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Note: some lists were capped for export; counts show what is included.'**
-  String get exportTruncatedNote;
 
   /// No description provided for @resultsCappedNote.
   ///
@@ -4112,6 +4076,378 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We would love to swap occasional childcare with a nearby family: we watch your kids one evening, you watch ours another. Let\'s meet first and see if it fits.'**
   String get tplChildcareSwapDesc;
+
+  /// No description provided for @communitiesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Communities'**
+  String get communitiesTitle;
+
+  /// No description provided for @communitiesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbourhood groups near you'**
+  String get communitiesSubtitle;
+
+  /// No description provided for @myCommunities.
+  ///
+  /// In en, this message translates to:
+  /// **'My communities'**
+  String get myCommunities;
+
+  /// No description provided for @discoverCommunities.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover'**
+  String get discoverCommunities;
+
+  /// No description provided for @createCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Create community'**
+  String get createCommunity;
+
+  /// No description provided for @editCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit community'**
+  String get editCommunity;
+
+  /// No description provided for @communityName.
+  ///
+  /// In en, this message translates to:
+  /// **'Community name'**
+  String get communityName;
+
+  /// No description provided for @communityNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Strijp Neighbours'**
+  String get communityNameHint;
+
+  /// No description provided for @communityArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Approximate area'**
+  String get communityArea;
+
+  /// No description provided for @communityAreaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Strijp, Eindhoven — neighbourhood only, no exact address'**
+  String get communityAreaHint;
+
+  /// No description provided for @communityDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get communityDescription;
+
+  /// No description provided for @communityDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What does this community help each other with?'**
+  String get communityDescriptionHint;
+
+  /// No description provided for @communityNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the community a name.'**
+  String get communityNameRequired;
+
+  /// No description provided for @communityAreaRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an approximate area (neighbourhood or city).'**
+  String get communityAreaRequired;
+
+  /// No description provided for @communityMembersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} members'**
+  String communityMembersCount(int count);
+
+  /// No description provided for @communityJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined'**
+  String get communityJoined;
+
+  /// No description provided for @joinCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get joinCommunity;
+
+  /// No description provided for @leaveCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leaveCommunity;
+
+  /// No description provided for @communityOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get communityOwner;
+
+  /// No description provided for @communityModerator.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderator'**
+  String get communityModerator;
+
+  /// No description provided for @makeModerator.
+  ///
+  /// In en, this message translates to:
+  /// **'Make moderator'**
+  String get makeModerator;
+
+  /// No description provided for @removeModerator.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove moderator'**
+  String get removeModerator;
+
+  /// No description provided for @removeMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove member'**
+  String get removeMember;
+
+  /// No description provided for @communityMembersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get communityMembersTitle;
+
+  /// No description provided for @communityAnnouncements.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements'**
+  String get communityAnnouncements;
+
+  /// No description provided for @postAnnouncement.
+  ///
+  /// In en, this message translates to:
+  /// **'Post announcement'**
+  String get postAnnouncement;
+
+  /// No description provided for @announcementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement title'**
+  String get announcementTitle;
+
+  /// No description provided for @announcementBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement'**
+  String get announcementBody;
+
+  /// No description provided for @noAnnouncements.
+  ///
+  /// In en, this message translates to:
+  /// **'No announcements yet.'**
+  String get noAnnouncements;
+
+  /// No description provided for @announcementsMembersOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Join this community to read its announcements.'**
+  String get announcementsMembersOnly;
+
+  /// No description provided for @communityListings.
+  ///
+  /// In en, this message translates to:
+  /// **'Listings in this community'**
+  String get communityListings;
+
+  /// No description provided for @noCommunityListings.
+  ///
+  /// In en, this message translates to:
+  /// **'No listings here yet. Post the first one!'**
+  String get noCommunityListings;
+
+  /// No description provided for @communitySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search communities or areas…'**
+  String get communitySearchHint;
+
+  /// No description provided for @noCommunitiesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No communities found'**
+  String get noCommunitiesFound;
+
+  /// No description provided for @noCommunitiesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another search, or create the first community for your neighbourhood.'**
+  String get noCommunitiesHint;
+
+  /// No description provided for @deleteCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete community'**
+  String get deleteCommunity;
+
+  /// No description provided for @deleteCommunityBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes the community and its announcements for everyone. Listings stay, but lose their community tag. This cannot be undone.'**
+  String get deleteCommunityBody;
+
+  /// No description provided for @communitySaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the community. Please try again.'**
+  String get communitySaveFailed;
+
+  /// No description provided for @communityJoinFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update your membership. Please try again.'**
+  String get communityJoinFailed;
+
+  /// No description provided for @listingCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Community (optional)'**
+  String get listingCommunity;
+
+  /// No description provided for @listingCommunityNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No community — general feed only'**
+  String get listingCommunityNone;
+
+  /// No description provided for @listingCommunityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only communities you joined. The listing also stays in the general feed.'**
+  String get listingCommunityHint;
+
+  /// No description provided for @myCommunitiesFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'My communities'**
+  String get myCommunitiesFilter;
+
+  /// No description provided for @translationStatusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation status'**
+  String get translationStatusTitle;
+
+  /// No description provided for @translationReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready — translations run on this device.'**
+  String get translationReady;
+
+  /// No description provided for @translationPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing translation…'**
+  String get translationPreparing;
+
+  /// No description provided for @translationDownloadingModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the {language} translation model…'**
+  String translationDownloadingModel(String language);
+
+  /// No description provided for @translationDownloadingProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading translation model… {percent}%'**
+  String translationDownloadingProgress(int percent);
+
+  /// No description provided for @translationModelDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get translationModelDownloaded;
+
+  /// No description provided for @translationModelNotDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded yet'**
+  String get translationModelNotDownloaded;
+
+  /// No description provided for @translationModelDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading…'**
+  String get translationModelDownloading;
+
+  /// No description provided for @translationModelAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available in this browser'**
+  String get translationModelAvailable;
+
+  /// No description provided for @translationModelDownloadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Will download when needed'**
+  String get translationModelDownloadable;
+
+  /// No description provided for @translationUnavailableBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation is not available in this browser. Original texts are shown.'**
+  String get translationUnavailableBrowser;
+
+  /// No description provided for @translationUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation unavailable — showing the original.'**
+  String get translationUnavailable;
+
+  /// No description provided for @translationOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You appear to be offline. Translation models cannot download right now; original texts are shown.'**
+  String get translationOffline;
+
+  /// No description provided for @translationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation could not be prepared. Check your connection and try again.'**
+  String get translationFailed;
+
+  /// No description provided for @translationRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry translation'**
+  String get translationRetry;
+
+  /// No description provided for @translationDownloadModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Download model'**
+  String get translationDownloadModel;
+
+  /// No description provided for @translationCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get translationCheckAgain;
+
+  /// No description provided for @translationModelsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Models download once per language (about 30 MB each) and then work offline. Nothing you read leaves this device.'**
+  String get translationModelsHint;
+
+  /// No description provided for @translationWebHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This browser translates on-device. Models download once per language pair, then work offline.'**
+  String get translationWebHint;
 }
 
 class _AppLocalizationsDelegate

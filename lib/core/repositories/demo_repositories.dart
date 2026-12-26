@@ -46,6 +46,8 @@ class DemoRequestRepository implements RequestRepository {
     int capacity = 1,
     DateTime? eventAt,
     bool repeatWeekly = false,
+    String communityId = '',
+    String communityName = '',
   }) async {
     return _store.addRequest(
       ownerId: ownerId,
@@ -66,6 +68,8 @@ class DemoRequestRepository implements RequestRepository {
       capacity: capacity,
       eventAt: eventAt,
       repeatWeekly: repeatWeekly,
+      communityId: communityId,
+      communityName: communityName,
     );
   }
 

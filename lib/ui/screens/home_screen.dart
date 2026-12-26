@@ -14,6 +14,7 @@ import '../../core/translation_service.dart';
 import '../../core/geo.dart';
 import '../../core/local_notifications.dart';
 import '../../core/models/application_model.dart';
+import '../../core/models/community_model.dart';
 import '../../core/models/reward_model.dart';
 import '../../core/models/request_model.dart';
 import '../../core/models/user_model.dart';
@@ -36,6 +37,7 @@ import '../widgets/error_state.dart';
 import '../widgets/translatable_text.dart';
 import '../widgets/shimmer_card.dart';
 import 'chat_screen.dart';
+import 'communities_screen.dart';
 import 'group_chat_screen.dart';
 import 'login_screen.dart';
 import 'my_requests_screen.dart';
@@ -83,6 +85,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _loading = true;
   int _tab = 0;
   String _category = 'all';
+  bool _myCommunitiesOnly = false;
+  Set<String> _myCommunityIds = {};
+  StreamSubscription<List<CommunityModel>>? _communitySub;
   String _kindFilter = 'all'; // all | request | offer
   String _query = '';
   String _sort = 'new';
@@ -269,6 +274,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ref.read(ratingRepositoryProvider).watchRatingsFor(_uid);
     _subscribeRequests();
     _subscribeApplications();
+    _communitySub = ref
+        .read(communityRepositoryProvider)
+        .watchCommunities()
+        .listen((list) {
+      if (!mounted) return;
+      final mine =
+          list.where((c) => c.isMember(_uid)).map((c) => c.id).toSet();
+      if (mine.length != _myCommunityIds.length ||
+          !mine.containsAll(_myCommunityIds)) {
+        setState(() => _myCommunityIds = mine);
+      }
+    }, onError: (_) {});
     _notifSub = ref
         .read(notificationRepositoryProvider)
         .watchNotifications(_uid)
@@ -612,6 +629,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _kindFilter != 'all' ||
       _category != 'all' ||
       _radiusKm != null ||
+      _myCommunitiesOnly ||
       _sort != 'new';
 
   void _clearAllFilters() {
@@ -622,6 +640,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _kindFilter = 'all';
       _category = 'all';
       _radiusKm = null;
+      _myCommunitiesOnly = false;
       _sort = 'new';
     });
   }
@@ -631,6 +650,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _debounce?.cancel();
     _reqSub?.cancel();
     _appSub?.cancel();
+    _communitySub?.cancel();
     _storeSub.cancel();
     _notifSub.cancel();
     _favSub?.cancel();
@@ -664,7 +684,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         '$_radiusKm|$_sort|$locale|${_favorites.length}|'
         '${DemoStore.instance.blockedUsers.length}|'
         '${_profile.skills.join(',')}|${_profile.latitude}|'
-        '${_profile.longitude}|$_uid';
+        '${_profile.longitude}|$_uid|$_myCommunitiesOnly|'
+        '${_myCommunityIds.length}';
     final cached = _filteredCache;
     if (cached != null && _filteredCacheKey == cacheKey) return cached;
     final list = _openRequests.where((r) {
@@ -693,7 +714,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final matchesRadius = _radiusKm == null ||
           !_hasProfileLocation ||
           (dist != null && dist <= _radiusKm!);
-      return matchesKind && matchesCategory && matchesQuery && matchesRadius;
+      final matchesCommunity = !_myCommunitiesOnly ||
+          _myCommunityIds.contains(r.communityId);
+      return matchesKind &&
+          matchesCategory &&
+          matchesQuery &&
+          matchesRadius &&
+          matchesCommunity;
     }).toList();
     // Precompute match scores once (was O(n^2 log n): the sort
     // comparator rescanned all requests per comparison).
@@ -926,7 +953,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _filteredCount = filtered.length;
     // Any filter/sort change restarts the incremental reveal from
     // the first page (field reset only; no setState in build).
-    final signature = '$_kindFilter|$_category|$_query|$_radiusKm|$_sort';
+    final signature =
+        '$_kindFilter|$_category|$_query|$_radiusKm|$_sort|$_myCommunitiesOnly';
     if (signature != _feedSignature) {
       _feedSignature = signature;
       _visibleCount = _feedPageSize;
@@ -996,6 +1024,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 _buildCategoryChips(),
                 const SizedBox(height: 10),
                 _buildNearbyToggle(),
+                const SizedBox(height: 8),
+                _buildCommunitiesRow(),
                 if (_filtersActive) ...[
                   const SizedBox(height: 6),
                   Align(
@@ -1831,6 +1861,51 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+
+  /// "My communities" feed filter + discovery entry. The chip only
+  /// filters listings posted into communities the user joined.
+  Widget _buildCommunitiesRow() {
+    final l10n = AppLocalizations.of(context)!;
+    final muted = AppColors.mutedOf(context);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          Icon(Icons.groups_outlined, size: 16, color: muted),
+          const SizedBox(width: 5),
+          FilterChip(
+            label: Text(l10n.myCommunitiesFilter),
+            selected: _myCommunitiesOnly,
+            onSelected: (v) => setState(() => _myCommunitiesOnly = v),
+            selectedColor: AppColors.primary.withOpacity(0.16),
+            checkmarkColor: AppColors.primaryOf(context),
+            labelStyle: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color:
+                  _myCommunitiesOnly ? AppColors.primaryOf(context) : muted,
+            ),
+            backgroundColor: AppColors.softOf(context),
+            side: BorderSide(color: AppColors.borderOf(context)),
+          ),
+          const SizedBox(width: 8),
+          TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CommunitiesScreen()),
+            ),
+            icon: const Icon(Icons.explore_outlined, size: 16),
+            label: Text(l10n.communitiesTitle),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primaryOf(context),
+              textStyle:
+                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
         ],
       ),
     );
@@ -2891,6 +2966,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               () {
             Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const MyRequestsScreen()),
+            );
+          }),
+          _profileTile(Icons.groups_rounded,
+              AppLocalizations.of(context)!.communitiesTitle, () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CommunitiesScreen()),
             );
           }),
           _profileTile(Icons.notifications_rounded,

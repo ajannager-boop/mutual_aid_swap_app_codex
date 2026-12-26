@@ -22,6 +22,8 @@ abstract class RequestRepository {
     int capacity = 1,
     DateTime? eventAt,
     bool repeatWeekly = false,
+    String communityId = '',
+    String communityName = '',
   });
 
   Future<void> updateRequest(RequestModel request);
