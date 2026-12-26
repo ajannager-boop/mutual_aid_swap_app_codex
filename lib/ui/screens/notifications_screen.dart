@@ -174,26 +174,33 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 
   void _open(AppNotification n) {
-    if (n.type == NotificationType.listingExpired ||
+    // Owner-action events land on My Listings, focused on the
+    // listing's incoming-interest section — not the public detail.
+    if (n.type == NotificationType.applicationReceived ||
+        n.type == NotificationType.applicantWithdrawn ||
+        n.type == NotificationType.listingExpired ||
         n.type == NotificationType.listingRepublished) {
       Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const MyRequestsScreen()),
+        MaterialPageRoute(
+            builder: (_) => MyRequestsScreen(
+                focusListingId: n.listingId.isEmpty ? null : n.listingId)),
       );
       return;
     }
-    // Connection events land on the Connections tab; a fresh interest
-    // opens the listing so the owner can review applicants from there.
+    // Applicant/connection events land on the Connections tab.
     if (n.type == NotificationType.applicationAccepted ||
+        n.type == NotificationType.applicationRejected ||
         n.type == NotificationType.messageReceived ||
         n.type == NotificationType.groupMessage ||
         n.type == NotificationType.eventReminder ||
+        n.type == NotificationType.eventCancelled ||
+        n.type == NotificationType.participantRemoved ||
         n.type == NotificationType.helpCompleted ||
         n.type == NotificationType.eventCompleted ||
         n.type == NotificationType.chatStarted ||
         n.type == NotificationType.notSelected ||
         n.type == NotificationType.spotOpened ||
-        n.type == NotificationType.listingClosed ||
-        n.type == NotificationType.applicantWithdrawn) {
+        n.type == NotificationType.listingClosed) {
       Navigator.of(context).pop();
       widget.onOpenConnections?.call();
     } else if (n.listingId.isNotEmpty) {

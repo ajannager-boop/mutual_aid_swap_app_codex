@@ -428,8 +428,28 @@ try:
     check('applicant_withdrawn notification', st == 200, f'http {st}')
     st = update_doc('B', f'applications/{appC4}', {'status': 'withdrawn'})
     check('outsider cannot withdraw someone else', st == 403, f'http {st}')
+    # Withdraw retracts the owner's "New interest" notice:
+    # deterministic id interest_<applicationId>, actor may delete it.
+    interest_nid = f'interest_{appC4}'
+    st = notify('C', users['A']['uid'], interest_nid, {
+        'type': 'application_received', 'actorId': users['C']['uid'], 'actorName': 'E2E Third',
+        'listingId': req4, 'listingTitle': 'E2E selection listing', 'applicationId': appC4,
+        'stars': 0, 'read': False})
+    check('interest notification (deterministic id)', st == 200, f'http {st}')
+    st = delete_doc('B', f"users/{users['A']['uid']}/notifications/{interest_nid}")
+    check('outsider cannot retract interest notification', st == 403, f'http {st}')
+    st = delete_doc('C', f"users/{users['A']['uid']}/notifications/{interest_nid}")
+    check('withdraw retracts owner interest notification', st == 200, f'http {st}')
+    st, _ = get_doc('A', f"users/{users['A']['uid']}/notifications/{interest_nid}")
+    check('owner interest notification gone after withdraw', st == 404, f'http {st}')
     st = update_doc('C', f'applications/{appC4}', {'status': 'pending', 'intro': 'Back again'})
     check('applicant re-applies after withdraw', st == 200, f'http {st}')
+    st = notify('C', users['A']['uid'], interest_nid, {
+        'type': 'application_received', 'actorId': users['C']['uid'], 'actorName': 'E2E Third',
+        'listingId': req4, 'listingTitle': 'E2E selection listing', 'applicationId': appC4,
+        'stars': 0, 'read': False})
+    if st == 200: created.append(('A', f"users/{users['A']['uid']}/notifications/{interest_nid}"))
+    check('re-interest creates exactly one fresh notification', st == 200, f'http {st}')
     st = update_doc('A', f'applications/{appC4}', {'status': 'chatting'})
     check('owner chats again after re-apply', st == 200, f'http {st}')
     st = set_doc('A', f"users/{users['A']['uid']}/blocks/{users['C']['uid']}",

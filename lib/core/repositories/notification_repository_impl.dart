@@ -41,6 +41,17 @@ class NotificationRepositoryImpl implements NotificationRepository {
   }
 
   @override
+  Future<void> removeNotification(
+      String recipientId, String notificationId) async {
+    if (recipientId.isEmpty || notificationId.isEmpty) return;
+    try {
+      await _inbox(recipientId).doc(notificationId).delete();
+    } catch (_) {
+      // Best-effort; a stale notice is not worth failing withdraw.
+    }
+  }
+
+  @override
   Future<void> notify({
     required String recipientId,
     required String type,

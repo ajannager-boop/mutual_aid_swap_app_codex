@@ -15,7 +15,10 @@ import 'group_chat_screen.dart';
 import 'request_form.dart';
 
 class MyRequestsScreen extends ConsumerStatefulWidget {
-  const MyRequestsScreen({super.key});
+  /// Listing to surface first + highlight (notification deep link
+  /// to the incoming-interest action surface).
+  final String? focusListingId;
+  const MyRequestsScreen({super.key, this.focusListingId});
   @override
   ConsumerState<MyRequestsScreen> createState() => _MyRequestsScreenState();
 }
@@ -343,8 +346,13 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
         'expired' => _isExpiredListing(r) || r.status == 'closed',
         _ => true,
       };
+      // A focused listing (from a notification) is always visible
+      // even if the current bucket/kind filter would hide it.
+      if (r.id == widget.focusListingId) return true;
       return kindOk && bucketOk;
-    }).toList();
+    }).toList()
+      ..sort((a, b) => (b.id == widget.focusListingId ? 1 : 0)
+          .compareTo(a.id == widget.focusListingId ? 1 : 0));
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
     final surface = AppColors.surfaceOf(context);
@@ -420,6 +428,9 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                   decoration: BoxDecoration(
                     color: surface,
                     borderRadius: BorderRadius.circular(18),
+                    border: r.id == widget.focusListingId
+                        ? Border.all(color: AppColors.primary, width: 2)
+                        : null,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

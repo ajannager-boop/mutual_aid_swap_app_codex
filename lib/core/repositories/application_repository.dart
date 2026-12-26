@@ -5,7 +5,9 @@ abstract class ApplicationRepository {
   /// Scoped queries are required: Firestore rules only allow party reads,
   /// so an unscoped collection query would be denied outright.
   Stream<List<ApplicationModel>> watchApplications(String uid);
-  Future<void> apply({
+  /// True when a new/reopened interest was recorded (notify owner);
+  /// false when an active interest already existed (no duplicate).
+  Future<bool> apply({
     required String requestId,
     required String ownerId,
     required String applicantId,

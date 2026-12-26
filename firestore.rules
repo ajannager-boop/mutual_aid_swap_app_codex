@@ -108,7 +108,13 @@ service cloud.firestore {
       // self-notification); only the recipient can read, mark read,
       // or delete. Text is rendered client-side from type + params.
       match /notifications/{notificationId} {
-        allow read, delete: if isOwner(userId);
+        allow read: if isOwner(userId);
+        // Recipient deletes own; the actor may retract their own
+        // "New interest" notice when withdrawing that interest.
+        allow delete: if isOwner(userId)
+          || (isSignedIn() && resource.data.actorId == request.auth.uid
+              && resource.data.type == 'application_received'
+              && notificationId == 'interest_' + resource.data.applicationId);
         allow create: if isSignedIn()
           && request.resource.data.actorId == request.auth.uid
           && ((userId != request.auth.uid

@@ -11,6 +11,10 @@ abstract class NotificationRepository {
 
   Future<void> markAllRead(String uid);
 
+  /// Remove a previously sent notification (withdrawn interest
+  /// retracts the owner's "New interest" notice). Best-effort.
+  Future<void> removeNotification(String recipientId, String notificationId);
+
   /// Best-effort: failures are swallowed by implementations so a
   /// notification problem never blocks the underlying action.
   Future<void> notify({
@@ -44,6 +48,12 @@ class DemoNotificationRepository implements NotificationRepository {
   @override
   Future<void> markAllRead(String uid) async {
     _store.markNotificationsRead();
+  }
+
+  @override
+  Future<void> removeNotification(
+      String recipientId, String notificationId) async {
+    _store.removeNotification(notificationId);
   }
 
   @override

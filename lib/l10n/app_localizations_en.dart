@@ -359,6 +359,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get ownListingHint => 'This is your own listing';
+
+  @override
+  String get ownListingManage => 'Manage in My listings';
+
+  @override
+  String get reviewInterest => 'Review interest';
+
+  @override
   String get myRequests => 'My listings';
 
   @override

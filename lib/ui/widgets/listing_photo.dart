@@ -14,6 +14,7 @@ class ListingPhoto extends ConsumerWidget {
   final double height;
   final double borderRadius;
   final Widget fallback;
+  final BoxFit fit;
 
   const ListingPhoto({
     super.key,
@@ -22,6 +23,7 @@ class ListingPhoto extends ConsumerWidget {
     required this.height,
     required this.borderRadius,
     required this.fallback,
+    this.fit = BoxFit.cover,
   });
 
   @override
@@ -49,7 +51,7 @@ class ListingPhoto extends ConsumerWidget {
             width: width,
             height: height,
             cacheWidth: cacheWidth,
-            fit: BoxFit.cover,
+            fit: fit,
             errorBuilder: (_, __, ___) => fallback,
           ),
         );

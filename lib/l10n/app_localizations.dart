@@ -741,6 +741,24 @@ abstract class AppLocalizations {
   /// **'\"{title}\" was completed and rated {stars} stars.'**
   String completedWithStarsBody(String title, int stars);
 
+  /// No description provided for @ownListingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your own listing'**
+  String get ownListingHint;
+
+  /// No description provided for @ownListingManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage in My listings'**
+  String get ownListingManage;
+
+  /// No description provided for @reviewInterest.
+  ///
+  /// In en, this message translates to:
+  /// **'Review interest'**
+  String get reviewInterest;
+
   /// No description provided for @myRequests.
   ///
   /// In en, this message translates to:

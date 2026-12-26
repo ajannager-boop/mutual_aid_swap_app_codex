@@ -545,9 +545,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return null;
   }
 
+  final Set<String> _interestInFlight = {};
+
   Future<void> _interest(RequestModel request) async {
-    final waitlist = request.isFull;
     final l10n = AppLocalizations.of(context)!;
+    if (request.ownerId == _uid) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.ownListingHint)));
+      return;
+    }
+    if (_interestInFlight.contains(request.id)) return;
+    final waitlist = request.isFull;
     final introController = TextEditingController();
     final send = await showDialog<bool>(
       context: context,
@@ -579,15 +587,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           .showSnackBar(SnackBar(content: Text(l10n.rateLimitReached)));
       return;
     }
+    _interestInFlight.add(request.id);
     try {
-      await ref.read(applicationRepositoryProvider).apply(
+      final created = await ref.read(applicationRepositoryProvider).apply(
             requestId: request.id,
             ownerId: request.ownerId,
             applicantId: _uid,
             waitlist: waitlist,
             intro: introController.text,
           );
-      await ref.read(notificationRepositoryProvider).notify(
+      // Only a newly created/reopened interest notifies the owner;
+      // a repeat tap on an existing interest must not duplicate it.
+      if (created) {
+        await ref.read(notificationRepositoryProvider).notify(
             recipientId: request.ownerId,
             type: NotificationType.applicationReceived,
             actorId: _uid,
@@ -597,7 +609,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             listingId: request.id,
             listingTitle: request.title,
             applicationId: '${request.id}_$_uid',
+            dedupeKey: 'interest_${request.id}_$_uid',
           );
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -610,6 +624,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)!.interestFailedSnack)),
       );
+    } finally {
+      _interestInFlight.remove(request.id);
     }
   }
 
@@ -1610,7 +1626,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .where((a) =>
             a.applicantId == _uid ||
             (a.ownerId == _uid &&
-                ['chatting', 'active', 'completed'].contains(a.status)))
+                ['pending', 'waitlisted', 'chatting', 'active', 'completed']
+                    .contains(a.status)))
         .toList()
       ..sort((a, b) {
         final ka = _threadKeyFor(a);
@@ -1672,6 +1689,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     await ref
         .read(applicationRepositoryProvider)
         .setStatus(app.id, 'withdrawn');
+    // Retract the owner's "New interest" notice so withdraw +
+    // re-interest leaves exactly one fresh notification.
+    await ref.read(notificationRepositoryProvider).removeNotification(
+        app.ownerId, 'interest_${app.requestId}_$_uid');
     await ref.read(notificationRepositoryProvider).notify(
           recipientId: app.ownerId,
           type: NotificationType.applicantWithdrawn,
@@ -1938,6 +1959,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Text((req?.isGroup == true && app.status != 'chatting')
                   ? AppLocalizations.of(context)!.groupChat
                   : AppLocalizations.of(context)!.chat),
+            )
+          else if ((app.status == 'pending' || app.status == 'waitlisted') &&
+              app.ownerId == _uid)
+            FilledButton.tonal(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.pill)),
+              ),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) =>
+                      MyRequestsScreen(focusListingId: app.requestId))),
+              child: Text(AppLocalizations.of(context)!.reviewInterest),
             )
           else if (app.status == 'pending' || app.status == 'waitlisted')
             Chip(

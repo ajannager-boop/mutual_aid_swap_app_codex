@@ -159,6 +159,9 @@
       }
     }
   },
+  "ownListingHint": "Dit is je eigen advertentie",
+  "ownListingManage": "Beheer in Mijn advertenties",
+  "reviewInterest": "Interesse bekijken",
   "myRequests": "Mijn advertenties",
   "noRequestsYet": "Nog geen advertenties",
   "noRequestsYetHint": "Begin met \"Nieuwe advertentie\" op het homescherm.",

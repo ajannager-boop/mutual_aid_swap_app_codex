@@ -360,6 +360,15 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get ownListingHint => 'Dit is je eigen advertentie';
+
+  @override
+  String get ownListingManage => 'Beheer in Mijn advertenties';
+
+  @override
+  String get reviewInterest => 'Interesse bekijken';
+
+  @override
   String get myRequests => 'Mijn advertenties';
 
   @override

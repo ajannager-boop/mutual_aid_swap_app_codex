@@ -159,6 +159,9 @@
       }
     }
   },
+  "ownListingHint": "This is your own listing",
+  "ownListingManage": "Manage in My listings",
+  "reviewInterest": "Review interest",
   "myRequests": "My listings",
   "noRequestsYet": "No listings yet",
   "noRequestsYetHint": "Start with \"New listing\" on the home screen.",

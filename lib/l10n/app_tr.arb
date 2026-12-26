@@ -159,6 +159,9 @@
       }
     }
   },
+  "ownListingHint": "Bu senin kendi ilanın",
+  "ownListingManage": "İlanlarım’da yönet",
+  "reviewInterest": "İlgiyi incele",
   "myRequests": "İlanlarım",
   "noRequestsYet": "Henüz ilan oluşturmadın",
   "noRequestsYetHint": "Ana sayfadaki \"Yeni İlan\" ile başlayabilirsin.",

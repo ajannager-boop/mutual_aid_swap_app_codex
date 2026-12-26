@@ -1034,7 +1034,7 @@ class DemoStore {
   }
 
   // ---- Applications / Connections ----
-  void applyToRequest({
+  bool applyToRequest({
     required String requestId,
     required String ownerId,
     required String applicantId,
@@ -1050,8 +1050,9 @@ class DemoStore {
             .copyWith(status: waitlist ? 'waitlisted' : 'pending');
         _persistApplications();
         _notify();
+        return true;
       }
-      return;
+      return false;
     }
     applications.insert(
       0,
@@ -1078,6 +1079,7 @@ class DemoStore {
     _persistApplications();
     _persistMessages();
     _notify();
+    return true;
   }
 
   void setApplicationStatus(String id, String status) {
@@ -1190,6 +1192,12 @@ class DemoStore {
         stars: stars,
       ),
     );
+    _persistNotifications();
+    _notify();
+  }
+
+  void removeNotification(String id) {
+    notifications.removeWhere((n) => n.id == id);
     _persistNotifications();
     _notify();
   }

@@ -159,6 +159,9 @@
       }
     }
   },
+  "ownListingHint": "Das ist deine eigene Anzeige",
+  "ownListingManage": "In Meine Anzeigen verwalten",
+  "reviewInterest": "Interesse ansehen",
   "myRequests": "Meine Anzeigen",
   "noRequestsYet": "Noch keine Anzeigen",
   "noRequestsYetHint": "Starte mit „Neue Anzeige\" auf dem Startbildschirm.",

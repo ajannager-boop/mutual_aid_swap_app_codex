@@ -57,7 +57,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
   }
 
   @override
-  Future<void> apply({
+  Future<bool> apply({
     required String requestId,
     required String ownerId,
     required String applicantId,
@@ -88,8 +88,11 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
           'status': waitlist ? 'waitlisted' : 'pending',
           'intro': intro.trim(),
         });
+        return true;
       }
-      return;
+      // Already pending/chatting/active: duplicate tap, no new
+      // interest and no second owner notification.
+      return false;
     }
     final application = ApplicationModel(
       id: doc.id,
@@ -100,6 +103,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
       intro: intro.trim(),
     );
     await doc.set(application.toJson()..remove('id'));
+    return true;
   }
 
   @override

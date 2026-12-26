@@ -360,6 +360,15 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get ownListingHint => 'Bu senin kendi ilanın';
+
+  @override
+  String get ownListingManage => 'İlanlarım’da yönet';
+
+  @override
+  String get reviewInterest => 'İlgiyi incele';
+
+  @override
   String get myRequests => 'İlanlarım';
 
   @override

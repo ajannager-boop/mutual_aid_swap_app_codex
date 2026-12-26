@@ -362,6 +362,15 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get ownListingHint => 'Das ist deine eigene Anzeige';
+
+  @override
+  String get ownListingManage => 'In Meine Anzeigen verwalten';
+
+  @override
+  String get reviewInterest => 'Interesse ansehen';
+
+  @override
   String get myRequests => 'Meine Anzeigen';
 
   @override

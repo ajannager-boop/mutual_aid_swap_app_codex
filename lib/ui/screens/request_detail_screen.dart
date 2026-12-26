@@ -17,6 +17,7 @@ import '../widgets/safety_menu.dart';
 import '../widgets/translatable_text.dart';
 import '../widgets/map_view.dart';
 import '../widgets/request_card.dart';
+import 'my_requests_screen.dart';
 import 'public_profile_screen.dart';
 import '../../core/providers.dart';
 
@@ -105,20 +106,12 @@ class RequestDetailScreen extends ConsumerWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    if (request.hasPhoto)
-                      Positioned.fill(
-                        child: ListingPhoto(
-                          request: request,
-                          width: double.infinity,
-                          height: double.infinity,
-                          borderRadius: 0,
-                          fallback: const SizedBox.shrink(),
-                        ),
-                      ),
+                    // Brand banner only: the listing photo lives in
+                    // the content as a proper image card — as a
+                    // narrow header it crops meaninglessly.
                     const Positioned.fill(
                       child: DecorativePattern(opacity: 0.14),
                     ),
-                    if (!request.hasPhoto)
                       Hero(
                         tag: 'req-icon-${request.id}',
                         child: Container(
@@ -231,6 +224,37 @@ class RequestDetailScreen extends ConsumerWidget {
                       request.description,
                       style: TextStyle(fontSize: 15, height: 1.55, color: muted),
                     ),
+                  if (request.hasPhoto) ...[
+                    const SizedBox(height: 20),
+                    GestureDetector(
+                      onTap: () => _showPhotoFullscreen(context, ref),
+                      child: Stack(
+                        children: [
+                          ListingPhoto(
+                            request: request,
+                            width: double.infinity,
+                            height: 260,
+                            borderRadius: 18,
+                            fit: BoxFit.contain,
+                            fallback: const SizedBox.shrink(),
+                          ),
+                          Positioned(
+                            right: 10,
+                            bottom: 10,
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: Colors.black45,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(Icons.fullscreen_rounded,
+                                  color: Colors.white, size: 18),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 24),
                   Container(
                     padding: const EdgeInsets.all(16),
@@ -379,7 +403,21 @@ class RequestDetailScreen extends ConsumerWidget {
                   SizedBox(
                     width: double.infinity,
                     height: 54,
-                    child: FilledButton.icon(
+                    child: request.ownerId == myUid
+                        ? FilledButton.icon(
+                            onPressed: () =>
+                                Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => MyRequestsScreen(
+                                  focusListingId: request.id),
+                            )),
+                            icon: const Icon(Icons.list_alt_rounded),
+                            label: Text(l10n.ownListingManage),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: style.color,
+                              foregroundColor: Colors.white,
+                            ),
+                          )
+                        : FilledButton.icon(
                       // Pops with the listing itself so the caller can
                       // start the interest flow for the right listing
                       // even when reached via "similar listings".
@@ -406,6 +444,37 @@ class RequestDetailScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  void _showPhotoFullscreen(BuildContext context, WidgetRef ref) {
+    Navigator.of(context).push(MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (ctx) => Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+          title: Text(request.title,
+              maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+        body: Center(
+          child: FutureBuilder(
+            future: ref.read(photoRepositoryProvider).getPhoto(request.id),
+            builder: (c, snap) {
+              final bytes = snap.data;
+              if (bytes == null) {
+                return const CircularProgressIndicator(color: Colors.white);
+              }
+              return InteractiveViewer(
+                minScale: 0.8,
+                maxScale: 4,
+                child: Image.memory(bytes, fit: BoxFit.contain),
+              );
+            },
+          ),
+        ),
+      ),
+    ));
   }
 
   /// No share_plus dependency: copy title + location + public web
