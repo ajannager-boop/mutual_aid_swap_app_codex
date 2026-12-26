@@ -60,8 +60,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
     }
     if (!mounted) return;
     setState(() {
-      _user = user ??
-          UserModel(uid: widget.uid, name: widget.fallbackName);
+      _user = user ?? UserModel(uid: widget.uid, name: widget.fallbackName);
       _loading = false;
     });
   }
@@ -87,8 +86,10 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                       height: 64,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                            colors: [AppColors.primary, AppColors.primaryLight]),
+                        gradient: const LinearGradient(colors: [
+                          AppColors.primary,
+                          AppColors.primaryLight
+                        ]),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
@@ -115,10 +116,12 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                         fontWeight: FontWeight.w800,
                                         color: text)),
                               ),
-                              if (user.emailVerified) ...[
+                              if (user.emailVerified &&
+                                  !DemoStore.instance.demoMode) ...[
                                 const SizedBox(width: 6),
-                                const Icon(Icons.verified_rounded,
-                                    size: 18, color: AppColors.primary),
+                                Icon(Icons.verified_rounded,
+                                    size: 18,
+                                    color: AppColors.primaryOf(context)),
                               ],
                             ],
                           ),
@@ -148,8 +151,9 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                 ],
                 const SizedBox(height: 18),
                 StreamBuilder<List<RewardModel>>(
-                  stream:
-                      ref.read(ratingRepositoryProvider).watchRatingsFor(user.uid),
+                  stream: ref
+                      .read(ratingRepositoryProvider)
+                      .watchRatingsFor(user.uid),
                   builder: (context, snap) {
                     final ratings = snap.data ?? const <RewardModel>[];
                     final avg = ratings.isEmpty
@@ -158,13 +162,21 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                             ratings.length;
                     return Row(
                       children: [
-                        _stat(surface, text, muted, Icons.star_rounded,
+                        _stat(
+                            surface,
+                            text,
+                            muted,
+                            Icons.star_rounded,
                             ratings.isEmpty ? '—' : avg.toStringAsFixed(1),
                             l10n.statRating),
                         const SizedBox(width: 10),
-                        _stat(surface, text, muted,
+                        _stat(
+                            surface,
+                            text,
+                            muted,
                             Icons.volunteer_activism_rounded,
-                            '${user.helpGiven}', l10n.completedHelpsLabel),
+                            '${user.helpGiven}',
+                            l10n.completedHelpsLabel),
                         const SizedBox(width: 10),
                         _stat(surface, text, muted, Icons.rate_review_rounded,
                             '${ratings.length}', l10n.reviewsLabel),
@@ -201,9 +213,8 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                           avatar: Icon(
                             categoryStyle(kSkillCategory[skill] ?? skill).icon,
                             size: 16,
-                            color:
-                                categoryStyle(kSkillCategory[skill] ?? skill)
-                                    .color,
+                            color: categoryStyle(kSkillCategory[skill] ?? skill)
+                                .color,
                           ),
                           label: Text(localizedSkill(context, skill)),
                         ),
@@ -237,8 +248,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                               subtitle: Text(r.subcategory.isEmpty
                                   ? localizedCategory(context, r.offerCategory)
                                   : localizedSkill(context, r.subcategory)),
-                              trailing:
-                                  const Icon(Icons.chevron_right_rounded),
+                              trailing: const Icon(Icons.chevron_right_rounded),
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute(
                                   builder: (_) =>
@@ -255,8 +265,9 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                 _sectionTitle(l10n.reviewsLabel, text),
                 const SizedBox(height: 8),
                 StreamBuilder<List<RewardModel>>(
-                  stream:
-                      ref.read(ratingRepositoryProvider).watchRatingsFor(user.uid),
+                  stream: ref
+                      .read(ratingRepositoryProvider)
+                      .watchRatingsFor(user.uid),
                   builder: (context, snap) {
                     final ratings = [...(snap.data ?? const <RewardModel>[])]
                       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -300,10 +311,8 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                                   : currentFirebaseUid()))
                                         IconButton(
                                           tooltip: l10n.report,
-                                          visualDensity:
-                                              VisualDensity.compact,
-                                          icon: const Icon(
-                                              Icons.flag_outlined,
+                                          visualDensity: VisualDensity.compact,
+                                          icon: const Icon(Icons.flag_outlined,
                                               size: 17),
                                           onPressed: () => showReportDialog(
                                             context,

@@ -20,7 +20,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   final _email = TextEditingController();
   final _bio = TextEditingController();
   final Set<String> _languages = {};
-  Place _place = placeOrDefault(null);
+  Place? _place;
   final Set<String> _skills = {};
   bool _busy = false;
   bool _loaded = false;
@@ -44,14 +44,21 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     if (!mounted) return;
     setState(() {
       _name.text = user?.name ?? DemoStore.instance.profileName;
-      _email.text = user?.email ?? DemoStore.instance.profileEmail;
-      _place = placeFromStored(
-        city: user?.city,
-        countryCode: user?.countryCode,
-        latitude: user?.latitude,
-        longitude: user?.longitude,
-        label: user?.locationLabel,
-      );
+      // Email identity comes from the signed-in account in real
+      // mode (never a stale/diverging profile field); demo uses
+      // the demo profile value.
+      _email.text = DemoStore.instance.demoMode
+          ? (user?.email ?? DemoStore.instance.profileEmail)
+          : (currentFirebaseUser()?.email ?? user?.email ?? '');
+      _place = (user?.city.isNotEmpty ?? false)
+          ? placeFromStored(
+              city: user?.city,
+              countryCode: user?.countryCode,
+              latitude: user?.latitude,
+              longitude: user?.longitude,
+              label: user?.locationLabel,
+            )
+          : null;
       _bio.text = user?.bio ?? '';
       _languages
         ..clear()
@@ -76,11 +83,11 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
         DemoStore.instance.saveProfile(
           name: _name.text.trim(),
           email: _email.text.trim(),
-          locationLabel: _place.city,
-          countryCode: _place.countryCode,
-          city: _place.city,
-          latitude: _place.latitude,
-          longitude: _place.longitude,
+          locationLabel: _place?.city ?? '',
+          countryCode: _place?.countryCode ?? '',
+          city: _place?.city ?? '',
+          latitude: _place?.latitude,
+          longitude: _place?.longitude,
           skills: _skills.toList(),
           bio: _bio.text.trim(),
           languages: _languages.toList(),
@@ -92,12 +99,12 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
         await ref.read(userRepositoryProvider).saveUser(existing.copyWith(
               uid: uid,
               name: _name.text.trim(),
-              email: _email.text.trim(),
-              locationLabel: _place.city,
-              countryCode: _place.countryCode,
-              city: _place.city,
-              latitude: _place.latitude,
-              longitude: _place.longitude,
+              email: currentFirebaseUser()?.email ?? _email.text.trim(),
+              locationLabel: _place?.city ?? '',
+              countryCode: _place?.countryCode ?? '',
+              city: _place?.city ?? '',
+              latitude: _place?.latitude,
+              longitude: _place?.longitude,
               skills: _skills.toList(),
               bio: _bio.text.trim(),
               languages: _languages.toList(),
@@ -108,7 +115,8 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.couldNotSaveRetry)),
+        SnackBar(
+            content: Text(AppLocalizations.of(context)!.couldNotSaveRetry)),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -145,9 +153,15 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                   TextField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
+                    // Real mode: the account email is the identity;
+                    // editing a copy here only made surfaces diverge.
+                    readOnly: !DemoStore.instance.demoMode,
                     decoration: InputDecoration(
                       labelText: AppLocalizations.of(context)!.email,
                       prefixIcon: Icon(Icons.alternate_email_rounded),
+                      helperText: DemoStore.instance.demoMode
+                          ? null
+                          : AppLocalizations.of(context)!.signUpNote,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -199,7 +213,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                   const SizedBox(height: 6),
                   if (_loaded)
                     PlacePicker(
-                      key: ValueKey(_place.id),
+                      key: ValueKey(_place?.id ?? 'none'),
                       initialPlace: _place,
                       onChanged: (p) => setState(() => _place = p),
                     ),
@@ -211,7 +225,8 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                   const SizedBox(height: 6),
                   Text(
                     AppLocalizations.of(context)!.skillsHint,
-                    style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
+                    style: TextStyle(
+                        fontSize: 12, color: Theme.of(context).hintColor),
                   ),
                   const SizedBox(height: 6),
                   for (final cat in kCategoryCodes)
@@ -268,7 +283,8 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white),
                             )
                           : Text(AppLocalizations.of(context)!.commonSave),
                     ),

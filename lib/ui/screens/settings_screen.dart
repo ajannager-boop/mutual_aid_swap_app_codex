@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants.dart';
 import '../../core/data_export.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/export_download.dart';
@@ -17,6 +18,7 @@ import '../../l10n/app_localizations.dart';
 import 'login_screen.dart';
 import 'moderation_screen.dart';
 import 'profile_edit_screen.dart';
+import 'signup_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -48,8 +50,12 @@ class SettingsScreen extends ConsumerWidget {
           AppLocalizations.of(ctx)!.deleteAccountBody,
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(ctx)!.commonGiveUp)),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppLocalizations.of(ctx)!.commonDelete)),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(AppLocalizations.of(ctx)!.commonGiveUp)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(AppLocalizations.of(ctx)!.commonDelete)),
         ],
       ),
     );
@@ -70,8 +76,7 @@ class SettingsScreen extends ConsumerWidget {
       } catch (_) {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:
-              Text(AppLocalizations.of(context)!.deleteAccountFailed),
+          content: Text(AppLocalizations.of(context)!.deleteAccountFailed),
         ));
         return;
       }
@@ -114,8 +119,7 @@ class SettingsScreen extends ConsumerWidget {
         demoMode: store.demoMode,
       ));
       final size = formatExportSize(utf8.encode(json).length);
-      final downloaded =
-          kIsWeb && downloadTextFile('elver-my-data.json', json);
+      final downloaded = kIsWeb && downloadTextFile('elver-my-data.json', json);
       if (!downloaded) {
         await Clipboard.setData(ClipboardData(text: json));
       }
@@ -125,8 +129,7 @@ class SettingsScreen extends ConsumerWidget {
             : l10n.exportDataCopied(size)),
       ));
     } catch (_) {
-      messenger.showSnackBar(
-          SnackBar(content: Text(l10n.exportDataFailed)));
+      messenger.showSnackBar(SnackBar(content: Text(l10n.exportDataFailed)));
     }
   }
 
@@ -140,15 +143,85 @@ class SettingsScreen extends ConsumerWidget {
           child: Text(body, style: const TextStyle(height: 1.5)),
         ),
         actions: [
-          FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(ctx)!.commonOk)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(AppLocalizations.of(ctx)!.commonOk)),
         ],
       ),
     );
   }
 
+  Future<void> _changePassword(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context)!;
+    final current = TextEditingController();
+    final next = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.changePassword),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: current,
+                obscureText: true,
+                autofillHints: const [AutofillHints.password],
+                decoration: InputDecoration(labelText: l10n.currentPassword),
+                validator: (v) =>
+                    (v == null || v.isEmpty) ? l10n.enterPasswordError : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: next,
+                obscureText: true,
+                autofillHints: const [AutofillHints.newPassword],
+                decoration: InputDecoration(labelText: l10n.newPassword),
+                validator: (v) =>
+                    (v == null || v.length < 6) ? l10n.passwordTooShort : null,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.commonCancel)),
+          FilledButton(
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  Navigator.pop(ctx, true);
+                }
+              },
+              child: Text(l10n.commonSave)),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .changePassword(current.text, next.text);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.passwordChanged)));
+    } on StateError catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e.message == 'google-only'
+              ? l10n.passwordChangeGoogleOnly
+              : l10n.passwordChangeFailed)));
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.passwordChangeFailed)));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isDark = AppColors.isDark(context);
     final text = AppColors.textOf(context);
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context)!.settingsTitle)),
@@ -165,24 +238,82 @@ class SettingsScreen extends ConsumerWidget {
               MaterialPageRoute(builder: (_) => const ProfileEditScreen()),
             ),
           ),
+          if (DemoStore.instance.demoMode)
+            _tile(
+              context,
+              Icons.person_add_rounded,
+              AppLocalizations.of(context)!.demoSignUpCta,
+              AppLocalizations.of(context)!.demoBannerBody,
+              () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SignupScreen()),
+              ),
+            )
+          else
+            _tile(
+              context,
+              Icons.lock_outline_rounded,
+              AppLocalizations.of(context)!.changePassword,
+              '',
+              () => _changePassword(context, ref),
+            ),
           _section(context, AppLocalizations.of(context)!.settingsPreferences),
           Container(
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: AppColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: SwitchListTile(
-              secondary: const Icon(Icons.dark_mode_rounded, color: AppColors.primary),
-              title: Text(
-                AppLocalizations.of(context)!.darkTheme,
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: text),
-              ),
-              value: isDark,
-              onChanged: (v) {
-                DemoStore.instance.setThemeMode(v ? 'dark' : 'light');
-                ref.read(themeModeProvider.notifier).state =
-                    v ? ThemeMode.dark : ThemeMode.light;
-              },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.brightness_6_rounded,
+                        color: AppColors.primary),
+                    const SizedBox(width: 12),
+                    Text(
+                      AppLocalizations.of(context)!.themeLabel,
+                      style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: text),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<ThemeMode>(
+                    segments: [
+                      ButtonSegment(
+                        value: ThemeMode.system,
+                        icon: const Icon(Icons.phone_android_rounded, size: 17),
+                        label: Text(AppLocalizations.of(context)!.themeSystem),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.light,
+                        icon: const Icon(Icons.light_mode_rounded, size: 17),
+                        label: Text(AppLocalizations.of(context)!.themeLight),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.dark,
+                        icon: const Icon(Icons.dark_mode_rounded, size: 17),
+                        label: Text(AppLocalizations.of(context)!.themeDark),
+                      ),
+                    ],
+                    selected: {ref.watch(themeModeProvider)},
+                    onSelectionChanged: (selection) {
+                      final mode = selection.first;
+                      DemoStore.instance.setThemeMode(switch (mode) {
+                        ThemeMode.dark => 'dark',
+                        ThemeMode.system => 'system',
+                        ThemeMode.light => 'light',
+                      });
+                      ref.read(themeModeProvider.notifier).state = mode;
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 10),
@@ -207,6 +338,33 @@ class SettingsScreen extends ConsumerWidget {
                 value: DemoStore.instance.translateMessages,
                 onChanged: (v) {
                   DemoStore.instance.setTranslateMessages(v);
+                  setLocalState(() {});
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceOf(context),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: StatefulBuilder(
+              builder: (context, setLocalState) => SwitchListTile(
+                secondary: const Icon(Icons.notifications_active_rounded,
+                    color: AppColors.primary),
+                title: Text(
+                  AppLocalizations.of(context)!.notifReminders,
+                  style: TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w600, color: text),
+                ),
+                subtitle: Text(
+                  AppLocalizations.of(context)!.notifRemindersSubtitle,
+                  style: const TextStyle(fontSize: 11.5, height: 1.3),
+                ),
+                value: DemoStore.instance.remindersEnabled,
+                onChanged: (v) {
+                  DemoStore.instance.setRemindersEnabled(v);
                   setLocalState(() {});
                 },
               ),
@@ -258,13 +416,15 @@ class SettingsScreen extends ConsumerWidget {
                 AppLocalizations.of(context)!.moderation,
                 AppLocalizations.of(context)!.moderationSubtitle,
                 () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                      builder: (_) => const ModerationScreen()),
+                  MaterialPageRoute(builder: (_) => const ModerationScreen()),
                 ),
               );
             },
           ),
-          _tile(context, Icons.privacy_tip_rounded, AppLocalizations.of(context)!.privacyPolicy,
+          _tile(
+              context,
+              Icons.privacy_tip_rounded,
+              AppLocalizations.of(context)!.privacyPolicy,
               AppLocalizations.of(context)!.privacySubtitle, () {
             _showInfo(
               context,
@@ -280,21 +440,34 @@ class SettingsScreen extends ConsumerWidget {
             () => _exportData(context, ref),
           ),
           _section(context, AppLocalizations.of(context)!.settingsHelp),
-          _tile(context, Icons.help_outline_rounded, AppLocalizations.of(context)!.helpFaq, AppLocalizations.of(context)!.helpFaqSubtitle, () {
+          _tile(
+              context,
+              Icons.help_outline_rounded,
+              AppLocalizations.of(context)!.helpFaq,
+              AppLocalizations.of(context)!.helpFaqSubtitle, () {
             _showInfo(
               context,
               AppLocalizations.of(context)!.helpFaq,
               AppLocalizations.of(context)!.helpFaqBody,
             );
           }),
-          _tile(context, Icons.info_outline_rounded, AppLocalizations.of(context)!.aboutApp, 'Elver v1.0.0', () {
+          _tile(
+              context,
+              Icons.info_outline_rounded,
+              AppLocalizations.of(context)!.aboutApp,
+              AppLocalizations.of(context)!.appVersion(kAppVersion), () {
             _showInfo(
               context,
               'Elver',
-              AppLocalizations.of(context)!.aboutBody,
+              '${AppLocalizations.of(context)!.aboutBody}\n\n${AppLocalizations.of(context)!.appVersion(kAppVersion)}',
             );
           }),
-          _tile(context, Icons.logout_rounded, AppLocalizations.of(context)!.logOut, '', () => _logout(context, ref)),
+          _tile(
+              context,
+              Icons.logout_rounded,
+              AppLocalizations.of(context)!.logOut,
+              '',
+              () => _logout(context, ref)),
           _tile(
             context,
             Icons.delete_forever_rounded,

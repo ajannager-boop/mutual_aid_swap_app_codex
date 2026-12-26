@@ -39,25 +39,30 @@ class _ListingMapState extends State<ListingMap> {
   final _controller = MapController();
   String _kind = 'all';
   RequestModel? _selected;
+  bool _tileError = false;
+  int _tileEpoch = 0;
 
-  LatLng get _center {
-    if (widget.centerLat == 0 && widget.centerLng == 0) {
-      final fallback = placeOrDefault(null);
-      return LatLng(fallback.latitude, fallback.longitude);
-    }
-    return LatLng(widget.centerLat, widget.centerLng);
-  }
+  /// No profile city = no invented home. The map opens on a world
+  /// view instead of pretending the user lives in Eindhoven.
+  bool get _hasCenter => !(widget.centerLat == 0 && widget.centerLng == 0);
 
-  List<RequestModel> get _visible => widget.requests
-      .where((r) => _kind == 'all' || r.kind == _kind)
-      .toList();
+  LatLng get _center => _hasCenter
+      ? LatLng(widget.centerLat, widget.centerLng)
+      : const LatLng(25, 10);
 
-  LatLng _pinPoint(RequestModel r) {
-    double lat = r.latitude ?? 0;
-    double lng = r.longitude ?? 0;
-    if (lat == 0 && lng == 0) {
-      final place = placeOrDefault(
-          r.city.isNotEmpty ? r.city : r.locationLabel);
+  double get _initialZoom => _hasCenter ? 12 : 3;
+
+  List<RequestModel> get _visible =>
+      widget.requests.where((r) => _kind == 'all' || r.kind == _kind).toList();
+
+  /// Null when the listing has no usable coordinates: such pins
+  /// are skipped rather than dumped on a default city.
+  LatLng? _pinPoint(RequestModel r) {
+    double? lat = r.latitude;
+    double? lng = r.longitude;
+    if (lat == null || lng == null || (lat == 0 && lng == 0)) {
+      final place = placeByLabel(r.city.isNotEmpty ? r.city : r.locationLabel);
+      if (place == null) return null;
       lat = place.latitude;
       lng = place.longitude;
     }
@@ -66,7 +71,7 @@ class _ListingMapState extends State<ListingMap> {
   }
 
   void _recenter() {
-    _controller.move(_center, 12);
+    _controller.move(_center, _initialZoom);
     setState(() => _selected = null);
   }
 
@@ -74,8 +79,7 @@ class _ListingMapState extends State<ListingMap> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final visible = _visible;
-    final selected =
-        visible.where((r) => r.id == _selected?.id).firstOrNull;
+    final selected = visible.where((r) => r.id == _selected?.id).firstOrNull;
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: Stack(
@@ -84,54 +88,61 @@ class _ListingMapState extends State<ListingMap> {
             mapController: _controller,
             options: MapOptions(
               initialCenter: _center,
-              initialZoom: 12,
+              initialZoom: _initialZoom,
               minZoom: 3,
               maxZoom: 18,
               onTap: (_, __) => setState(() => _selected = null),
             ),
             children: [
               TileLayer(
-                urlTemplate:
-                    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                key: ValueKey('tiles-$_tileEpoch'),
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.nagerlabs.mutualaid',
                 maxNativeZoom: 19,
+                errorTileCallback: (tile, error, stackTrace) {
+                  if (!_tileError && mounted) {
+                    setState(() => _tileError = true);
+                  }
+                },
               ),
               MarkerLayer(
                 markers: [
-                  Marker(
-                    point: _center,
-                    width: 34,
-                    height: 34,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryDark,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 3),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.25),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(Icons.home_rounded,
-                          color: Colors.white, size: 16),
-                    ),
-                  ),
-                  for (final r in visible)
+                  if (_hasCenter)
                     Marker(
-                      point: _pinPoint(r),
-                      width: 48,
-                      height: 48,
-                      child: GestureDetector(
-                        onTap: () => setState(() => _selected = r),
-                        child: _Pin(
-                          request: r,
-                          selected: selected?.id == r.id,
+                      point: _center,
+                      width: 34,
+                      height: 34,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryDark,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.25),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(Icons.home_rounded,
+                            color: Colors.white, size: 16),
+                      ),
+                    ),
+                  for (final r in visible)
+                    if (_pinPoint(r) != null)
+                      Marker(
+                        point: _pinPoint(r)!,
+                        width: 48,
+                        height: 48,
+                        child: GestureDetector(
+                          onTap: () => setState(() => _selected = r),
+                          child: _Pin(
+                            request: r,
+                            selected: selected?.id == r.id,
+                          ),
                         ),
                       ),
-                    ),
                 ],
               ),
               const RichAttributionWidget(
@@ -197,20 +208,59 @@ class _ListingMapState extends State<ListingMap> {
                 const SizedBox(height: 8),
                 _MapButton(
                   icon: Icons.add_rounded,
-                  onTap: () => _controller.move(
-                      _controller.camera.center,
+                  onTap: () => _controller.move(_controller.camera.center,
                       (_controller.camera.zoom + 1).clamp(3, 18)),
                 ),
                 const SizedBox(height: 8),
                 _MapButton(
                   icon: Icons.remove_rounded,
-                  onTap: () => _controller.move(
-                      _controller.camera.center,
+                  onTap: () => _controller.move(_controller.camera.center,
                       (_controller.camera.zoom - 1).clamp(3, 18)),
                 ),
               ],
             ),
           ),
+          if (_tileError)
+            Positioned(
+              left: 16,
+              right: 16,
+              top: 64,
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceOf(context).withOpacity(0.97),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.12),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.cloud_off_outlined,
+                        color: AppColors.amberOf(context), size: 22),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(l10n.mapTilesFailed,
+                          style: TextStyle(
+                              fontSize: 12.5,
+                              height: 1.35,
+                              color: AppColors.textOf(context))),
+                    ),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _tileError = false;
+                        _tileEpoch++;
+                      }),
+                      child: Text(l10n.commonRetry),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           if (visible.isEmpty)
             Positioned(
               left: 16,
@@ -255,16 +305,18 @@ class _ListingMapState extends State<ListingMap> {
               bottom: 24,
               child: _SelectedCard(
                 request: selected,
-                distanceKm: haversineKm(
-                  _center.latitude,
-                  _center.longitude,
-                  _pinPoint(selected).latitude,
-                  _pinPoint(selected).longitude,
-                ),
+                distanceKm: _hasCenter && _pinPoint(selected) != null
+                    ? haversineKm(
+                        _center.latitude,
+                        _center.longitude,
+                        _pinPoint(selected)!.latitude,
+                        _pinPoint(selected)!.longitude,
+                      )
+                    : null,
                 onTap: () => widget.onTapRequest(selected),
               ),
             )
-          else
+          else if (widget.centerLabel.isNotEmpty)
             Positioned(
               left: 12,
               bottom: 24,
@@ -307,7 +359,7 @@ class _Pin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = categoryStyle(request.offerCategory);
-    final color = request.isOffer ? const Color(0xFFF59E0B) : style.color;
+    final color = request.isOffer ? const Color(0xFFBF360C) : style.color;
     final size = selected ? 46.0 : 40.0;
     return Center(
       child: AnimatedContainer(
@@ -392,7 +444,7 @@ class _MapButton extends StatelessWidget {
         child: SizedBox(
           width: 42,
           height: 42,
-          child: Icon(icon, color: AppColors.primary, size: 21),
+          child: Icon(icon, color: AppColors.primaryOf(context), size: 21),
         ),
       ),
     );
@@ -402,7 +454,7 @@ class _MapButton extends StatelessWidget {
 
 class _SelectedCard extends StatelessWidget {
   final RequestModel request;
-  final double distanceKm;
+  final double? distanceKm;
   final VoidCallback onTap;
   const _SelectedCard({
     required this.request,
@@ -471,9 +523,15 @@ class _SelectedCard extends StatelessWidget {
                       ),
                     const SizedBox(height: 3),
                     Text(
-                      '${request.isOffer ? l10n.filterOffers : l10n.filterRequests} · '
-                      '${localizedCategory(context, request.offerCategory)} · '
-                      '$location · ${l10n.mapDistanceKm(distanceKm.toStringAsFixed(1))}',
+                      [
+                        request.isOffer
+                            ? l10n.filterOffers
+                            : l10n.filterRequests,
+                        localizedCategory(context, request.offerCategory),
+                        if (location.isNotEmpty) location,
+                        if (distanceKm != null)
+                          l10n.mapDistanceKm(distanceKm!.toStringAsFixed(1)),
+                      ].join(' · '),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -484,8 +542,7 @@ class _SelectedCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded,
-                  color: AppColors.primary),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.primary),
             ],
           ),
         ),
