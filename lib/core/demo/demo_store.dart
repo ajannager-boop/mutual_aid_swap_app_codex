@@ -111,6 +111,7 @@ class DemoStore {
   }
 
   final StreamController<void> _changes = StreamController<void>.broadcast();
+  int _idSeq = 0;
   Stream<void> get changes => _changes.stream;
 
   void _notify() {
@@ -1444,7 +1445,7 @@ class DemoStore {
   }) {
     final now = DateTime.now();
     final req = RequestModel(
-      id: 'r-${now.millisecondsSinceEpoch}',
+      id: 'r-${now.microsecondsSinceEpoch}-${_idSeq++}',
       ownerId: ownerId,
       ownerName: ownerName,
       ownerVerified: ownerVerified,
