@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/decorative_pattern.dart';
 import 'home_screen.dart';
+import 'language_select_screen.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
 
@@ -39,7 +40,11 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
     final store = DemoStore.instance;
     Widget next;
-    if (!store.onboardingSeen) {
+    if (!store.languageChosen) {
+      // Fresh install only: existing users were migrated to
+      // languageChosen=true and never see this screen.
+      next = const LanguageSelectScreen();
+    } else if (!store.onboardingSeen) {
       next = const OnboardingScreen();
     } else {
       var loggedIn = store.demoMode;

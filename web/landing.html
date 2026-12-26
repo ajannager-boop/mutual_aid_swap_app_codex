@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#07231F">
+  <meta name="description" content="Elver — neighbourhood mutual aid. Lend a hand, nearby: ask for help, offer what you can, earn trust.">
+  <meta property="og:title" content="Elver — Lend a hand, nearby">
+  <meta property="og:description" content="Neighbourhood mutual aid: requests, offers and trust.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://paylas-yardimlasma.web.app/icons/Icon-512.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <title>Elver — Lend a hand, nearby</title>
+  <style>
+    :root { --pine:#07231F; --pine2:#0B3D36; --amber:#F2A93B; --cream:#FFF8EC; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(160deg, var(--pine) 0%, var(--pine2) 70%, #14532d 130%);
+      color: var(--cream); min-height: 100svh;
+      display:flex; align-items:center; justify-content:center; padding:24px 16px;
+    }
+    main { width:100%; max-width:440px; text-align:center; }
+    .icon { width:112px; height:112px; border-radius:28px; box-shadow:0 12px 32px rgba(0,0,0,.35); }
+    h1 { font-size:34px; margin:18px 0 4px; letter-spacing:.2px; }
+    .tagline { color:var(--amber); font-weight:700; font-size:16px; }
+    .pitch { margin:14px auto 24px; line-height:1.55; color:rgba(255,248,236,.88); font-size:15px; max-width:380px; }
+    .btn {
+      display:flex; align-items:center; justify-content:center; gap:10px;
+      width:100%; padding:15px 18px; margin:10px 0; border-radius:16px;
+      font-size:16px; font-weight:800; text-decoration:none; border:0; cursor:pointer;
+      font-family:inherit;
+    }
+    .btn-primary { background:var(--amber); color:var(--pine); }
+    .btn-ghost { background:rgba(255,255,255,.12); color:var(--cream); border:1px solid rgba(255,255,255,.35); }
+    .btn-disabled { background:rgba(255,255,255,.08); color:rgba(255,248,236,.55); border:1px dashed rgba(255,255,255,.3); cursor:default; }
+    .ios {
+      margin-top:22px; text-align:left; background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.18); border-radius:16px; padding:16px 18px;
+    }
+    .ios h2 { font-size:15px; margin-bottom:8px; }
+    .ios ol { margin-left:18px; line-height:1.6; font-size:14px; color:rgba(255,248,236,.9); }
+    .langs { margin-top:22px; font-size:13px; }
+    .langs button {
+      background:none; border:0; color:rgba(255,248,236,.75); cursor:pointer;
+      font:inherit; font-weight:700; padding:4px 6px;
+    }
+    .langs button[aria-current="true"] { color:var(--amber); text-decoration:underline; }
+    .privacy { margin-top:14px; font-size:12.5px; }
+    .privacy a { color:rgba(255,248,236,.7); }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="icon" src="icons/Icon-512.png" alt="Elver">
+    <h1>Elver</h1>
+    <div class="tagline" id="tagline"></div>
+    <p class="pitch" id="pitch"></p>
+
+    <a class="btn btn-primary" id="openApp" href="/"></a>
+    <button class="btn btn-ghost" id="installBtn" type="button"></button>
+    <!-- Android: Play listing is not published yet (release prep is
+         parked). Set PLAY_URL below when it goes live and this
+         becomes a store button automatically. -->
+    <a class="btn btn-disabled" id="androidBtn" aria-disabled="true"></a>
+
+    <section class="ios" id="iosBox">
+      <h2 id="iosTitle"></h2>
+      <ol id="iosSteps"></ol>
+    </section>
+
+    <nav class="langs" id="langs" aria-label="Language"></nav>
+    <p class="privacy"><a href="/privacy.html" id="privacyLink"></a></p>
+  </main>
+
+  <script>
+    // Configurable Play Store URL. Empty = "coming soon" (release
+    // preparation is parked until Ercan reopens it; do not publish).
+    var PLAY_URL = '';
+
+    var STRINGS = {
+      en: {
+        tagline: 'Lend a hand, nearby',
+        pitch: 'Neighbourhood mutual aid: ask for help, offer what you can, chat with neighbours and earn trust. Free, in English, Turkish, Dutch and German.',
+        openApp: 'Open Elver in your browser',
+        openListing: 'Open this listing in Elver',
+        install: 'Install Elver on this device',
+        androidSoon: 'Android app — coming soon',
+        androidGet: 'Get it on Google Play',
+        iosTitle: 'iPhone / iPad: add Elver to your Home Screen',
+        iosSteps: ['Open this page in Safari.', 'Tap the Share button (square with an arrow).', 'Tap “Add to Home Screen”, then “Add”. Elver now opens like an app.'],
+        privacy: 'Privacy policy'
+      },
+      tr: {
+        tagline: 'Bir el de sen ver',
+        pitch: 'Mahalle dayanışması: yardım iste, yapabildiğini sun, komşularınla sohbet et ve güven kazan. Ücretsiz; Türkçe, İngilizce, Felemenkçe ve Almanca.',
+        openApp: "Elver'i tarayıcında aç",
+        openListing: "Bu ilanı Elver'de aç",
+        install: "Elver'i bu cihaza yükle",
+        androidSoon: 'Android uygulaması — yakında',
+        androidGet: "Google Play'den indir",
+        iosTitle: "iPhone / iPad: Elver'i Ana Ekranınıza ekleyin",
+        iosSteps: ["Bu sayfayı Safari'de açın.", 'Paylaş düğmesine dokunun (oklu kare).', '“Ana Ekrana Ekle”ye, sonra “Ekle”ye dokunun. Elver artık uygulama gibi açılır.'],
+        privacy: 'Gizlilik politikası'
+      },
+      nl: {
+        tagline: 'Steek een handje toe, in de buurt',
+        pitch: 'Buurthulp: vraag om hulp, bied aan wat je kunt, chat met buren en bouw vertrouwen op. Gratis, in het Nederlands, Engels, Turks en Duits.',
+        openApp: 'Open Elver in je browser',
+        openListing: 'Open deze advertentie in Elver',
+        install: 'Installeer Elver op dit apparaat',
+        androidSoon: 'Android-app — binnenkort',
+        androidGet: 'Download in Google Play',
+        iosTitle: 'iPhone / iPad: voeg Elver toe aan je beginscherm',
+        iosSteps: ['Open deze pagina in Safari.', 'Tik op de Deel-knop (vierkant met pijl).', 'Tik op “Zet op beginscherm” en daarna op “Voeg toe”. Elver opent nu als app.'],
+        privacy: 'Privacybeleid'
+      },
+      de: {
+        tagline: 'Hilf gleich in der Nähe',
+        pitch: 'Nachbarschaftshilfe: Bitte um Hilfe, biete an, was du kannst, chatte mit Nachbarn und baue Vertrauen auf. Kostenlos, auf Deutsch, Englisch, Türkisch und Niederländisch.',
+        openApp: 'Elver im Browser öffnen',
+        openListing: 'Diesen Eintrag in Elver öffnen',
+        install: 'Elver auf diesem Gerät installieren',
+        androidSoon: 'Android-App — bald verfügbar',
+        androidGet: 'Bei Google Play laden',
+        iosTitle: 'iPhone / iPad: Elver zum Home-Bildschirm hinzufügen',
+        iosSteps: ['Öffne diese Seite in Safari.', 'Tippe auf Teilen (Quadrat mit Pfeil).', 'Tippe auf „Zum Home-Bildschirm“ und dann auf „Hinzufügen“. Elver öffnet sich jetzt wie eine App.'],
+        privacy: 'Datenschutzerklärung'
+      }
+    };
+
+    var params = new URLSearchParams(location.search);
+    var listing = params.get('listing');
+    var ref = params.get('ref');
+
+    // Forward listing/ref into the app so deep links and referral
+    // tags survive the landing page.
+    var appParams = new URLSearchParams();
+    if (listing) appParams.set('listing', listing);
+    if (ref) appParams.set('ref', ref);
+    var appUrl = '/' + (appParams.toString() ? '?' + appParams.toString() : '');
+    document.getElementById('openApp').href = appUrl;
+
+    var androidBtn = document.getElementById('androidBtn');
+    if (PLAY_URL) {
+      androidBtn.href = PLAY_URL;
+      androidBtn.className = 'btn btn-ghost';
+      androidBtn.removeAttribute('aria-disabled');
+    }
+
+    // Android Chrome install prompt (beforeinstallprompt). The
+    // prompt can only fire on the app origin page that meets the
+    // install criteria, so when it is unavailable the button
+    // routes into the app, where Settings offers Install.
+    var deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+    document.getElementById('installBtn').addEventListener('click', function () {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt = null;
+      } else {
+        location.href = appUrl;
+      }
+    });
+
+    function pickLang() {
+      var fromUrl = params.get('lang');
+      if (fromUrl && STRINGS[fromUrl]) return fromUrl;
+      var nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
+      return STRINGS[nav] ? nav : 'en';
+    }
+
+    function render(lang) {
+      var t = STRINGS[lang];
+      document.documentElement.lang = lang;
+      document.getElementById('tagline').textContent = t.tagline;
+      document.getElementById('pitch').textContent = t.pitch;
+      document.getElementById('openApp').textContent = listing ? t.openListing : t.openApp;
+      document.getElementById('installBtn').textContent = t.install;
+      androidBtn.textContent = PLAY_URL ? t.androidGet : t.androidSoon;
+      document.getElementById('iosTitle').textContent = t.iosTitle;
+      document.getElementById('iosSteps').innerHTML =
+        t.iosSteps.map(function (s) { return '<li></li>'; }).join('');
+      var items = document.querySelectorAll('#iosSteps li');
+      t.iosSteps.forEach(function (s, i) { items[i].textContent = s; });
+      document.getElementById('privacyLink').textContent = t.privacy;
+      var nav = document.getElementById('langs');
+      nav.innerHTML = '';
+      Object.keys(STRINGS).forEach(function (code) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = code.toUpperCase();
+        b.setAttribute('aria-current', code === lang ? 'true' : 'false');
+        b.addEventListener('click', function () { render(code); });
+        nav.appendChild(b);
+      });
+    }
+    render(pickLang());
+  </script>
+</body>
+</html>

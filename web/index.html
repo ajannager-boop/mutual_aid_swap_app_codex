@@ -28,6 +28,13 @@
     // Capture the translation-diagnostic flag before the Flutter
     // router rewrites the URL and strips query/fragment.
     window.__tdiag = location.href.includes('tdiag');
+    // Capture Android Chrome's install prompt before Flutter boots
+    // so Settings / the install hint can replay it later.
+    window.__deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__deferredInstallPrompt = e;
+    });
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

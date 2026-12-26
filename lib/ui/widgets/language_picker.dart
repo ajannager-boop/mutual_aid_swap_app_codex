@@ -25,6 +25,7 @@ class LanguagePickerButton extends ConsumerWidget {
       initialValue: current,
       onSelected: (code) {
         DemoStore.instance.setLanguageCode(code);
+        DemoStore.instance.setLanguageChosen();
         ref.read(localeProvider.notifier).state =
             code.isEmpty ? null : Locale(code);
       },

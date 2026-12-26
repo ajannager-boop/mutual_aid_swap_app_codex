@@ -16,7 +16,11 @@ import '../../core/theme/theme_provider.dart';
 import '../../core/repositories/safety_repository.dart';
 import '../../l10n/app_localizations.dart';
 import 'login_screen.dart';
+import 'invite_screen.dart';
 import 'moderation_screen.dart';
+import 'saved_searches_screen.dart';
+import '../widgets/install_sheet.dart';
+import '../../core/install_prompt.dart';
 import 'profile_edit_screen.dart';
 import 'signup_screen.dart';
 
@@ -405,6 +409,60 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 AppLocalizations.of(context)!.languageSystem,
             () => _pickLanguage(context, ref),
           ),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceOf(context),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: StatefulBuilder(
+              builder: (context, setLocalState) => SwitchListTile(
+                secondary: const Icon(Icons.done_all_rounded,
+                    color: AppColors.primary),
+                title: Text(
+                  AppLocalizations.of(context)!.settingsPresence,
+                  style: TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w600, color: text),
+                ),
+                subtitle: Text(
+                  AppLocalizations.of(context)!.settingsPresenceSubtitle,
+                  style: const TextStyle(fontSize: 11.5, height: 1.3),
+                ),
+                value: DemoStore.instance.presenceEnabled,
+                onChanged: (v) {
+                  DemoStore.instance.setPresenceEnabled(v);
+                  setLocalState(() {});
+                },
+              ),
+            ),
+          ),
+          _tile(
+            context,
+            Icons.bookmarks_outlined,
+            AppLocalizations.of(context)!.savedSearches,
+            AppLocalizations.of(context)!.savedSearchAlertsHint,
+            () => Navigator.of(context).push(
+              MaterialPageRoute(
+                  builder: (_) => const SavedSearchesScreen()),
+            ),
+          ),
+          _tile(
+            context,
+            Icons.qr_code_2_rounded,
+            AppLocalizations.of(context)!.inviteFriends,
+            AppLocalizations.of(context)!.inviteSubtitle,
+            () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const InviteScreen()),
+            ),
+          ),
+          if (kIsWeb && !isStandalonePwa)
+            _tile(
+              context,
+              Icons.install_mobile_rounded,
+              AppLocalizations.of(context)!.installApp,
+              AppLocalizations.of(context)!.installAppSubtitle,
+              () => showInstallSheet(context),
+            ),
           _section(
               context, AppLocalizations.of(context)!.settingsPrivacySafety),
           _tile(
@@ -586,6 +644,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     if (selected == null) return;
     DemoStore.instance.setLanguageCode(selected);
+    DemoStore.instance.setLanguageChosen();
     ref.read(localeProvider.notifier).state =
         selected.isEmpty ? null : Locale(selected);
   }
