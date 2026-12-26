@@ -330,9 +330,9 @@ void main() {
     test('removing a member detaches their listings + notifies owner',
         () {
       final store = DemoStore.instance;
-      // Demo user is a member of Strijp with a community-only
-      // listing (demo-1 or demo-4, whichever they own) plus add
-      // a public tagged one.
+      // Demo user joins Bike Helpers (not the owner there, so
+      // removal is possible) and posts both listing kinds.
+      store.joinCommunity('demo-community-bikes', DemoStore.demoUid);
       final pub = store.addRequest(
         ownerId: DemoStore.demoUid,
         ownerName: 'Demo',
@@ -340,8 +340,8 @@ void main() {
         description: 'stays in general feed',
         offerCategory: 'food',
         validDays: 7,
-        communityId: 'demo-community-strijp',
-        communityName: 'Strijp Neighbours',
+        communityId: 'demo-community-bikes',
+        communityName: 'Eindhoven Bike Helpers',
         visibility: 'public',
       );
       final gated = store.addRequest(
@@ -351,11 +351,11 @@ void main() {
         description: 'closed on removal',
         offerCategory: 'food',
         validDays: 7,
-        communityId: 'demo-community-strijp',
-        communityName: 'Strijp Neighbours',
+        communityId: 'demo-community-bikes',
+        communityName: 'Eindhoven Bike Helpers',
       );
       expect(gated.isCommunityOnly, isTrue);
-      store.removeCommunityMember('demo-community-strijp', DemoStore.demoUid,
+      store.removeCommunityMember('demo-community-bikes', DemoStore.demoUid,
           actorId: 'owner-x', actorName: 'Owner');
       final pubAfter = store.requests.firstWhere((r) => r.id == pub.id);
       expect(pubAfter.communityId, '');
@@ -370,7 +370,7 @@ void main() {
       // Community feed no longer contains either listing.
       expect(
           store.requests.any((r) =>
-              r.communityId == 'demo-community-strijp' &&
+              r.communityId == 'demo-community-bikes' &&
               r.ownerId == DemoStore.demoUid),
           isFalse);
     });
