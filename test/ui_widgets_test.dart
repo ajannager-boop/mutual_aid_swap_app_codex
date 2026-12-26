@@ -180,5 +180,10 @@ class _FakePhotoRepository implements PhotoRepository {
   @override
   Future<void> setPhoto(String requestId, String ownerId, Uint8List b) async {}
   @override
+  Future<List<Uint8List>> getPhotos(String requestId) async => [bytes];
+  @override
+  Future<void> setPhotos(
+      String requestId, String ownerId, List<Uint8List> photos) async {}
+  @override
   Future<void> deletePhoto(String requestId) async {}
 }

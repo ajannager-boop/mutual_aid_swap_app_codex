@@ -11,6 +11,7 @@ import '../../core/demo/demo_store.dart';
 import '../../core/models/request_model.dart';
 import '../../core/places.dart';
 import '../../core/providers.dart';
+import '../../core/repositories/photo_repository.dart';
 import '../../core/rate_limiter.dart';
 import '../../core/taxonomy.dart';
 import '../../core/theme/app_theme.dart';
@@ -36,8 +37,11 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
   bool _placeTouched = false;
   late int _validDays;
   bool _busy = false;
-  Uint8List? _photoBytes;
-  bool _photoRemoved = false;
+  // Up to 4 photos, first = cover. _photosTouched distinguishes
+  // "user changed the set" from "existing photos not loaded yet",
+  // so an edit submit never wipes photos it could not load.
+  List<Uint8List> _photos = [];
+  bool _photosTouched = false;
   bool _photoLoaded = false;
   int _capacity = 1;
   DateTime? _eventAt;
@@ -248,8 +252,8 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
       _eventAt = null;
       _repeatWeekly = false;
       _validDays = defaultValidDaysFor(_kind);
-      _photoBytes = null;
-      _photoRemoved = false;
+      _photos = [];
+      _photosTouched = false;
       _createdListing = null;
       _place = (DemoStore.instance.demoMode &&
               DemoStore.instance.profileCity.isNotEmpty)
@@ -289,11 +293,14 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     final e = widget.existing;
     if (e == null || !e.hasPhoto || _photoLoaded) return;
     _photoLoaded = true;
-    final bytes = await ref.read(photoRepositoryProvider).getPhoto(e.id);
-    if (bytes != null && mounted) setState(() => _photoBytes = bytes);
+    final photos = await ref.read(photoRepositoryProvider).getPhotos(e.id);
+    if (photos.isNotEmpty && mounted && !_photosTouched) {
+      setState(() => _photos = photos);
+    }
   }
 
   Future<void> _pickPhoto() async {
+    if (_photos.length >= kMaxListingPhotos) return;
     // Recompress on pick: caps size for Firestore and strips EXIF.
     final picked = await ImagePicker().pickImage(
       source: ImageSource.gallery,
@@ -304,14 +311,21 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     if (picked == null) return;
     final bytes = await picked.readAsBytes();
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
     if (bytes.length > 300000) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)!.photoTooLarge)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.photoTooLarge)));
+      return;
+    }
+    final total = _photos.fold(0, (sum, b) => sum + b.length) + bytes.length;
+    if (total > kMaxListingPhotosBytes) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.photosTotalTooLarge)));
       return;
     }
     setState(() {
-      _photoBytes = bytes;
-      _photoRemoved = false;
+      _photos = [..._photos, bytes];
+      _photosTouched = true;
     });
   }
 
@@ -352,17 +366,17 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     try {
       final existing = widget.existing;
       if (existing != null) {
-        if (_photoBytes != null) {
-          await photoRepo.setPhoto(existing.id, uid, _photoBytes!);
-        } else if (_photoRemoved) {
-          await photoRepo.deletePhoto(existing.id);
+        if (_photosTouched) {
+          if (_photos.isEmpty) {
+            await photoRepo.deletePhoto(existing.id);
+          } else {
+            await photoRepo.setPhotos(existing.id, uid, _photos);
+          }
         }
         await repo.updateRequest(existing.copyWith(
-          // Preserve the photo flag when existing bytes have not
-          // loaded yet; only explicit removal clears it.
-          hasPhoto: _photoRemoved
-              ? false
-              : (_photoBytes != null || existing.hasPhoto),
+          // Preserve photos when the set was not touched (existing
+          // bytes may not have loaded yet).
+          photoCount: _photosTouched ? _photos.length : existing.photoCount,
           title: _title.text.trim(),
           description: _desc.text.trim(),
           offerCategory: _category,
@@ -435,10 +449,11 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
             rewardNote: _reward.text.trim(),
           ));
         }
-        if (_photoBytes != null) {
+        if (_photos.isNotEmpty) {
           try {
-            await photoRepo.setPhoto(created.id, uid, _photoBytes!);
-            await repo.updateRequest(created.copyWith(hasPhoto: true));
+            await photoRepo.setPhotos(created.id, uid, _photos);
+            await repo.updateRequest(
+                created.copyWith(photoCount: _photos.length));
           } catch (_) {
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
@@ -689,31 +704,97 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                 Builder(builder: (ctx) {
                   _loadExistingPhoto();
                   final l10n = AppLocalizations.of(ctx)!;
-                  return Row(
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (_photoBytes != null) ...[
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.memory(_photoBytes!,
-                              width: 64, height: 64, fit: BoxFit.cover),
-                        ),
-                        const SizedBox(width: 10),
-                      ],
-                      OutlinedButton.icon(
-                        onPressed: _pickPhoto,
-                        icon: const Icon(Icons.photo_library_rounded, size: 18),
-                        label: Text(_photoBytes == null
-                            ? l10n.addPhoto
-                            : l10n.changePhoto),
+                      Text(
+                        l10n.photosLabel,
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.mutedOf(ctx)),
                       ),
-                      if (_photoBytes != null)
-                        TextButton(
-                          onPressed: () => setState(() {
-                            _photoBytes = null;
-                            _photoRemoved = true;
-                          }),
-                          child: Text(l10n.removePhoto),
-                        ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          for (var i = 0; i < _photos.length; i++)
+                            Stack(
+                              children: [
+                                Semantics(
+                                  button: true,
+                                  label: '${l10n.photoGalleryLabel} ${i + 1}',
+                                  child: GestureDetector(
+                                    // Tap a photo to make it the cover
+                                    // (first photo = card image).
+                                    onTap: i == 0
+                                        ? null
+                                        : () => setState(() {
+                                              final picked =
+                                                  _photos.removeAt(i);
+                                              _photos = [picked, ..._photos];
+                                              _photosTouched = true;
+                                            }),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: Image.memory(_photos[i],
+                                          width: 64,
+                                          height: 64,
+                                          fit: BoxFit.cover),
+                                    ),
+                                  ),
+                                ),
+                                if (i == 0)
+                                  Positioned(
+                                    left: 4,
+                                    bottom: 4,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(3),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black54,
+                                        borderRadius:
+                                            BorderRadius.circular(8),
+                                      ),
+                                      child: const Icon(Icons.star_rounded,
+                                          color: AppColors.amber, size: 14),
+                                    ),
+                                  ),
+                                Positioned(
+                                  right: 0,
+                                  top: 0,
+                                  child: Semantics(
+                                    button: true,
+                                    label: l10n.removePhoto,
+                                    child: GestureDetector(
+                                      onTap: () => setState(() {
+                                        _photos = [..._photos]..removeAt(i);
+                                        _photosTouched = true;
+                                      }),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(3),
+                                        decoration: const BoxDecoration(
+                                          color: Colors.black54,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(Icons.close_rounded,
+                                            color: Colors.white, size: 14),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          if (_photos.length < kMaxListingPhotos)
+                            OutlinedButton.icon(
+                              onPressed: _pickPhoto,
+                              icon: const Icon(Icons.photo_library_rounded,
+                                  size: 18),
+                              label: Text(l10n.addPhoto),
+                            ),
+                        ],
+                      ),
                     ],
                   );
                 }),

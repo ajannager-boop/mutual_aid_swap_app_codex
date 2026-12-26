@@ -17,6 +17,7 @@ import '../../l10n/app_localizations.dart';
 import '../widgets/category_style.dart';
 import '../widgets/decorative_pattern.dart';
 import '../widgets/listing_photo.dart';
+import '../widgets/calendar_button.dart';
 import '../widgets/safety_menu.dart';
 import '../widgets/translatable_text.dart';
 import '../widgets/map_view.dart';
@@ -266,38 +267,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     ),
                   if (request.hasPhoto) ...[
                     const SizedBox(height: 20),
-                    Semantics(
-                      button: true,
-                      label: AppLocalizations.of(context)!.chatPhotoLabel,
-                      child: GestureDetector(
-                      onTap: () => _showPhotoFullscreen(context),
-                      child: Stack(
-                        children: [
-                          ListingPhoto(
-                            request: request,
-                            width: double.infinity,
-                            height: 260,
-                            borderRadius: 18,
-                            fit: BoxFit.contain,
-                            fallback: const SizedBox.shrink(),
-                          ),
-                          Positioned(
-                            right: 10,
-                            bottom: 10,
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: Colors.black45,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(Icons.fullscreen_rounded,
-                                  color: Colors.white, size: 18),
-                            ),
-                          ),
-                        ],
-                      ),
-                      ),
-                    ),
+                    ListingPhotoGallery(request: request),
                   ],
                   const SizedBox(height: 24),
                   Container(
@@ -475,6 +445,14 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                       ],
                     ),
                   ),
+                  if (request.eventAt != null &&
+                      request.eventAt!.isAfter(DateTime.now())) ...[
+                    const SizedBox(height: 14),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: AddToCalendarButton(request: request),
+                    ),
+                  ],
                   const SizedBox(height: 28),
                   _DetailCta(request: request, myUid: myUid, style: style),
                   _SimilarListings(current: request),
@@ -485,39 +463,6 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         ],
       ),
     );
-  }
-
-  void _showPhotoFullscreen(BuildContext context) {
-    final photoFuture =
-        ref.read(photoRepositoryProvider).getPhoto(request.id);
-    Navigator.of(context).push(MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (ctx) => Scaffold(
-        backgroundColor: Colors.black,
-        appBar: AppBar(
-          backgroundColor: Colors.black,
-          foregroundColor: Colors.white,
-          title:
-              Text(request.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        ),
-        body: Center(
-          child: FutureBuilder(
-            future: photoFuture,
-            builder: (c, snap) {
-              final bytes = snap.data;
-              if (bytes == null) {
-                return const CircularProgressIndicator(color: Colors.white);
-              }
-              return InteractiveViewer(
-                minScale: 0.8,
-                maxScale: 4,
-                child: Image.memory(bytes, fit: BoxFit.contain),
-              );
-            },
-          ),
-        ),
-      ),
-    ));
   }
 
   /// No share_plus dependency: copy title + location + public web
@@ -887,25 +832,6 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
           'completed' => l10n.ownStatusCompleted,
           _ => (mine == null ? null : l10n.ownStatusEnded),
         };
-        // Position is only computable when other waitlisted rows
-        // are visible to this user (demo store / owner view);
-        // Firestore rules keep other applicants private, so in
-        // real mode the panel honestly omits the number.
-        final position = (mine != null && status == ApplicationStatus.waitlisted)
-            ? waitlistPosition(
-                apps.where((a) => a.requestId == request.id).toList(),
-                mine.id,
-                idOf: (a) => a.id,
-                statusOf: (a) => a.status,
-                createdAtOf: (a) => a.createdAt,
-              )
-            : null;
-        final showPosition = position != null &&
-            apps
-                    .where((a) =>
-                        a.requestId == request.id && a.status == ApplicationStatus.waitlisted)
-                    .length >
-                1;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -931,9 +857,7 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        showPosition
-                            ? '$statusText ${l10n.waitlistPosition(position)}'
-                            : statusText,
+                        statusText,
                         style: TextStyle(
                             fontSize: 13.5,
                             height: 1.4,
