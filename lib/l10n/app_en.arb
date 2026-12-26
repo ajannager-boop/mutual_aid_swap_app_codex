@@ -1041,5 +1041,12 @@
   "installIosSteps": "1. Tap the Share button in Safari (square with an arrow).\n2. Scroll down and tap \"Add to Home Screen\".\n3. Tap \"Add\" — Elver now opens like an app.",
   "installHintBody": "Add Elver to your home screen for quick access.",
   "installNow": "Install",
-  "installDismiss": "Not now"
+  "installDismiss": "Not now",
+  "inviteQrShare": "Show QR code & share",
+  "platformCardSubtitle": "Share the QR code, or open Elver on Android, iPhone and the web.",
+  "platformPlaySoon": "Google Play — coming soon",
+  "platformPlayGet": "Get it on Google Play",
+  "platformIosWeb": "iPhone / Web — open Elver",
+  "mapLockRotation": "Lock map rotation (north up)",
+  "mapUnlockRotation": "Unlock map rotation"
 }

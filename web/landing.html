@@ -10,7 +10,11 @@
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://paylas-yardimlasma.web.app/icons/Icon-512.png">
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Elver">
   <title>Elver — Lend a hand, nearby</title>
   <style>
     :root { --pine:#07231F; --pine2:#0B3D36; --amber:#F2A93B; --cream:#FFF8EC; }
@@ -47,6 +51,17 @@
       font:inherit; font-weight:700; padding:4px 6px;
     }
     .langs button[aria-current="true"] { color:var(--amber); text-decoration:underline; }
+    .btn svg { width:22px; height:22px; flex:0 0 auto; }
+    .btn .soon {
+      font-size:11px; font-weight:800; letter-spacing:.4px; text-transform:uppercase;
+      background:var(--amber); color:var(--pine); border-radius:999px; padding:3px 9px;
+    }
+    .qr { margin-top:26px; }
+    .qr img {
+      width:168px; height:168px; border-radius:18px; background:#fff;
+      padding:10px; box-shadow:0 10px 28px rgba(0,0,0,.35);
+    }
+    .qr p { margin-top:10px; font-size:13.5px; color:rgba(255,248,236,.85); }
     .privacy { margin-top:14px; font-size:12.5px; }
     .privacy a { color:rgba(255,248,236,.7); }
   </style>
@@ -58,12 +73,28 @@
     <div class="tagline" id="tagline"></div>
     <p class="pitch" id="pitch"></p>
 
-    <a class="btn btn-primary" id="openApp" href="/"></a>
-    <button class="btn btn-ghost" id="installBtn" type="button"></button>
-    <!-- Android: Play listing is not published yet (release prep is
-         parked). Set PLAY_URL below when it goes live and this
-         becomes a store button automatically. -->
-    <a class="btn btn-disabled" id="androidBtn" aria-disabled="true"></a>
+    <!-- Platform buttons, in order: Google Play (not published
+         yet — release prep is parked; set PLAY_URL below when it
+         goes live and this becomes a store button automatically),
+         iPhone/Web (opens the app now), install on this device. -->
+    <a class="btn btn-disabled" id="androidBtn" aria-disabled="true">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.5v19c0 .8.9 1.3 1.6.9l10.2-9.5c.5-.5.5-1.3 0-1.8L5.6 1.6C4.9 1.2 4 1.7 4 2.5Zm13.4 8.1 2.9-1.7c.7-.4.7-1.4 0-1.8l-3.4-2-3.1 2.9 3.6 2.6Zm0 2.8-3.6 2.6 3.1 2.9 3.4-2c.7-.4.7-1.4 0-1.8l-2.9-1.7Z"/></svg>
+      <span class="label"></span>
+      <span class="soon" id="androidSoon"></span>
+    </a>
+    <a class="btn btn-primary" id="openApp" href="/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2" stroke-linecap="round"/></svg>
+      <span class="label"></span>
+    </a>
+    <button class="btn btn-ghost" id="installBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11m0 0 4.5-4.5M12 14 7.5 9.5"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13A1.5 1.5 0 0 0 20 19.5V17"/></svg>
+      <span class="label"></span>
+    </button>
+
+    <section class="qr">
+      <img src="icons/qr-get.png" alt="QR code: paylas-yardimlasma.web.app/get" width="168" height="168">
+      <p id="qrCaption"></p>
+    </section>
 
     <section class="ios" id="iosBox">
       <h2 id="iosTitle"></h2>
@@ -83,10 +114,10 @@
       en: {
         tagline: 'Lend a hand, nearby',
         pitch: 'Neighbourhood mutual aid: ask for help, offer what you can, chat with neighbours and earn trust. Free, in English, Turkish, Dutch and German.',
-        openApp: 'Open Elver in your browser',
+        openApp: 'iPhone / Web — open Elver now',
         openListing: 'Open this listing in Elver',
         install: 'Install Elver on this device',
-        androidSoon: 'Android app — coming soon',
+        androidSoon: 'Google Play', soon: 'Coming soon', qrCaption: 'On a computer? Scan this code with your phone to open Elver.',
         androidGet: 'Get it on Google Play',
         iosTitle: 'iPhone / iPad: add Elver to your Home Screen',
         iosSteps: ['Open this page in Safari.', 'Tap the Share button (square with an arrow).', 'Tap “Add to Home Screen”, then “Add”. Elver now opens like an app.'],
@@ -95,10 +126,10 @@
       tr: {
         tagline: 'Bir el de sen ver',
         pitch: 'Mahalle dayanışması: yardım iste, yapabildiğini sun, komşularınla sohbet et ve güven kazan. Ücretsiz; Türkçe, İngilizce, Felemenkçe ve Almanca.',
-        openApp: "Elver'i tarayıcında aç",
+        openApp: "iPhone / Web — Elver'i hemen aç",
         openListing: "Bu ilanı Elver'de aç",
         install: "Elver'i bu cihaza yükle",
-        androidSoon: 'Android uygulaması — yakında',
+        androidSoon: 'Google Play', soon: 'Yakında', qrCaption: 'Bilgisayarda mısınız? Elver\'i açmak için bu kodu telefonunuzla okutun.',
         androidGet: "Google Play'den indir",
         iosTitle: "iPhone / iPad: Elver'i Ana Ekranınıza ekleyin",
         iosSteps: ["Bu sayfayı Safari'de açın.", 'Paylaş düğmesine dokunun (oklu kare).', '“Ana Ekrana Ekle”ye, sonra “Ekle”ye dokunun. Elver artık uygulama gibi açılır.'],
@@ -107,10 +138,10 @@
       nl: {
         tagline: 'Steek een handje toe, in de buurt',
         pitch: 'Buurthulp: vraag om hulp, bied aan wat je kunt, chat met buren en bouw vertrouwen op. Gratis, in het Nederlands, Engels, Turks en Duits.',
-        openApp: 'Open Elver in je browser',
+        openApp: 'iPhone / Web — open Elver nu',
         openListing: 'Open deze advertentie in Elver',
         install: 'Installeer Elver op dit apparaat',
-        androidSoon: 'Android-app — binnenkort',
+        androidSoon: 'Google Play', soon: 'Binnenkort', qrCaption: 'Op een computer? Scan deze code met je telefoon om Elver te openen.',
         androidGet: 'Download in Google Play',
         iosTitle: 'iPhone / iPad: voeg Elver toe aan je beginscherm',
         iosSteps: ['Open deze pagina in Safari.', 'Tik op de Deel-knop (vierkant met pijl).', 'Tik op “Zet op beginscherm” en daarna op “Voeg toe”. Elver opent nu als app.'],
@@ -119,10 +150,10 @@
       de: {
         tagline: 'Hilf gleich in der Nähe',
         pitch: 'Nachbarschaftshilfe: Bitte um Hilfe, biete an, was du kannst, chatte mit Nachbarn und baue Vertrauen auf. Kostenlos, auf Deutsch, Englisch, Türkisch und Niederländisch.',
-        openApp: 'Elver im Browser öffnen',
+        openApp: 'iPhone / Web — Elver jetzt öffnen',
         openListing: 'Diesen Eintrag in Elver öffnen',
         install: 'Elver auf diesem Gerät installieren',
-        androidSoon: 'Android-App — bald verfügbar',
+        androidSoon: 'Google Play', soon: 'Bald verfügbar', qrCaption: 'Am Computer? Scanne diesen Code mit deinem Handy, um Elver zu öffnen.',
         androidGet: 'Bei Google Play laden',
         iosTitle: 'iPhone / iPad: Elver zum Home-Bildschirm hinzufügen',
         iosSteps: ['Öffne diese Seite in Safari.', 'Tippe auf Teilen (Quadrat mit Pfeil).', 'Tippe auf „Zum Home-Bildschirm“ und dann auf „Hinzufügen“. Elver öffnet sich jetzt wie eine App.'],
@@ -179,9 +210,15 @@
       document.documentElement.lang = lang;
       document.getElementById('tagline').textContent = t.tagline;
       document.getElementById('pitch').textContent = t.pitch;
-      document.getElementById('openApp').textContent = listing ? t.openListing : t.openApp;
-      document.getElementById('installBtn').textContent = t.install;
-      androidBtn.textContent = PLAY_URL ? t.androidGet : t.androidSoon;
+      document.querySelector('#openApp .label').textContent =
+        listing ? t.openListing : t.openApp;
+      document.querySelector('#installBtn .label').textContent = t.install;
+      document.querySelector('#androidBtn .label').textContent =
+        PLAY_URL ? t.androidGet : t.androidSoon;
+      var soon = document.getElementById('androidSoon');
+      soon.textContent = t.soon;
+      soon.style.display = PLAY_URL ? 'none' : '';
+      document.getElementById('qrCaption').textContent = t.qrCaption;
       document.getElementById('iosTitle').textContent = t.iosTitle;
       document.getElementById('iosSteps').innerHTML =
         t.iosSteps.map(function (s) { return '<li></li>'; }).join('');

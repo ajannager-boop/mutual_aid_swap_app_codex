@@ -2051,4 +2051,26 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get installDismiss => 'Şimdi değil';
+
+  @override
+  String get inviteQrShare => 'QR kodu göster ve paylaş';
+
+  @override
+  String get platformCardSubtitle =>
+      'QR kodu paylaşın ya da Elver\'i Android, iPhone ve web\'de açın.';
+
+  @override
+  String get platformPlaySoon => 'Google Play — yakında';
+
+  @override
+  String get platformPlayGet => 'Google Play\'den indir';
+
+  @override
+  String get platformIosWeb => 'iPhone / Web — Elver\'i aç';
+
+  @override
+  String get mapLockRotation => 'Harita döndürmeyi kilitle (kuzey yukarı)';
+
+  @override
+  String get mapUnlockRotation => 'Harita döndürme kilidini aç';
 }

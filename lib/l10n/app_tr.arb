@@ -880,5 +880,12 @@
   "installIosSteps": "1. Safari'de Paylaş düğmesine dokunun (oklu kare).\n2. Aşağı kaydırıp \"Ana Ekrana Ekle\"ye dokunun.\n3. \"Ekle\"ye dokunun — Elver artık uygulama gibi açılır.",
   "installHintBody": "Hızlı erişim için Elver'i ana ekranınıza ekleyin.",
   "installNow": "Yükle",
-  "installDismiss": "Şimdi değil"
+  "installDismiss": "Şimdi değil",
+  "inviteQrShare": "QR kodu göster ve paylaş",
+  "platformCardSubtitle": "QR kodu paylaşın ya da Elver'i Android, iPhone ve web'de açın.",
+  "platformPlaySoon": "Google Play — yakında",
+  "platformPlayGet": "Google Play'den indir",
+  "platformIosWeb": "iPhone / Web — Elver'i aç",
+  "mapLockRotation": "Harita döndürmeyi kilitle (kuzey yukarı)",
+  "mapUnlockRotation": "Harita döndürme kilidini aç"
 }

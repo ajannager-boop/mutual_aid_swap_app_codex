@@ -14,9 +14,31 @@
   <meta property="og:type" content="website">
 
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <!-- iOS home-screen app: standalone, translucent status bar so
+       the pine header runs under it (Flutter SafeArea + the
+       viewport-fit=cover above handle the notch). -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Elver">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/Icon-192.png">
+  <!-- iOS launch images (pine + icon), common iPhone sizes. -->
+  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)" href="icons/splash-1290x2796.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)" href="icons/splash-1170x2532.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)" href="icons/splash-750x1334.png">
+  <style>
+    html, body { margin: 0; height: 100%; background: #07231F; }
+    body {
+      /* Notch / home-indicator insets for the standalone PWA. */
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+               env(safe-area-inset-bottom) env(safe-area-inset-left);
+      box-sizing: border-box;
+      overscroll-behavior: none;
+    }
+    /* iOS Safari auto-zooms focused inputs under 16px; keep the
+       editing element at 16px instead of disabling user zoom. */
+    input, textarea, select { font-size: 16px !important; }
+  </style>
 
   <link rel="icon" type="image/png" href="favicon.png"/>
 

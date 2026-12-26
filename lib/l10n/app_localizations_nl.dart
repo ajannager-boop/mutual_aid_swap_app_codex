@@ -2066,4 +2066,26 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get installDismiss => 'Niet nu';
+
+  @override
+  String get inviteQrShare => 'Toon QR-code & deel';
+
+  @override
+  String get platformCardSubtitle =>
+      'Deel de QR-code, of open Elver op Android, iPhone en het web.';
+
+  @override
+  String get platformPlaySoon => 'Google Play — binnenkort';
+
+  @override
+  String get platformPlayGet => 'Download in Google Play';
+
+  @override
+  String get platformIosWeb => 'iPhone / Web — open Elver';
+
+  @override
+  String get mapLockRotation => 'Kaartrotatie vergrendelen (noord boven)';
+
+  @override
+  String get mapUnlockRotation => 'Kaartrotatie ontgrendelen';
 }

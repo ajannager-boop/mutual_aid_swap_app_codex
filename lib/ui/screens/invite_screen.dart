@@ -6,6 +6,7 @@ import '../../core/invite.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/app_logo.dart';
+import '../widgets/platform_card.dart';
 
 /// Invite friends: a QR code of the landing link (scan to open
 /// Elver), the link itself, and a copyable invite message. The
@@ -113,6 +114,10 @@ class InviteScreen extends StatelessWidget {
                       minimumSize: const Size.fromHeight(50),
                     ),
                   ),
+                  const SizedBox(height: 18),
+                  // Platform options for whoever receives the
+                  // invite: Play (coming soon) + iOS/Web.
+                  const PlatformCard(showInviteButton: false),
                 ],
               ),
             ),

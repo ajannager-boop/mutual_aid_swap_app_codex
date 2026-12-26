@@ -2048,4 +2048,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get installDismiss => 'Not now';
+
+  @override
+  String get inviteQrShare => 'Show QR code & share';
+
+  @override
+  String get platformCardSubtitle =>
+      'Share the QR code, or open Elver on Android, iPhone and the web.';
+
+  @override
+  String get platformPlaySoon => 'Google Play — coming soon';
+
+  @override
+  String get platformPlayGet => 'Get it on Google Play';
+
+  @override
+  String get platformIosWeb => 'iPhone / Web — open Elver';
+
+  @override
+  String get mapLockRotation => 'Lock map rotation (north up)';
+
+  @override
+  String get mapUnlockRotation => 'Unlock map rotation';
 }

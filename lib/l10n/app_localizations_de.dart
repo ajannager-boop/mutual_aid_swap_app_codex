@@ -2075,4 +2075,26 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get installDismiss => 'Nicht jetzt';
+
+  @override
+  String get inviteQrShare => 'QR-Code zeigen & teilen';
+
+  @override
+  String get platformCardSubtitle =>
+      'Teile den QR-Code oder öffne Elver auf Android, iPhone und im Web.';
+
+  @override
+  String get platformPlaySoon => 'Google Play — bald verfügbar';
+
+  @override
+  String get platformPlayGet => 'Bei Google Play laden';
+
+  @override
+  String get platformIosWeb => 'iPhone / Web — Elver öffnen';
+
+  @override
+  String get mapLockRotation => 'Kartenrotation sperren (Norden oben)';
+
+  @override
+  String get mapUnlockRotation => 'Kartenrotation entsperren';
 }

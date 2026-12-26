@@ -44,6 +44,7 @@ class _ListingMapState extends State<ListingMap> {
   int _tileEpoch = 0;
   double _zoom = 12;
   double _rotation = 0;
+  bool _rotationLocked = false;
 
   /// No profile city = no invented home. The map opens on a world
   /// view instead of pretending the user lives in Eindhoven.
@@ -88,6 +89,13 @@ class _ListingMapState extends State<ListingMap> {
   void _resetNorth() {
     _controller.rotate(0);
     setState(() => _rotation = 0);
+  }
+
+  /// Locking rotation also snaps back to north-up, so "locked"
+  /// always means the familiar north-up map.
+  void _toggleRotationLock() {
+    setState(() => _rotationLocked = !_rotationLocked);
+    if (_rotationLocked) _resetNorth();
   }
 
   /// Screen-reader / list alternative to the pins: every visible
@@ -158,6 +166,13 @@ class _ListingMapState extends State<ListingMap> {
               initialZoom: _initialZoom,
               minZoom: 3,
               maxZoom: 18,
+              // Rotation lock: drop the rotate gesture flag while
+              // keeping pan/pinch/double-tap zoom.
+              interactionOptions: InteractionOptions(
+                flags: _rotationLocked
+                    ? InteractiveFlag.all & ~InteractiveFlag.rotate
+                    : InteractiveFlag.all,
+              ),
               onTap: (_, __) => setState(() => _selected = null),
               onPositionChanged: (camera, _) {
                 if (!mounted) return;
@@ -354,15 +369,29 @@ class _ListingMapState extends State<ListingMap> {
             top: 64,
             child: Column(
               children: [
-                if (_rotation.abs() > 0.5) ...[
-                  _MapButton(
-                    icon: Icons.navigation_rounded,
-                    tooltip: l10n.mapResetNorth,
-                    onTap: _resetNorth,
-                    iconRotationDeg: -_rotation,
-                  ),
-                  const SizedBox(height: 8),
-                ],
+                // Compass is always visible (dimmed at north,
+                // highlighted when rotated) so users can find the
+                // reset-north action before they need it.
+                _MapButton(
+                  icon: Icons.navigation_rounded,
+                  tooltip: l10n.mapResetNorth,
+                  onTap: _resetNorth,
+                  iconRotationDeg: -_rotation,
+                  highlighted: _rotation.abs() > 0.5,
+                  dimmed: _rotation.abs() <= 0.5,
+                ),
+                const SizedBox(height: 8),
+                _MapButton(
+                  icon: _rotationLocked
+                      ? Icons.lock_rounded
+                      : Icons.lock_open_rounded,
+                  tooltip: _rotationLocked
+                      ? l10n.mapUnlockRotation
+                      : l10n.mapLockRotation,
+                  onTap: _toggleRotationLock,
+                  highlighted: _rotationLocked,
+                ),
+                const SizedBox(height: 8),
                 _MapButton(
                   icon: Icons.my_location_rounded,
                   tooltip: l10n.mapYourArea,
@@ -612,17 +641,27 @@ class _MapButton extends StatelessWidget {
 
   /// Rotates the icon itself (compass needle pointing north).
   final double iconRotationDeg;
+
+  /// Amber fill: compass while rotated, lock while locked.
+  final bool highlighted;
+
+  /// Faded at rest (compass already pointing north).
+  final bool dimmed;
   const _MapButton({
     required this.icon,
     this.tooltip,
     required this.onTap,
     this.iconRotationDeg = 0,
+    this.highlighted = false,
+    this.dimmed = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final button = Material(
-      color: AppColors.surfaceOf(context).withOpacity(0.97),
+      color: highlighted
+          ? AppColors.amber
+          : AppColors.surfaceOf(context).withOpacity(0.97),
       shape: const CircleBorder(),
       elevation: 3,
       child: InkWell(
@@ -633,16 +672,21 @@ class _MapButton extends StatelessWidget {
           height: 44,
           child: Transform.rotate(
             angle: iconRotationDeg * 3.141592653589793 / 180,
-            child: Icon(icon, color: AppColors.primaryOf(context), size: 21),
+            child: Icon(icon,
+                color: highlighted
+                    ? AppColors.primaryDark
+                    : AppColors.primaryOf(context),
+                size: 21),
           ),
         ),
       ),
     );
-    if (tooltip == null) return button;
+    final faded = dimmed ? Opacity(opacity: 0.55, child: button) : button;
+    if (tooltip == null) return faded;
     return Semantics(
       button: true,
       label: tooltip,
-      child: Tooltip(message: tooltip!, child: button),
+      child: Tooltip(message: tooltip!, child: faded),
     );
   }
 }

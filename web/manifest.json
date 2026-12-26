@@ -1,12 +1,20 @@
 {
+    "id": "/",
     "name": "Elver — Lend a hand, nearby",
     "short_name": "Elver",
+    "lang": "tr",
+    "dir": "ltr",
     "start_url": ".",
+    "scope": "/",
     "display": "standalone",
+    "orientation": "portrait-primary",
     "background_color": "#07231F",
     "theme_color": "#07231F",
     "description": "Elver — neighbourhood mutual aid: ask for help, offer what you can, earn trust.",
-    "orientation": "portrait-primary",
+    "categories": [
+        "social",
+        "lifestyle"
+    ],
     "prefer_related_applications": false,
     "icons": [
         {

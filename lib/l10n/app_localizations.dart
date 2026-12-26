@@ -3752,6 +3752,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not now'**
   String get installDismiss;
+
+  /// No description provided for @inviteQrShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Show QR code & share'**
+  String get inviteQrShare;
+
+  /// No description provided for @platformCardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the QR code, or open Elver on Android, iPhone and the web.'**
+  String get platformCardSubtitle;
+
+  /// No description provided for @platformPlaySoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Play — coming soon'**
+  String get platformPlaySoon;
+
+  /// No description provided for @platformPlayGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Get it on Google Play'**
+  String get platformPlayGet;
+
+  /// No description provided for @platformIosWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'iPhone / Web — open Elver'**
+  String get platformIosWeb;
+
+  /// No description provided for @mapLockRotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock map rotation (north up)'**
+  String get mapLockRotation;
+
+  /// No description provided for @mapUnlockRotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock map rotation'**
+  String get mapUnlockRotation;
 }
 
 class _AppLocalizationsDelegate

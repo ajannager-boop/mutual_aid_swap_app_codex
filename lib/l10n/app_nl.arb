@@ -880,5 +880,12 @@
   "installIosSteps": "1. Tik op de Deel-knop in Safari (vierkant met pijl).\n2. Scroll omlaag en tik op \"Zet op beginscherm\".\n3. Tik op \"Voeg toe\" — Elver opent nu als app.",
   "installHintBody": "Voeg Elver toe aan je startscherm voor snelle toegang.",
   "installNow": "Installeren",
-  "installDismiss": "Niet nu"
+  "installDismiss": "Niet nu",
+  "inviteQrShare": "Toon QR-code & deel",
+  "platformCardSubtitle": "Deel de QR-code, of open Elver op Android, iPhone en het web.",
+  "platformPlaySoon": "Google Play — binnenkort",
+  "platformPlayGet": "Download in Google Play",
+  "platformIosWeb": "iPhone / Web — open Elver",
+  "mapLockRotation": "Kaartrotatie vergrendelen (noord boven)",
+  "mapUnlockRotation": "Kaartrotatie ontgrendelen"
 }

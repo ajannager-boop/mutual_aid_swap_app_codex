@@ -5,6 +5,12 @@
 
 const String kLandingUrl = 'https://paylas-yardimlasma.web.app/get';
 
+/// Google Play listing URL. Empty until the Android release is
+/// published (release prep is parked); the platform card and the
+/// landing page then show a disabled "coming soon" button. Set
+/// this (and PLAY_URL in web/landing.html) when it goes live.
+const String kPlayStoreUrl = '';
+
 /// Invite link carrying an optional referral tag (`?ref=`), which
 // the app captures at first open and stores as the new user's
 // referralSource at signup.
