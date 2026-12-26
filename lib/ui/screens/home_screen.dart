@@ -46,7 +46,6 @@ import 'request_detail_screen.dart';
 import 'request_form.dart';
 import 'saved_searches_screen.dart';
 import '../widgets/install_sheet.dart';
-import '../widgets/platform_card.dart';
 import 'invite_screen.dart';
 import 'settings_screen.dart';
 import 'signup_screen.dart';
@@ -962,13 +961,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 _buildVerifyBanner(),
                 _buildDemoBanner(),
                 _buildInstallHint(),
-                // Invite/platform card at the top of the feed: QR,
-                // Play Store status and iOS/Web link must be
-                // findable from Home, not only in Settings.
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 14),
-                  child: PlatformCard(),
-                ),
                 _buildSearchField(),
                 _buildRecentSearches(),
                 const SizedBox(height: 14),

@@ -44,7 +44,7 @@ void main() {
         reason: 'Play button disabled while kPlayStoreUrl is empty');
   });
 
-  testWidgets('PlatformCard (home feed) offers QR/share + platforms and '
+  testWidgets('PlatformCard (settings/login) offers QR/share + platforms and '
       'opens the InviteScreen', (tester) async {
     tester.view.physicalSize = const Size(420, 1100);
     tester.view.devicePixelRatio = 1.0;
