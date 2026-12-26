@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/decorative_pattern.dart';
+import '../widgets/language_picker.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
 
@@ -106,18 +107,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: _finish,
-                icon: const Icon(Icons.skip_next_rounded, size: 18),
-                label: Text(l10n.commonSkip),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.mutedOf(context),
-                  textStyle: const TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.w700),
+            Row(
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(left: 16),
+                  child: LanguagePickerButton(),
                 ),
-              ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: _finish,
+                  icon: const Icon(Icons.skip_next_rounded, size: 18),
+                  label: Text(l10n.commonSkip),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.mutedOf(context),
+                    textStyle: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
             ),
             Expanded(
               child: PageView.builder(
