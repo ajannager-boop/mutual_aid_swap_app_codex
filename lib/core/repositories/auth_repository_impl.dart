@@ -22,7 +22,8 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<UserModel> signUp(String email, String password, String name) async {
+  Future<UserModel> signUp(String email, String password, String name,
+      {String referralSource = ''}) async {
     final cred = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
       password: password,
@@ -35,7 +36,11 @@ class AuthRepositoryImpl implements AuthRepository {
       uid: cred.user!.uid,
       name: name,
       email: email.trim(),
+      referralSource: referralSource.isNotEmpty
+          ? referralSource
+          : DemoStore.instance.pendingReferral,
     );
+    DemoStore.instance.setPendingReferral('');
     try {
       await _writeUserDoc(user);
     } catch (_) {}
@@ -272,6 +277,16 @@ class AuthRepositoryImpl implements AuthRepository {
     // which rules make unreadable; see docs/SECURITY_NOTES.md.
     await deleteDocs(
         appsById.keys.map((id) => _db.collection('applications').doc(id)));
+    // Own presence docs in chat threads (typing/read state).
+    await bestEffort(() async {
+      final refs = <DocumentReference<Map<String, dynamic>>>[
+        for (final appId in appsById.keys)
+          _db.collection('applications').doc(appId).collection('presence').doc(uid),
+        for (final listing in [...ownListings, ...joined])
+          listing.reference.collection('groupPresence').doc(uid),
+      ];
+      await deleteDocs(refs);
+    });
     // Profile subcollections and the profile (critical).
     final userDoc = _db.collection('users').doc(uid);
     for (final sub in accountDeletionSubcollections) {
@@ -347,7 +362,9 @@ class AuthRepositoryImpl implements AuthRepository {
       name: user.displayName ?? user.email?.split('@').first ?? 'Kullanıcı',
       email: user.email ?? '',
       emailVerified: user.emailVerified,
+      referralSource: DemoStore.instance.pendingReferral,
     );
+    DemoStore.instance.setPendingReferral('');
     try {
       await _writeUserDoc(model);
     } catch (_) {}

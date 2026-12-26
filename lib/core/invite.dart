@@ -1,0 +1,37 @@
+// Invite / growth links. Share and invite links point at the
+// static landing page (`/get`, web/landing.html) so recipients
+// without the app see install options instead of the bare PWA;
+// the landing page forwards listing links into the app.
+
+const String kLandingUrl = 'https://paylas-yardimlasma.web.app/get';
+
+/// Invite link carrying an optional referral tag (`?ref=`), which
+// the app captures at first open and stores as the new user's
+// referralSource at signup.
+String inviteUrl([String ref = 'invite']) =>
+    '$kLandingUrl?ref=${Uri.encodeQueryComponent(ref)}';
+
+/// Plain-text invite payload (clipboard / share sheet fallback).
+String inviteShareText(String message, [String ref = 'invite']) =>
+    '$message\n${inviteUrl(ref)}';
+
+/// Referral sources offered at signup (stored codes, localized in
+// the UI). '' means "not answered".
+const List<String> kReferralSources = [
+  'friend',
+  'qr',
+  'poster',
+  'social',
+  'invite',
+  'other',
+];
+
+/// Normalizes a raw `?ref=` value to a storable tag: known sources
+// pass through, free-form campaign tags are kept if they are short
+// and URL-safe, anything else becomes ''.
+String normalizeReferralTag(String? raw) {
+  final v = (raw ?? '').trim().toLowerCase();
+  if (v.isEmpty || v.length > 40) return '';
+  if (!RegExp(r'^[a-z0-9_-]+$').hasMatch(v)) return '';
+  return v;
+}

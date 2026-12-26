@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/demo/demo_store.dart';
+import '../../core/invite.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -23,6 +24,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _formKey = GlobalKey<FormState>();
   bool _busy = false;
   bool _showPassword = false;
+  // Optional referral source; preselected from an invite link tag.
+  String _referral = '';
 
   @override
   void dispose() {
@@ -32,13 +35,21 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     super.dispose();
   }
 
+  @override
+  void initState() {
+    super.initState();
+    final pending = DemoStore.instance.pendingReferral;
+    if (kReferralSources.contains(pending)) _referral = pending;
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _busy = true);
     try {
       await ref
           .read(authRepositoryProvider)
-          .signUp(_email.text.trim(), _password.text, _name.text.trim());
+          .signUp(_email.text.trim(), _password.text, _name.text.trim(),
+              referralSource: _referral);
       DemoStore.instance.setDemoMode(false);
       ref.read(demoModeProvider.notifier).state = false;
       if (!mounted) return;
@@ -159,6 +170,44 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                         validator: (v) => v!.length < 6
                             ? AppLocalizations.of(context)!.passwordTooShort
                             : null,
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        value: _referral,
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context)!
+                              .referralQuestion,
+                          prefixIcon: Icon(Icons.campaign_outlined,
+                              color: AppColors.mutedOf(context)),
+                        ),
+                        items: [
+                          DropdownMenuItem(
+                            value: '',
+                            child: Text(
+                                AppLocalizations.of(context)!.referralNone),
+                          ),
+                          for (final code in kReferralSources)
+                            DropdownMenuItem(
+                              value: code,
+                              child: Text(switch (code) {
+                                'friend' =>
+                                  AppLocalizations.of(context)!
+                                      .referralFriend,
+                                'qr' =>
+                                  AppLocalizations.of(context)!.referralQr,
+                                'poster' => AppLocalizations.of(context)!
+                                    .referralPoster,
+                                'social' => AppLocalizations.of(context)!
+                                    .referralSocial,
+                                'invite' => AppLocalizations.of(context)!
+                                    .referralInvite,
+                                _ =>
+                                  AppLocalizations.of(context)!.referralOther,
+                              }),
+                            ),
+                        ],
+                        onChanged: (v) =>
+                            setState(() => _referral = v ?? ''),
                       ),
                       const SizedBox(height: 22),
                       SizedBox(

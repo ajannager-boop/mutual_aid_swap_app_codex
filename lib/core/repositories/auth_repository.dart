@@ -8,11 +8,13 @@ const accountDeletionSubcollections = [
   'notifications',
   'favorites',
   'readState',
+  'savedSearches',
 ];
 
 abstract class AuthRepository {
   Future<UserModel> signIn(String email, String password);
-  Future<UserModel> signUp(String email, String password, String name);
+  Future<UserModel> signUp(String email, String password, String name,
+      {String referralSource = ''});
 
   /// Null when the user cancels the Google account picker.
   Future<UserModel?> signInWithGoogle();

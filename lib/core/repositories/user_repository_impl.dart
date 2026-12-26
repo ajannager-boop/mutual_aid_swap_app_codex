@@ -29,6 +29,8 @@ class UserRepositoryImpl implements UserRepository {
 
   @override
   Future<void> saveUser(UserModel user) async {
+    // toJson omits an empty referralSource, so a profile save can
+    // never erase the signup tag (rules also pin it once set).
     final publicData = user.toJson()
       ..remove('uid')
       ..remove('email')

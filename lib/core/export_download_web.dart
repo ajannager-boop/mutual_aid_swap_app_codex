@@ -4,12 +4,13 @@ import 'dart:js_interop';
 /// Web: triggers a browser download of [contents] as [filename]
 /// via a Blob + temporary anchor. Returns false on any failure so
 /// the caller can fall back to the clipboard.
-bool downloadTextFile(String filename, String contents) {
+bool downloadTextFile(String filename, String contents,
+    {String mime = 'application/json;charset=utf-8'}) {
   try {
     final bytes = utf8.encode(contents);
     final blob = _Blob(
       [bytes.toJS].toJS,
-      _BlobOptions(type: 'application/json;charset=utf-8'),
+      _BlobOptions(type: mime),
     );
     final url = _URL.createObjectURL(blob);
     final anchor = _document.createElement('a') as _Anchor;

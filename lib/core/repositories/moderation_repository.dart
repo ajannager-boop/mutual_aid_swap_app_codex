@@ -1,6 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../demo/demo_store.dart';
+import '../metrics.dart';
+import '../models/application_model.dart';
+import '../models/request_model.dart';
+import '../models/user_model.dart';
 import 'listing_cascade.dart';
 
 /// One filed report (moderation view).
@@ -143,7 +147,7 @@ class ModerationRepository {
       await _db
           .collection('requests')
           .doc(listingId)
-          .update({'hasPhoto': false});
+          .update({'hasPhoto': false, 'photoCount': 0});
     } catch (_) {}
   }
 
@@ -205,5 +209,37 @@ class ModerationRepository {
       return;
     }
     await _db.collection('banned').doc(uid).delete();
+  }
+
+  /// Pilot metrics from existing data (admin-only in practice:
+  /// applications/users list rules allow admins; demo computes
+  /// from the local store). Bounded reads: newest 1000 of each.
+  Future<PilotMetrics> loadMetrics() async {
+    if (_demo) {
+      final store = DemoStore.instance;
+      return computePilotMetrics(
+        users: [store.demoUser()],
+        listings: store.requests,
+        applications: store.applications,
+      );
+    }
+    final listingsSnap = await _db
+        .collection('requests')
+        .orderBy('createdAt', descending: true)
+        .limit(1000)
+        .get();
+    final appsSnap = await _db.collection('applications').limit(1000).get();
+    final usersSnap = await _db.collection('users').limit(1000).get();
+    return computePilotMetrics(
+      users: usersSnap.docs
+          .map((d) => UserModel.fromJson(d.data(), uid: d.id))
+          .toList(),
+      listings: listingsSnap.docs
+          .map((d) => RequestModel.fromJson(d.data(), id: d.id))
+          .toList(),
+      applications: appsSnap.docs
+          .map((d) => ApplicationModel.fromJson(d.data(), id: d.id))
+          .toList(),
+    );
   }
 }

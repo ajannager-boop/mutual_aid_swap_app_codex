@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
+import 'demo/demo_store.dart';
+import 'invite.dart';
+
 /// Deep links to a single listing.
 ///
 /// Share links look like
@@ -15,6 +18,17 @@ abstract final class DeepLink {
 
   /// Listing id waiting to be opened by the home screen, if any.
   static String? pendingListingId;
+
+  /// Extracts a referral tag (`?ref=`) from [uri], normalized;
+  /// null when absent or not a safe tag.
+  static String? parseReferral(Uri uri) {
+    var raw = uri.queryParameters['ref'];
+    if ((raw == null || raw.trim().isEmpty) && uri.fragment.contains('?')) {
+      raw = Uri.tryParse(uri.fragment)?.queryParameters['ref'];
+    }
+    final tag = normalizeReferralTag(raw);
+    return tag.isEmpty ? null : tag;
+  }
 
   /// Extracts the listing id from [uri], or null when there is none.
   ///
@@ -38,12 +52,17 @@ abstract final class DeepLink {
       // Web: the PWA URL itself. Non-web Uri.base is a file path
       // with no query, so this is a harmless no-op there.
       pendingListingId = parseListingId(Uri.base);
+      final ref = parseReferral(Uri.base);
+      if (ref != null) DemoStore.instance.setPendingReferral(ref);
       if (pendingListingId == null && !kIsWeb) {
         final initial = await _channel
             .invokeMethod<String>('getInitialLink')
             .timeout(const Duration(seconds: 2));
         if (initial != null) {
-          pendingListingId = parseListingId(Uri.parse(initial));
+          final uri = Uri.parse(initial);
+          pendingListingId = parseListingId(uri);
+          final ref = parseReferral(uri);
+          if (ref != null) DemoStore.instance.setPendingReferral(ref);
         }
       }
     } catch (_) {

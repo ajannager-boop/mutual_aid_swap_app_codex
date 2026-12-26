@@ -112,11 +112,13 @@ List<RequestModel> similarListings(
   return candidates.length <= limit ? candidates : candidates.sublist(0, limit);
 }
 
-/// Public web link for a listing (the PWA reads the `listing`
-/// query parameter). The id is percent-encoded so ids containing
-/// reserved characters cannot break the URL.
+/// Public share link for a listing. Points at the landing page
+/// (`/get`, web/landing.html) so recipients without the app see
+/// install options; the landing page forwards into the PWA, which
+/// reads the `listing` query parameter. The id is percent-encoded
+/// so ids containing reserved characters cannot break the URL.
 String listingShareUrl(String listingId) =>
-    'https://paylas-yardimlasma.web.app/?listing='
+    'https://paylas-yardimlasma.web.app/get?listing='
     '${Uri.encodeQueryComponent(listingId)}';
 
 /// Plain-text share payload copied to the clipboard: title,
@@ -161,25 +163,4 @@ bool listingMatchesQuery(
       hit(request.locationLabel) ||
       hit(request.countryCode) ||
       hit(request.ownerName);
-}
-
-/// Waitlist position (1-based) of [applicationId] among waitlisted
-/// applications for the same listing, oldest first; null when the
-/// application is not waitlisted. [statusOf]/[createdAtOf] keep
-/// this pure over any application-like rows.
-int? waitlistPosition<T>(
-  List<T> applications,
-  String applicationId, {
-  required String Function(T) idOf,
-  required String Function(T) statusOf,
-  required DateTime Function(T) createdAtOf,
-}) {
-  final waiting = applications
-      .where((a) => statusOf(a) == 'waitlisted')
-      .toList()
-    ..sort((a, b) => createdAtOf(a).compareTo(createdAtOf(b)));
-  for (var i = 0; i < waiting.length; i++) {
-    if (idOf(waiting[i]) == applicationId) return i + 1;
-  }
-  return null;
 }

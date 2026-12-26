@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/demo/demo_store.dart';
+import '../../core/metrics.dart';
 import '../../core/models/request_model.dart';
 import '../../core/providers.dart';
 import '../../core/repositories/moderation_repository.dart';
@@ -27,6 +28,7 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
   final Map<String, bool> _banned = {};
   // Streams/futures created once in state, not per build.
   late final Stream<List<ReportEntry>> _reports;
+  late final Future<PilotMetrics> _metrics;
   late final Stream<List<RequestModel>> _requests;
   final Map<String, Future<List<String>>> _nameFutures = {};
   final Map<String, Future<bool>> _bannedFutures = {};
@@ -35,6 +37,7 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
   void initState() {
     super.initState();
     _reports = ref.read(moderationRepositoryProvider).watchReports();
+    _metrics = ref.read(moderationRepositoryProvider).loadMetrics();
     _requests = ref.read(requestRepositoryProvider).watchRequests();
   }
 
@@ -131,6 +134,93 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
+  /// Pilot metrics from existing data (counts only, admin view).
+  Widget _buildMetrics(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return FutureBuilder<PilotMetrics>(
+      future: _metrics,
+      builder: (context, snap) {
+        final m = snap.data;
+        if (m == null) return const SizedBox.shrink();
+        String pct(double v) => '${(v * 100).round()}%';
+        final stats = <(String, String)>[
+          (l10n.metricsUsers, '${m.users}'),
+          (l10n.metricsListings, '${m.listings}'),
+          (l10n.metricsOpenListings, '${m.openListings}'),
+          (l10n.metricsOffers, '${m.offers}'),
+          (l10n.metricsRequests, '${m.requests}'),
+          (l10n.metricsApplications, '${m.applications}'),
+          (l10n.metricsMatches, '${m.matches}'),
+          (l10n.metricsCompleted, '${m.completedHelps}'),
+          (l10n.metricsResponseRate, pct(m.responseRate)),
+          (l10n.metricsCompletionRate, pct(m.completionRate)),
+        ];
+        return Container(
+          width: double.infinity,
+          margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceOf(context),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.metricsTitle,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textOf(context),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 16,
+                runSpacing: 10,
+                children: [
+                  for (final (label, value) in stats)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          value,
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primaryOf(context),
+                          ),
+                        ),
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppColors.mutedOf(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+              if (m.referralCounts.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  '${l10n.metricsReferrals}: '
+                  '${m.referralCounts.entries.map((e) => '${e.key} ${e.value}').join(' · ')}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.mutedOf(context),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -141,6 +231,7 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
       appBar: AppBar(title: Text(l10n.moderation)),
       body: Column(
         children: [
+          _buildMetrics(context),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: SegmentedButton<bool>(
