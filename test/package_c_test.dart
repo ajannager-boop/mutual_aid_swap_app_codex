@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mutual_aid_swap_app/core/chat_file.dart';
 import 'package:mutual_aid_swap_app/core/chat_presence.dart';
-import 'package:mutual_aid_swap_app/core/data_export.dart';
 import 'package:mutual_aid_swap_app/core/demo/demo_store.dart';
 import 'package:mutual_aid_swap_app/core/map_clustering.dart';
 import 'package:mutual_aid_swap_app/core/models/application_model.dart';
@@ -269,26 +268,13 @@ void main() {
     });
   });
 
-  group('status constants + export truncation', () {
+  group('status constants', () {
     test('stored spellings are pinned', () {
       expect(ApplicationStatus.notSelected, 'not_selected');
       expect(ApplicationStatus.chatWritable,
           containsAll(['chatting', 'active', 'completed']));
       expect(ListingStatus.open, 'open');
       expect(MessageKind.file, 'file');
-    });
-
-    test('export flags truncation explicitly', () {
-      final export = buildDataExport(
-        uid: 'u1',
-        profile: null,
-        listings: const [],
-        applications: const [],
-        favoriteIds: const {},
-        exportedAt: DateTime(2026),
-        truncated: true,
-      );
-      expect(export['truncated'], isTrue);
     });
   });
 

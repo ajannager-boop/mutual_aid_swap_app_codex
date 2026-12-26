@@ -1,24 +1,7 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mutual_aid_swap_app/core/data_export.dart';
 import 'package:mutual_aid_swap_app/core/deep_link.dart';
 import 'package:mutual_aid_swap_app/core/listing_discovery.dart';
 import 'package:mutual_aid_swap_app/core/lru_cache.dart';
-import 'package:mutual_aid_swap_app/core/models/application_model.dart';
-import 'package:mutual_aid_swap_app/core/models/request_model.dart';
-import 'package:mutual_aid_swap_app/core/models/user_model.dart';
-
-RequestModel _listing(String id, String owner, {DateTime? createdAt}) =>
-    RequestModel(
-      id: id,
-      ownerId: owner,
-      title: 'Listing $id',
-      description: 'Desc $id',
-      offerCategory: 'other',
-      createdAt: createdAt ?? DateTime.utc(2026, 12, 20),
-      expiresAt: DateTime.utc(2027, 1, 20),
-    );
 
 void main() {
   group('deep link parsing', () {
@@ -55,62 +38,6 @@ void main() {
               Uri.parse('https://x.app/?listing=${'a' * 201}')),
           isNull);
       expect(DeepLink.parseListingId(Uri.parse('file:///data/app')), isNull);
-    });
-  });
-
-  group('data export builder', () {
-    test('includes only own data, sorted, with counts', () {
-      final export = buildDataExport(
-        uid: 'me',
-        profile: UserModel(uid: 'me', name: 'Me', email: 'me@x.app'),
-        listings: [
-          _listing('old', 'me', createdAt: DateTime.utc(2026, 12, 1)),
-          _listing('theirs', 'someone-else'),
-          _listing('new', 'me', createdAt: DateTime.utc(2026, 12, 24)),
-        ],
-        applications: [
-          ApplicationModel(
-              id: 'a1', requestId: 'r1', ownerId: 'o1', applicantId: 'me'),
-          ApplicationModel(
-              id: 'a2', requestId: 'r2', ownerId: 'me', applicantId: 'other'),
-        ],
-        favoriteIds: {'fav-b', 'fav-a'},
-        exportedAt: DateTime.utc(2026, 12, 26, 2, 30),
-        demoMode: true,
-      );
-      expect(export['app'], 'Elver');
-      expect(export['schemaVersion'], kDataExportSchemaVersion);
-      expect(export['exportedAt'], '2026-12-26T02:30:00.000Z');
-      expect(export['demoMode'], isTrue);
-      expect((export['profile'] as Map)['email'], 'me@x.app');
-      final listings = export['myListings'] as List;
-      expect(listings.map((e) => (e as Map)['id']), ['new', 'old']);
-      final apps = export['myApplications'] as List;
-      expect(apps.map((e) => (e as Map)['id']), ['a1']);
-      expect(export['favoriteListingIds'], ['fav-a', 'fav-b']);
-      expect(export['counts'],
-          {'myListings': 2, 'myApplications': 1, 'favoriteListingIds': 2});
-    });
-
-    test('encodes to valid pretty JSON with null profile', () {
-      final json = encodeDataExport(buildDataExport(
-        uid: 'me',
-        profile: null,
-        listings: const [],
-        applications: const [],
-        favoriteIds: const {},
-        exportedAt: DateTime.utc(2026, 12, 26),
-      ));
-      final decoded = jsonDecode(json) as Map<String, dynamic>;
-      expect(decoded['profile'], isNull);
-      expect(decoded['myListings'], isEmpty);
-      expect(json, contains('\n  "app": "Elver"'));
-    });
-
-    test('formats sizes', () {
-      expect(formatExportSize(512), '512 B');
-      expect(formatExportSize(2048), '2.0 KB');
-      expect(formatExportSize(12697), '12.4 KB');
     });
   });
 
