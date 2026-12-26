@@ -11,6 +11,9 @@ import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/category_style.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/translatable_text.dart';
+import 'public_profile_screen.dart';
 import 'chat_screen.dart';
 import 'group_chat_screen.dart';
 import 'request_form.dart';
@@ -46,7 +49,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   @override
   void initState() {
     super.initState();
-    _reqSub = ref.read(requestRepositoryProvider).watchRequests().listen((list) {
+    _reqSub =
+        ref.read(requestRepositoryProvider).watchRequests().listen((list) {
       if (mounted) {
         setState(() {
           _all
@@ -57,7 +61,10 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     }, onError: (_) {
       if (mounted) setState(() => _loadError = true);
     });
-    _appSub = ref.read(applicationRepositoryProvider).watchApplications(_uid).listen((list) {
+    _appSub = ref
+        .read(applicationRepositoryProvider)
+        .watchApplications(_uid)
+        .listen((list) {
       if (mounted) {
         setState(() {
           _apps
@@ -85,37 +92,47 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
         title: Text(AppLocalizations.of(ctx)!.deleteRequestTitle),
         content: Text(AppLocalizations.of(ctx)!.deleteRequestBody(r.title)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(ctx)!.commonGiveUp)),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppLocalizations.of(ctx)!.commonDelete)),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(AppLocalizations.of(ctx)!.commonGiveUp)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(AppLocalizations.of(ctx)!.commonDelete)),
         ],
       ),
     );
-    if (ok != true) return;
-    await ref.read(requestRepositoryProvider).deleteRequest(r.id);
+    if (ok != true || !mounted) return;
+    await _guard(
+      () => ref.read(requestRepositoryProvider).deleteRequest(r.id),
+      success: AppLocalizations.of(context)!.listingDeletedSnack,
+    );
   }
 
   Future<void> _close(RequestModel r) async {
-    await ref.read(requestRepositoryProvider).setStatus(r.id, 'closed');
-    // Pending/chatting/waitlisted people get a closing note and
-    // their interest ends; selected (active) connections continue.
-    for (final app in _apps.where((a) =>
-        a.requestId == r.id &&
-        (a.status == 'pending' ||
-            a.status == 'chatting' ||
-            a.status == 'waitlisted'))) {
-      await ref
-          .read(applicationRepositoryProvider)
-          .setStatus(app.id, 'not_selected');
-      await ref.read(notificationRepositoryProvider).notify(
-            recipientId: app.applicantId,
-            type: NotificationType.listingClosed,
-            actorId: _uid,
-            actorName: r.ownerName,
-            listingId: r.id,
-            listingTitle: r.title,
-            applicationId: app.id,
-          );
-    }
+    final done = await _guard(() async {
+      await ref.read(requestRepositoryProvider).setStatus(r.id, 'closed');
+      // Pending/chatting/waitlisted people get a closing note and
+      // their interest ends; selected (active) connections continue.
+      for (final app in _apps.where((a) =>
+          a.requestId == r.id &&
+          (a.status == 'pending' ||
+              a.status == 'chatting' ||
+              a.status == 'waitlisted'))) {
+        await ref
+            .read(applicationRepositoryProvider)
+            .setStatus(app.id, 'not_selected');
+        await ref.read(notificationRepositoryProvider).notify(
+              recipientId: app.applicantId,
+              type: NotificationType.listingClosed,
+              actorId: _uid,
+              actorName: r.ownerName,
+              listingId: r.id,
+              listingTitle: r.title,
+              applicationId: app.id,
+            );
+      }
+    }, success: AppLocalizations.of(context)!.listingClosedSnack);
+    if (!done) return;
   }
 
   Future<String> _nameOf(String uid) async {
@@ -124,7 +141,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     var name = '';
     if (!DemoStore.instance.demoMode) {
       try {
-        name = (await ref.read(userRepositoryProvider).getUser(uid))?.name ?? '';
+        name =
+            (await ref.read(userRepositoryProvider).getUser(uid))?.name ?? '';
       } catch (_) {}
     }
     if (name.isEmpty) {
@@ -158,26 +176,25 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       ),
     );
     if (ok != true) return;
-    await ref.read(requestRepositoryProvider).setStatus(r.id, 'closed');
-    final recipients = <String>{
-      ...r.participants,
-      ..._apps
-          .where((a) => a.requestId == r.id && a.status == 'active')
-          .map((a) => a.applicantId),
-    }..remove(_uid);
-    for (final uid in recipients) {
-      await ref.read(notificationRepositoryProvider).notify(
-            recipientId: uid,
-            type: NotificationType.eventCancelled,
-            actorId: _uid,
-            actorName: r.ownerName,
-            listingId: r.id,
-            listingTitle: r.title,
-          );
-    }
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(l10n.eventCancelledSnack)));
+    await _guard(() async {
+      await ref.read(requestRepositoryProvider).setStatus(r.id, 'closed');
+      final recipients = <String>{
+        ...r.participants,
+        ..._apps
+            .where((a) => a.requestId == r.id && a.status == 'active')
+            .map((a) => a.applicantId),
+      }..remove(_uid);
+      for (final uid in recipients) {
+        await ref.read(notificationRepositoryProvider).notify(
+              recipientId: uid,
+              type: NotificationType.eventCancelled,
+              actorId: _uid,
+              actorName: r.ownerName,
+              listingId: r.id,
+              listingTitle: r.title,
+            );
+      }
+    }, success: l10n.eventCancelledSnack);
   }
 
   bool _isExpiredListing(RequestModel r) =>
@@ -187,12 +204,15 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   /// republishes with a fresh lifetime for its kind.
   Future<void> _republish(RequestModel r) async {
     final now = DateTime.now();
-    await ref.read(requestRepositoryProvider).updateRequest(r.copyWith(
-          status: 'open',
-          createdAt: now,
-          expiresAt: now.add(Duration(days: defaultValidDaysFor(r.kind))),
-        ));
-    if (!mounted) return;
+    final done = await _guard(
+      () => ref.read(requestRepositoryProvider).updateRequest(r.copyWith(
+            status: 'open',
+            createdAt: now,
+            expiresAt: now.add(Duration(days: defaultValidDaysFor(r.kind))),
+          )),
+      success: AppLocalizations.of(context)!.listingRepublishedSnack,
+    );
+    if (!done || !mounted) return;
     setState(() => _bucket = 'active');
   }
 
@@ -214,8 +234,24 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
 
   void _snack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  /// Every owner action reports success or failure; previously
+  /// several threw silently (unhandled) or gave no feedback.
+  Future<bool> _guard(Future<void> Function() action, {String? success}) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      await action();
+      if (success != null) _snack(success);
+      return true;
+    } on CapacityFullException {
+      _snack(l10n.groupFull);
+      return false;
+    } catch (_) {
+      _snack(l10n.actionFailedRetry);
+      return false;
+    }
   }
 
   /// Owner starts a 1:1 chat with an interested person before
@@ -229,10 +265,11 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       _snack(l10n.chatLimitReached);
       return;
     }
-    await ref
-        .read(applicationRepositoryProvider)
-        .setStatus(a.id, 'chatting');
-    await _notifyApp(a, NotificationType.chatStarted);
+    final done = await _guard(() async {
+      await ref.read(applicationRepositoryProvider).setStatus(a.id, 'chatting');
+      await _notifyApp(a, NotificationType.chatStarted);
+    });
+    if (!done) return;
     final listing = _listingOf(a);
     if (!mounted || listing == null) return;
     Navigator.of(context).push(MaterialPageRoute(
@@ -245,8 +282,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     final listing = _listingOf(a);
     if (listing == null) return;
     if (listing.isGroup && a.status != 'chatting') {
-      Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => GroupChatScreen(request: listing)));
+      Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => GroupChatScreen(request: listing)));
     } else {
       Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => ChatScreen(request: listing, application: a)));
@@ -267,29 +304,26 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       _snack(l10n.groupFull);
       return;
     }
-    try {
-      await ref
-          .read(applicationRepositoryProvider)
-          .setStatus(a.id, 'active');
-    } on CapacityFullException {
-      _snack(l10n.groupFull);
-      return;
-    }
-    await _notifyApp(a, NotificationType.applicationAccepted);
+    final selected = await _guard(() async {
+      await ref.read(applicationRepositoryProvider).setStatus(a.id, 'active');
+      await _notifyApp(a, NotificationType.applicationAccepted);
+    });
+    if (!selected) return;
     if (active + 1 >= listing.capacity) {
       final others = _apps.where((x) =>
           x.requestId == listing.id &&
           x.id != a.id &&
           (x.status == 'pending' || x.status == 'chatting'));
       for (final other in others) {
-        await ref
-            .read(applicationRepositoryProvider)
-            .setStatus(other.id, 'waitlisted');
-        await _notifyApp(other, NotificationType.notSelected);
+        await _guard(() async {
+          await ref
+              .read(applicationRepositoryProvider)
+              .setStatus(other.id, 'waitlisted');
+          await _notifyApp(other, NotificationType.notSelected);
+        });
       }
-      _snack(others.isEmpty
-          ? l10n.connectionAcceptedTitle
-          : l10n.selectedSnack);
+      _snack(
+          others.isEmpty ? l10n.connectionAcceptedTitle : l10n.selectedSnack);
     } else {
       _snack(l10n.connectionAcceptedTitle);
     }
@@ -297,25 +331,24 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
 
   Future<void> _reject(ApplicationModel a) async {
     final l10n = AppLocalizations.of(context)!;
-    await ref
-        .read(applicationRepositoryProvider)
-        .setStatus(a.id, 'rejected');
-    await _notifyApp(a, NotificationType.applicationRejected);
-    _snack(l10n.connectionRejectedTitle);
+    await _guard(() async {
+      await ref.read(applicationRepositoryProvider).setStatus(a.id, 'rejected');
+      await _notifyApp(a, NotificationType.applicationRejected);
+    }, success: l10n.connectionRejectedTitle);
   }
 
   /// Removing a selected person frees a spot: waitlisted people
   /// get a heads-up so the owner can pick from them.
   Future<void> _removeSelected(ApplicationModel a) async {
-    await ref
-        .read(applicationRepositoryProvider)
-        .setStatus(a.id, 'removed');
-    await _notifyApp(a, NotificationType.participantRemoved);
-    final waitlisted = _apps.where(
-        (x) => x.requestId == a.requestId && x.status == 'waitlisted');
-    for (final w in waitlisted) {
-      await _notifyApp(w, NotificationType.spotOpened);
-    }
+    await _guard(() async {
+      await ref.read(applicationRepositoryProvider).setStatus(a.id, 'removed');
+      await _notifyApp(a, NotificationType.participantRemoved);
+      final waitlisted = _apps
+          .where((x) => x.requestId == a.requestId && x.status == 'waitlisted');
+      for (final w in waitlisted) {
+        await _notifyApp(w, NotificationType.spotOpened);
+      }
+    }, success: AppLocalizations.of(context)!.participantRemovedSnack);
   }
 
   String _statusLabel(String s) {
@@ -336,15 +369,17 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   Color _statusColor(String s) {
     switch (s) {
       case 'open':
-        return AppColors.primary;
+        return AppColors.primaryOf(context);
       case 'completed':
-        return const Color(0xFF2E7D32);
+        return AppColors.adaptive(
+            context, const Color(0xFF2E7D32), const Color(0xFFA5D6A7));
       case 'closed':
-        return const Color(0xFF6B7C82);
+        return AppColors.mutedOf(context);
       case 'expired':
-        return const Color(0xFFC62828);
+        return AppColors.adaptive(
+            context, const Color(0xFFC62828), const Color(0xFFEF9A9A));
       default:
-        return const Color(0xFFF57C00);
+        return AppColors.amberOf(context);
     }
   }
 
@@ -405,299 +440,399 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
           ),
           Expanded(
             child: mine.isEmpty
-          ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(_loadError ? Icons.cloud_off_outlined : Icons.inbox_outlined, size: 56, color: muted),
-                  const SizedBox(height: 12),
-                  Text(
-                    _loadError ? AppLocalizations.of(context)!.errorStateTitle : AppLocalizations.of(context)!.noRequestsYet,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: text),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _loadError ? AppLocalizations.of(context)!.errorStateHint : AppLocalizations.of(context)!.noRequestsYetHint,
-                    style: TextStyle(fontSize: 13, color: muted),
-                  ),
-                ],
-              ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: mine.length,
-              itemBuilder: (ctx, i) {
-                final r = mine[i];
-                final style = categoryStyle(r.offerCategory);
-                final incoming = _apps
-                    .where((a) => a.requestId == r.id && a.ownerId == _uid)
-                    .toList();
-                final effectiveStatus =
-                    _isExpiredListing(r) ? 'expired' : r.status;
-                final color = _statusColor(effectiveStatus);
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(18),
-                    border: r.id == widget.focusListingId
-                        ? Border.all(color: AppColors.primary, width: 2)
-                        : null,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(colors: style.gradient),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Icon(style.icon, color: Colors.white, size: 20),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              r.title,
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: text),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: color.withOpacity(0.14),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              _statusLabel(effectiveStatus),
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        r.description,
-                        style: TextStyle(fontSize: 13, color: muted),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (r.isGroup) ...[
-                        const SizedBox(height: 8),
-                        Row(
+                ? Center(
+                    child: EmptyState(
+                      icon: _loadError
+                          ? Icons.cloud_off_outlined
+                          : Icons.inbox_outlined,
+                      title: _loadError
+                          ? AppLocalizations.of(context)!.errorStateTitle
+                          : AppLocalizations.of(context)!.noRequestsYet,
+                      hint: _loadError
+                          ? AppLocalizations.of(context)!.errorStateHint
+                          : AppLocalizations.of(context)!.noRequestsYetHint,
+                      actionLabel: _loadError
+                          ? AppLocalizations.of(context)!.commonRetry
+                          : AppLocalizations.of(context)!.addRequest,
+                      actionIcon: _loadError
+                          ? Icons.refresh_rounded
+                          : Icons.add_rounded,
+                      onAction: _loadError
+                          ? () => setState(() => _loadError = false)
+                          : () => showDialog<bool>(
+                                context: context,
+                                builder: (_) => const RequestFormDialog(),
+                              ),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: mine.length,
+                    itemBuilder: (ctx, i) {
+                      final r = mine[i];
+                      final style = categoryStyle(r.offerCategory);
+                      final incoming = _apps
+                          .where(
+                              (a) => a.requestId == r.id && a.ownerId == _uid)
+                          .toList()
+                        ..sort((a, b) {
+                          int rank(String s) => switch (s) {
+                                'pending' => 0,
+                                'chatting' => 1,
+                                'waitlisted' => 2,
+                                'active' => 3,
+                                'completed' => 4,
+                                _ => 5,
+                              };
+                          final byRank =
+                              rank(a.status).compareTo(rank(b.status));
+                          return byRank != 0
+                              ? byRank
+                              : b.createdAt.compareTo(a.createdAt);
+                        });
+                      final listingFull =
+                          incoming.where((a) => a.status == 'active').length >=
+                              r.capacity;
+                      final effectiveStatus =
+                          _isExpiredListing(r) ? 'expired' : r.status;
+                      final color = _statusColor(effectiveStatus);
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: surface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: r.id == widget.focusListingId
+                              ? Border.all(color: AppColors.primary, width: 2)
+                              : null,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.groups_rounded, size: 16, color: muted),
-                            const SizedBox(width: 6),
-                            Text(
-                              '${AppLocalizations.of(context)!.participantsOf(
-                                incoming
-                                    .where((a) => a.status == 'active')
-                                    .length,
-                                r.capacity,
-                              )} · ${AppLocalizations.of(context)!.comingCount(
-                                incoming
-                                    .where((a) =>
-                                        a.status == 'active' &&
-                                        a.rsvp == 'yes')
-                                    .length,
-                              )}',
-                              style: TextStyle(fontSize: 12, color: muted),
-                            ),
-                            const Spacer(),
-                            TextButton.icon(
-                              onPressed: () =>
-                                  Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => GroupChatScreen(request: r),
-                              )),
-                              icon: const Icon(Icons.forum_rounded, size: 16),
-                              label: Text(
-                                  AppLocalizations.of(context)!.groupChat),
-                            ),
-                          ],
-                        ),
-                      ],
-                      if (incoming.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          AppLocalizations.of(context)!.incomingInterests(incoming.length),
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: text),
-                        ),
-                        ...incoming.map((a) {
-                          final l10n = AppLocalizations.of(context)!;
-                          final statusText = switch (a.status) {
-                            'pending' => l10n.statusPending,
-                            'chatting' => l10n.statusChatting,
-                            'waitlisted' => l10n.waitlisted,
-                            'active' => l10n.statusActive,
-                            'completed' => l10n.completed,
-                            'not_selected' => l10n.statusNotSelected,
-                            'rejected' => l10n.statusRejected,
-                            'withdrawn' => l10n.statusWithdrawn,
-                            'removed' => l10n.notifParticipantRemovedTitle,
-                            _ => a.status,
-                          };
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            Row(
                               children: [
-                                Row(
-                                  children: [
-                                    Icon(Icons.person_rounded,
-                                        size: 16, color: muted),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: FutureBuilder<String>(
-                                        future: _nameOf(a.applicantId),
-                                        builder: (ctx, snap) => Text(
-                                          snap.data ?? '…',
-                                          style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w700,
-                                              color: text),
-                                        ),
-                                      ),
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.softOf(context),
-                                        borderRadius:
-                                            BorderRadius.circular(8),
-                                      ),
-                                      child: Text(statusText,
-                                          style: TextStyle(
-                                              fontSize: 11, color: muted)),
-                                    ),
-                                  ],
-                                ),
-                                if (a.intro.isNotEmpty)
-                                  Padding(
-                                    padding:
-                                        const EdgeInsets.only(top: 3, left: 22),
-                                    child: Text(a.intro,
-                                        style: TextStyle(
-                                            fontSize: 12.5,
-                                            color: muted,
-                                            height: 1.35)),
+                                Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    gradient:
+                                        LinearGradient(colors: style.gradient),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
-                                Wrap(
-                                  spacing: 4,
-                                  children: [
-                                    if (a.status == 'pending' ||
-                                        a.status == 'waitlisted')
-                                      TextButton.icon(
-                                        onPressed: () => _startChat(a),
-                                        icon: const Icon(
-                                            Icons.chat_bubble_outline_rounded,
-                                            size: 16),
-                                        label: Text(l10n.startChat),
-                                      ),
-                                    if (a.status == 'chatting' ||
-                                        a.status == 'active')
-                                      TextButton.icon(
-                                        onPressed: () => _openAppChat(a),
-                                        icon: const Icon(
-                                            Icons.chat_bubble_rounded,
-                                            size: 16),
-                                        label: Text(l10n.chat),
-                                      ),
-                                    if (a.status == 'pending' ||
-                                        a.status == 'chatting' ||
-                                        a.status == 'waitlisted')
-                                      FilledButton(
-                                        style: FilledButton.styleFrom(
-                                          minimumSize: const Size(0, 44),
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 18),
-                                          shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                      AppRadius.pill)),
-                                        ),
-                                        onPressed: () => _select(a),
-                                        child: Text(l10n.selectPerson),
-                                      ),
-                                    if (a.status == 'pending' ||
-                                        a.status == 'chatting' ||
-                                        a.status == 'waitlisted')
-                                      TextButton(
-                                        onPressed: () => _reject(a),
-                                        child: Text(l10n.commonReject),
-                                      ),
-                                    if (a.status == 'active')
-                                      TextButton(
-                                        onPressed: () => _removeSelected(a),
-                                        child: Text(l10n.removeSelected),
-                                      ),
-                                  ],
+                                  child: Icon(style.icon,
+                                      color: Colors.white, size: 20),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    r.title,
+                                    style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: text),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: color.withOpacity(0.14),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    _statusLabel(effectiveStatus),
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: color),
+                                  ),
                                 ),
                               ],
                             ),
-                          );
-                        }),
-                      ],
-                      const SizedBox(height: 8),
-                      Wrap(
-                        alignment: WrapAlignment.end,
-                        children: [
-                          if (_isExpiredListing(r) ||
-                              r.status == 'closed')
-                            FilledButton.icon(
-                              onPressed: () => _republish(r),
-                              icon: const Icon(Icons.refresh_rounded,
-                                  size: 16),
-                              label: Text(
-                                  AppLocalizations.of(context)!.republish),
+                            const SizedBox(height: 8),
+                            Text(
+                              r.description,
+                              style: TextStyle(fontSize: 13, color: muted),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          if (r.status == 'open' && !r.isExpired) ...[
-                            if (r.isGroup)
-                              TextButton.icon(
-                                onPressed: () => _cancelEvent(r),
-                                icon: const Icon(Icons.event_busy_rounded,
-                                    size: 16),
-                                label: Text(
-                                    AppLocalizations.of(context)!.cancelEvent),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFFC62828),
+                            if (r.isGroup) ...[
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Icon(Icons.groups_rounded,
+                                      size: 16, color: muted),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '${AppLocalizations.of(context)!.participantsOf(
+                                      incoming
+                                          .where((a) => a.status == 'active')
+                                          .length,
+                                      r.capacity,
+                                    )} · ${AppLocalizations.of(context)!.comingCount(
+                                      incoming
+                                          .where((a) =>
+                                              a.status == 'active' &&
+                                              a.rsvp == 'yes')
+                                          .length,
+                                    )}',
+                                    style:
+                                        TextStyle(fontSize: 12, color: muted),
+                                  ),
+                                  const Spacer(),
+                                  TextButton.icon(
+                                    onPressed: () => Navigator.of(context)
+                                        .push(MaterialPageRoute(
+                                      builder: (_) =>
+                                          GroupChatScreen(request: r),
+                                    )),
+                                    icon: const Icon(Icons.forum_rounded,
+                                        size: 16),
+                                    label: Text(AppLocalizations.of(context)!
+                                        .groupChat),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            if (incoming.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              Text(
+                                AppLocalizations.of(context)!
+                                    .incomingInterests(incoming.length),
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: text),
+                              ),
+                              ...incoming.map((a) {
+                                final l10n = AppLocalizations.of(context)!;
+                                final statusText = switch (a.status) {
+                                  'pending' => l10n.statusPending,
+                                  'chatting' => l10n.statusChatting,
+                                  'waitlisted' => l10n.waitlisted,
+                                  'active' => l10n.statusActive,
+                                  'completed' => l10n.completed,
+                                  'not_selected' => l10n.statusNotSelected,
+                                  'rejected' => l10n.statusRejected,
+                                  'withdrawn' => l10n.statusWithdrawn,
+                                  'removed' =>
+                                    l10n.notifParticipantRemovedTitle,
+                                  _ => a.status,
+                                };
+                                return Padding(
+                                  padding: const EdgeInsets.only(top: 10),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Icon(Icons.person_rounded,
+                                              size: 16, color: muted),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: InkWell(
+                                              onTap: () =>
+                                                  Navigator.of(context).push(
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      PublicProfileScreen(
+                                                    uid: a.applicantId,
+                                                    fallbackName:
+                                                        _names[a.applicantId] ??
+                                                            '',
+                                                  ),
+                                                ),
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 4),
+                                                child: FutureBuilder<String>(
+                                                  future:
+                                                      _nameOf(a.applicantId),
+                                                  builder: (ctx, snap) => Text(
+                                                    snap.data ?? '…',
+                                                    style: TextStyle(
+                                                        fontSize: 13,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: text,
+                                                        decoration:
+                                                            TextDecoration
+                                                                .underline,
+                                                        decorationColor:
+                                                            AppColors.borderOf(
+                                                                context)),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 3),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.softOf(context),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Text(statusText,
+                                                style: TextStyle(
+                                                    fontSize: 11,
+                                                    color: muted)),
+                                          ),
+                                        ],
+                                      ),
+                                      if (a.intro.isNotEmpty)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                              top: 3, left: 22),
+                                          child: DemoStore
+                                                  .instance.translateMessages
+                                              ? TranslatableText(
+                                                  original: a.intro,
+                                                  style: TextStyle(
+                                                      fontSize: 12.5,
+                                                      color: muted,
+                                                      height: 1.35),
+                                                  mutedColor: muted,
+                                                )
+                                              : Text(a.intro,
+                                                  style: TextStyle(
+                                                      fontSize: 12.5,
+                                                      color: muted,
+                                                      height: 1.35)),
+                                        ),
+                                      Wrap(
+                                        spacing: 4,
+                                        children: [
+                                          if (a.status == 'pending' ||
+                                              a.status == 'waitlisted')
+                                            TextButton.icon(
+                                              onPressed: () => _startChat(a),
+                                              icon: const Icon(
+                                                  Icons
+                                                      .chat_bubble_outline_rounded,
+                                                  size: 16),
+                                              label: Text(l10n.startChat),
+                                            ),
+                                          if (a.status == 'chatting' ||
+                                              a.status == 'active')
+                                            TextButton.icon(
+                                              onPressed: () => _openAppChat(a),
+                                              icon: const Icon(
+                                                  Icons.chat_bubble_rounded,
+                                                  size: 16),
+                                              label: Text(l10n.chat),
+                                            ),
+                                          if (a.status == 'pending' ||
+                                              a.status == 'chatting' ||
+                                              a.status == 'waitlisted')
+                                            FilledButton(
+                                              style: FilledButton.styleFrom(
+                                                minimumSize: const Size(0, 44),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 18),
+                                                shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            AppRadius.pill)),
+                                              ),
+                                              onPressed: listingFull
+                                                  ? null
+                                                  : () => _select(a),
+                                              child: Text(listingFull
+                                                  ? l10n.groupFull
+                                                  : l10n.selectPerson),
+                                            ),
+                                          if (a.status == 'pending' ||
+                                              a.status == 'chatting' ||
+                                              a.status == 'waitlisted')
+                                            TextButton(
+                                              onPressed: () => _reject(a),
+                                              child: Text(l10n.commonReject),
+                                            ),
+                                          if (a.status == 'active')
+                                            TextButton(
+                                              onPressed: () =>
+                                                  _removeSelected(a),
+                                              child: Text(l10n.removeSelected),
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                            ],
+                            const SizedBox(height: 8),
+                            Wrap(
+                              alignment: WrapAlignment.end,
+                              children: [
+                                if (_isExpiredListing(r) ||
+                                    r.status == 'closed')
+                                  FilledButton.icon(
+                                    onPressed: () => _republish(r),
+                                    icon: const Icon(Icons.refresh_rounded,
+                                        size: 16),
+                                    label: Text(AppLocalizations.of(context)!
+                                        .republish),
+                                  ),
+                                if (r.status == 'open' && !r.isExpired) ...[
+                                  if (r.isGroup)
+                                    TextButton.icon(
+                                      onPressed: () => _cancelEvent(r),
+                                      icon: const Icon(Icons.event_busy_rounded,
+                                          size: 16),
+                                      label: Text(AppLocalizations.of(context)!
+                                          .cancelEvent),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor:
+                                            const Color(0xFFC62828),
+                                      ),
+                                    ),
+                                  TextButton.icon(
+                                    onPressed: () => _close(r),
+                                    icon: const Icon(Icons.lock_outline_rounded,
+                                        size: 16),
+                                    label: Text(AppLocalizations.of(context)!
+                                        .commonClose),
+                                  ),
+                                  TextButton.icon(
+                                    onPressed: () => showDialog<bool>(
+                                      context: context,
+                                      builder: (_) =>
+                                          RequestFormDialog(existing: r),
+                                    ),
+                                    icon: const Icon(Icons.edit_rounded,
+                                        size: 16),
+                                    label: Text(AppLocalizations.of(context)!
+                                        .commonEdit),
+                                  ),
+                                ],
+                                TextButton.icon(
+                                  onPressed: () => _delete(r),
+                                  icon: const Icon(Icons.delete_outline_rounded,
+                                      size: 16),
+                                  label: Text(AppLocalizations.of(context)!
+                                      .commonDelete),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: const Color(0xFFC62828),
+                                  ),
                                 ),
-                              ),
-                            TextButton.icon(
-                              onPressed: () => _close(r),
-                              icon: const Icon(Icons.lock_outline_rounded, size: 16),
-                              label: Text(AppLocalizations.of(context)!.commonClose),
-                            ),
-                            TextButton.icon(
-                              onPressed: () => showDialog<bool>(
-                                context: context,
-                                builder: (_) => RequestFormDialog(existing: r),
-                              ),
-                              icon: const Icon(Icons.edit_rounded, size: 16),
-                              label: Text(AppLocalizations.of(context)!.commonEdit),
+                              ],
                             ),
                           ],
-                          TextButton.icon(
-                            onPressed: () => _delete(r),
-                            icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                            label: Text(AppLocalizations.of(context)!.commonDelete),
-                            style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFFC62828),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),

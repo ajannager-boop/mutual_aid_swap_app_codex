@@ -12,13 +12,17 @@ import '../../l10n/app_localizations.dart';
 /// city-level [Place]; free text alone never changes the selection, so
 /// stored coordinates always come from a real place.
 class PlacePicker extends StatefulWidget {
-  final Place initialPlace;
+  /// Null = no city chosen yet. The picker must never invent a
+  /// default city (previously Eindhoven) for users elsewhere.
+  final Place? initialPlace;
   final ValueChanged<Place> onChanged;
+  final String? errorText;
 
   const PlacePicker({
     super.key,
     required this.initialPlace,
     required this.onChanged,
+    this.errorText,
   });
 
   @override
@@ -37,7 +41,7 @@ class _PlacePickerState extends State<PlacePicker> {
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.initialPlace.label);
+    _controller = TextEditingController(text: widget.initialPlace?.label ?? '');
   }
 
   @override
@@ -88,8 +92,7 @@ class _PlacePickerState extends State<PlacePicker> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
             Scrollable.ensureVisible(context,
-                duration: const Duration(milliseconds: 250),
-                alignment: 0.15);
+                duration: const Duration(milliseconds: 250), alignment: 0.15);
           }
         });
       } catch (_) {
@@ -135,6 +138,7 @@ class _PlacePickerState extends State<PlacePicker> {
           decoration: InputDecoration(
             labelText: l10n.location,
             hintText: l10n.placeSearchHint,
+            errorText: widget.errorText,
             prefixIcon:
                 Icon(Icons.location_on_outlined, color: AppColors.textMuted),
             suffixIcon: _searching
@@ -158,7 +162,8 @@ class _PlacePickerState extends State<PlacePicker> {
               const SizedBox(width: 5),
               Expanded(
                 child: Text(l10n.locationPrivacyNote,
-                    style: TextStyle(fontSize: 11.5, color: muted, height: 1.3)),
+                    style:
+                        TextStyle(fontSize: 11.5, color: muted, height: 1.3)),
               ),
             ],
           ),
