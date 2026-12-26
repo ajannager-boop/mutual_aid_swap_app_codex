@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/demo/demo_store.dart';
@@ -16,6 +18,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/error_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/safety_menu.dart';
+import 'public_profile_screen.dart';
 import 'request_detail_screen.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
@@ -38,6 +41,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _scrollController = ScrollController();
   DateTime? _readMarkedThrough;
   late Stream<List<MessageModel>> _messages;
+  StreamSubscription<List<ApplicationModel>>? _appSub;
+  String _partnerName = '';
+  int _activeCount = 0;
+  DateTime? _lastPartnerActivity;
 
   Stream<List<MessageModel>> _watch() => ref
       .read(messageRepositoryProvider)
@@ -51,14 +58,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void _markSeen(List<MessageModel> list) {
     DateTime? latest;
     for (final m in list) {
+      if (m.senderId == _otherUid &&
+          (_lastPartnerActivity == null ||
+              m.createdAt.isAfter(_lastPartnerActivity!))) {
+        // Field update only; the StreamBuilder rebuild that
+        // delivered this list renders the header with it.
+        _lastPartnerActivity = m.createdAt;
+      }
+    }
+    for (final m in list) {
       if (m.senderId != _uid &&
           (latest == null || m.createdAt.isAfter(latest))) {
         latest = m.createdAt;
       }
     }
     if (latest == null) return;
-    if (_readMarkedThrough != null &&
-        !_readMarkedThrough!.isBefore(latest)) {
+    if (_readMarkedThrough != null && !_readMarkedThrough!.isBefore(latest)) {
       return;
     }
     _readMarkedThrough = latest;
@@ -76,9 +91,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   bool get _isOwner => _uid == widget.application.ownerId;
-  String get _otherUid => _isOwner
-      ? widget.application.applicantId
-      : widget.application.ownerId;
+  String get _otherUid =>
+      _isOwner ? widget.application.applicantId : widget.application.ownerId;
   bool get _otherBlocked => DemoStore.instance.isBlocked(_otherUid);
   bool get _canWrite =>
       !_otherBlocked &&
@@ -155,13 +169,83 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void initState() {
     super.initState();
     _messages = _watch();
-    ref
-        .read(personalRepositoryProvider)
-        .markRead(_uid, widget.application.id);
+    ref.read(personalRepositoryProvider).markRead(_uid, widget.application.id);
+    _partnerName = _isOwner ? '' : widget.request.ownerName;
+    _loadPartnerName();
+    // Live status + capacity: the constructor snapshot goes stale
+    // when the other side selects/waitlists/completes, and Select
+    // must disable once the listing is full.
+    _appSub = ref
+        .read(applicationRepositoryProvider)
+        .watchApplications(_uid)
+        .listen((apps) {
+      if (!mounted) return;
+      var active = 0;
+      String? status;
+      for (final a in apps) {
+        if (a.requestId != widget.request.id) continue;
+        if (a.status == 'active') active++;
+        if (a.id == widget.application.id) status = a.status;
+      }
+      setState(() {
+        _activeCount = active;
+        if (status != null) _status = status;
+      });
+    }, onError: (_) {});
+  }
+
+  Future<void> _loadPartnerName() async {
+    if (_partnerName.isNotEmpty) return;
+    try {
+      final user = await ref.read(userRepositoryProvider).getUser(_otherUid);
+      if (mounted && user != null && user.name.isNotEmpty) {
+        setState(() => _partnerName = user.name);
+        return;
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _partnerName = switch (_otherUid) {
+        'seed-demo-7' => 'Ayşe K.',
+        'seed-demo-5' => 'Jonas B.',
+        'seed-demo-group' => 'Elif D.',
+        _ => AppLocalizations.of(context)?.userFallback ?? '',
+      };
+    });
+  }
+
+  String _statusLine(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final status = switch (_status) {
+      'pending' => l10n.statusPending,
+      'chatting' => l10n.statusChatting,
+      'active' => l10n.statusActive,
+      'waitlisted' => l10n.waitlisted,
+      'completed' => l10n.completed,
+      'not_selected' => l10n.statusNotSelected,
+      'rejected' => l10n.statusRejected,
+      'withdrawn' => l10n.statusWithdrawn,
+      'removed' => l10n.notifParticipantRemovedTitle,
+      _ => _status,
+    };
+    // Honest activity only: last message from the partner in this
+    // thread, never a fake "Online" presence.
+    final last = _lastPartnerActivity;
+    if (last == null) return status;
+    final diff = DateTime.now().difference(last);
+    final ago = diff.inMinutes < 1
+        ? l10n.timeNow
+        : diff.inMinutes < 60
+            ? l10n.minutesAgo(diff.inMinutes)
+            : diff.inHours < 24
+                ? l10n.hoursAgo(diff.inHours)
+                : l10n.daysAgo(diff.inDays);
+    return '$status · $ago';
   }
 
   @override
   void dispose() {
+    _appSub?.cancel();
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -275,15 +359,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final stars = await showDialog<int>(
       context: context,
       builder: (ctx) {
-        var selected = 5;
+        // No pre-selected stars: rating must be an explicit tap,
+        // and completing without a rating is a first-class choice.
+        var selected = 0;
         return StatefulBuilder(
           builder: (ctx, setSt) => AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Text(AppLocalizations.of(ctx)!.completeHelpTitle),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(AppLocalizations.of(ctx)!.howWasExperience),
+                const SizedBox(height: 4),
+                Text(AppLocalizations.of(ctx)!.ratingPickStars,
+                    style: TextStyle(
+                        fontSize: 12.5, color: AppColors.mutedOf(ctx))),
                 const SizedBox(height: 10),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -291,8 +382,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     return IconButton(
                       tooltip: '${i + 1}/5',
                       icon: Icon(
-                        i < selected ? Icons.star_rounded : Icons.star_outline_rounded,
-                        color: const Color(0xFFFFB300),
+                        i < selected
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        color: AppColors.amberOf(ctx),
                         size: 30,
                       ),
                       onPressed: () => setSt(() => selected = i + 1),
@@ -312,8 +405,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ],
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(ctx)!.commonCancel)),
-              FilledButton(onPressed: () => Navigator.pop(ctx, selected), child: Text(AppLocalizations.of(ctx)!.commonComplete)),
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(AppLocalizations.of(ctx)!.commonCancel)),
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx, -1),
+                  child: Text(AppLocalizations.of(ctx)!.skipRating)),
+              FilledButton(
+                  onPressed:
+                      selected == 0 ? null : () => Navigator.pop(ctx, selected),
+                  child: Text(AppLocalizations.of(ctx)!.commonComplete)),
             ],
           ),
         );
@@ -354,18 +455,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         }
       } catch (_) {}
     }
-    // Rate the other party, never yourself.
+    // Rate the other party, never yourself. stars == -1 means the
+    // user explicitly skipped rating; completion still counts.
     final otherUid = _uid == widget.application.ownerId
         ? widget.application.applicantId
         : widget.application.ownerId;
-    await ref.read(ratingRepositoryProvider).addRating(
-          applicationId: widget.application.id,
-          requestId: widget.request.id,
-          fromUid: _uid,
-          toUid: otherUid,
-          stars: stars,
-          comment: commentController.text.trim(),
-        );
+    if (stars > 0) {
+      await ref.read(ratingRepositoryProvider).addRating(
+            applicationId: widget.application.id,
+            requestId: widget.request.id,
+            fromUid: _uid,
+            toUid: otherUid,
+            stars: stars,
+            comment: commentController.text.trim(),
+          );
+    }
     await ref.read(notificationRepositoryProvider).notify(
           recipientId: otherUid,
           type: NotificationType.helpCompleted,
@@ -375,11 +479,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           listingId: widget.request.id,
           listingTitle: widget.request.title,
           applicationId: widget.application.id,
-          stars: stars,
+          stars: stars > 0 ? stars : 0,
         );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context)!.connectionCompletedThanks)),
+      SnackBar(
+          content:
+              Text(AppLocalizations.of(context)!.connectionCompletedThanks)),
     );
     Navigator.of(context).pop();
   }
@@ -389,42 +495,45 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final surface = AppColors.surfaceOf(context);
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
-    final isCompleted = _status == 'completed';
     return Scaffold(
       appBar: AppBar(
-        title: GestureDetector(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => RequestDetailScreen(request: widget.request),
-            ),
-          ),
-          child: Column(
+        title: Column(
           children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    widget.request.title,
-                    style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w700),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+            GestureDetector(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => PublicProfileScreen(
+                      uid: _otherUid, fallbackName: _partnerName),
                 ),
-                const SizedBox(width: 4),
-                const Icon(Icons.open_in_new_rounded, size: 13),
-              ],
+              ),
+              child: Text(
+                _partnerName.isEmpty
+                    ? AppLocalizations.of(context)!.chat
+                    : AppLocalizations.of(context)!
+                        .chatWithPartner(_partnerName),
+                style:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-            Text(
-              isCompleted ? AppLocalizations.of(context)!.completed : AppLocalizations.of(context)!.online,
-              style: TextStyle(
-                fontSize: 11,
-                color: isCompleted ? AppColors.primary : AppColors.primaryLight,
+            GestureDetector(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => RequestDetailScreen(request: widget.request),
+                ),
+              ),
+              child: Text(
+                '${widget.request.title} · ${_statusLine(context)}',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: AppColors.primaryOf(context),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
-          ),
         ),
         actions: [
           if (_status == 'active')
@@ -448,6 +557,40 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ),
       body: Column(
         children: [
+          if (widget.application.intro.isNotEmpty)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.softOf(context),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.borderOf(context)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppLocalizations.of(context)!.partnerIntroLabel,
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primaryOf(context)),
+                  ),
+                  const SizedBox(height: 4),
+                  if (DemoStore.instance.translateMessages)
+                    TranslatableText(
+                      original: widget.application.intro,
+                      style: TextStyle(fontSize: 13, height: 1.4, color: text),
+                      mutedColor: muted,
+                    )
+                  else
+                    Text(widget.application.intro,
+                        style:
+                            TextStyle(fontSize: 13, height: 1.4, color: text)),
+                ],
+              ),
+            ),
           Expanded(
             child: StreamBuilder<List<MessageModel>>(
               stream: _messages,
@@ -481,63 +624,68 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         if (separator != null)
                           ChatSeparatorLabel(separator: separator),
                         Align(
-                      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-                      child: GestureDetector(
-                        onLongPress: () => showMessageActions(
-                          context,
-                          message: m,
-                          listingId: widget.request.id,
-                          reporterId: _uid,
-                          scope: 'application',
-                          scopeId: widget.application.id,
-                        ),
-                        child: Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        constraints: BoxConstraints(
-                          maxWidth: MediaQuery.of(context).size.width * 0.75,
-                        ),
-                        decoration: BoxDecoration(
-                          color: mine ? AppColors.primary : surface,
-                          borderRadius: BorderRadius.only(
-                            topLeft: const Radius.circular(18),
-                            topRight: const Radius.circular(18),
-                            bottomLeft: Radius.circular(mine ? 18 : 4),
-                            bottomRight: Radius.circular(mine ? 4 : 18),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (m.isPhoto)
-                              ChatPhotoBubble(messageId: m.id)
-                            else if (!mine &&
-                                DemoStore.instance.translateMessages)
-                              TranslatableText(
-                                key: ValueKey('tr-${m.id}'),
-                                original: m.text,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  height: 1.35,
-                                  color: text,
-                                ),
-                                mutedColor: muted,
-                              )
-                            else
-                              LinkifiedText(
-                                text: m.text,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  height: 1.35,
-                                  color: mine ? Colors.white : text,
-                                ),
-                                linkColor:
-                                    mine ? Colors.white : AppColors.primary,
+                          alignment: mine
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
+                          child: GestureDetector(
+                            onLongPress: () => showMessageActions(
+                              context,
+                              message: m,
+                              listingId: widget.request.id,
+                              reporterId: _uid,
+                              scope: 'application',
+                              scopeId: widget.application.id,
+                            ),
+                            child: Container(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 10),
+                              constraints: BoxConstraints(
+                                maxWidth:
+                                    MediaQuery.of(context).size.width * 0.75,
                               ),
-                          ],
-                        ),
-                        ),
-                      ),
+                              decoration: BoxDecoration(
+                                color: mine ? AppColors.primary : surface,
+                                borderRadius: BorderRadius.only(
+                                  topLeft: const Radius.circular(18),
+                                  topRight: const Radius.circular(18),
+                                  bottomLeft: Radius.circular(mine ? 18 : 4),
+                                  bottomRight: Radius.circular(mine ? 4 : 18),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (m.isPhoto)
+                                    ChatPhotoBubble(messageId: m.id)
+                                  else if (!mine &&
+                                      DemoStore.instance.translateMessages)
+                                    TranslatableText(
+                                      key: ValueKey('tr-${m.id}'),
+                                      original: m.text,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        height: 1.35,
+                                        color: text,
+                                      ),
+                                      mutedColor: muted,
+                                    )
+                                  else
+                                    LinkifiedText(
+                                      text: m.text,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        height: 1.35,
+                                        color: mine ? Colors.white : text,
+                                      ),
+                                      linkColor: mine
+                                          ? Colors.white
+                                          : AppColors.primary,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     );
@@ -552,9 +700,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: _select,
+                  onPressed:
+                      _activeCount >= widget.request.capacity ? null : _select,
                   icon: const Icon(Icons.handshake_rounded, size: 18),
-                  label: Text(AppLocalizations.of(context)!.selectPerson),
+                  label: Text(_activeCount >= widget.request.capacity
+                      ? AppLocalizations.of(context)!.groupFull
+                      : AppLocalizations.of(context)!.selectPerson),
                 ),
               ),
             ),
@@ -564,7 +715,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               child: Text(
                   _otherBlocked
                       ? AppLocalizations.of(context)!.blockedChatNote
-                      : AppLocalizations.of(context)!.chatClosedNote,
+                      : _status == 'waitlisted'
+                          ? AppLocalizations.of(context)!.ownStatusWaitlisted
+                          : AppLocalizations.of(context)!.chatClosedNote,
                   style: TextStyle(fontSize: 12.5, color: muted)),
             ),
           SafeArea(
@@ -585,7 +738,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
                       decoration: InputDecoration(
-                        hintText: AppLocalizations.of(context)!.writeMessageHint,
+                        hintText:
+                            AppLocalizations.of(context)!.writeMessageHint,
                         hintStyle: TextStyle(color: muted),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
@@ -604,7 +758,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ),
                     child: IconButton(
                       tooltip: AppLocalizations.of(context)!.sendMessage,
-                      icon: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+                      icon: const Icon(Icons.send_rounded,
+                          color: Colors.white, size: 20),
                       onPressed: _canWrite ? _send : null,
                     ),
                   ),
@@ -617,4 +772,3 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 }
-

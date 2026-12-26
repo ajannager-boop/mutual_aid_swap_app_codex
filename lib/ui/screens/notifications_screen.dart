@@ -7,6 +7,8 @@ import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/error_state.dart';
+import 'chat_screen.dart';
+import 'group_chat_screen.dart';
 import 'my_requests_screen.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
@@ -25,7 +27,6 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 }
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
-  bool _markedRead = false;
   late Stream<List<AppNotification>> _notifications;
 
   Stream<List<AppNotification>> _watch() =>
@@ -38,6 +39,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     super.initState();
     _notifications = _watch();
   }
+
   final Map<String, String> _translatedTitles = {};
   final Set<String> _translating = {};
 
@@ -63,9 +65,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   String _titleOf(AppNotification n) =>
       _translatedTitles[n.id] ?? n.listingTitle;
 
-  String get _uid => DemoStore.instance.demoMode
-      ? DemoStore.demoUid
-      : currentFirebaseUid();
+  String get _uid =>
+      DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
 
   String _time(DateTime d) {
     final l10n = AppLocalizations.of(context)!;
@@ -102,7 +103,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         ),
       NotificationType.helpCompleted => (
           title: l10n.notifHelpCompletedTitle,
-          body: l10n.notifHelpCompletedBody(actor, _titleOf(n), n.stars),
+          body: n.stars > 0
+              ? l10n.notifHelpCompletedBody(actor, _titleOf(n), n.stars)
+              : l10n.notifHelpCompletedNoStarsBody(actor, _titleOf(n)),
           icon: Icons.celebration_rounded,
         ),
       NotificationType.listingExpired => (
@@ -160,6 +163,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           body: l10n.notifListingRepublishedBody(_titleOf(n)),
           icon: Icons.autorenew_rounded,
         ),
+      NotificationType.eventNoShow => (
+          title: l10n.notifEventNoShowTitle,
+          body: l10n.notifEventNoShowBody(_titleOf(n)),
+          icon: Icons.event_busy_rounded,
+        ),
       NotificationType.spotOpened => (
           title: l10n.notifSpotOpenedTitle,
           body: l10n.notifSpotOpenedBody(_titleOf(n)),
@@ -173,7 +181,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     };
   }
 
-  void _open(AppNotification n) {
+  Future<void> _open(AppNotification n) async {
+    // Tapping marks exactly this notification read; merely opening
+    // the inbox no longer clears everything.
+    if (!n.read) {
+      ref.read(notificationRepositoryProvider).markRead(_uid, n.id);
+    }
     // Owner-action events land on My Listings, focused on the
     // listing's incoming-interest section — not the public detail.
     if (n.type == NotificationType.applicationReceived ||
@@ -187,6 +200,59 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       );
       return;
     }
+    // Exact-thread routing where the event identifies a connection:
+    // resolve the application + listing and open that chat/group
+    // directly instead of dropping the user on a bucket.
+    const threadTypes = {
+      NotificationType.messageReceived,
+      NotificationType.chatStarted,
+      NotificationType.applicationAccepted,
+      NotificationType.helpCompleted,
+      NotificationType.groupMessage,
+      NotificationType.eventReminder,
+      NotificationType.eventCompleted,
+    };
+    if (threadTypes.contains(n.type) && n.listingId.isNotEmpty) {
+      try {
+        final listings =
+            await ref.read(requestRepositoryProvider).watchRequests().first;
+        final listing = listings.where((r) => r.id == n.listingId).firstOrNull;
+        if (listing != null && mounted) {
+          final apps = await ref
+              .read(applicationRepositoryProvider)
+              .watchApplications(_uid)
+              .first;
+          final app = apps
+              .where((a) =>
+                  a.id == n.applicationId ||
+                  (n.applicationId.isEmpty &&
+                      a.requestId == n.listingId &&
+                      a.applicantId == _uid))
+              .firstOrNull;
+          if (!mounted) return;
+          final groupThread = listing.isGroup &&
+              (n.type == NotificationType.groupMessage ||
+                  n.type == NotificationType.eventReminder ||
+                  n.type == NotificationType.eventCompleted ||
+                  (app != null &&
+                      (app.status == 'active' || app.status == 'completed')));
+          if (groupThread) {
+            Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => GroupChatScreen(request: listing)));
+            return;
+          }
+          if (app != null) {
+            Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) =>
+                    ChatScreen(request: listing, application: app)));
+            return;
+          }
+        }
+      } catch (_) {
+        // Fall through to bucket routing below.
+      }
+      if (!mounted) return;
+    }
     // Applicant/connection events land on the Connections tab.
     if (n.type == NotificationType.applicationAccepted ||
         n.type == NotificationType.applicationRejected ||
@@ -195,6 +261,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         n.type == NotificationType.eventReminder ||
         n.type == NotificationType.eventCancelled ||
         n.type == NotificationType.participantRemoved ||
+        n.type == NotificationType.eventNoShow ||
         n.type == NotificationType.helpCompleted ||
         n.type == NotificationType.eventCompleted ||
         n.type == NotificationType.chatStarted ||
@@ -206,6 +273,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         NotificationType.applicationRejected ||
         NotificationType.eventCancelled ||
         NotificationType.participantRemoved ||
+        NotificationType.eventNoShow ||
         NotificationType.helpCompleted ||
         NotificationType.eventCompleted ||
         NotificationType.listingClosed =>
@@ -227,7 +295,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final muted = AppColors.mutedOf(context);
     final surface = AppColors.surfaceOf(context);
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)!.notifications)),
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context)!.notifications),
+        actions: [
+          TextButton(
+            onPressed: () =>
+                ref.read(notificationRepositoryProvider).markAllRead(_uid),
+            child: Text(AppLocalizations.of(context)!.markAllRead),
+          ),
+        ],
+      ),
       body: StreamBuilder<List<AppNotification>>(
         stream: _notifications,
         builder: (context, snap) {
@@ -235,12 +312,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           if (snap.hasData) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) _ensureTitlesTranslated(list);
-            });
-          }
-          if (snap.hasData && !_markedRead) {
-            _markedRead = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              ref.read(notificationRepositoryProvider).markAllRead(_uid);
             });
           }
           if (snap.hasError && list.isEmpty) {
@@ -268,75 +339,75 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Material(
-                color: surface,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                child: InkWell(
+                  color: surface,
                   borderRadius: BorderRadius.circular(AppRadius.lg),
-                  onTap: () => _open(n),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.12),
-                            borderRadius: BorderRadius.circular(10),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    onTap: () => _open(n),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              rendered.icon,
+                              color: AppColors.primaryOf(context),
+                              size: 20,
+                            ),
                           ),
-                          child: Icon(
-                            rendered.icon,
-                            color: AppColors.primary,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      rendered.title,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: text,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        rendered.title,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          color: text,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  if (!n.read)
-                                    Container(
-                                      width: 8,
-                                      height: 8,
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFFE53935),
-                                        shape: BoxShape.circle,
+                                    if (!n.read)
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: const BoxDecoration(
+                                          color: AppColors.badgeRed,
+                                          shape: BoxShape.circle,
+                                        ),
                                       ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                rendered.body,
-                                style: TextStyle(
-                                    fontSize: 13, color: muted, height: 1.3),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                _time(n.createdAt),
-                                style: TextStyle(fontSize: 11, color: muted),
-                              ),
-                            ],
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  rendered.body,
+                                  style: TextStyle(
+                                      fontSize: 13, color: muted, height: 1.3),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _time(n.createdAt),
+                                  style: TextStyle(fontSize: 11, color: muted),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
                 ),
               );
             },

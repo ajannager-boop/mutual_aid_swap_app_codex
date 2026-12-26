@@ -58,16 +58,13 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
       }
     }
     if (latest == null) return;
-    if (_readMarkedThrough != null &&
-        !_readMarkedThrough!.isBefore(latest)) {
+    if (_readMarkedThrough != null && !_readMarkedThrough!.isBefore(latest)) {
       return;
     }
     _readMarkedThrough = latest;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref
-          .read(personalRepositoryProvider)
-          .markRead(_uid, 'group_${_req.id}');
+      ref.read(personalRepositoryProvider).markRead(_uid, 'group_${_req.id}');
     });
   }
 
@@ -85,15 +82,28 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
       ? _req.participants
       : [_req.ownerId, if (_myApp?.status == 'active') _uid];
 
+  bool get _isOrganizer => _uid == _req.ownerId;
+
+  /// Composer is only for the organizer and selected participants
+  /// who are still in the group. Removed, waitlisted, pending and
+  /// non-participant viewers get a read-only thread with an
+  /// explanation instead of a composer that fails on send.
+  bool get _canWrite {
+    if (_isOrganizer) return _req.isOpen || _req.status == 'closed';
+    final status = _myApp?.status;
+    return (status == 'active' || status == 'completed') &&
+        _participants.contains(_uid) &&
+        !DemoStore.instance.isBlocked(_req.ownerId);
+  }
+
   @override
   void initState() {
     super.initState();
     _req = widget.request;
     _messages = _watch();
-    ref
-        .read(personalRepositoryProvider)
-        .markRead(_uid, 'group_${_req.id}');
-    _reqSub = ref.read(requestRepositoryProvider).watchRequests().listen((list) {
+    ref.read(personalRepositoryProvider).markRead(_uid, 'group_${_req.id}');
+    _reqSub =
+        ref.read(requestRepositoryProvider).watchRequests().listen((list) {
       for (final r in list) {
         if (r.id == _req.id && mounted) setState(() => _req = r);
       }
@@ -115,7 +125,8 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     var name = '';
     if (!DemoStore.instance.demoMode) {
       try {
-        name = (await ref.read(userRepositoryProvider).getUser(uid))?.name ?? '';
+        name =
+            (await ref.read(userRepositoryProvider).getUser(uid))?.name ?? '';
       } catch (_) {}
     }
     if (name.isEmpty) {
@@ -170,8 +181,8 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
           applicationId: app?.id ?? '',
         );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.participantRemovedSnack)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.participantRemovedSnack)));
   }
 
   void _showMembers() {
@@ -233,9 +244,8 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     );
   }
 
-  String get _uid => DemoStore.instance.demoMode
-      ? DemoStore.demoUid
-      : currentFirebaseUid();
+  String get _uid =>
+      DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
 
   String get _myName => DemoStore.instance.demoMode
       ? DemoStore.instance.profileName
@@ -254,7 +264,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
 
   Future<void> _send() async {
     final text = _controller.text.trim();
-    if (text.isEmpty || _sending) return;
+    if (text.isEmpty || _sending || !_canWrite) return;
     _sending = true;
     try {
       await _sendInner(text);
@@ -371,12 +381,32 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
   List<ApplicationModel> get _listingApps =>
       _apps.where((a) => a.requestId == _req.id).toList();
 
-  bool get _isOrganizer => _uid == _req.ownerId;
-
   Future<void> _completeEvent() async {
     final l10n = AppLocalizations.of(context)!;
-    final active =
-        _listingApps.where((a) => a.status == 'active').toList();
+    final active = _listingApps.where((a) => a.status == 'active').toList();
+    if (active.isEmpty) return;
+    // Guardrail: completing before the event time is almost always
+    // a mistake (it closes the group and asks who came), so it
+    // needs an explicit confirmation.
+    final eventAt = _req.eventAt;
+    if (eventAt != null && eventAt.isAfter(DateTime.now())) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.completeEventEarlyTitle),
+          content: Text(l10n.completeEventEarlyBody),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(l10n.commonCancel)),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(l10n.completeEvent)),
+          ],
+        ),
+      );
+      if (proceed != true || !mounted) return;
+    }
     final names = <String, String>{};
     for (final app in active) {
       names[app.id] = await _nameOf(app.applicantId);
@@ -441,13 +471,14 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
               applicationId: app.id,
             );
       } else {
-        // No-show: no rating either way.
+        // No-show: no rating either way, and the notification
+        // says "not attended", not "removed from group".
         await ref
             .read(applicationRepositoryProvider)
             .setStatus(app.id, 'removed');
         ref.read(notificationRepositoryProvider).notify(
               recipientId: app.applicantId,
-              type: NotificationType.participantRemoved,
+              type: NotificationType.eventNoShow,
               actorId: _uid,
               actorName: _myName,
               listingId: _req.id,
@@ -476,8 +507,8 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     }
     await ref.read(requestRepositoryProvider).setStatus(_req.id, 'closed');
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.eventCompletedSnack)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.eventCompletedSnack)));
     _showRatingSheet(attended);
   }
 
@@ -503,17 +534,13 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                    _isOrganizer
-                        ? l10n.rateParticipants
-                        : l10n.rateOrganizer,
+                Text(_isOrganizer ? l10n.rateParticipants : l10n.rateOrganizer,
                     style: const TextStyle(
                         fontSize: 17, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
                 Text(l10n.tapStarsHint,
                     style: TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.mutedOf(context))),
+                        fontSize: 12.5, color: AppColors.mutedOf(context))),
                 const SizedBox(height: 12),
                 for (final (app, _, name) in targets)
                   Padding(
@@ -535,7 +562,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                               (stars[app.id] ?? 0) >= i
                                   ? Icons.star_rounded
                                   : Icons.star_border_rounded,
-                              color: const Color(0xFFF9A825),
+                              color: AppColors.amberOf(context),
                             ),
                             onPressed: () =>
                                 setSheetState(() => stars[app.id] = i),
@@ -544,6 +571,13 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                     ),
                   ),
                 const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: Text(l10n.skipRating),
+                  ),
+                ),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
@@ -574,8 +608,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                             if (!mounted) return;
                             setState(() {});
                             ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                    content: Text(l10n.ratingsSent)));
+                                SnackBar(content: Text(l10n.ratingsSent)));
                           },
                     child: Text(l10n.submitRatings),
                   ),
@@ -711,63 +744,69 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                         if (separator != null)
                           ChatSeparatorLabel(separator: separator),
                         Align(
-                      alignment:
-                          mine ? Alignment.centerRight : Alignment.centerLeft,
-                      child: GestureDetector(
-                        onLongPress: () => showMessageActions(
-                          context,
-                          message: m,
-                          listingId: _req.id,
-                          reporterId: _uid,
-                          scope: 'group',
-                          scopeId: _req.id,
-                        ),
-                        child: Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 10),
-                        constraints: BoxConstraints(
-                            maxWidth: MediaQuery.of(context).size.width * 0.78),
-                        decoration: BoxDecoration(
-                          color: mine ? AppColors.primary : surface,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (!mine && m.senderName.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 3),
-                                child: Text(m.senderName,
-                                    style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.primary)),
+                          alignment: mine
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
+                          child: GestureDetector(
+                            onLongPress: () => showMessageActions(
+                              context,
+                              message: m,
+                              listingId: _req.id,
+                              reporterId: _uid,
+                              scope: 'group',
+                              scopeId: _req.id,
+                            ),
+                            child: Container(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 10),
+                              constraints: BoxConstraints(
+                                  maxWidth:
+                                      MediaQuery.of(context).size.width * 0.78),
+                              decoration: BoxDecoration(
+                                color: mine ? AppColors.primary : surface,
+                                borderRadius: BorderRadius.circular(18),
                               ),
-                            if (m.isPhoto)
-                              ChatPhotoBubble(messageId: m.id)
-                            else if (mine ||
-                                !DemoStore.instance.translateMessages)
-                              LinkifiedText(
-                                text: m.text,
-                                style: TextStyle(
-                                    color: mine ? Colors.white : text,
-                                    fontSize: 14,
-                                    height: 1.4),
-                                linkColor:
-                                    mine ? Colors.white : AppColors.primary,
-                              )
-                            else
-                              TranslatableText(
-                                original: m.text,
-                                style: TextStyle(
-                                    color: text, fontSize: 14, height: 1.4),
-                                mutedColor: muted,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (!mine && m.senderName.isNotEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 3),
+                                      child: Text(m.senderName,
+                                          style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w800,
+                                              color: AppColors.primaryOf(
+                                                  context))),
+                                    ),
+                                  if (m.isPhoto)
+                                    ChatPhotoBubble(messageId: m.id)
+                                  else if (mine ||
+                                      !DemoStore.instance.translateMessages)
+                                    LinkifiedText(
+                                      text: m.text,
+                                      style: TextStyle(
+                                          color: mine ? Colors.white : text,
+                                          fontSize: 14,
+                                          height: 1.4),
+                                      linkColor: mine
+                                          ? Colors.white
+                                          : AppColors.primaryOf(context),
+                                    )
+                                  else
+                                    TranslatableText(
+                                      original: m.text,
+                                      style: TextStyle(
+                                          color: text,
+                                          fontSize: 14,
+                                          height: 1.4),
+                                      mutedColor: muted,
+                                    ),
+                                ],
                               ),
-                          ],
-                        ),
-                        ),
-                      ),
+                            ),
+                          ),
                         ),
                       ],
                     );
@@ -780,24 +819,50 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
           if (_myApp?.status == 'active' && req.eventAt != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.event_available_rounded,
+                          size: 18, color: muted),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: Text(l10n.rsvpComing),
+                        selected: _myApp!.rsvp == 'yes',
+                        onSelected: (_) => ref
+                            .read(applicationRepositoryProvider)
+                            .setRsvp(_myApp!.id, 'yes'),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: Text(l10n.rsvpNotComing),
+                        selected: _myApp!.rsvp == 'no',
+                        onSelected: (_) => ref
+                            .read(applicationRepositoryProvider)
+                            .setRsvp(_myApp!.id, 'no'),
+                      ),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(l10n.rsvpHint,
+                        style: TextStyle(
+                            fontSize: 11.5, height: 1.35, color: muted)),
+                  ),
+                ],
+              ),
+            ),
+          if (!_canWrite)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Row(
                 children: [
-                  Icon(Icons.event_available_rounded, size: 18, color: muted),
-                  const SizedBox(width: 8),
-                  ChoiceChip(
-                    label: Text(l10n.rsvpComing),
-                    selected: _myApp!.rsvp == 'yes',
-                    onSelected: (_) => ref
-                        .read(applicationRepositoryProvider)
-                        .setRsvp(_myApp!.id, 'yes'),
-                  ),
-                  const SizedBox(width: 8),
-                  ChoiceChip(
-                    label: Text(l10n.rsvpNotComing),
-                    selected: _myApp!.rsvp == 'no',
-                    onSelected: (_) => ref
-                        .read(applicationRepositoryProvider)
-                        .setRsvp(_myApp!.id, 'no'),
+                  Icon(Icons.lock_outline_rounded, size: 16, color: muted),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(l10n.groupComposerClosed,
+                        style: TextStyle(fontSize: 12.5, color: muted)),
                   ),
                 ],
               ),
@@ -810,10 +875,11 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                   IconButton(
                     tooltip: l10n.sendPhoto,
                     icon: const Icon(Icons.photo_outlined),
-                    onPressed: _sendPhoto,
+                    onPressed: _canWrite ? _sendPhoto : null,
                   ),
                   Expanded(
                     child: TextField(
+                      enabled: _canWrite,
                       controller: _controller,
                       minLines: 1,
                       maxLines: 4,
@@ -836,12 +902,12 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                   Tooltip(
                     message: l10n.sendMessage,
                     child: FilledButton(
-                    onPressed: _send,
-                    style: FilledButton.styleFrom(
-                      shape: const CircleBorder(),
-                      padding: const EdgeInsets.all(14),
-                    ),
-                    child: const Icon(Icons.send_rounded, size: 20),
+                      onPressed: _canWrite ? _send : null,
+                      style: FilledButton.styleFrom(
+                        shape: const CircleBorder(),
+                        padding: const EdgeInsets.all(14),
+                      ),
+                      child: const Icon(Icons.send_rounded, size: 20),
                     ),
                   ),
                 ],
