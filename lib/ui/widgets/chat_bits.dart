@@ -398,6 +398,13 @@ Future<void> showMessageActions(
   required String reporterId,
   required String scope,
   required String scopeId,
+  // Community chat extras: leader pin/unpin + moderation delete,
+  // and blocking the sender without leaving the thread.
+  bool canPin = false,
+  bool canDelete = false,
+  Future<void> Function()? onTogglePin,
+  Future<void> Function()? onDeleteMessage,
+  Future<void> Function()? onBlockSender,
 }) async {
   final l10n = AppLocalizations.of(context)!;
   final mine = message.senderId == reporterId;
