@@ -73,6 +73,9 @@ class SafetyRepository {
     required String blockedId,
     required String blockedName,
   }) async {
+    // Mirror belongs to the blocker account, nobody else's.
+    DemoStore.instance
+        .setBlockOwner(_demo ? DemoStore.demoUid : blockerId);
     DemoStore.instance.blockUser(blockedId, blockedName);
     if (_demo || blockerId.isEmpty) return;
     try {
@@ -95,17 +98,28 @@ class SafetyRepository {
   /// after a fresh sign-in (previously only same-device blocks
   /// showed, and the subtitle wrongly said "no one blocked").
   Future<void> loadBlocks(String uid) async {
-    if (_demo || uid.isEmpty) return;
+    if (_demo) {
+      DemoStore.instance.setBlockOwner(DemoStore.demoUid);
+      return;
+    }
+    if (uid.isEmpty) {
+      DemoStore.instance.setBlockOwner('');
+      return;
+    }
+    // Point the mirror at this account first (clears any previous
+    // account's list immediately), then replace with Firestore's.
+    DemoStore.instance.setBlockOwner(uid);
     try {
       final snap = await FirebaseFirestore.instance
           .collection('users')
           .doc(uid)
           .collection('blocks')
+          .limit(500)
           .get();
-      for (final doc in snap.docs) {
-        DemoStore.instance
-            .blockUser(doc.id, (doc.data()['name'] ?? '').toString());
-      }
+      DemoStore.instance.replaceBlockedUsers(uid, {
+        for (final doc in snap.docs)
+          doc.id: (doc.data()['name'] ?? '').toString(),
+      });
     } catch (_) {}
   }
 
@@ -113,6 +127,8 @@ class SafetyRepository {
     required String blockerId,
     required String blockedId,
   }) async {
+    DemoStore.instance
+        .setBlockOwner(_demo ? DemoStore.demoUid : blockerId);
     DemoStore.instance.unblockUser(blockedId);
     if (_demo || blockerId.isEmpty) return;
     try {

@@ -21,7 +21,6 @@
   "orDivider": "or",
   "continueDemo": "Continue as demo",
   "noAccountSignUp": "No account yet? Sign up",
-  "demoLoginHint": "Demo login: admin / admin",
   "validEmailError": "Enter a valid email",
   "enterPasswordError": "Enter your password",
   "signInFailed": "Sign-in failed. Check your details or use demo mode.",
@@ -57,14 +56,6 @@
   "language": "Language",
   "languageSystem": "System default",
   "selectLanguage": "Select language",
-  "categoryFood": "Food",
-  "categoryCleaning": "Cleaning",
-  "categoryHandcraft": "Handcraft",
-  "categoryRepair": "Repair",
-  "categoryLessons": "Lessons",
-  "categoryShopping": "Shopping",
-  "categoryCare": "Care",
-  "categoryOther": "Other",
   "daysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
   "@daysLeft": {
     "placeholders": {
@@ -77,7 +68,6 @@
   "commonDelete": "Delete",
   "commonEdit": "Edit",
   "commonClose": "Close",
-  "commonAccept": "Accept",
   "commonReject": "Reject",
   "commonComplete": "Complete",
   "commonGiveUp": "Never mind",
@@ -94,13 +84,11 @@
   "signUpFailed": "Sign-up failed. If Firebase is not connected, use demo mode.",
   "signUpNote": "Your email stays private. It is never shown on your public profile.",
   "newRequestTitle": "Create a new request",
-  "editRequestTitle": "Edit request",
   "requestTitleLabel": "Title",
   "requestDescriptionLabel": "Description",
   "rewardNoteLabel": "In return / thank-you note (optional)",
   "durationLabel": "Duration",
   "create": "Create",
-  "enterTitleDescription": "Please enter a title and description",
   "saveError": "Save error: {error}",
   "@saveError": {
     "placeholders": {
@@ -109,56 +97,17 @@
       }
     }
   },
-  "requestPublishedTitle": "Request published",
-  "requestPublishedBody": "\"{title}\" was shared.",
-  "@requestPublishedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "requestUpdatedTitle": "Request updated",
-  "requestUpdatedBody": "\"{title}\" was updated.",
-  "@requestUpdatedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "requestedBy": "Requested by",
   "inReturn": "In return",
   "deadline": "Deadline",
   "appTagline": "Kindness grows when shared",
-  "communityNetwork": "Mutual Aid Network",
   "completeHelpTitle": "Complete the help",
   "howWasExperience": "How was your experience? Give a rating:",
   "completeAndRateTooltip": "Complete and rate",
   "completed": "Completed",
-  "online": "Online",
   "noMessagesYet": "No messages yet — write the first one",
   "writeMessageHint": "Write a message...",
   "connectionCompletedThanks": "Connection completed. Thank you!",
-  "chatMessageSentBody": "You sent a message in the \"{title}\" chat.",
-  "@chatMessageSentBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "completedWithStarsBody": "\"{title}\" was completed and rated {stars} stars.",
-  "@completedWithStarsBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "stars": {
-        "type": "int"
-      }
-    }
-  },
   "ownListingHint": "This is your own listing",
   "ownListingManage": "Manage in My listings",
   "reviewInterest": "Review interest",
@@ -174,28 +123,8 @@
       }
     }
   },
-  "requestDeletedTitle": "Request deleted",
-  "requestDeletedBody": "\"{title}\" was deleted.",
-  "@requestDeletedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "requestClosedTitle": "Request closed",
-  "requestClosedBody": "\"{title}\" was closed.",
-  "@requestClosedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "connectionAcceptedTitle": "Connection accepted",
   "connectionRejectedTitle": "Connection rejected",
-  "interestAcceptedBody": "The interest was accepted, you can start chatting.",
-  "interestRejectedBody": "The interest was rejected.",
   "statusOpen": "Open",
   "statusClosed": "Closed",
   "statusPending": "Pending",
@@ -230,18 +159,8 @@
     }
   },
   "editProfile": "Edit profile",
-  "locationDistrict": "Location (neighbourhood / district)",
   "skillsLabel": "Skills / what you can offer",
   "couldNotSaveRetry": "Could not save, please try again.",
-  "interestSentTitle": "Interest sent",
-  "interestSentBody": "Your interest in \"{title}\" was saved. The owner decides who to chat with; follow it in the Connections tab.",
-  "@interestSentBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "interestSavedSnack": "Interest saved — added to the Connections tab.",
   "interestFailedSnack": "Could not save your interest, please try again.",
   "requestNoLongerAvailable": "This request is no longer available.",
@@ -285,7 +204,6 @@
       }
     }
   },
-  "newMessageTitle": "New message",
   "kindRequest": "I need help",
   "kindOffer": "I can offer",
   "badgeRequest": "Request",
@@ -298,8 +216,6 @@
   "offeredBy": "Offered by",
   "matchesYourSkills": "Matches your skills",
   "matchesYourRequest": "Matches your request",
-  "listingPublishedTitle": "Listing published",
-  "listingUpdatedTitle": "Listing updated",
   "report": "Report",
   "blockUser": "Block user",
   "unblock": "Unblock",
@@ -466,7 +382,6 @@
   "myOffersTab": "My offers",
   "myRequestsTab": "My requests",
   "activeTab": "Active",
-  "viewListingHint": "Tap to view listing",
   "notifListingExpiredTitle": "Listing expired",
   "notifListingExpiredBody": "“{listing}” has expired and is now inactive. Tap to republish it.",
   "@notifListingExpiredBody": {
@@ -576,8 +491,6 @@
   "noActiveListings": "No active listings",
   "groupActivity": "Group activity",
   "groupActivityHint": "Accept several people and chat together as a group.",
-  "capacityLabel": "Participants",
-  "eventDateLabel": "Event date & time",
   "pickDateTime": "Pick date & time",
   "groupChat": "Group chat",
   "spotsUpTo": "Group · up to {count} people",
@@ -723,7 +636,6 @@
   "statusReviewed": "Reviewed",
   "statusDismissed": "Dismissed",
   "completeEvent": "Complete event",
-  "completeEventBody": "Mark this event as completed? Participants can then rate each other.",
   "rateParticipants": "Rate participants",
   "rateOrganizer": "Rate the organizer",
   "submitRatings": "Submit ratings",
@@ -1019,18 +931,6 @@
   "mapTilesFailed": "Map tiles could not load. Check your connection; pins and listings still work.",
   "listingLinkUnavailable": "That listing link is no longer available.",
   "listingLinkBlocked": "That listing belongs to someone you blocked, so it stays hidden.",
-  "draftReset": "Start over",
-  "charCount": "{count}/{max}",
-  "@charCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "max": {
-        "type": "int"
-      }
-    }
-  },
   "sendFile": "Send file",
   "filePreview": "📎 File",
   "fileTooLarge": "File is too large. Chat files can be at most 700 KB.",

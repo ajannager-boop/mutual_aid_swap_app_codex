@@ -21,7 +21,6 @@
   "orDivider": "veya",
   "continueDemo": "Demo olarak devam et",
   "noAccountSignUp": "Hesabın yok mu? Kayıt ol",
-  "demoLoginHint": "Demo giriş: admin / admin",
   "validEmailError": "Geçerli e-posta girin",
   "enterPasswordError": "Şifre girin",
   "signInFailed": "Giriş yapılamadı. Bilgileri kontrol edin veya demo modunu kullanın.",
@@ -57,14 +56,6 @@
   "language": "Dil",
   "languageSystem": "Sistem dili",
   "selectLanguage": "Dil seç",
-  "categoryFood": "Yemek",
-  "categoryCleaning": "Temizlik",
-  "categoryHandcraft": "El İşi",
-  "categoryRepair": "Tamir",
-  "categoryLessons": "Ders",
-  "categoryShopping": "Alışveriş",
-  "categoryCare": "Bakım",
-  "categoryOther": "Diğer",
   "daysLeft": "{count, plural, =1{1 gün kaldı} other{{count} gün kaldı}}",
   "@daysLeft": {
     "placeholders": {
@@ -77,7 +68,6 @@
   "commonDelete": "Sil",
   "commonEdit": "Düzenle",
   "commonClose": "Kapat",
-  "commonAccept": "Kabul Et",
   "commonReject": "Reddet",
   "commonComplete": "Tamamla",
   "commonGiveUp": "Vazgeç",
@@ -94,13 +84,11 @@
   "signUpFailed": "Kayıt başarısız. Firebase bağlı değilse demo modunu kullanın.",
   "signUpNote": "E-postan gizli kalır. Herkese açık profilinde asla gösterilmez.",
   "newRequestTitle": "Yeni İstek Oluştur",
-  "editRequestTitle": "İsteği Düzenle",
   "requestTitleLabel": "Başlık",
   "requestDescriptionLabel": "Açıklama",
   "rewardNoteLabel": "Karşılık / teşekkür notu (opsiyonel)",
   "durationLabel": "Süre",
   "create": "Oluştur",
-  "enterTitleDescription": "Lütfen başlık ve açıklama girin",
   "saveError": "Kayıt hatası: {error}",
   "@saveError": {
     "placeholders": {
@@ -109,56 +97,17 @@
       }
     }
   },
-  "requestPublishedTitle": "İstek yayınlandı",
-  "requestPublishedBody": "\"{title}\" paylaşıldı.",
-  "@requestPublishedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "requestUpdatedTitle": "İstek güncellendi",
-  "requestUpdatedBody": "\"{title}\" güncellendi.",
-  "@requestUpdatedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "requestedBy": "İsteyen",
   "inReturn": "Karşılık",
   "deadline": "Son tarih",
   "appTagline": "İyilik paylaştıkça çoğalır",
-  "communityNetwork": "Yardımlaşma Ağı",
   "completeHelpTitle": "Yardımı tamamla",
   "howWasExperience": "Deneyimin nasıldı? Puan ver:",
   "completeAndRateTooltip": "Tamamla ve puanla",
   "completed": "Tamamlandı",
-  "online": "Çevrimiçi",
   "noMessagesYet": "Henüz mesaj yok — ilk mesajı sen yaz",
   "writeMessageHint": "Mesaj yaz...",
   "connectionCompletedThanks": "Bağlantı tamamlandı. Teşekkürler!",
-  "chatMessageSentBody": "\"{title}\" sohbetine mesaj gönderdin.",
-  "@chatMessageSentBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "completedWithStarsBody": "\"{title}\" tamamlandı ve {stars} yıldız verildi.",
-  "@completedWithStarsBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "stars": {
-        "type": "int"
-      }
-    }
-  },
   "ownListingHint": "Bu senin kendi ilanın",
   "ownListingManage": "İlanlarım’da yönet",
   "reviewInterest": "İlgiyi incele",
@@ -174,28 +123,8 @@
       }
     }
   },
-  "requestDeletedTitle": "İstek silindi",
-  "requestDeletedBody": "\"{title}\" silindi.",
-  "@requestDeletedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "requestClosedTitle": "İstek kapatıldı",
-  "requestClosedBody": "\"{title}\" kapatıldı.",
-  "@requestClosedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "connectionAcceptedTitle": "Bağlantı kabul edildi",
   "connectionRejectedTitle": "Bağlantı reddedildi",
-  "interestAcceptedBody": "İlgi kabul edildi, sohbet başlayabilir.",
-  "interestRejectedBody": "İlgi reddedildi.",
   "statusOpen": "Açık",
   "statusClosed": "Kapatıldı",
   "statusPending": "Bekliyor",
@@ -230,18 +159,8 @@
     }
   },
   "editProfile": "Profili Düzenle",
-  "locationDistrict": "Konum (semt / ilçe)",
   "skillsLabel": "Beceriler / Yapabileceklerin",
   "couldNotSaveRetry": "Kaydedilemedi, tekrar deneyin.",
-  "interestSentTitle": "İlgi gönderildi",
-  "interestSentBody": "\"{title}\" ilanına ilgin kaydedildi. Kiminle sohbet edeceğine sahibi karar verir; Bağlantılar sekmesinden takip et.",
-  "@interestSentBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "interestSavedSnack": "İlgi kaydedildi — Bağlantılar sekmesine eklendi.",
   "interestFailedSnack": "İlgi kaydedilemedi, tekrar deneyin.",
   "requestNoLongerAvailable": "İstek artık mevcut değil.",
@@ -285,7 +204,6 @@
       }
     }
   },
-  "newMessageTitle": "Yeni mesaj",
   "kindRequest": "Yardım istiyorum",
   "kindOffer": "Sunabilirim",
   "badgeRequest": "İstek",
@@ -298,8 +216,6 @@
   "offeredBy": "Sunan",
   "matchesYourSkills": "Becerilerinle eşleşiyor",
   "matchesYourRequest": "İsteğinle eşleşiyor",
-  "listingPublishedTitle": "İlan yayınlandı",
-  "listingUpdatedTitle": "İlan güncellendi",
   "report": "Şikayet et",
   "blockUser": "Kullanıcıyı engelle",
   "unblock": "Engeli kaldır",
@@ -381,7 +297,6 @@
   "myOffersTab": "Sunduklarım",
   "myRequestsTab": "Taleplerim",
   "activeTab": "Aktif",
-  "viewListingHint": "İlanı görmek için dokun",
   "notifListingExpiredTitle": "İlanın süresi doldu",
   "notifListingExpiredBody": "“{listing}” süresi doldu ve pasife alındı. Tekrar yayınlamak için dokun.",
   "cat_home_repair": "Ev ve tamirat",
@@ -477,8 +392,6 @@
   "noActiveListings": "Aktif ilan yok",
   "groupActivity": "Grup etkinliği",
   "groupActivityHint": "Birden çok kişiyi kabul et, grupça sohbet edin.",
-  "capacityLabel": "Katılımcı sayısı",
-  "eventDateLabel": "Etkinlik tarihi ve saati",
   "pickDateTime": "Tarih ve saat seç",
   "groupChat": "Grup sohbeti",
   "spotsUpTo": "Grup · en fazla {count} kişi",
@@ -607,7 +520,6 @@
   "statusReviewed": "İncelendi",
   "statusDismissed": "Reddedildi",
   "completeEvent": "Etkinliği tamamla",
-  "completeEventBody": "Bu etkinlik tamamlandı olarak işaretlensin mi? Katılımcılar birbirini puanlayabilecek.",
   "rateParticipants": "Katılımcıları puanla",
   "rateOrganizer": "Organizatörü puanla",
   "submitRatings": "Puanları gönder",
@@ -882,18 +794,6 @@
   "mapTilesFailed": "Harita karoları yüklenemedi. Bağlantını kontrol et; iğneler ve ilanlar hâlâ çalışır.",
   "listingLinkUnavailable": "Bu ilan bağlantısı artık kullanılamıyor.",
   "listingLinkBlocked": "Bu ilan engellediğin birine ait, bu yüzden gizli kalıyor.",
-  "draftReset": "Baştan başla",
-  "charCount": "{count}/{max}",
-  "@charCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "max": {
-        "type": "int"
-      }
-    }
-  },
   "sendFile": "Dosya gönder",
   "filePreview": "📎 Dosya",
   "fileTooLarge": "Dosya çok büyük. Sohbet dosyaları en fazla 700 KB olabilir.",

@@ -21,7 +21,6 @@
   "orDivider": "oder",
   "continueDemo": "Als Demo fortfahren",
   "noAccountSignUp": "Noch kein Konto? Registrieren",
-  "demoLoginHint": "Demo-Login: admin / admin",
   "validEmailError": "Gib eine gültige E-Mail ein",
   "enterPasswordError": "Gib dein Passwort ein",
   "signInFailed": "Anmeldung fehlgeschlagen. Prüfe deine Daten oder nutze den Demo-Modus.",
@@ -57,14 +56,6 @@
   "language": "Sprache",
   "languageSystem": "Systemsprache",
   "selectLanguage": "Sprache wählen",
-  "categoryFood": "Essen",
-  "categoryCleaning": "Reinigung",
-  "categoryHandcraft": "Handarbeit",
-  "categoryRepair": "Reparatur",
-  "categoryLessons": "Nachhilfe",
-  "categoryShopping": "Einkaufen",
-  "categoryCare": "Betreuung",
-  "categoryOther": "Sonstiges",
   "daysLeft": "{count, plural, =1{Noch 1 Tag} other{Noch {count} Tage}}",
   "@daysLeft": {
     "placeholders": {
@@ -77,7 +68,6 @@
   "commonDelete": "Löschen",
   "commonEdit": "Bearbeiten",
   "commonClose": "Schließen",
-  "commonAccept": "Annehmen",
   "commonReject": "Ablehnen",
   "commonComplete": "Abschließen",
   "commonGiveUp": "Abbrechen",
@@ -94,13 +84,11 @@
   "signUpFailed": "Registrierung fehlgeschlagen. Wenn Firebase nicht verbunden ist, nutze den Demo-Modus.",
   "signUpNote": "Deine E-Mail bleibt privat. Sie wird nie in deinem öffentlichen Profil angezeigt.",
   "newRequestTitle": "Neue Anfrage erstellen",
-  "editRequestTitle": "Anfrage bearbeiten",
   "requestTitleLabel": "Titel",
   "requestDescriptionLabel": "Beschreibung",
   "rewardNoteLabel": "Gegenleistung / Dankesnotiz (optional)",
   "durationLabel": "Dauer",
   "create": "Erstellen",
-  "enterTitleDescription": "Bitte Titel und Beschreibung eingeben",
   "saveError": "Speicherfehler: {error}",
   "@saveError": {
     "placeholders": {
@@ -109,56 +97,17 @@
       }
     }
   },
-  "requestPublishedTitle": "Anfrage veröffentlicht",
-  "requestPublishedBody": "\"{title}\" wurde geteilt.",
-  "@requestPublishedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "requestUpdatedTitle": "Anfrage aktualisiert",
-  "requestUpdatedBody": "\"{title}\" wurde aktualisiert.",
-  "@requestUpdatedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "requestedBy": "Angefragt von",
   "inReturn": "Gegenleistung",
   "deadline": "Frist",
   "appTagline": "Freundlichkeit wächst, wenn man sie teilt",
-  "communityNetwork": "Netzwerk für gegenseitige Hilfe",
   "completeHelpTitle": "Hilfe abschließen",
   "howWasExperience": "Wie war deine Erfahrung? Gib eine Bewertung:",
   "completeAndRateTooltip": "Abschließen und bewerten",
   "completed": "Abgeschlossen",
-  "online": "Online",
   "noMessagesYet": "Noch keine Nachrichten — schreib die erste",
   "writeMessageHint": "Nachricht schreiben...",
   "connectionCompletedThanks": "Verbindung abgeschlossen. Danke!",
-  "chatMessageSentBody": "Du hast eine Nachricht im Chat „{title}\" gesendet.",
-  "@chatMessageSentBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "completedWithStarsBody": "„{title}\" wurde abgeschlossen und mit {stars} Sternen bewertet.",
-  "@completedWithStarsBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "stars": {
-        "type": "int"
-      }
-    }
-  },
   "ownListingHint": "Das ist deine eigene Anzeige",
   "ownListingManage": "In Meine Anzeigen verwalten",
   "reviewInterest": "Interesse ansehen",
@@ -174,28 +123,8 @@
       }
     }
   },
-  "requestDeletedTitle": "Anfrage gelöscht",
-  "requestDeletedBody": "„{title}\" wurde gelöscht.",
-  "@requestDeletedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "requestClosedTitle": "Anfrage geschlossen",
-  "requestClosedBody": "„{title}\" wurde geschlossen.",
-  "@requestClosedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "connectionAcceptedTitle": "Verbindung angenommen",
   "connectionRejectedTitle": "Verbindung abgelehnt",
-  "interestAcceptedBody": "Das Interesse wurde angenommen, ihr könnt chatten.",
-  "interestRejectedBody": "Das Interesse wurde abgelehnt.",
   "statusOpen": "Offen",
   "statusClosed": "Geschlossen",
   "statusPending": "Ausstehend",
@@ -230,18 +159,8 @@
     }
   },
   "editProfile": "Profil bearbeiten",
-  "locationDistrict": "Standort (Viertel / Bezirk)",
   "skillsLabel": "Fähigkeiten / was du anbieten kannst",
   "couldNotSaveRetry": "Speichern fehlgeschlagen, bitte erneut versuchen.",
-  "interestSentTitle": "Interesse gesendet",
-  "interestSentBody": "Dein Interesse an \"{title}\" wurde gespeichert. Die Eigentümerin/der Eigentümer entscheidet, mit wem sie/er chattet; verfolge es im Tab Verbindungen.",
-  "@interestSentBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "interestSavedSnack": "Interesse gespeichert — zum Tab Verbindungen hinzugefügt.",
   "interestFailedSnack": "Interesse konnte nicht gespeichert werden, bitte erneut versuchen.",
   "requestNoLongerAvailable": "Diese Anfrage ist nicht mehr verfügbar.",
@@ -285,7 +204,6 @@
       }
     }
   },
-  "newMessageTitle": "Neue Nachricht",
   "kindRequest": "Ich brauche Hilfe",
   "kindOffer": "Ich kann anbieten",
   "badgeRequest": "Anfrage",
@@ -298,8 +216,6 @@
   "offeredBy": "Angeboten von",
   "matchesYourSkills": "Passt zu deinen Fähigkeiten",
   "matchesYourRequest": "Passt zu deiner Anfrage",
-  "listingPublishedTitle": "Anzeige veröffentlicht",
-  "listingUpdatedTitle": "Anzeige aktualisiert",
   "report": "Melden",
   "blockUser": "Nutzer blockieren",
   "unblock": "Entsperren",
@@ -381,7 +297,6 @@
   "myOffersTab": "Meine Angebote",
   "myRequestsTab": "Meine Gesuche",
   "activeTab": "Aktiv",
-  "viewListingHint": "Tippen, um Anzeige zu sehen",
   "notifListingExpiredTitle": "Anzeige abgelaufen",
   "notifListingExpiredBody": "„{listing}“ ist abgelaufen und jetzt inaktiv. Tippen, um erneut zu veröffentlichen.",
   "cat_home_repair": "Haus & Reparaturen",
@@ -477,8 +392,6 @@
   "noActiveListings": "Keine aktiven Anzeigen",
   "groupActivity": "Gruppenaktivität",
   "groupActivityHint": "Mehrere Personen annehmen und gemeinsam als Gruppe chatten.",
-  "capacityLabel": "Teilnehmer",
-  "eventDateLabel": "Datum & Uhrzeit",
   "pickDateTime": "Datum & Uhrzeit wählen",
   "groupChat": "Gruppenchat",
   "spotsUpTo": "Gruppe · bis zu {count} Personen",
@@ -607,7 +520,6 @@
   "statusReviewed": "Geprüft",
   "statusDismissed": "Verworfen",
   "completeEvent": "Veranstaltung abschließen",
-  "completeEventBody": "Diese Veranstaltung als abgeschlossen markieren? Teilnehmende können sich danach bewerten.",
   "rateParticipants": "Teilnehmende bewerten",
   "rateOrganizer": "Organisator bewerten",
   "submitRatings": "Bewertungen senden",
@@ -882,18 +794,6 @@
   "mapTilesFailed": "Kartenkacheln konnten nicht laden. Prüfe deine Verbindung; Pins und Angebote funktionieren weiterhin.",
   "listingLinkUnavailable": "Dieser Angebotslink ist nicht mehr verfügbar.",
   "listingLinkBlocked": "Dieses Angebot gehört zu jemandem, den du blockiert hast, und bleibt daher verborgen.",
-  "draftReset": "Von vorn beginnen",
-  "charCount": "{count}/{max}",
-  "@charCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "max": {
-        "type": "int"
-      }
-    }
-  },
   "sendFile": "Datei senden",
   "filePreview": "📎 Datei",
   "fileTooLarge": "Datei ist zu groß. Chat-Dateien dürfen höchstens 700 KB groß sein.",

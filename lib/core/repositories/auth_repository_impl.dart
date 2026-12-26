@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
+import '../demo/demo_store.dart';
+import '../firestore_paging.dart';
 import '../google_sign_in_config.dart';
 import '../models/user_model.dart';
 import 'auth_repository.dart';
@@ -134,8 +136,8 @@ class AuthRepositoryImpl implements AuthRepository {
     }
 
     Future<void> deleteQuery(Query<Map<String, dynamic>> query) async {
-      final snap = await query.get();
-      await deleteDocs(snap.docs.map((d) => d.reference));
+      final docs = await pagedDocs(query);
+      await deleteDocs(docs.map((d) => d.reference));
     }
 
     // Own sent messages plus their chat-photo bytes. Querying a
@@ -143,37 +145,34 @@ class AuthRepositoryImpl implements AuthRepository {
     // caller isolates that per thread.
     Future<void> deleteOwnMessages(
         CollectionReference<Map<String, dynamic>> messages) async {
-      final snap = await messages.where('senderId', isEqualTo: uid).get();
-      await deleteDocs(snap.docs
+      final docs = await pagedDocs(messages.where('senderId', isEqualTo: uid));
+      await deleteDocs(docs
           .where((d) => d.data()['kind'] == 'photo')
           .map((d) => _db.collection('chatPhotos').doc(d.id)));
-      await deleteDocs(snap.docs
+      await deleteDocs(docs
           .where((d) => d.data()['kind'] == 'file')
           .map((d) => _db.collection('chatFiles').doc(d.id)));
-      await deleteDocs(snap.docs.map((d) => d.reference));
+      await deleteDocs(docs.map((d) => d.reference));
     }
 
     // Gather everything first; ids are needed for the deterministic
     // notification cleanup after the source docs are gone.
-    final ownListings =
-        await _db.collection('requests').where('ownerId', isEqualTo: uid).get();
-    final joined = await _db
+    final ownListings = await pagedDocs(
+        _db.collection('requests').where('ownerId', isEqualTo: uid));
+    final joined = await pagedDocs(_db
         .collection('requests')
-        .where('participants', arrayContains: uid)
-        .get();
+        .where('participants', arrayContains: uid));
     final appsById = <String, Map<String, dynamic>>{};
     for (final field in ['applicantId', 'ownerId']) {
-      final apps = await _db
-          .collection('applications')
-          .where(field, isEqualTo: uid)
-          .get();
-      for (final app in apps.docs) {
+      final apps = await pagedDocs(
+          _db.collection('applications').where(field, isEqualTo: uid));
+      for (final app in apps) {
         appsById[app.id] = app.data();
       }
     }
 
     // Own group messages everywhere: own groups and joined groups.
-    for (final listing in [...ownListings.docs, ...joined.docs]) {
+    for (final listing in [...ownListings, ...joined]) {
       await bestEffort(() =>
           deleteOwnMessages(listing.reference.collection('groupMessages')));
     }
@@ -183,7 +182,7 @@ class AuthRepositoryImpl implements AuthRepository {
           _db.collection('applications').doc(appId).collection('messages')));
     }
     // Leave other people's groups (participants self-removal).
-    for (final listing in joined.docs) {
+    for (final listing in joined) {
       if (listing.data()['ownerId'] == uid) continue;
       await bestEffort(() => listing.reference.update({
             'participants': FieldValue.arrayRemove([uid]),
@@ -237,7 +236,7 @@ class AuthRepositoryImpl implements AuthRepository {
           }
         }
       }
-      for (final listing in [...ownListings.docs, ...joined.docs]) {
+      for (final listing in [...ownListings, ...joined]) {
         final participants =
             ((listing.data()['participants'] as List<dynamic>?) ?? const [])
                 .map((e) => e.toString())
@@ -264,10 +263,10 @@ class AuthRepositoryImpl implements AuthRepository {
         _db.collection('ratings').where('fromUid', isEqualTo: uid)));
 
     // Own listings with photo docs (critical: retryable on failure).
-    await deleteDocs(ownListings.docs
+    await deleteDocs(ownListings
         .where((d) => d.data()['hasPhoto'] == true)
         .map((d) => _db.collection('listingPhotos').doc(d.id)));
-    await deleteDocs(ownListings.docs.map((d) => d.reference));
+    await deleteDocs(ownListings.map((d) => d.reference));
     // Applications on both sides (critical). Counterparty messages
     // in the threads stay orphaned under the deleted application,
     // which rules make unreadable; see docs/SECURITY_NOTES.md.
@@ -310,6 +309,9 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> logout() async {
+    // Block mirror belongs to the signed-out account; clear it so
+    // the next account on this device starts clean.
+    DemoStore.instance.setBlockOwner('');
     if (!kIsWeb) {
       try {
         await GoogleSignIn().signOut();

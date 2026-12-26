@@ -25,6 +25,27 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
   bool _openOnly = true;
   final Map<String, String> _names = {};
   final Map<String, bool> _banned = {};
+  // Streams/futures created once in state, not per build.
+  late final Stream<List<ReportEntry>> _reports;
+  late final Stream<List<RequestModel>> _requests;
+  final Map<String, Future<List<String>>> _nameFutures = {};
+  final Map<String, Future<bool>> _bannedFutures = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _reports = ref.read(moderationRepositoryProvider).watchReports();
+    _requests = ref.read(requestRepositoryProvider).watchRequests();
+  }
+
+  Future<List<String>> _namesOf(ReportEntry report) =>
+      _nameFutures.putIfAbsent(
+          report.id,
+          () => Future.wait(
+              [_nameOf(report.ownerId), _nameOf(report.reporterId)]));
+
+  Future<bool> _bannedOf(String uid) =>
+      _bannedFutures.putIfAbsent(uid, () => _isBanned(uid));
 
   Future<String> _nameOf(String uid) async {
     final cached = _names[uid];
@@ -133,7 +154,7 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
           ),
           Expanded(
             child: StreamBuilder<List<ReportEntry>>(
-              stream: ref.read(moderationRepositoryProvider).watchReports(),
+              stream: _reports,
               builder: (context, snap) {
                 final all = snap.data ?? const <ReportEntry>[];
                 final list = _openOnly
@@ -144,14 +165,27 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
                       child: Text(l10n.noReports,
                           style: TextStyle(color: muted)));
                 }
+                // watchReports caps at 200: say so instead of
+                // silently truncating the queue.
+                final cappedNote = all.length >= 200
+                    ? Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: Text(l10n.resultsCappedNote(200),
+                            style: TextStyle(fontSize: 12, color: muted)),
+                      )
+                    : null;
                 return StreamBuilder<List<RequestModel>>(
-                  stream: ref.read(requestRepositoryProvider).watchRequests(),
+                  stream: _requests,
                   builder: (context, reqSnap) {
                     final listings = {
                       for (final r in reqSnap.data ?? const <RequestModel>[])
                         r.id: r
                     };
-                    return ListView.builder(
+                    return Column(
+                      children: [
+                        if (cappedNote != null) cappedNote,
+                        Expanded(
+                          child: ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: list.length,
                       itemBuilder: (ctx, i) {
@@ -213,10 +247,7 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
                               ),
                               const SizedBox(height: 4),
                               FutureBuilder<List<String>>(
-                                future: Future.wait([
-                                  _nameOf(report.ownerId),
-                                  _nameOf(report.reporterId),
-                                ]),
+                                future: _namesOf(report),
                                 builder: (ctx, names) {
                                   final owner = names.data?[0] ?? '…';
                                   final reporter = names.data?[1] ?? '…';
@@ -347,7 +378,7 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
                                       },
                                     ),
                                   FutureBuilder<bool>(
-                                    future: _isBanned(report.ownerId),
+                                    future: _bannedOf(report.ownerId),
                                     builder: (ctx, bannedSnap) {
                                       final banned = bannedSnap.data ?? false;
                                       return TextButton.icon(
@@ -395,6 +426,9 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
                           ),
                         );
                       },
+                          ),
+                        ),
+                      ],
                     );
                   },
                 );

@@ -76,9 +76,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noAccountSignUp => 'No account yet? Sign up';
 
   @override
-  String get demoLoginHint => 'Demo login: admin / admin';
-
-  @override
   String get validEmailError => 'Enter a valid email';
 
   @override
@@ -168,30 +165,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectLanguage => 'Select language';
 
   @override
-  String get categoryFood => 'Food';
-
-  @override
-  String get categoryCleaning => 'Cleaning';
-
-  @override
-  String get categoryHandcraft => 'Handcraft';
-
-  @override
-  String get categoryRepair => 'Repair';
-
-  @override
-  String get categoryLessons => 'Lessons';
-
-  @override
-  String get categoryShopping => 'Shopping';
-
-  @override
-  String get categoryCare => 'Care';
-
-  @override
-  String get categoryOther => 'Other';
-
-  @override
   String daysLeft(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -213,9 +186,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonClose => 'Close';
-
-  @override
-  String get commonAccept => 'Accept';
 
   @override
   String get commonReject => 'Reject';
@@ -268,9 +238,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newRequestTitle => 'Create a new request';
 
   @override
-  String get editRequestTitle => 'Edit request';
-
-  @override
   String get requestTitleLabel => 'Title';
 
   @override
@@ -286,27 +253,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get create => 'Create';
 
   @override
-  String get enterTitleDescription => 'Please enter a title and description';
-
-  @override
   String saveError(String error) {
     return 'Save error: $error';
-  }
-
-  @override
-  String get requestPublishedTitle => 'Request published';
-
-  @override
-  String requestPublishedBody(String title) {
-    return '\"$title\" was shared.';
-  }
-
-  @override
-  String get requestUpdatedTitle => 'Request updated';
-
-  @override
-  String requestUpdatedBody(String title) {
-    return '\"$title\" was updated.';
   }
 
   @override
@@ -322,9 +270,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTagline => 'Kindness grows when shared';
 
   @override
-  String get communityNetwork => 'Mutual Aid Network';
-
-  @override
   String get completeHelpTitle => 'Complete the help';
 
   @override
@@ -337,9 +282,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get completed => 'Completed';
 
   @override
-  String get online => 'Online';
-
-  @override
   String get noMessagesYet => 'No messages yet — write the first one';
 
   @override
@@ -347,16 +289,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectionCompletedThanks => 'Connection completed. Thank you!';
-
-  @override
-  String chatMessageSentBody(String title) {
-    return 'You sent a message in the \"$title\" chat.';
-  }
-
-  @override
-  String completedWithStarsBody(String title, int stars) {
-    return '\"$title\" was completed and rated $stars stars.';
-  }
 
   @override
   String get ownListingHint => 'This is your own listing';
@@ -386,33 +318,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get requestDeletedTitle => 'Request deleted';
-
-  @override
-  String requestDeletedBody(String title) {
-    return '\"$title\" was deleted.';
-  }
-
-  @override
-  String get requestClosedTitle => 'Request closed';
-
-  @override
-  String requestClosedBody(String title) {
-    return '\"$title\" was closed.';
-  }
-
-  @override
   String get connectionAcceptedTitle => 'Connection accepted';
 
   @override
   String get connectionRejectedTitle => 'Connection rejected';
-
-  @override
-  String get interestAcceptedBody =>
-      'The interest was accepted, you can start chatting.';
-
-  @override
-  String get interestRejectedBody => 'The interest was rejected.';
 
   @override
   String get statusOpen => 'Open';
@@ -461,21 +370,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editProfile => 'Edit profile';
 
   @override
-  String get locationDistrict => 'Location (neighbourhood / district)';
-
-  @override
   String get skillsLabel => 'Skills / what you can offer';
 
   @override
   String get couldNotSaveRetry => 'Could not save, please try again.';
-
-  @override
-  String get interestSentTitle => 'Interest sent';
-
-  @override
-  String interestSentBody(String title) {
-    return 'Your interest in \"$title\" was saved. The owner decides who to chat with; follow it in the Connections tab.';
-  }
 
   @override
   String get interestSavedSnack =>
@@ -584,9 +482,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get newMessageTitle => 'New message';
-
-  @override
   String get kindRequest => 'I need help';
 
   @override
@@ -621,12 +516,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get matchesYourRequest => 'Matches your request';
-
-  @override
-  String get listingPublishedTitle => 'Listing published';
-
-  @override
-  String get listingUpdatedTitle => 'Listing updated';
 
   @override
   String get report => 'Report';
@@ -883,9 +772,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get activeTab => 'Active';
-
-  @override
-  String get viewListingHint => 'Tap to view listing';
 
   @override
   String get notifListingExpiredTitle => 'Listing expired';
@@ -1178,12 +1064,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Accept several people and chat together as a group.';
 
   @override
-  String get capacityLabel => 'Participants';
-
-  @override
-  String get eventDateLabel => 'Event date & time';
-
-  @override
   String get pickDateTime => 'Pick date & time';
 
   @override
@@ -1397,10 +1277,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get completeEvent => 'Complete event';
-
-  @override
-  String get completeEventBody =>
-      'Mark this event as completed? Participants can then rate each other.';
 
   @override
   String get rateParticipants => 'Rate participants';
@@ -1929,14 +1805,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get listingLinkBlocked =>
       'That listing belongs to someone you blocked, so it stays hidden.';
-
-  @override
-  String get draftReset => 'Start over';
-
-  @override
-  String charCount(int count, int max) {
-    return '$count/$max';
-  }
 
   @override
   String get sendFile => 'Send file';

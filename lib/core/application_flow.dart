@@ -3,16 +3,18 @@
 /// server-side; these only decide which buttons to show.
 library;
 
-const kOpenInterestStatuses = ['pending', 'chatting', 'waitlisted'];
+import 'status.dart';
+
+const kOpenInterestStatuses = [ApplicationStatus.pending, ApplicationStatus.chatting, ApplicationStatus.waitlisted];
 
 bool canWithdraw(String status) =>
-    kOpenInterestStatuses.contains(status) || status == 'active';
+    kOpenInterestStatuses.contains(status) || status == ApplicationStatus.active;
 
 bool canReapply(String status) =>
-    status == 'withdrawn' || status == 'rejected' || status == 'not_selected';
+    status == ApplicationStatus.withdrawn || status == ApplicationStatus.rejected || status == ApplicationStatus.notSelected;
 
 bool isChatWritable(String status) =>
-    status == 'chatting' || status == 'active' || status == 'completed';
+    status == ApplicationStatus.chatting || status == ApplicationStatus.active || status == 'completed';
 
 /// Statuses that end when a listing closes/expires without them.
 bool endsOnListingClose(String status) =>

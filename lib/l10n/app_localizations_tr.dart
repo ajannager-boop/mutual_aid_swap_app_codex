@@ -76,9 +76,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noAccountSignUp => 'Hesabın yok mu? Kayıt ol';
 
   @override
-  String get demoLoginHint => 'Demo giriş: admin / admin';
-
-  @override
   String get validEmailError => 'Geçerli e-posta girin';
 
   @override
@@ -169,30 +166,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get selectLanguage => 'Dil seç';
 
   @override
-  String get categoryFood => 'Yemek';
-
-  @override
-  String get categoryCleaning => 'Temizlik';
-
-  @override
-  String get categoryHandcraft => 'El İşi';
-
-  @override
-  String get categoryRepair => 'Tamir';
-
-  @override
-  String get categoryLessons => 'Ders';
-
-  @override
-  String get categoryShopping => 'Alışveriş';
-
-  @override
-  String get categoryCare => 'Bakım';
-
-  @override
-  String get categoryOther => 'Diğer';
-
-  @override
   String daysLeft(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -214,9 +187,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get commonClose => 'Kapat';
-
-  @override
-  String get commonAccept => 'Kabul Et';
 
   @override
   String get commonReject => 'Reddet';
@@ -269,9 +239,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get newRequestTitle => 'Yeni İstek Oluştur';
 
   @override
-  String get editRequestTitle => 'İsteği Düzenle';
-
-  @override
   String get requestTitleLabel => 'Başlık';
 
   @override
@@ -287,27 +254,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get create => 'Oluştur';
 
   @override
-  String get enterTitleDescription => 'Lütfen başlık ve açıklama girin';
-
-  @override
   String saveError(String error) {
     return 'Kayıt hatası: $error';
-  }
-
-  @override
-  String get requestPublishedTitle => 'İstek yayınlandı';
-
-  @override
-  String requestPublishedBody(String title) {
-    return '\"$title\" paylaşıldı.';
-  }
-
-  @override
-  String get requestUpdatedTitle => 'İstek güncellendi';
-
-  @override
-  String requestUpdatedBody(String title) {
-    return '\"$title\" güncellendi.';
   }
 
   @override
@@ -323,9 +271,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get appTagline => 'İyilik paylaştıkça çoğalır';
 
   @override
-  String get communityNetwork => 'Yardımlaşma Ağı';
-
-  @override
   String get completeHelpTitle => 'Yardımı tamamla';
 
   @override
@@ -338,9 +283,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get completed => 'Tamamlandı';
 
   @override
-  String get online => 'Çevrimiçi';
-
-  @override
   String get noMessagesYet => 'Henüz mesaj yok — ilk mesajı sen yaz';
 
   @override
@@ -348,16 +290,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get connectionCompletedThanks => 'Bağlantı tamamlandı. Teşekkürler!';
-
-  @override
-  String chatMessageSentBody(String title) {
-    return '\"$title\" sohbetine mesaj gönderdin.';
-  }
-
-  @override
-  String completedWithStarsBody(String title, int stars) {
-    return '\"$title\" tamamlandı ve $stars yıldız verildi.';
-  }
 
   @override
   String get ownListingHint => 'Bu senin kendi ilanın';
@@ -387,32 +319,10 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get requestDeletedTitle => 'İstek silindi';
-
-  @override
-  String requestDeletedBody(String title) {
-    return '\"$title\" silindi.';
-  }
-
-  @override
-  String get requestClosedTitle => 'İstek kapatıldı';
-
-  @override
-  String requestClosedBody(String title) {
-    return '\"$title\" kapatıldı.';
-  }
-
-  @override
   String get connectionAcceptedTitle => 'Bağlantı kabul edildi';
 
   @override
   String get connectionRejectedTitle => 'Bağlantı reddedildi';
-
-  @override
-  String get interestAcceptedBody => 'İlgi kabul edildi, sohbet başlayabilir.';
-
-  @override
-  String get interestRejectedBody => 'İlgi reddedildi.';
 
   @override
   String get statusOpen => 'Açık';
@@ -461,21 +371,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get editProfile => 'Profili Düzenle';
 
   @override
-  String get locationDistrict => 'Konum (semt / ilçe)';
-
-  @override
   String get skillsLabel => 'Beceriler / Yapabileceklerin';
 
   @override
   String get couldNotSaveRetry => 'Kaydedilemedi, tekrar deneyin.';
-
-  @override
-  String get interestSentTitle => 'İlgi gönderildi';
-
-  @override
-  String interestSentBody(String title) {
-    return '\"$title\" ilanına ilgin kaydedildi. Kiminle sohbet edeceğine sahibi karar verir; Bağlantılar sekmesinden takip et.';
-  }
 
   @override
   String get interestSavedSnack =>
@@ -582,9 +481,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get newMessageTitle => 'Yeni mesaj';
-
-  @override
   String get kindRequest => 'Yardım istiyorum';
 
   @override
@@ -619,12 +515,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get matchesYourRequest => 'İsteğinle eşleşiyor';
-
-  @override
-  String get listingPublishedTitle => 'İlan yayınlandı';
-
-  @override
-  String get listingUpdatedTitle => 'İlan güncellendi';
 
   @override
   String get report => 'Şikayet et';
@@ -881,9 +771,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get activeTab => 'Aktif';
-
-  @override
-  String get viewListingHint => 'İlanı görmek için dokun';
 
   @override
   String get notifListingExpiredTitle => 'İlanın süresi doldu';
@@ -1176,12 +1063,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'Birden çok kişiyi kabul et, grupça sohbet edin.';
 
   @override
-  String get capacityLabel => 'Katılımcı sayısı';
-
-  @override
-  String get eventDateLabel => 'Etkinlik tarihi ve saati';
-
-  @override
   String get pickDateTime => 'Tarih ve saat seç';
 
   @override
@@ -1397,10 +1278,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get completeEvent => 'Etkinliği tamamla';
-
-  @override
-  String get completeEventBody =>
-      'Bu etkinlik tamamlandı olarak işaretlensin mi? Katılımcılar birbirini puanlayabilecek.';
 
   @override
   String get rateParticipants => 'Katılımcıları puanla';
@@ -1930,14 +1807,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get listingLinkBlocked =>
       'Bu ilan engellediğin birine ait, bu yüzden gizli kalıyor.';
-
-  @override
-  String get draftReset => 'Baştan başla';
-
-  @override
-  String charCount(int count, int max) {
-    return '$count/$max';
-  }
 
   @override
   String get sendFile => 'Dosya gönder';

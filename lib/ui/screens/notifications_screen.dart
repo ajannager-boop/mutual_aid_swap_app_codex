@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/demo/demo_store.dart';
+import '../../core/status.dart';
 import '../../core/providers.dart';
 import '../../core/translation_service.dart';
 import '../../core/theme/app_theme.dart';
@@ -235,7 +236,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   n.type == NotificationType.eventReminder ||
                   n.type == NotificationType.eventCompleted ||
                   (app != null &&
-                      (app.status == 'active' || app.status == 'completed')));
+                      (app.status == ApplicationStatus.active || app.status == 'completed')));
           if (groupThread) {
             Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => GroupChatScreen(request: listing)));
@@ -281,7 +282,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         NotificationType.notSelected ||
         NotificationType.spotOpened =>
           'waiting',
-        _ => 'active',
+        _ => ApplicationStatus.active,
       });
     } else if (n.listingId.isNotEmpty) {
       Navigator.of(context).pop();

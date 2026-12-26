@@ -225,12 +225,6 @@ abstract class AppLocalizations {
   /// **'No account yet? Sign up'**
   String get noAccountSignUp;
 
-  /// No description provided for @demoLoginHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Demo login: admin / admin'**
-  String get demoLoginHint;
-
   /// No description provided for @validEmailError.
   ///
   /// In en, this message translates to:
@@ -399,54 +393,6 @@ abstract class AppLocalizations {
   /// **'Select language'**
   String get selectLanguage;
 
-  /// No description provided for @categoryFood.
-  ///
-  /// In en, this message translates to:
-  /// **'Food'**
-  String get categoryFood;
-
-  /// No description provided for @categoryCleaning.
-  ///
-  /// In en, this message translates to:
-  /// **'Cleaning'**
-  String get categoryCleaning;
-
-  /// No description provided for @categoryHandcraft.
-  ///
-  /// In en, this message translates to:
-  /// **'Handcraft'**
-  String get categoryHandcraft;
-
-  /// No description provided for @categoryRepair.
-  ///
-  /// In en, this message translates to:
-  /// **'Repair'**
-  String get categoryRepair;
-
-  /// No description provided for @categoryLessons.
-  ///
-  /// In en, this message translates to:
-  /// **'Lessons'**
-  String get categoryLessons;
-
-  /// No description provided for @categoryShopping.
-  ///
-  /// In en, this message translates to:
-  /// **'Shopping'**
-  String get categoryShopping;
-
-  /// No description provided for @categoryCare.
-  ///
-  /// In en, this message translates to:
-  /// **'Care'**
-  String get categoryCare;
-
-  /// No description provided for @categoryOther.
-  ///
-  /// In en, this message translates to:
-  /// **'Other'**
-  String get categoryOther;
-
   /// No description provided for @daysLeft.
   ///
   /// In en, this message translates to:
@@ -476,12 +422,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get commonClose;
-
-  /// No description provided for @commonAccept.
-  ///
-  /// In en, this message translates to:
-  /// **'Accept'**
-  String get commonAccept;
 
   /// No description provided for @commonReject.
   ///
@@ -579,12 +519,6 @@ abstract class AppLocalizations {
   /// **'Create a new request'**
   String get newRequestTitle;
 
-  /// No description provided for @editRequestTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit request'**
-  String get editRequestTitle;
-
   /// No description provided for @requestTitleLabel.
   ///
   /// In en, this message translates to:
@@ -615,41 +549,11 @@ abstract class AppLocalizations {
   /// **'Create'**
   String get create;
 
-  /// No description provided for @enterTitleDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Please enter a title and description'**
-  String get enterTitleDescription;
-
   /// No description provided for @saveError.
   ///
   /// In en, this message translates to:
   /// **'Save error: {error}'**
   String saveError(String error);
-
-  /// No description provided for @requestPublishedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Request published'**
-  String get requestPublishedTitle;
-
-  /// No description provided for @requestPublishedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'\"{title}\" was shared.'**
-  String requestPublishedBody(String title);
-
-  /// No description provided for @requestUpdatedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Request updated'**
-  String get requestUpdatedTitle;
-
-  /// No description provided for @requestUpdatedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'\"{title}\" was updated.'**
-  String requestUpdatedBody(String title);
 
   /// No description provided for @requestedBy.
   ///
@@ -675,12 +579,6 @@ abstract class AppLocalizations {
   /// **'Kindness grows when shared'**
   String get appTagline;
 
-  /// No description provided for @communityNetwork.
-  ///
-  /// In en, this message translates to:
-  /// **'Mutual Aid Network'**
-  String get communityNetwork;
-
   /// No description provided for @completeHelpTitle.
   ///
   /// In en, this message translates to:
@@ -705,12 +603,6 @@ abstract class AppLocalizations {
   /// **'Completed'**
   String get completed;
 
-  /// No description provided for @online.
-  ///
-  /// In en, this message translates to:
-  /// **'Online'**
-  String get online;
-
   /// No description provided for @noMessagesYet.
   ///
   /// In en, this message translates to:
@@ -728,18 +620,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connection completed. Thank you!'**
   String get connectionCompletedThanks;
-
-  /// No description provided for @chatMessageSentBody.
-  ///
-  /// In en, this message translates to:
-  /// **'You sent a message in the \"{title}\" chat.'**
-  String chatMessageSentBody(String title);
-
-  /// No description provided for @completedWithStarsBody.
-  ///
-  /// In en, this message translates to:
-  /// **'\"{title}\" was completed and rated {stars} stars.'**
-  String completedWithStarsBody(String title, int stars);
 
   /// No description provided for @ownListingHint.
   ///
@@ -789,30 +669,6 @@ abstract class AppLocalizations {
   /// **'\"{title}\" will be permanently deleted.'**
   String deleteRequestBody(String title);
 
-  /// No description provided for @requestDeletedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Request deleted'**
-  String get requestDeletedTitle;
-
-  /// No description provided for @requestDeletedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'\"{title}\" was deleted.'**
-  String requestDeletedBody(String title);
-
-  /// No description provided for @requestClosedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Request closed'**
-  String get requestClosedTitle;
-
-  /// No description provided for @requestClosedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'\"{title}\" was closed.'**
-  String requestClosedBody(String title);
-
   /// No description provided for @connectionAcceptedTitle.
   ///
   /// In en, this message translates to:
@@ -824,18 +680,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connection rejected'**
   String get connectionRejectedTitle;
-
-  /// No description provided for @interestAcceptedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The interest was accepted, you can start chatting.'**
-  String get interestAcceptedBody;
-
-  /// No description provided for @interestRejectedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The interest was rejected.'**
-  String get interestRejectedBody;
 
   /// No description provided for @statusOpen.
   ///
@@ -915,12 +759,6 @@ abstract class AppLocalizations {
   /// **'Edit profile'**
   String get editProfile;
 
-  /// No description provided for @locationDistrict.
-  ///
-  /// In en, this message translates to:
-  /// **'Location (neighbourhood / district)'**
-  String get locationDistrict;
-
   /// No description provided for @skillsLabel.
   ///
   /// In en, this message translates to:
@@ -932,18 +770,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save, please try again.'**
   String get couldNotSaveRetry;
-
-  /// No description provided for @interestSentTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Interest sent'**
-  String get interestSentTitle;
-
-  /// No description provided for @interestSentBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Your interest in \"{title}\" was saved. The owner decides who to chat with; follow it in the Connections tab.'**
-  String interestSentBody(String title);
 
   /// No description provided for @interestSavedSnack.
   ///
@@ -1119,12 +945,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 day} other{{count} days}}'**
   String durationDays(int count);
 
-  /// No description provided for @newMessageTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'New message'**
-  String get newMessageTitle;
-
   /// No description provided for @kindRequest.
   ///
   /// In en, this message translates to:
@@ -1196,18 +1016,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Matches your request'**
   String get matchesYourRequest;
-
-  /// No description provided for @listingPublishedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Listing published'**
-  String get listingPublishedTitle;
-
-  /// No description provided for @listingUpdatedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Listing updated'**
-  String get listingUpdatedTitle;
 
   /// No description provided for @report.
   ///
@@ -1652,12 +1460,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Active'**
   String get activeTab;
-
-  /// No description provided for @viewListingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to view listing'**
-  String get viewListingHint;
 
   /// No description provided for @notifListingExpiredTitle.
   ///
@@ -2229,18 +2031,6 @@ abstract class AppLocalizations {
   /// **'Accept several people and chat together as a group.'**
   String get groupActivityHint;
 
-  /// No description provided for @capacityLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Participants'**
-  String get capacityLabel;
-
-  /// No description provided for @eventDateLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Event date & time'**
-  String get eventDateLabel;
-
   /// No description provided for @pickDateTime.
   ///
   /// In en, this message translates to:
@@ -2612,12 +2402,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Complete event'**
   String get completeEvent;
-
-  /// No description provided for @completeEventBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark this event as completed? Participants can then rate each other.'**
-  String get completeEventBody;
 
   /// No description provided for @rateParticipants.
   ///
@@ -3530,18 +3314,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That listing belongs to someone you blocked, so it stays hidden.'**
   String get listingLinkBlocked;
-
-  /// No description provided for @draftReset.
-  ///
-  /// In en, this message translates to:
-  /// **'Start over'**
-  String get draftReset;
-
-  /// No description provided for @charCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count}/{max}'**
-  String charCount(int count, int max);
 
   /// No description provided for @sendFile.
   ///

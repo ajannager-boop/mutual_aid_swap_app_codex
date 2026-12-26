@@ -21,7 +21,6 @@
   "orDivider": "of",
   "continueDemo": "Doorgaan als demo",
   "noAccountSignUp": "Nog geen account? Registreer",
-  "demoLoginHint": "Demo-login: admin / admin",
   "validEmailError": "Voer een geldig e-mailadres in",
   "enterPasswordError": "Voer je wachtwoord in",
   "signInFailed": "Inloggen mislukt. Controleer je gegevens of gebruik de demomodus.",
@@ -57,14 +56,6 @@
   "language": "Taal",
   "languageSystem": "Systeemtaal",
   "selectLanguage": "Kies taal",
-  "categoryFood": "Eten",
-  "categoryCleaning": "Schoonmaak",
-  "categoryHandcraft": "Handwerk",
-  "categoryRepair": "Reparatie",
-  "categoryLessons": "Lessen",
-  "categoryShopping": "Boodschappen",
-  "categoryCare": "Zorg",
-  "categoryOther": "Overig",
   "daysLeft": "{count, plural, =1{Nog 1 dag} other{Nog {count} dagen}}",
   "@daysLeft": {
     "placeholders": {
@@ -77,7 +68,6 @@
   "commonDelete": "Verwijderen",
   "commonEdit": "Bewerken",
   "commonClose": "Sluiten",
-  "commonAccept": "Accepteren",
   "commonReject": "Afwijzen",
   "commonComplete": "Voltooien",
   "commonGiveUp": "Laat maar",
@@ -94,13 +84,11 @@
   "signUpFailed": "Registratie mislukt. Als Firebase niet is verbonden, gebruik dan de demomodus.",
   "signUpNote": "Je e-mailadres blijft privé. Het wordt nooit op je openbare profiel getoond.",
   "newRequestTitle": "Nieuw verzoek maken",
-  "editRequestTitle": "Verzoek bewerken",
   "requestTitleLabel": "Titel",
   "requestDescriptionLabel": "Beschrijving",
   "rewardNoteLabel": "Tegenprestatie / bedankje (optioneel)",
   "durationLabel": "Duur",
   "create": "Maken",
-  "enterTitleDescription": "Voer een titel en beschrijving in",
   "saveError": "Opslagfout: {error}",
   "@saveError": {
     "placeholders": {
@@ -109,56 +97,17 @@
       }
     }
   },
-  "requestPublishedTitle": "Verzoek gepubliceerd",
-  "requestPublishedBody": "\"{title}\" is gedeeld.",
-  "@requestPublishedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "requestUpdatedTitle": "Verzoek bijgewerkt",
-  "requestUpdatedBody": "\"{title}\" is bijgewerkt.",
-  "@requestUpdatedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "requestedBy": "Aangevraagd door",
   "inReturn": "Tegenprestatie",
   "deadline": "Deadline",
   "appTagline": "Vriendelijkheid groeit als je deelt",
-  "communityNetwork": "Netwerk voor wederzijdse hulp",
   "completeHelpTitle": "Hulp voltooien",
   "howWasExperience": "Hoe was je ervaring? Geef een beoordeling:",
   "completeAndRateTooltip": "Voltooien en beoordelen",
   "completed": "Voltooid",
-  "online": "Online",
   "noMessagesYet": "Nog geen berichten — schrijf het eerste",
   "writeMessageHint": "Schrijf een bericht...",
   "connectionCompletedThanks": "Verbinding voltooid. Bedankt!",
-  "chatMessageSentBody": "Je stuurde een bericht in de chat \"{title}\".",
-  "@chatMessageSentBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "completedWithStarsBody": "\"{title}\" is voltooid en kreeg {stars} sterren.",
-  "@completedWithStarsBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "stars": {
-        "type": "int"
-      }
-    }
-  },
   "ownListingHint": "Dit is je eigen advertentie",
   "ownListingManage": "Beheer in Mijn advertenties",
   "reviewInterest": "Interesse bekijken",
@@ -174,28 +123,8 @@
       }
     }
   },
-  "requestDeletedTitle": "Verzoek verwijderd",
-  "requestDeletedBody": "\"{title}\" is verwijderd.",
-  "@requestDeletedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "requestClosedTitle": "Verzoek gesloten",
-  "requestClosedBody": "\"{title}\" is gesloten.",
-  "@requestClosedBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "connectionAcceptedTitle": "Verbinding geaccepteerd",
   "connectionRejectedTitle": "Verbinding afgewezen",
-  "interestAcceptedBody": "De interesse is geaccepteerd, je kunt beginnen te chatten.",
-  "interestRejectedBody": "De interesse is afgewezen.",
   "statusOpen": "Open",
   "statusClosed": "Gesloten",
   "statusPending": "In afwachting",
@@ -230,18 +159,8 @@
     }
   },
   "editProfile": "Profiel bewerken",
-  "locationDistrict": "Locatie (wijk / district)",
   "skillsLabel": "Vaardigheden / wat je kunt aanbieden",
   "couldNotSaveRetry": "Opslaan mislukt, probeer het opnieuw.",
-  "interestSentTitle": "Interesse verzonden",
-  "interestSentBody": "Je interesse in \"{title}\" is opgeslagen. De eigenaar beslist met wie te chatten; volg het in het tabblad Verbindingen.",
-  "@interestSentBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "interestSavedSnack": "Interesse opgeslagen — toegevoegd aan het tabblad Verbindingen.",
   "interestFailedSnack": "Interesse opslaan mislukt, probeer het opnieuw.",
   "requestNoLongerAvailable": "Dit verzoek is niet meer beschikbaar.",
@@ -285,7 +204,6 @@
       }
     }
   },
-  "newMessageTitle": "Nieuw bericht",
   "kindRequest": "Ik heb hulp nodig",
   "kindOffer": "Ik kan aanbieden",
   "badgeRequest": "Verzoek",
@@ -298,8 +216,6 @@
   "offeredBy": "Aangeboden door",
   "matchesYourSkills": "Past bij je vaardigheden",
   "matchesYourRequest": "Past bij je verzoek",
-  "listingPublishedTitle": "Advertentie gepubliceerd",
-  "listingUpdatedTitle": "Advertentie bijgewerkt",
   "report": "Melden",
   "blockUser": "Gebruiker blokkeren",
   "unblock": "Deblokkeren",
@@ -381,7 +297,6 @@
   "myOffersTab": "Mijn aanbod",
   "myRequestsTab": "Mijn aanvragen",
   "activeTab": "Actief",
-  "viewListingHint": "Tik om advertentie te bekijken",
   "notifListingExpiredTitle": "Advertentie verlopen",
   "notifListingExpiredBody": "“{listing}” is verlopen en staat nu inactief. Tik om opnieuw te plaatsen.",
   "cat_home_repair": "Huis & reparaties",
@@ -477,8 +392,6 @@
   "noActiveListings": "Geen actieve advertenties",
   "groupActivity": "Groepsactiviteit",
   "groupActivityHint": "Accepteer meerdere mensen en chat samen als groep.",
-  "capacityLabel": "Deelnemers",
-  "eventDateLabel": "Datum & tijd activiteit",
   "pickDateTime": "Kies datum & tijd",
   "groupChat": "Groepschat",
   "spotsUpTo": "Groep · max. {count} personen",
@@ -607,7 +520,6 @@
   "statusReviewed": "Beoordeeld",
   "statusDismissed": "Afgewezen",
   "completeEvent": "Evenement afronden",
-  "completeEventBody": "Dit evenement als afgerond markeren? Deelnemers kunnen elkaar daarna beoordelen.",
   "rateParticipants": "Deelnemers beoordelen",
   "rateOrganizer": "Organisator beoordelen",
   "submitRatings": "Beoordelingen versturen",
@@ -882,18 +794,6 @@
   "mapTilesFailed": "Kaarttegels konden niet laden. Controleer je verbinding; pinnen en vermeldingen werken nog.",
   "listingLinkUnavailable": "Die link naar die vermelding is niet meer beschikbaar.",
   "listingLinkBlocked": "Die vermelding is van iemand die je hebt geblokkeerd, dus blijft verborgen.",
-  "draftReset": "Opnieuw beginnen",
-  "charCount": "{count}/{max}",
-  "@charCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "max": {
-        "type": "int"
-      }
-    }
-  },
   "sendFile": "Bestand versturen",
   "filePreview": "📎 Bestand",
   "fileTooLarge": "Bestand is te groot. Chatbestanden mogen maximaal 700 KB zijn.",

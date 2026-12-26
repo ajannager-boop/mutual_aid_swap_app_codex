@@ -20,8 +20,26 @@ import 'moderation_screen.dart';
 import 'profile_edit_screen.dart';
 import 'signup_screen.dart';
 
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
+
+  @override
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  // Futures created once, not per build (loadBlocks previously
+  // refetched the block list on every rebuild).
+  late final Future<void> _blocksFuture;
+  late final Future<bool> _adminFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _blocksFuture = SafetyRepository().loadBlocks(currentFirebaseUid());
+    _adminFuture =
+        ref.read(moderationRepositoryProvider).isAdmin(currentFirebaseUid());
+  }
 
   Future<void> _logout(BuildContext context, WidgetRef ref) async {
     final store = DemoStore.instance;
@@ -109,6 +127,13 @@ class SettingsScreen extends ConsumerWidget {
           .first;
       final favorites =
           await ref.read(personalRepositoryProvider).watchFavorites(uid).first;
+      // Source streams are capped (300 listings / 200
+      // applications / 500 favorites); flag truncation in the
+      // export and the confirmation instead of silently
+      // presenting a partial export as complete.
+      final truncated = listings.length >= 300 ||
+          applications.length >= 200 ||
+          favorites.length >= 500;
       final json = encodeDataExport(buildDataExport(
         uid: uid,
         profile: profile,
@@ -117,6 +142,7 @@ class SettingsScreen extends ConsumerWidget {
         favoriteIds: favorites,
         exportedAt: DateTime.now(),
         demoMode: store.demoMode,
+        truncated: truncated,
       ));
       final size = formatExportSize(utf8.encode(json).length);
       final downloaded = kIsWeb && downloadTextFile('elver-my-data.json', json);
@@ -124,9 +150,9 @@ class SettingsScreen extends ConsumerWidget {
         await Clipboard.setData(ClipboardData(text: json));
       }
       messenger.showSnackBar(SnackBar(
-        content: Text(downloaded
-            ? l10n.exportDataDownloaded(size)
-            : l10n.exportDataCopied(size)),
+        content: Text(
+            '${downloaded ? l10n.exportDataDownloaded(size) : l10n.exportDataCopied(size)}'
+            '${truncated ? '\n${l10n.exportTruncatedNote}' : ''}'),
       ));
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.exportDataFailed)));
@@ -221,7 +247,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final text = AppColors.textOf(context);
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context)!.settingsTitle)),
@@ -393,7 +419,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           FutureBuilder<void>(
-            future: SafetyRepository().loadBlocks(currentFirebaseUid()),
+            future: _blocksFuture,
             builder: (context, _) => _tile(
               context,
               Icons.block_rounded,
@@ -405,9 +431,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           FutureBuilder<bool>(
-            future: ref
-                .read(moderationRepositoryProvider)
-                .isAdmin(currentFirebaseUid()),
+            future: _adminFuture,
             builder: (context, snap) {
               if (snap.data != true) return const SizedBox.shrink();
               return _tile(

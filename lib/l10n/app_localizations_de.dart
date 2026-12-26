@@ -77,9 +77,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noAccountSignUp => 'Noch kein Konto? Registrieren';
 
   @override
-  String get demoLoginHint => 'Demo-Login: admin / admin';
-
-  @override
   String get validEmailError => 'Gib eine gültige E-Mail ein';
 
   @override
@@ -170,30 +167,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get selectLanguage => 'Sprache wählen';
 
   @override
-  String get categoryFood => 'Essen';
-
-  @override
-  String get categoryCleaning => 'Reinigung';
-
-  @override
-  String get categoryHandcraft => 'Handarbeit';
-
-  @override
-  String get categoryRepair => 'Reparatur';
-
-  @override
-  String get categoryLessons => 'Nachhilfe';
-
-  @override
-  String get categoryShopping => 'Einkaufen';
-
-  @override
-  String get categoryCare => 'Betreuung';
-
-  @override
-  String get categoryOther => 'Sonstiges';
-
-  @override
   String daysLeft(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -215,9 +188,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get commonClose => 'Schließen';
-
-  @override
-  String get commonAccept => 'Annehmen';
 
   @override
   String get commonReject => 'Ablehnen';
@@ -271,9 +241,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get newRequestTitle => 'Neue Anfrage erstellen';
 
   @override
-  String get editRequestTitle => 'Anfrage bearbeiten';
-
-  @override
   String get requestTitleLabel => 'Titel';
 
   @override
@@ -289,27 +256,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get create => 'Erstellen';
 
   @override
-  String get enterTitleDescription => 'Bitte Titel und Beschreibung eingeben';
-
-  @override
   String saveError(String error) {
     return 'Speicherfehler: $error';
-  }
-
-  @override
-  String get requestPublishedTitle => 'Anfrage veröffentlicht';
-
-  @override
-  String requestPublishedBody(String title) {
-    return '\"$title\" wurde geteilt.';
-  }
-
-  @override
-  String get requestUpdatedTitle => 'Anfrage aktualisiert';
-
-  @override
-  String requestUpdatedBody(String title) {
-    return '\"$title\" wurde aktualisiert.';
   }
 
   @override
@@ -325,9 +273,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get appTagline => 'Freundlichkeit wächst, wenn man sie teilt';
 
   @override
-  String get communityNetwork => 'Netzwerk für gegenseitige Hilfe';
-
-  @override
   String get completeHelpTitle => 'Hilfe abschließen';
 
   @override
@@ -340,9 +285,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get completed => 'Abgeschlossen';
 
   @override
-  String get online => 'Online';
-
-  @override
   String get noMessagesYet => 'Noch keine Nachrichten — schreib die erste';
 
   @override
@@ -350,16 +292,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get connectionCompletedThanks => 'Verbindung abgeschlossen. Danke!';
-
-  @override
-  String chatMessageSentBody(String title) {
-    return 'Du hast eine Nachricht im Chat „$title\" gesendet.';
-  }
-
-  @override
-  String completedWithStarsBody(String title, int stars) {
-    return '„$title\" wurde abgeschlossen und mit $stars Sternen bewertet.';
-  }
 
   @override
   String get ownListingHint => 'Das ist deine eigene Anzeige';
@@ -389,33 +321,10 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get requestDeletedTitle => 'Anfrage gelöscht';
-
-  @override
-  String requestDeletedBody(String title) {
-    return '„$title\" wurde gelöscht.';
-  }
-
-  @override
-  String get requestClosedTitle => 'Anfrage geschlossen';
-
-  @override
-  String requestClosedBody(String title) {
-    return '„$title\" wurde geschlossen.';
-  }
-
-  @override
   String get connectionAcceptedTitle => 'Verbindung angenommen';
 
   @override
   String get connectionRejectedTitle => 'Verbindung abgelehnt';
-
-  @override
-  String get interestAcceptedBody =>
-      'Das Interesse wurde angenommen, ihr könnt chatten.';
-
-  @override
-  String get interestRejectedBody => 'Das Interesse wurde abgelehnt.';
 
   @override
   String get statusOpen => 'Offen';
@@ -464,22 +373,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get editProfile => 'Profil bearbeiten';
 
   @override
-  String get locationDistrict => 'Standort (Viertel / Bezirk)';
-
-  @override
   String get skillsLabel => 'Fähigkeiten / was du anbieten kannst';
 
   @override
   String get couldNotSaveRetry =>
       'Speichern fehlgeschlagen, bitte erneut versuchen.';
-
-  @override
-  String get interestSentTitle => 'Interesse gesendet';
-
-  @override
-  String interestSentBody(String title) {
-    return 'Dein Interesse an \"$title\" wurde gespeichert. Die Eigentümerin/der Eigentümer entscheidet, mit wem sie/er chattet; verfolge es im Tab Verbindungen.';
-  }
 
   @override
   String get interestSavedSnack =>
@@ -589,9 +487,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get newMessageTitle => 'Neue Nachricht';
-
-  @override
   String get kindRequest => 'Ich brauche Hilfe';
 
   @override
@@ -626,12 +521,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get matchesYourRequest => 'Passt zu deiner Anfrage';
-
-  @override
-  String get listingPublishedTitle => 'Anzeige veröffentlicht';
-
-  @override
-  String get listingUpdatedTitle => 'Anzeige aktualisiert';
 
   @override
   String get report => 'Melden';
@@ -892,9 +781,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get activeTab => 'Aktiv';
-
-  @override
-  String get viewListingHint => 'Tippen, um Anzeige zu sehen';
 
   @override
   String get notifListingExpiredTitle => 'Anzeige abgelaufen';
@@ -1188,12 +1074,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Mehrere Personen annehmen und gemeinsam als Gruppe chatten.';
 
   @override
-  String get capacityLabel => 'Teilnehmer';
-
-  @override
-  String get eventDateLabel => 'Datum & Uhrzeit';
-
-  @override
   String get pickDateTime => 'Datum & Uhrzeit wählen';
 
   @override
@@ -1409,10 +1289,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get completeEvent => 'Veranstaltung abschließen';
-
-  @override
-  String get completeEventBody =>
-      'Diese Veranstaltung als abgeschlossen markieren? Teilnehmende können sich danach bewerten.';
 
   @override
   String get rateParticipants => 'Teilnehmende bewerten';
@@ -1953,14 +1829,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get listingLinkBlocked =>
       'Dieses Angebot gehört zu jemandem, den du blockiert hast, und bleibt daher verborgen.';
-
-  @override
-  String get draftReset => 'Von vorn beginnen';
-
-  @override
-  String charCount(int count, int max) {
-    return '$count/$max';
-  }
 
   @override
   String get sendFile => 'Datei senden';

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/demo/demo_store.dart';
+import '../../core/status.dart';
 import '../../core/models/application_model.dart';
 import '../../core/models/message_model.dart';
 import '../../core/models/request_model.dart';
@@ -38,6 +39,9 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
   late RequestModel _req;
   List<ApplicationModel> _apps = const [];
   final Map<String, String> _names = {};
+  final Map<String, Future<String>> _nameFutures = {};
+  Future<String> _nameFutureOf(String uid) =>
+      _nameFutures.putIfAbsent(uid, () => _nameOf(uid));
   final Set<String> _ratedApps = {};
   DateTime? _readMarkedThrough;
   late Stream<List<MessageModel>> _messages;
@@ -80,7 +84,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
 
   List<String> get _participants => _req.participants.isNotEmpty
       ? _req.participants
-      : [_req.ownerId, if (_myApp?.status == 'active') _uid];
+      : [_req.ownerId, if (_myApp?.status == ApplicationStatus.active) _uid];
 
   bool get _isOrganizer => _uid == _req.ownerId;
 
@@ -91,7 +95,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
   bool get _canWrite {
     if (_isOrganizer) return _req.isOpen || _req.status == 'closed';
     final status = _myApp?.status;
-    return (status == 'active' || status == 'completed') &&
+    return (status == ApplicationStatus.active || status == 'completed') &&
         _participants.contains(_uid) &&
         !DemoStore.instance.isBlocked(_req.ownerId);
   }
@@ -166,7 +170,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     if (app != null) {
       await ref
           .read(applicationRepositoryProvider)
-          .setStatus(app.id, 'removed');
+          .setStatus(app.id, ApplicationStatus.removed);
     } else {
       await ref.read(requestRepositoryProvider).setParticipants(
           _req.id, _participants.where((p) => p != uid).toList());
@@ -203,7 +207,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
               const SizedBox(height: 8),
               for (final uid in _participants)
                 FutureBuilder<String>(
-                  future: _nameOf(uid),
+                  future: _nameFutureOf(uid),
                   builder: (ctx, snap) {
                     final name = snap.data ?? '…';
                     ApplicationModel? app;
@@ -430,7 +434,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
 
   Future<void> _completeEvent() async {
     final l10n = AppLocalizations.of(context)!;
-    final active = _listingApps.where((a) => a.status == 'active').toList();
+    final active = _listingApps.where((a) => a.status == ApplicationStatus.active).toList();
     if (active.isEmpty) return;
     // Guardrail: completing before the event time is almost always
     // a mistake (it closes the group and asks who came), so it
@@ -522,7 +526,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
         // says "not attended", not "removed from group".
         await ref
             .read(applicationRepositoryProvider)
-            .setStatus(app.id, 'removed');
+            .setStatus(app.id, ApplicationStatus.removed);
         ref.read(notificationRepositoryProvider).notify(
               recipientId: app.applicantId,
               type: NotificationType.eventNoShow,
@@ -536,12 +540,12 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     }
     // Everyone not selected gets a kind closing note.
     for (final other in _listingApps.where((a) =>
-        a.status == 'pending' ||
-        a.status == 'chatting' ||
-        a.status == 'waitlisted')) {
+        a.status == ApplicationStatus.pending ||
+        a.status == ApplicationStatus.chatting ||
+        a.status == ApplicationStatus.waitlisted)) {
       await ref
           .read(applicationRepositoryProvider)
-          .setStatus(other.id, 'not_selected');
+          .setStatus(other.id, ApplicationStatus.notSelected);
       ref.read(notificationRepositoryProvider).notify(
             recipientId: other.applicantId,
             type: NotificationType.notSelected,
@@ -669,7 +673,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
 
   Widget _eventActionBanner() {
     final l10n = AppLocalizations.of(context)!;
-    final active = _listingApps.where((a) => a.status == 'active').length;
+    final active = _listingApps.where((a) => a.status == ApplicationStatus.active).length;
     final completed =
         _listingApps.where((a) => a.status == 'completed').toList();
     Widget? action;
@@ -871,7 +875,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
             ),
           ),
           _eventActionBanner(),
-          if (_myApp?.status == 'active' && req.eventAt != null)
+          if (_myApp?.status == ApplicationStatus.active && req.eventAt != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: Column(

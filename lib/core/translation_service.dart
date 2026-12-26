@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_mlkit_language_id/google_mlkit_language_id.dart';
 import 'package:google_mlkit_translation/google_mlkit_translation.dart';
+import 'lru_cache.dart';
 import 'web_translator.dart';
 
 class TranslationResult {
@@ -18,7 +19,13 @@ class TranslationResult {
 /// original text. Results are cached per session so
 /// scrolling a thread does not re-translate.
 abstract final class TranslationService {
-  static final Map<String, TranslationResult?> _cache = {};
+  // Bounded LRU (entries + approx. text bytes): a long session
+  // scrolling many listings must not pin every translation.
+  static final _cache = LruCache<String, TranslationResult>(
+    maxEntries: 300,
+    maxBytes: 512 * 1024,
+    sizeOf: (r) => r.text.length * 2,
+  );
   static final Map<String, Future<TranslationResult?>> _inFlight = {};
 
   static Future<TranslationResult?> translateTo(
@@ -28,7 +35,7 @@ abstract final class TranslationService {
       return Future.value(null);
     }
     final key = '$targetCode\n$trimmed';
-    if (_cache.containsKey(key)) return Future.value(_cache[key]);
+    if (_cache.containsKey(key)) return Future.value(_cache.get(key));
     return _inFlight.putIfAbsent(key, () async {
       try {
         final result = kIsWeb
@@ -41,7 +48,7 @@ abstract final class TranslationService {
         // (web) would otherwise pin the original text for the whole
         // session and defeat widget retries (2026-12-25, German
         // listing stuck untranslated in English UI).
-        if (result != null) _cache[key] = result;
+        if (result != null) _cache.put(key, result);
         return result;
       } catch (_) {
         return null;
@@ -56,7 +63,10 @@ abstract final class TranslationService {
   /// match the translated wording the user actually sees on cards
   /// without triggering new translations while typing.
   static String? cachedTranslation(String text, String targetCode) =>
-      _cache['$targetCode\n${text.trim()}']?.text;
+      _cache.get('$targetCode\n${text.trim()}')?.text;
+
+  /// Test hook: current cache occupancy.
+  static int get cacheSizeForTest => _cache.length;
 
   static TranslateLanguage? _language(String code) {
     for (final lang in TranslateLanguage.values) {

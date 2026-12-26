@@ -1,3 +1,5 @@
+import 'status.dart';
+
 import 'models/message_model.dart';
 import 'models/request_model.dart';
 
@@ -94,8 +96,8 @@ DateTime? nextWeeklyEvent(DateTime? eventAt, DateTime now) {
 /// ended). Unknown statuses count as finished so they never hide
 /// in a bucket the user cannot reach.
 String connectionBucket(String status) => switch (status) {
-      'chatting' || 'active' => 'active',
-      'pending' || 'waitlisted' => 'waiting',
+      ApplicationStatus.chatting || ApplicationStatus.active => ApplicationStatus.active,
+      ApplicationStatus.pending || ApplicationStatus.waitlisted => 'waiting',
       _ => 'finished',
     };
 
@@ -141,7 +143,7 @@ Map<String, int> statusCounts<T>(
   required String Function(T) statusOf,
   int storedHelpGiven = 0,
 }) {
-  const live = {'pending', 'chatting', 'waitlisted', 'active', 'completed'};
+  const live = {ApplicationStatus.pending, ApplicationStatus.chatting, ApplicationStatus.waitlisted, ApplicationStatus.active, 'completed'};
   var interests = 0;
   var helps = 0;
   var sawAny = false;

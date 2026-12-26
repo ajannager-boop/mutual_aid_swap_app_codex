@@ -42,10 +42,20 @@ class PublicProfileScreen extends ConsumerStatefulWidget {
 class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
   UserModel? _user;
   bool _loading = true;
+  // Streams created once, not per build (each build previously
+  // resubscribed Firestore listeners). Broadcast because the
+  // ratings stream feeds two StreamBuilders.
+  late final Stream<List<RewardModel>> _ratings;
+  late final Stream<List<RequestModel>> _requests;
 
   @override
   void initState() {
     super.initState();
+    _ratings = ref
+        .read(ratingRepositoryProvider)
+        .watchRatingsFor(widget.uid)
+        .asBroadcastStream();
+    _requests = ref.read(requestRepositoryProvider).watchRequests();
     _load();
   }
 
@@ -151,9 +161,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                 ],
                 const SizedBox(height: 18),
                 StreamBuilder<List<RewardModel>>(
-                  stream: ref
-                      .read(ratingRepositoryProvider)
-                      .watchRatingsFor(user.uid),
+                  stream: _ratings,
                   builder: (context, snap) {
                     final ratings = snap.data ?? const <RewardModel>[];
                     final avg = ratings.isEmpty
@@ -225,7 +233,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                 _sectionTitle(l10n.activeListingsLabel, text),
                 const SizedBox(height: 8),
                 StreamBuilder<List<RequestModel>>(
-                  stream: ref.read(requestRepositoryProvider).watchRequests(),
+                  stream: _requests,
                   builder: (context, snap) {
                     final mine = (snap.data ?? const <RequestModel>[])
                         .where((r) =>
@@ -265,9 +273,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                 _sectionTitle(l10n.reviewsLabel, text),
                 const SizedBox(height: 8),
                 StreamBuilder<List<RewardModel>>(
-                  stream: ref
-                      .read(ratingRepositoryProvider)
-                      .watchRatingsFor(user.uid),
+                  stream: _ratings,
                   builder: (context, snap) {
                     final ratings = [...(snap.data ?? const <RewardModel>[])]
                       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));

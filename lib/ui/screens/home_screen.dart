@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/deep_link.dart';
+import '../../core/status.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/listing_discovery.dart';
 import '../../core/translation_service.dart';
 import '../../core/geo.dart';
 import '../../core/local_notifications.dart';
 import '../../core/models/application_model.dart';
+import '../../core/models/reward_model.dart';
 import '../../core/models/request_model.dart';
 import '../../core/models/user_model.dart';
 import '../../core/application_flow.dart';
@@ -51,7 +53,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final List<RequestModel> _allRequests = [];
   final List<ApplicationModel> _applications = [];
-  String _connFilter = 'active';
+  String _connFilter = ApplicationStatus.active;
   bool _connFilterTouched = false;
   final Set<String> _expandedConnGroups = {};
   StreamSubscription<List<RequestModel>>? _reqSub;
@@ -95,6 +97,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _sessionEnded = false;
   StreamSubscription<Map<String, DateTime>>? _readSub;
   final Map<String, String> _nameCache = {};
+  // Tabs build lazily on first visit, then stay alive in an
+  // IndexedStack (scroll state preserved, map tiles not refetched
+  // on every tab switch).
+  final Set<int> _visitedTabs = {0};
+  // Profile ratings stream, created once in initState.
+  late final Stream<List<RewardModel>> _ratingsStream;
+  // Filtered-feed cache: _filteredRequests() is called several
+  // times per build (header count, feed, map) and sorts with a
+  // match-score lookup; recompute only when inputs change.
+  List<RequestModel>? _filteredCache;
+  String _filteredCacheKey = '';
+  int _requestsVersion = 0;
 
   String get _uid {
     if (DemoStore.instance.demoMode) return DemoStore.demoUid;
@@ -114,6 +128,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _allRequests
           ..clear()
           ..addAll(list);
+        _requestsVersion++;
         _loading = false;
         _feedError = false;
       });
@@ -242,6 +257,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       }
       setState(() {});
     });
+    _ratingsStream =
+        ref.read(ratingRepositoryProvider).watchRatingsFor(_uid);
     _subscribeRequests();
     _subscribeApplications();
     _notifSub = ref
@@ -302,15 +319,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String? _threadKeyFor(ApplicationModel app) {
     // Waitlisted after chatting keeps the (read-only) history
     // reachable; writing stays gated by status in ChatScreen.
-    if (!['chatting', 'active', 'completed', 'waitlisted']
+    if (![ApplicationStatus.chatting, ApplicationStatus.active, 'completed', ApplicationStatus.waitlisted]
         .contains(app.status)) {
       return null;
     }
     final req = _requestById(app.requestId);
     if (req != null &&
         req.isGroup &&
-        app.status != 'chatting' &&
-        app.status != 'waitlisted') {
+        app.status != ApplicationStatus.chatting &&
+        app.status != ApplicationStatus.waitlisted) {
       return groupThreadKey(req.id);
     }
     return appThreadKey(app.id);
@@ -337,6 +354,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           : repo.watchMessages(key, limit: kPreviewMessageLimit);
       _threadSubs[key] = stream.listen((msgs) {
         if (!mounted) return;
+        // Skip the whole-home rebuild when nothing visible
+        // changed (same last message + count): thread streams
+        // re-emit on unrelated writes.
+        final previous = _threadMessages[key];
+        if (previous != null &&
+            previous.length == msgs.length &&
+            (msgs.isEmpty || previous.last.id == msgs.last.id)) {
+          _threadMessages[key] = msgs;
+          return;
+        }
         setState(() => _threadMessages[key] = msgs);
       }, onError: (_) {});
     });
@@ -395,7 +422,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           .where((a) => a.requestId == r.id && endsOnListingClose(a.status))) {
         ref
             .read(applicationRepositoryProvider)
-            .setStatus(app.id, 'not_selected');
+            .setStatus(app.id, ApplicationStatus.notSelected);
         ref.read(notificationRepositoryProvider).notify(
               recipientId: app.applicantId,
               type: NotificationType.listingClosed,
@@ -547,6 +574,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   List<RequestModel> _filteredRequests() {
+    final locale = Localizations.localeOf(context).languageCode;
+    final cacheKey = '$_requestsVersion|$_kindFilter|$_category|$_query|'
+        '$_radiusKm|$_sort|$locale|${_favorites.length}|'
+        '${DemoStore.instance.blockedUsers.length}|'
+        '${_profile.skills.join(',')}|${_profile.latitude}|'
+        '${_profile.longitude}|$_uid';
+    final cached = _filteredCache;
+    if (cached != null && _filteredCacheKey == cacheKey) return cached;
     final list = _openRequests.where((r) {
       if (r.ownerId != _uid && DemoStore.instance.isBlocked(r.ownerId)) {
         return false;
@@ -556,7 +591,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           (_kindFilter == 'favorites' && _favorites.contains(r.id));
       final matchesCategory =
           _category == 'all' || r.offerCategory == _category;
-      final locale = Localizations.localeOf(context).languageCode;
       final matchesQuery = listingMatchesQuery(
         r,
         _query,
@@ -576,13 +610,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           (dist != null && dist <= _radiusKm!);
       return matchesKind && matchesCategory && matchesQuery && matchesRadius;
     }).toList();
+    // Precompute match scores once (was O(n^2 log n): the sort
+    // comparator rescanned all requests per comparison).
+    final ownRequestCategories = {
+      for (final o in _openRequests)
+        if (o.ownerId == _uid && !o.isOffer) o.offerCategory,
+    };
+    int matchScore(RequestModel r) {
+      if (r.ownerId == _uid) return 0;
+      if (!r.isOffer && skillsCoverCategory(_profile.skills, r.offerCategory)) {
+        return 1;
+      }
+      if (r.isOffer && ownRequestCategories.contains(r.offerCategory)) {
+        return 1;
+      }
+      return 0;
+    }
+
+    final scores = {for (final r in list) r.id: matchScore(r)};
     list.sort((a, b) => compareListings(
           a,
           b,
           _sort,
           distanceKm: _distanceKm,
-          matchScore: (r) => _matchLabel(r) == null ? 0 : 1,
+          matchScore: (r) => scores[r.id] ?? 0,
         ));
+    _filteredCache = list;
+    _filteredCacheKey = cacheKey;
     return list;
   }
 
@@ -636,6 +690,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           },
           onOpenConnections: (bucket) => setState(() {
             _tab = 2;
+            _visitedTabs.add(2);
             _connFilter = bucket;
             _connFilterTouched = true;
           }),
@@ -705,17 +760,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
       body: SafeArea(
         bottom: false,
-        child: _tab == 0
-            ? _buildHome()
-            : _tab == 1
-                ? _buildMap()
-                : _tab == 2
-                    ? _buildConnections()
-                    : _buildProfile(),
+        child: IndexedStack(
+          index: _tab,
+          children: [
+            if (_visitedTabs.contains(0))
+              _buildHome()
+            else
+              const SizedBox.shrink(),
+            if (_visitedTabs.contains(1))
+              _buildMap()
+            else
+              const SizedBox.shrink(),
+            if (_visitedTabs.contains(2))
+              _buildConnections()
+            else
+              const SizedBox.shrink(),
+            if (_visitedTabs.contains(3))
+              _buildProfile()
+            else
+              const SizedBox.shrink(),
+          ],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        onDestinationSelected: (i) => setState(() {
+          _tab = i;
+          _visitedTabs.add(i);
+        }),
         backgroundColor: AppColors.surfaceOf(context),
         indicatorColor: AppColors.primary.withOpacity(0.16),
         destinations: [
@@ -983,7 +1055,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         button: true,
                         label: AppLocalizations.of(context)!.navProfile,
                         child: GestureDetector(
-                        onTap: () => setState(() => _tab = 3),
+                        onTap: () => setState(() {
+                          _tab = 3;
+                          _visitedTabs.add(3);
+                        }),
                         child: Container(
                           width: 44,
                           height: 44,
@@ -1026,7 +1101,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         label:
                             '${_myApplications.length} ${AppLocalizations.of(context)!.statInterests}',
                         child: GestureDetector(
-                          onTap: () => setState(() => _tab = 2),
+                          onTap: () => setState(() {
+                            _tab = 2;
+                            _visitedTabs.add(2);
+                          }),
                           child: _statPill(Icons.favorite_rounded,
                               '${_myApplications.length} ${AppLocalizations.of(context)!.statInterests}'),
                         ),
@@ -1747,7 +1825,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .where((a) =>
             a.applicantId == _uid ||
             (a.ownerId == _uid &&
-                ['pending', 'waitlisted', 'chatting', 'active', 'completed']
+                [ApplicationStatus.pending, ApplicationStatus.waitlisted, ApplicationStatus.chatting, ApplicationStatus.active, 'completed']
                     .contains(a.status)))
         .toList()
       ..sort((a, b) {
@@ -1765,7 +1843,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // A just-sent interest lives in Waiting; don't open on an empty
     // Active bucket when everything is waiting.
     final effectiveFilter = (!_connFilterTouched &&
-            (counts['active'] ?? 0) == 0 &&
+            (counts[ApplicationStatus.active] ?? 0) == 0 &&
             (counts['waiting'] ?? 0) > 0)
         ? 'waiting'
         : _connFilter;
@@ -1794,7 +1872,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
           child: Row(
             children: [
-              chip('active', l10n.connFilterActive),
+              chip(ApplicationStatus.active, l10n.connFilterActive),
               const SizedBox(width: 8),
               chip('waiting', l10n.connFilterWaiting),
               const SizedBox(width: 8),
@@ -1836,14 +1914,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String _statusLabel(String status) {
     final l10n = AppLocalizations.of(context)!;
     return switch (status) {
-      'pending' => l10n.statusPending,
-      'waitlisted' => l10n.waitlisted,
-      'chatting' => l10n.statusChatting,
-      'active' => l10n.statusActive,
+      ApplicationStatus.pending => l10n.statusPending,
+      ApplicationStatus.waitlisted => l10n.waitlisted,
+      ApplicationStatus.chatting => l10n.statusChatting,
+      ApplicationStatus.active => l10n.statusActive,
       'completed' => l10n.completed,
-      'rejected' => l10n.statusRejected,
-      'not_selected' => l10n.statusNotSelected,
-      'withdrawn' => l10n.statusWithdrawn,
+      ApplicationStatus.rejected => l10n.statusRejected,
+      ApplicationStatus.notSelected => l10n.statusNotSelected,
+      ApplicationStatus.withdrawn => l10n.statusWithdrawn,
       _ => status,
     };
   }
@@ -1973,7 +2051,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Text(l10n.commonCancel)),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(app.status == 'active'
+              child: Text(app.status == ApplicationStatus.active
                   ? l10n.giveUpSpot
                   : l10n.withdrawInterest)),
         ],
@@ -1981,10 +2059,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
     if (ok != true || !mounted) return;
     final req = _requestById(app.requestId);
-    final wasActive = app.status == 'active';
+    final wasActive = app.status == ApplicationStatus.active;
     await ref
         .read(applicationRepositoryProvider)
-        .setStatus(app.id, 'withdrawn');
+        .setStatus(app.id, ApplicationStatus.withdrawn);
     // Retract the owner's "New interest" notice so withdraw +
     // re-interest leaves exactly one fresh notification.
     await ref
@@ -2001,7 +2079,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         );
     if (wasActive) {
       for (final w in _applications.where(
-          (a) => a.requestId == app.requestId && a.status == 'waitlisted')) {
+          (a) => a.requestId == app.requestId && a.status == ApplicationStatus.waitlisted)) {
         await ref.read(notificationRepositoryProvider).notify(
               recipientId: w.applicantId,
               type: NotificationType.spotOpened,
@@ -2081,12 +2159,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     late String statusLabel;
     late Color statusColor;
     switch (app.status) {
-      case 'pending':
+      case ApplicationStatus.pending:
         statusLabel = AppLocalizations.of(context)!.statusPending;
         statusColor = AppColors.adaptive(
             context, const Color(0xFF9C5700), const Color(0xFFFFB74D));
         break;
-      case 'active':
+      case ApplicationStatus.active:
         statusLabel = AppLocalizations.of(context)!.statusActive;
         statusColor = AppColors.primaryOf(context);
         break;
@@ -2095,32 +2173,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         statusColor = AppColors.adaptive(
             context, const Color(0xFF2E7D32), const Color(0xFFA5D6A7));
         break;
-      case 'rejected':
+      case ApplicationStatus.rejected:
         statusLabel = AppLocalizations.of(context)!.statusRejected;
         statusColor = AppColors.adaptive(
             context, const Color(0xFFC62828), const Color(0xFFEF9A9A));
         break;
-      case 'waitlisted':
+      case ApplicationStatus.waitlisted:
         statusLabel = AppLocalizations.of(context)!.waitlisted;
         statusColor = AppColors.adaptive(
             context, const Color(0xFF6A1B9A), const Color(0xFFCE93D8));
         break;
-      case 'chatting':
+      case ApplicationStatus.chatting:
         statusLabel = AppLocalizations.of(context)!.statusChatting;
         statusColor = AppColors.adaptive(
             context, const Color(0xFF006064), const Color(0xFF4DD0E1));
         break;
-      case 'not_selected':
+      case ApplicationStatus.notSelected:
         statusLabel = AppLocalizations.of(context)!.statusNotSelected;
         statusColor = muted;
         break;
-      case 'removed':
+      case ApplicationStatus.removed:
         statusLabel =
             AppLocalizations.of(context)!.notifParticipantRemovedTitle;
         statusColor = AppColors.adaptive(
             context, const Color(0xFFC62828), const Color(0xFFEF9A9A));
         break;
-      case 'withdrawn':
+      case ApplicationStatus.withdrawn:
         statusLabel = AppLocalizations.of(context)!.statusWithdrawn;
         statusColor = muted;
         break;
@@ -2277,10 +2355,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              if (app.status == 'chatting' ||
-                  app.status == 'active' ||
+              if (app.status == ApplicationStatus.chatting ||
+                  app.status == ApplicationStatus.active ||
                   app.status == 'completed' ||
-                  (app.status == 'waitlisted' &&
+                  (app.status == ApplicationStatus.waitlisted &&
                       (_threadMessages[_threadKeyFor(app)]?.isNotEmpty ??
                           false)))
                 FilledButton.tonal(
@@ -2293,19 +2371,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   onPressed: req == null
                       ? null
                       : () => (req.isGroup &&
-                              app.status != 'chatting' &&
-                              app.status != 'waitlisted')
+                              app.status != ApplicationStatus.chatting &&
+                              app.status != ApplicationStatus.waitlisted)
                           ? Navigator.of(context).push(MaterialPageRoute(
                               builder: (_) => GroupChatScreen(request: req)))
                           : _openChat(app),
                   child: Text((req?.isGroup == true &&
-                          app.status != 'chatting' &&
-                          app.status != 'waitlisted')
+                          app.status != ApplicationStatus.chatting &&
+                          app.status != ApplicationStatus.waitlisted)
                       ? AppLocalizations.of(context)!.groupChat
                       : AppLocalizations.of(context)!.chat),
                 )
-              else if ((app.status == 'pending' ||
-                      app.status == 'waitlisted') &&
+              else if ((app.status == ApplicationStatus.pending ||
+                      app.status == ApplicationStatus.waitlisted) &&
                   app.ownerId == _uid)
                 FilledButton.tonal(
                   style: FilledButton.styleFrom(
@@ -2319,7 +2397,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           MyRequestsScreen(focusListingId: app.requestId))),
                   child: Text(AppLocalizations.of(context)!.reviewInterest),
                 )
-              else if (app.status == 'pending' || app.status == 'waitlisted')
+              else if (app.status == ApplicationStatus.pending || app.status == ApplicationStatus.waitlisted)
                 Chip(
                   avatar: const Icon(Icons.hourglass_top_rounded, size: 15),
                   label: Text(
@@ -2333,7 +2411,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             TextButton.icon(
               onPressed: () => _withdraw(app),
               icon: const Icon(Icons.undo_rounded, size: 16),
-              label: Text(app.status == 'active'
+              label: Text(app.status == ApplicationStatus.active
                   ? AppLocalizations.of(context)!.giveUpSpot
                   : AppLocalizations.of(context)!.withdrawInterest),
             ),
@@ -2498,8 +2576,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: StreamBuilder(
-                  stream:
-                      ref.read(ratingRepositoryProvider).watchRatingsFor(_uid),
+                  stream: _ratingsStream,
                   builder: (context, snap) {
                     final list = snap.data ?? const [];
                     final avg = list.isEmpty

@@ -3,6 +3,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../demo/demo_store.dart';
 
 /// Per-user private state: favorite listings and chat read markers.
+/// Streams are capped at 500 docs each (far beyond real use) so a
+/// runaway client cannot make them unbounded reads.
 /// Firestore: users/{uid}/favorites/{listingId} and
 /// users/{uid}/readState/{threadKey}, both owner-only in rules.
 /// Demo mode mirrors both in the local store.
@@ -27,6 +29,7 @@ class PersonalRepository {
         .collection('users')
         .doc(uid)
         .collection('favorites')
+        .limit(500)
         .snapshots()
         .map((snap) => snap.docs.map((d) => d.id).toSet());
   }
@@ -64,6 +67,7 @@ class PersonalRepository {
         .collection('users')
         .doc(uid)
         .collection('readState')
+        .limit(500)
         .snapshots()
         .map((snap) => {
               for (final d in snap.docs)

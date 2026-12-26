@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../firestore_paging.dart';
+
 /// Best-effort cascade when a listing is deleted (by its owner or
 /// by a moderator): applications on the listing, the messages the
 /// deleter may remove, chat-photo bytes, group messages and the
@@ -39,8 +41,8 @@ Future<void> deleteListingCascade(
     try {
       // Moderators read the whole thread; the owner reads it too
       // (party/participant) but may only delete their own messages.
-      final snap = await messages.get();
-      final mine = snap.docs.where((d) =>
+      final docs = await pagedDocs(messages);
+      final mine = docs.where((d) =>
           isModerator || d.data()['senderId'] == deleterUid);
       await deleteRefs(mine
           .where((d) => d.data()['kind'] == 'photo')
@@ -66,11 +68,11 @@ Future<void> deleteListingCascade(
     if (!isModerator) {
       query = query.where('ownerId', isEqualTo: deleterUid);
     }
-    final apps = await query.get();
-    for (final app in apps.docs) {
+    final apps = await pagedDocs(query);
+    for (final app in apps) {
       await deleteMessages(app.reference.collection('messages'));
     }
-    await deleteRefs(apps.docs.map((d) => d.reference));
+    await deleteRefs(apps.map((d) => d.reference));
   } catch (_) {}
 
   await deleteMessages(

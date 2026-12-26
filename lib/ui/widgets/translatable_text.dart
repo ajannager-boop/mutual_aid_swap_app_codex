@@ -39,6 +39,9 @@ class _TranslatableTextState extends State<TranslatableText> {
   bool _loading = true;
   bool _showOriginal = false;
   String? _targetCode;
+  // Generation guard: a slow translation for stale text/locale
+  // must never overwrite the current one.
+  int _generation = 0;
 
   @override
   void didChangeDependencies() {
@@ -50,13 +53,29 @@ class _TranslatableTextState extends State<TranslatableText> {
     }
   }
 
+  @override
+  void didUpdateWidget(TranslatableText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Recycled list item with new text: retranslate instead of
+    // showing the previous item's translation.
+    if (oldWidget.original != widget.original && _targetCode != null) {
+      _result = null;
+      _showOriginal = false;
+      _load(_targetCode!);
+    }
+  }
+
   Future<void> _load(String code) async {
+    final generation = ++_generation;
+    final original = widget.original;
+    bool stale() =>
+        !mounted || generation != _generation || _targetCode != code;
     setState(() => _loading = true);
-    var result = await TranslationService.translateTo(widget.original, code);
+    var result = await TranslationService.translateTo(original, code);
     // First attempt done: drop the "Translating…" line even if we
     // keep retrying below, so same-language text does not sit under
     // a loading label for the whole retry window.
-    if (mounted && _targetCode == code) {
+    if (!stale()) {
       setState(() {
         _result = result;
         _loading = false;
@@ -68,12 +87,12 @@ class _TranslatableTextState extends State<TranslatableText> {
     // couple of times before settling on the original; same-language
     // text just returns null again cheaply.
     for (final delay in const [Duration(seconds: 4), Duration(seconds: 8)]) {
-      if (result != null || !mounted || _targetCode != code) break;
+      if (result != null || stale()) break;
       await Future<void>.delayed(delay);
-      if (!mounted || _targetCode != code) return;
-      result = await TranslationService.translateTo(widget.original, code);
+      if (stale()) return;
+      result = await TranslationService.translateTo(original, code);
     }
-    if (!mounted) return;
+    if (stale()) return;
     setState(() {
       _result = result;
       _loading = false;

@@ -76,9 +76,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get noAccountSignUp => 'Nog geen account? Registreer';
 
   @override
-  String get demoLoginHint => 'Demo-login: admin / admin';
-
-  @override
   String get validEmailError => 'Voer een geldig e-mailadres in';
 
   @override
@@ -169,30 +166,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get selectLanguage => 'Kies taal';
 
   @override
-  String get categoryFood => 'Eten';
-
-  @override
-  String get categoryCleaning => 'Schoonmaak';
-
-  @override
-  String get categoryHandcraft => 'Handwerk';
-
-  @override
-  String get categoryRepair => 'Reparatie';
-
-  @override
-  String get categoryLessons => 'Lessen';
-
-  @override
-  String get categoryShopping => 'Boodschappen';
-
-  @override
-  String get categoryCare => 'Zorg';
-
-  @override
-  String get categoryOther => 'Overig';
-
-  @override
   String daysLeft(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -214,9 +187,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get commonClose => 'Sluiten';
-
-  @override
-  String get commonAccept => 'Accepteren';
 
   @override
   String get commonReject => 'Afwijzen';
@@ -269,9 +239,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get newRequestTitle => 'Nieuw verzoek maken';
 
   @override
-  String get editRequestTitle => 'Verzoek bewerken';
-
-  @override
   String get requestTitleLabel => 'Titel';
 
   @override
@@ -287,27 +254,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get create => 'Maken';
 
   @override
-  String get enterTitleDescription => 'Voer een titel en beschrijving in';
-
-  @override
   String saveError(String error) {
     return 'Opslagfout: $error';
-  }
-
-  @override
-  String get requestPublishedTitle => 'Verzoek gepubliceerd';
-
-  @override
-  String requestPublishedBody(String title) {
-    return '\"$title\" is gedeeld.';
-  }
-
-  @override
-  String get requestUpdatedTitle => 'Verzoek bijgewerkt';
-
-  @override
-  String requestUpdatedBody(String title) {
-    return '\"$title\" is bijgewerkt.';
   }
 
   @override
@@ -323,9 +271,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get appTagline => 'Vriendelijkheid groeit als je deelt';
 
   @override
-  String get communityNetwork => 'Netwerk voor wederzijdse hulp';
-
-  @override
   String get completeHelpTitle => 'Hulp voltooien';
 
   @override
@@ -338,9 +283,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get completed => 'Voltooid';
 
   @override
-  String get online => 'Online';
-
-  @override
   String get noMessagesYet => 'Nog geen berichten — schrijf het eerste';
 
   @override
@@ -348,16 +290,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get connectionCompletedThanks => 'Verbinding voltooid. Bedankt!';
-
-  @override
-  String chatMessageSentBody(String title) {
-    return 'Je stuurde een bericht in de chat \"$title\".';
-  }
-
-  @override
-  String completedWithStarsBody(String title, int stars) {
-    return '\"$title\" is voltooid en kreeg $stars sterren.';
-  }
 
   @override
   String get ownListingHint => 'Dit is je eigen advertentie';
@@ -387,33 +319,10 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get requestDeletedTitle => 'Verzoek verwijderd';
-
-  @override
-  String requestDeletedBody(String title) {
-    return '\"$title\" is verwijderd.';
-  }
-
-  @override
-  String get requestClosedTitle => 'Verzoek gesloten';
-
-  @override
-  String requestClosedBody(String title) {
-    return '\"$title\" is gesloten.';
-  }
-
-  @override
   String get connectionAcceptedTitle => 'Verbinding geaccepteerd';
 
   @override
   String get connectionRejectedTitle => 'Verbinding afgewezen';
-
-  @override
-  String get interestAcceptedBody =>
-      'De interesse is geaccepteerd, je kunt beginnen te chatten.';
-
-  @override
-  String get interestRejectedBody => 'De interesse is afgewezen.';
 
   @override
   String get statusOpen => 'Open';
@@ -462,21 +371,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get editProfile => 'Profiel bewerken';
 
   @override
-  String get locationDistrict => 'Locatie (wijk / district)';
-
-  @override
   String get skillsLabel => 'Vaardigheden / wat je kunt aanbieden';
 
   @override
   String get couldNotSaveRetry => 'Opslaan mislukt, probeer het opnieuw.';
-
-  @override
-  String get interestSentTitle => 'Interesse verzonden';
-
-  @override
-  String interestSentBody(String title) {
-    return 'Je interesse in \"$title\" is opgeslagen. De eigenaar beslist met wie te chatten; volg het in het tabblad Verbindingen.';
-  }
 
   @override
   String get interestSavedSnack =>
@@ -586,9 +484,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get newMessageTitle => 'Nieuw bericht';
-
-  @override
   String get kindRequest => 'Ik heb hulp nodig';
 
   @override
@@ -623,12 +518,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get matchesYourRequest => 'Past bij je verzoek';
-
-  @override
-  String get listingPublishedTitle => 'Advertentie gepubliceerd';
-
-  @override
-  String get listingUpdatedTitle => 'Advertentie bijgewerkt';
 
   @override
   String get report => 'Melden';
@@ -888,9 +777,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get activeTab => 'Actief';
-
-  @override
-  String get viewListingHint => 'Tik om advertentie te bekijken';
 
   @override
   String get notifListingExpiredTitle => 'Advertentie verlopen';
@@ -1184,12 +1070,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Accepteer meerdere mensen en chat samen als groep.';
 
   @override
-  String get capacityLabel => 'Deelnemers';
-
-  @override
-  String get eventDateLabel => 'Datum & tijd activiteit';
-
-  @override
   String get pickDateTime => 'Kies datum & tijd';
 
   @override
@@ -1405,10 +1285,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get completeEvent => 'Evenement afronden';
-
-  @override
-  String get completeEventBody =>
-      'Dit evenement als afgerond markeren? Deelnemers kunnen elkaar daarna beoordelen.';
 
   @override
   String get rateParticipants => 'Deelnemers beoordelen';
@@ -1945,14 +1821,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get listingLinkBlocked =>
       'Die vermelding is van iemand die je hebt geblokkeerd, dus blijft verborgen.';
-
-  @override
-  String get draftReset => 'Opnieuw beginnen';
-
-  @override
-  String charCount(int count, int max) {
-    return '$count/$max';
-  }
 
   @override
   String get sendFile => 'Bestand versturen';

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/demo/demo_store.dart';
+import '../../core/status.dart';
 import '../../core/models/application_model.dart';
 import '../../core/models/message_model.dart';
 import '../../core/models/request_model.dart';
@@ -96,7 +97,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   bool get _otherBlocked => DemoStore.instance.isBlocked(_otherUid);
   bool get _canWrite =>
       !_otherBlocked &&
-      (_status == 'chatting' || _status == 'active' || _status == 'completed');
+      (_status == ApplicationStatus.chatting || _status == ApplicationStatus.active || _status == 'completed');
 
   /// Owner selects this person from the chat. Filling the last
   /// spot moves everyone else to the waitlist with a notification.
@@ -107,7 +108,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         .watchApplications(_uid)
         .first;
     final mine = apps.where((a) => a.requestId == widget.request.id);
-    final active = mine.where((a) => a.status == 'active').length;
+    final active = mine.where((a) => a.status == ApplicationStatus.active).length;
     if (active >= widget.request.capacity) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -117,7 +118,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     try {
       await ref
           .read(applicationRepositoryProvider)
-          .setStatus(widget.application.id, 'active');
+          .setStatus(widget.application.id, ApplicationStatus.active);
     } on CapacityFullException {
       // Lost the race for the last spot (selection is transactional).
       if (!mounted) return;
@@ -138,11 +139,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (active + 1 >= widget.request.capacity) {
       for (final other in mine.where((a) =>
           a.id != widget.application.id &&
-          (a.status == 'pending' || a.status == 'chatting'))) {
+          (a.status == ApplicationStatus.pending || a.status == ApplicationStatus.chatting))) {
         movedToWaitlist = true;
         await ref
             .read(applicationRepositoryProvider)
-            .setStatus(other.id, 'waitlisted');
+            .setStatus(other.id, ApplicationStatus.waitlisted);
         await ref.read(notificationRepositoryProvider).notify(
               recipientId: other.applicantId,
               type: NotificationType.notSelected,
@@ -155,7 +156,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
     }
     if (!mounted) return;
-    setState(() => _status = 'active');
+    setState(() => _status = ApplicationStatus.active);
     // Waitlist wording only when this selection filled the last
     // spot AND actually moved others; chatting with up to 5
     // people keeps the listing open with no waitlist.
@@ -184,7 +185,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       String? status;
       for (final a in apps) {
         if (a.requestId != widget.request.id) continue;
-        if (a.status == 'active') active++;
+        if (a.status == ApplicationStatus.active) active++;
         if (a.id == widget.application.id) status = a.status;
       }
       setState(() {
@@ -217,15 +218,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   String _statusLine(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final status = switch (_status) {
-      'pending' => l10n.statusPending,
-      'chatting' => l10n.statusChatting,
-      'active' => l10n.statusActive,
-      'waitlisted' => l10n.waitlisted,
+      ApplicationStatus.pending => l10n.statusPending,
+      ApplicationStatus.chatting => l10n.statusChatting,
+      ApplicationStatus.active => l10n.statusActive,
+      ApplicationStatus.waitlisted => l10n.waitlisted,
       'completed' => l10n.completed,
-      'not_selected' => l10n.statusNotSelected,
-      'rejected' => l10n.statusRejected,
-      'withdrawn' => l10n.statusWithdrawn,
-      'removed' => l10n.notifParticipantRemovedTitle,
+      ApplicationStatus.notSelected => l10n.statusNotSelected,
+      ApplicationStatus.rejected => l10n.statusRejected,
+      ApplicationStatus.withdrawn => l10n.statusWithdrawn,
+      ApplicationStatus.removed => l10n.notifParticipantRemovedTitle,
       _ => _status,
     };
     // Honest activity only: last message from the partner in this
@@ -482,12 +483,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         for (final other in apps.where((a) =>
             a.requestId == widget.request.id &&
             a.id != widget.application.id &&
-            (a.status == 'pending' ||
-                a.status == 'chatting' ||
-                a.status == 'waitlisted'))) {
+            (a.status == ApplicationStatus.pending ||
+                a.status == ApplicationStatus.chatting ||
+                a.status == ApplicationStatus.waitlisted))) {
           await ref
               .read(applicationRepositoryProvider)
-              .setStatus(other.id, 'not_selected');
+              .setStatus(other.id, ApplicationStatus.notSelected);
           await ref.read(notificationRepositoryProvider).notify(
                 recipientId: other.applicantId,
                 type: NotificationType.notSelected,
@@ -592,7 +593,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ],
         ),
         actions: [
-          if (_status == 'active')
+          if (_status == ApplicationStatus.active)
             IconButton(
               tooltip: AppLocalizations.of(context)!.completeAndRateTooltip,
               onPressed: _complete,
@@ -756,7 +757,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               },
             ),
           ),
-          if (_isOwner && _status == 'chatting')
+          if (_isOwner && _status == ApplicationStatus.chatting)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: SizedBox(
@@ -777,7 +778,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               child: Text(
                   _otherBlocked
                       ? AppLocalizations.of(context)!.blockedChatNote
-                      : _status == 'waitlisted'
+                      : _status == ApplicationStatus.waitlisted
                           ? AppLocalizations.of(context)!.ownStatusWaitlisted
                           : AppLocalizations.of(context)!.chatClosedNote,
                   style: TextStyle(fontSize: 12.5, color: muted)),

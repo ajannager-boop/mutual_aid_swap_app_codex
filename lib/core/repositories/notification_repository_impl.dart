@@ -46,14 +46,19 @@ class NotificationRepositoryImpl implements NotificationRepository {
   Future<void> markAllRead(String uid) async {
     if (uid.isEmpty) return;
     try {
-      final snap =
-          await _inbox(uid).where('read', isEqualTo: false).limit(100).get();
-      if (snap.docs.isEmpty) return;
-      final batch = _db.batch();
-      for (final doc in snap.docs) {
-        batch.update(doc.reference, {'read': true});
+      // Page through ALL unread (100 at a time) instead of
+      // silently stopping at the first page.
+      while (true) {
+        final snap =
+            await _inbox(uid).where('read', isEqualTo: false).limit(100).get();
+        if (snap.docs.isEmpty) return;
+        final batch = _db.batch();
+        for (final doc in snap.docs) {
+          batch.update(doc.reference, {'read': true});
+        }
+        await batch.commit();
+        if (snap.docs.length < 100) return;
       }
-      await batch.commit();
     } catch (_) {
       // Best-effort; unread badge simply stays until next open.
     }

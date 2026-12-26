@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../core/demo/demo_store.dart';
+import '../../core/status.dart';
 import '../../core/application_flow.dart';
 import '../../core/listing_discovery.dart';
 import '../../core/models/application_model.dart';
 import '../../core/models/user_model.dart';
 import '../../core/repositories/rating_repository.dart';
 import '../../core/models/request_model.dart';
+import '../../core/models/reward_model.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/category_style.dart';
@@ -26,13 +28,35 @@ import 'my_requests_screen.dart';
 import 'public_profile_screen.dart';
 import '../../core/providers.dart';
 
-class RequestDetailScreen extends ConsumerWidget {
+class RequestDetailScreen extends ConsumerStatefulWidget {
   final RequestModel request;
 
   const RequestDetailScreen({super.key, required this.request});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RequestDetailScreen> createState() =>
+      _RequestDetailScreenState();
+}
+
+class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
+  RequestModel get request => widget.request;
+  // Streams created once, not per build.
+  late final Stream<Set<String>> _favorites;
+  late final Stream<List<RewardModel>> _ratings;
+
+  String get _myUid =>
+      DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
+
+  @override
+  void initState() {
+    super.initState();
+    _favorites =
+        ref.read(personalRepositoryProvider).watchFavorites(_myUid);
+    _ratings = RatingRepository.create().watchRatingsFor(request.ownerId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final style = categoryStyle(request.offerCategory);
     final daysLeft = request.expiresAt.difference(DateTime.now()).inDays;
     final l10n = AppLocalizations.of(context)!;
@@ -59,9 +83,7 @@ class RequestDetailScreen extends ConsumerWidget {
             actions: [
               if (request.ownerId != myUid)
                 StreamBuilder<Set<String>>(
-                  stream: ref
-                      .read(personalRepositoryProvider)
-                      .watchFavorites(myUid),
+                  stream: _favorites,
                   builder: (context, snap) {
                     final fav =
                         (snap.data ?? const <String>{}).contains(request.id);
@@ -248,7 +270,7 @@ class RequestDetailScreen extends ConsumerWidget {
                       button: true,
                       label: AppLocalizations.of(context)!.chatPhotoLabel,
                       child: GestureDetector(
-                      onTap: () => _showPhotoFullscreen(context, ref),
+                      onTap: () => _showPhotoFullscreen(context),
                       child: Stack(
                         children: [
                           ListingPhoto(
@@ -319,8 +341,7 @@ class RequestDetailScreen extends ConsumerWidget {
                           ),
                         ),
                         StreamBuilder(
-                          stream: RatingRepository.create()
-                              .watchRatingsFor(request.ownerId),
+                          stream: _ratings,
                           builder: (context, snap) {
                             final list = snap.data ?? const [];
                             if (list.isEmpty) {
@@ -466,7 +487,9 @@ class RequestDetailScreen extends ConsumerWidget {
     );
   }
 
-  void _showPhotoFullscreen(BuildContext context, WidgetRef ref) {
+  void _showPhotoFullscreen(BuildContext context) {
+    final photoFuture =
+        ref.read(photoRepositoryProvider).getPhoto(request.id);
     Navigator.of(context).push(MaterialPageRoute(
       fullscreenDialog: true,
       builder: (ctx) => Scaffold(
@@ -479,7 +502,7 @@ class RequestDetailScreen extends ConsumerWidget {
         ),
         body: Center(
           child: FutureBuilder(
-            future: ref.read(photoRepositoryProvider).getPhoto(request.id),
+            future: photoFuture,
             builder: (c, snap) {
               final bytes = snap.data;
               if (bytes == null) {
@@ -740,12 +763,29 @@ class _SimilarListingsState extends ConsumerState<_SimilarListings> {
 /// explicitly (with withdraw and open-chat actions) instead of
 /// repeating the generic interest button, which previously just
 /// answered "saved" on a repeat tap.
-class _DetailCta extends ConsumerWidget {
+class _DetailCta extends ConsumerStatefulWidget {
   final RequestModel request;
   final String myUid;
   final CategoryStyle style;
   const _DetailCta(
       {required this.request, required this.myUid, required this.style});
+
+  @override
+  ConsumerState<_DetailCta> createState() => _DetailCtaState();
+}
+
+class _DetailCtaState extends ConsumerState<_DetailCta> {
+  RequestModel get request => widget.request;
+  String get myUid => widget.myUid;
+  CategoryStyle get style => widget.style;
+  late final Stream<List<ApplicationModel>> _applications;
+
+  @override
+  void initState() {
+    super.initState();
+    _applications =
+        ref.read(applicationRepositoryProvider).watchApplications(myUid);
+  }
 
   Future<void> _withdraw(
       BuildContext context, WidgetRef ref, ApplicationModel app) async {
@@ -769,7 +809,7 @@ class _DetailCta extends ConsumerWidget {
     try {
       await ref
           .read(applicationRepositoryProvider)
-          .setStatus(app.id, 'withdrawn');
+          .setStatus(app.id, ApplicationStatus.withdrawn);
       await ref.read(notificationRepositoryProvider).notify(
             recipientId: request.ownerId,
             type: NotificationType.applicantWithdrawn,
@@ -794,8 +834,8 @@ class _DetailCta extends ConsumerWidget {
 
   void _openChat(BuildContext context, ApplicationModel app) {
     if (request.isGroup &&
-        app.status != 'chatting' &&
-        app.status != 'waitlisted') {
+        app.status != ApplicationStatus.chatting &&
+        app.status != ApplicationStatus.waitlisted) {
       Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => GroupChatScreen(request: request)));
     } else {
@@ -805,7 +845,7 @@ class _DetailCta extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     if (request.ownerId == myUid) {
       return SizedBox(
@@ -825,7 +865,7 @@ class _DetailCta extends ConsumerWidget {
       );
     }
     return StreamBuilder<List<ApplicationModel>>(
-      stream: ref.read(applicationRepositoryProvider).watchApplications(myUid),
+      stream: _applications,
       builder: (context, snap) {
         final apps = snap.data ?? const <ApplicationModel>[];
         ApplicationModel? mine;
@@ -837,13 +877,13 @@ class _DetailCta extends ConsumerWidget {
         final closed = !request.isOpen || request.isExpired;
         final status = mine?.status;
         final live = status != null &&
-            ['pending', 'chatting', 'active', 'waitlisted', 'completed']
+            [ApplicationStatus.pending, ApplicationStatus.chatting, ApplicationStatus.active, ApplicationStatus.waitlisted, 'completed']
                 .contains(status);
         final statusText = switch (status) {
-          'pending' => l10n.ownStatusPending,
-          'chatting' => l10n.ownStatusChatting,
-          'active' => l10n.ownStatusActive,
-          'waitlisted' => l10n.ownStatusWaitlisted,
+          ApplicationStatus.pending => l10n.ownStatusPending,
+          ApplicationStatus.chatting => l10n.ownStatusChatting,
+          ApplicationStatus.active => l10n.ownStatusActive,
+          ApplicationStatus.waitlisted => l10n.ownStatusWaitlisted,
           'completed' => l10n.ownStatusCompleted,
           _ => (mine == null ? null : l10n.ownStatusEnded),
         };
@@ -851,7 +891,7 @@ class _DetailCta extends ConsumerWidget {
         // are visible to this user (demo store / owner view);
         // Firestore rules keep other applicants private, so in
         // real mode the panel honestly omits the number.
-        final position = (mine != null && status == 'waitlisted')
+        final position = (mine != null && status == ApplicationStatus.waitlisted)
             ? waitlistPosition(
                 apps.where((a) => a.requestId == request.id).toList(),
                 mine.id,
@@ -863,7 +903,7 @@ class _DetailCta extends ConsumerWidget {
         final showPosition = position != null &&
             apps
                     .where((a) =>
-                        a.requestId == request.id && a.status == 'waitlisted')
+                        a.requestId == request.id && a.status == ApplicationStatus.waitlisted)
                     .length >
                 1;
         return Column(
@@ -910,11 +950,11 @@ class _DetailCta extends ConsumerWidget {
               height: 54,
               child: live
                   ? FilledButton.icon(
-                      onPressed: status == 'pending'
+                      onPressed: status == ApplicationStatus.pending
                           ? null
                           : () => _openChat(context, mine!),
                       icon: const Icon(Icons.chat_bubble_rounded),
-                      label: Text(status == 'pending'
+                      label: Text(status == ApplicationStatus.pending
                           ? l10n.waitingForAcceptance
                           : l10n.chat),
                       style: FilledButton.styleFrom(
@@ -959,7 +999,7 @@ class _DetailCta extends ConsumerWidget {
                 child: TextButton.icon(
                   onPressed: () => _withdraw(context, ref, mine!),
                   icon: const Icon(Icons.undo_rounded, size: 16),
-                  label: Text(mine.status == 'active'
+                  label: Text(mine.status == ApplicationStatus.active
                       ? l10n.giveUpSpot
                       : l10n.withdrawInterest),
                 ),

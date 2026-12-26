@@ -24,6 +24,7 @@ Map<String, dynamic> buildDataExport({
   required Set<String> favoriteIds,
   required DateTime exportedAt,
   bool demoMode = false,
+  bool truncated = false,
 }) {
   final myListings = listings.where((r) => r.ownerId == uid).toList()
     ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -37,6 +38,7 @@ Map<String, dynamic> buildDataExport({
     'schemaVersion': kDataExportSchemaVersion,
     'exportedAt': exportedAt.toUtc().toIso8601String(),
     'demoMode': demoMode,
+    'truncated': truncated,
     'profile': profile?.toJson(),
     'myListings': myListings.map((r) => r.toJson()).toList(),
     'myApplications': myApplications.map((a) => a.toJson()).toList(),

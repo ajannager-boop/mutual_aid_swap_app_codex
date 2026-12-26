@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../application_flow.dart';
+import '../status.dart';
 import '../models/application_model.dart';
 import 'application_repository.dart';
 
@@ -82,11 +83,11 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
       // Re-apply after withdraw/reject/not-selected reopens the
       // same deterministic application instead of duplicating it.
       final status = (existing.data()?['status'] ?? '').toString();
-      if (status == 'withdrawn' ||
-          status == 'rejected' ||
-          status == 'not_selected') {
+      if (status == ApplicationStatus.withdrawn ||
+          status == ApplicationStatus.rejected ||
+          status == ApplicationStatus.notSelected) {
         await doc.update({
-          'status': waitlist ? 'waitlisted' : 'pending',
+          'status': waitlist ? ApplicationStatus.waitlisted : ApplicationStatus.pending,
           'intro': intro.trim(),
         });
         return true;
@@ -100,7 +101,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
       requestId: requestId,
       ownerId: ownerId,
       applicantId: applicantId,
-      status: waitlist ? 'waitlisted' : 'pending',
+      status: waitlist ? ApplicationStatus.waitlisted : ApplicationStatus.pending,
       intro: intro.trim(),
     );
     await doc.set(application.toJson()
@@ -123,7 +124,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
   @override
   Future<void> setStatus(String applicationId, String status) async {
     final ref = _db.collection('applications').doc(applicationId);
-    const transactional = {'active', 'removed', 'withdrawn', 'completed'};
+    const transactional = {ApplicationStatus.active, ApplicationStatus.removed, ApplicationStatus.withdrawn, 'completed'};
     if (!transactional.contains(status)) {
       await ref.update({'status': status});
       return;
@@ -144,7 +145,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
       final ownerId = (listing?['ownerId'] ?? app['ownerId']).toString();
       final capacity = (listing?['capacity'] as num?)?.toInt() ?? 1;
 
-      if (status == 'active') {
+      if (status == ApplicationStatus.active) {
         if (!canSelectInto(
           participants: participants,
           ownerId: ownerId,
@@ -163,7 +164,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
       }
       txn.update(ref, {'status': status});
       if (listing == null) return;
-      if ((status == 'removed' || status == 'withdrawn') &&
+      if ((status == ApplicationStatus.removed || status == ApplicationStatus.withdrawn) &&
           participants.contains(applicantId)) {
         // Only touch the listing when the applicant actually holds
         // a spot: a no-op participants write by a non-participant
