@@ -10,7 +10,10 @@ from pathlib import Path
 
 src = Path(__file__).resolve().parent.parent.joinpath(
     'lib/core/firebase_options.dart').read_text()
-API_KEY = re.search(r"apiKey: '([^']+)'", src).group(1)
+# Web key (the Android key is app-restricted and 403s on REST).
+API_KEY = re.search(
+    r"FirebaseOptions web = FirebaseOptions\(\s*apiKey: '([^']+)'",
+    src).group(1)
 PROJECT = 'paylas-yardimlasma'
 FS = (f'https://firestore.googleapis.com/v1/projects/{PROJECT}'
       '/databases/(default)/documents')
