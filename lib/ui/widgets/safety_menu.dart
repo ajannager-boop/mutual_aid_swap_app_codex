@@ -150,6 +150,7 @@ class SafetyMenu extends StatelessWidget {
     }
     final menuColor = Theme.of(context).colorScheme.onSurface;
     return PopupMenuButton<String>(
+      tooltip: '${l10n.report} / ${l10n.blockUser}',
       icon: const Icon(Icons.more_vert_rounded),
       onSelected: (v) => v == 'report' ? _report(context) : _block(context),
       itemBuilder: (_) => [

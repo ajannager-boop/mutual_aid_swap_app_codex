@@ -1989,4 +1989,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String resultsCappedNote(int count) {
     return 'En yeni $count kayıt gösteriliyor. Daha eskiler yüklenmiyor.';
   }
+
+  @override
+  String get mapListView => 'Liste görünümü';
 }

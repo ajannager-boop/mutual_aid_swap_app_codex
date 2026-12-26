@@ -244,7 +244,10 @@ class RequestDetailScreen extends ConsumerWidget {
                     ),
                   if (request.hasPhoto) ...[
                     const SizedBox(height: 20),
-                    GestureDetector(
+                    Semantics(
+                      button: true,
+                      label: AppLocalizations.of(context)!.chatPhotoLabel,
+                      child: GestureDetector(
                       onTap: () => _showPhotoFullscreen(context, ref),
                       child: Stack(
                         children: [
@@ -270,6 +273,7 @@ class RequestDetailScreen extends ConsumerWidget {
                             ),
                           ),
                         ],
+                      ),
                       ),
                     ),
                   ],

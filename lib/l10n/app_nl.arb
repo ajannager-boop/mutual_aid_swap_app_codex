@@ -907,5 +907,6 @@
   "chatPhotoLabel": "Fotobericht. Tik voor volledig scherm.",
   "messageActionsHint": "Houd ingedrukt voor berichtacties",
   "exportTruncatedNote": "Let op: sommige lijsten zijn begrensd voor export; aantallen tonen wat is opgenomen.",
-  "resultsCappedNote": "De nieuwste {count} worden getoond. Oudere items worden niet geladen."
+  "resultsCappedNote": "De nieuwste {count} worden getoond. Oudere items worden niet geladen.",
+  "mapListView": "Lijstweergave"
 }

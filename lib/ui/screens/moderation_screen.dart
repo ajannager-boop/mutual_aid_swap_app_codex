@@ -174,8 +174,7 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
                                   Chip(
                                     label: Text(
                                         _reasonLabel(l10n, report.reason)),
-                                    visualDensity: VisualDensity.compact,
-                                  ),
+                                                                      ),
                                   const SizedBox(width: 8),
                                   if (report.reason == 'photo' ||
                                       listing?.hasPhoto == true)
@@ -184,14 +183,12 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
                                           Icons.photo_outlined,
                                           size: 15),
                                       label: Text(l10n.photoReportChip),
-                                      visualDensity: VisualDensity.compact,
-                                    ),
+                                                                          ),
                                   const SizedBox(width: 8),
                                   Chip(
                                     label: Text(
                                         _statusLabel(l10n, report.status)),
-                                    visualDensity: VisualDensity.compact,
-                                  ),
+                                                                      ),
                                   const Spacer(),
                                   if (report.createdAt != null)
                                     Text(

@@ -2012,4 +2012,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String resultsCappedNote(int count) {
     return 'Die neuesten $count werden angezeigt. Ältere Einträge werden nicht geladen.';
   }
+
+  @override
+  String get mapListView => 'Listenansicht';
 }

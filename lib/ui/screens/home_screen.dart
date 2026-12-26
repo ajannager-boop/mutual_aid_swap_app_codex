@@ -821,8 +821,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           Text(AppLocalizations.of(context)!.clearAllFilters),
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.primary,
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(
+                                                padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 4),
                         textStyle: const TextStyle(
                             fontSize: 13, fontWeight: FontWeight.w700),
@@ -934,7 +933,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ],
                         ),
                       ),
-                      GestureDetector(
+                      Semantics(
+                        button: true,
+                        label: _unread > 0
+                            ? '${AppLocalizations.of(context)!.notifications} ($_unread)'
+                            : AppLocalizations.of(context)!.notifications,
+                        child: GestureDetector(
                         onTap: _openNotifications,
                         child: Stack(
                           clipBehavior: Clip.none,
@@ -972,9 +976,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               ),
                           ],
                         ),
+                        ),
                       ),
                       const SizedBox(width: 10),
-                      GestureDetector(
+                      Semantics(
+                        button: true,
+                        label: AppLocalizations.of(context)!.navProfile,
+                        child: GestureDetector(
                         onTap: () => setState(() => _tab = 3),
                         child: Container(
                           width: 44,
@@ -997,6 +1005,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 fontWeight: FontWeight.w800),
                           ),
                         ),
+                        ),
                       ),
                     ],
                   ),
@@ -1012,10 +1021,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 _filteredRequests().length, _radiusKm!),
                       ),
                       const SizedBox(width: 10),
-                      GestureDetector(
-                        onTap: () => setState(() => _tab = 2),
-                        child: _statPill(Icons.favorite_rounded,
-                            '${_myApplications.length} ${AppLocalizations.of(context)!.statInterests}'),
+                      Semantics(
+                        button: true,
+                        label:
+                            '${_myApplications.length} ${AppLocalizations.of(context)!.statInterests}',
+                        child: GestureDetector(
+                          onTap: () => setState(() => _tab = 2),
+                          child: _statPill(Icons.favorite_rounded,
+                              '${_myApplications.length} ${AppLocalizations.of(context)!.statInterests}'),
+                        ),
                       ),
                     ],
                   ),
@@ -1225,8 +1239,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onPressed: _clearRecentSearches,
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.primary,
-                  visualDensity: VisualDensity.compact,
-                  padding:
+                                    padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   textStyle: const TextStyle(
                       fontSize: 12.5, fontWeight: FontWeight.w700),
@@ -1253,8 +1266,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textOf(context)),
-                  visualDensity: VisualDensity.compact,
-                ),
+                                  ),
             ],
           ),
         ],
@@ -1312,10 +1324,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         children: options.map((o) {
           final selected = _kindFilter == o.$1;
           return Expanded(
-            child: GestureDetector(
+            child: Semantics(
+              button: true,
+              selected: selected,
+              label: o.$2,
+              child: GestureDetector(
               onTap: () => setState(() => _kindFilter = o.$1),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
+                constraints: const BoxConstraints(minHeight: 44),
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
                   color: selected
@@ -1357,6 +1374,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ],
                 ),
               ),
+              ),
             ),
           );
         }).toList(),
@@ -1370,7 +1388,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final text = AppColors.textOf(context);
     final border = AppColors.borderOf(context);
     return SizedBox(
-      height: 42,
+      height: 46,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: cats.length,
@@ -1378,10 +1396,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         itemBuilder: (context, i) {
           final c = cats[i];
           final selected = _category == c;
-          return GestureDetector(
+          return Semantics(
+            button: true,
+            selected: selected,
+            label: localizedCategory(context, c),
+            child: GestureDetector(
             onTap: () => setState(() => _category = c),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
+              constraints: const BoxConstraints(minHeight: 44),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
                 color: selected ? AppColors.primary : surface,
@@ -1408,6 +1431,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ],
               ),
+            ),
             ),
           );
         },
@@ -1444,8 +1468,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           backgroundColor: AppColors.softOf(context),
           side: BorderSide(color: AppColors.borderOf(context)),
-          visualDensity: VisualDensity.compact,
-        ),
+                  ),
       );
     }
 
@@ -1475,8 +1498,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               icon: const Icon(Icons.my_location_rounded, size: 15),
               label: Text(l10n.setMyCity),
               style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                textStyle:
+                                textStyle:
                     const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
             ),
@@ -1560,8 +1582,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               IconButton(
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.close_rounded, size: 18, color: muted),
+                                icon: Icon(Icons.close_rounded, size: 18, color: muted),
                 onPressed: () => setState(() => _verifyBannerDismissed = true),
               ),
             ],
@@ -2305,8 +2326,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     AppLocalizations.of(context)!.waitingForAcceptance,
                     style: const TextStyle(fontSize: 12),
                   ),
-                  visualDensity: VisualDensity.compact,
-                ),
+                                  ),
             ],
           ),
           if (app.applicantId == _uid && canWithdraw(app.status))
@@ -2518,14 +2538,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           categoryStyle(kSkillCategory[skill] ?? skill).color,
                     ),
                     label: Text(localizedSkill(context, skill)),
-                    visualDensity: VisualDensity.compact,
-                  ),
+                                      ),
                 for (final lang in _profile.languages)
                   Chip(
                     avatar: const Icon(Icons.language_rounded, size: 15),
                     label: Text(lang.toUpperCase()),
-                    visualDensity: VisualDensity.compact,
-                  ),
+                                      ),
               ],
             ),
           ],

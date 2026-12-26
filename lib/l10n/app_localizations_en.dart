@@ -1988,4 +1988,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String resultsCappedNote(int count) {
     return 'Showing the newest $count. Older entries are not loaded.';
   }
+
+  @override
+  String get mapListView => 'List view';
 }

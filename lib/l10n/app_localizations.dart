@@ -3626,6 +3626,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Showing the newest {count}. Older entries are not loaded.'**
   String resultsCappedNote(int count);
+
+  /// No description provided for @mapListView.
+  ///
+  /// In en, this message translates to:
+  /// **'List view'**
+  String get mapListView;
 }
 
 class _AppLocalizationsDelegate

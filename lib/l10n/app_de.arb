@@ -907,5 +907,6 @@
   "chatPhotoLabel": "Fotonachricht. Tippen für Vollbild.",
   "messageActionsHint": "Lang drücken für Nachrichtenaktionen",
   "exportTruncatedNote": "Hinweis: Einige Listen wurden für den Export begrenzt; die Zahlen zeigen, was enthalten ist.",
-  "resultsCappedNote": "Die neuesten {count} werden angezeigt. Ältere Einträge werden nicht geladen."
+  "resultsCappedNote": "Die neuesten {count} werden angezeigt. Ältere Einträge werden nicht geladen.",
+  "mapListView": "Listenansicht"
 }

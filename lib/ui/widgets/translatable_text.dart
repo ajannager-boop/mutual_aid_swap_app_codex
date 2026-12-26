@@ -105,9 +105,16 @@ class _TranslatableTextState extends State<TranslatableText> {
                 style: TextStyle(fontSize: 10.5, color: widget.mutedColor)),
           )
         else if (translated != null)
-          InkWell(
+          Semantics(
+            button: true,
+            label: showingTranslated
+                ? l10n.showOriginal
+                : l10n.showTranslation,
+            child: InkWell(
             onTap: () => setState(() => _showOriginal = !_showOriginal),
-            child: Padding(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
               padding: const EdgeInsets.only(top: 3),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -127,6 +134,8 @@ class _TranslatableTextState extends State<TranslatableText> {
                   ),
                 ],
               ),
+              ),
+            ),
             ),
           ),
       ],

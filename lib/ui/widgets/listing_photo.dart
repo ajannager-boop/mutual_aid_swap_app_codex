@@ -8,7 +8,7 @@ import '../../core/providers.dart';
 
 /// Listing photo with a caller-provided fallback (category icon
 /// tile) while loading, when absent, or on error.
-class ListingPhoto extends ConsumerWidget {
+class ListingPhoto extends ConsumerStatefulWidget {
   final RequestModel request;
   final double width;
   final double height;
@@ -27,10 +27,28 @@ class ListingPhoto extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ListingPhoto> createState() => _ListingPhotoState();
+}
+
+class _ListingPhotoState extends ConsumerState<ListingPhoto> {
+  // Fetch future created once per listing, not per build (builds
+  // happen on every feed scroll/rebuild).
+  Future<Uint8List?>? _future;
+  String? _futureForId;
+
+  @override
+  Widget build(BuildContext context) {
+    final request = widget.request;
+    final fallback = widget.fallback;
+    final width = widget.width;
+    final height = widget.height;
     if (!request.hasPhoto) return fallback;
+    if (_futureForId != request.id) {
+      _futureForId = request.id;
+      _future = ref.read(photoRepositoryProvider).getPhoto(request.id);
+    }
     return FutureBuilder<Uint8List?>(
-      future: ref.read(photoRepositoryProvider).getPhoto(request.id),
+      future: _future,
       builder: (ctx, snap) {
         final bytes = snap.data;
         if (bytes == null) return fallback;
@@ -45,13 +63,14 @@ class ListingPhoto extends ConsumerWidget {
             ? (width * dpr).round().clamp(1, 2048)
             : (MediaQuery.sizeOf(ctx).width * dpr).round().clamp(1, 2048);
         return ClipRRect(
-          borderRadius: BorderRadius.circular(borderRadius),
+          borderRadius: BorderRadius.circular(widget.borderRadius),
           child: Image.memory(
             bytes,
             width: width,
             height: height,
             cacheWidth: cacheWidth,
-            fit: fit,
+            fit: widget.fit,
+            semanticLabel: request.title,
             errorBuilder: (_, __, ___) => fallback,
           ),
         );

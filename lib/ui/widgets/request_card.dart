@@ -157,8 +157,7 @@ class RequestCard extends StatelessWidget {
                       IconButton(
                         tooltip:
                             isFavorite ? l10n.favoriteRemove : l10n.favoriteAdd,
-                        visualDensity: VisualDensity.compact,
-                        icon: Icon(
+                                                icon: Icon(
                           isFavorite
                               ? Icons.favorite_rounded
                               : Icons.favorite_border_rounded,

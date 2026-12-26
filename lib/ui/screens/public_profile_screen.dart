@@ -311,8 +311,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                                   : currentFirebaseUid()))
                                         IconButton(
                                           tooltip: l10n.report,
-                                          visualDensity: VisualDensity.compact,
-                                          icon: const Icon(Icons.flag_outlined,
+                                                                                    icon: const Icon(Icons.flag_outlined,
                                               size: 17),
                                           onPressed: () => showReportDialog(
                                             context,

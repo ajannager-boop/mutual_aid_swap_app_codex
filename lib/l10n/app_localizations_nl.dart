@@ -2004,4 +2004,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String resultsCappedNote(int count) {
     return 'De nieuwste $count worden getoond. Oudere items worden niet geladen.';
   }
+
+  @override
+  String get mapListView => 'Lijstweergave';
 }

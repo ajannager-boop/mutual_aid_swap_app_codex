@@ -907,5 +907,6 @@
   "chatPhotoLabel": "Fotoğraf mesajı. Tam ekran için dokun.",
   "messageActionsHint": "Mesaj işlemleri için uzun bas",
   "exportTruncatedNote": "Not: bazı listeler dışa aktarımda sınırlandırıldı; sayılar dahil edilenleri gösterir.",
-  "resultsCappedNote": "En yeni {count} kayıt gösteriliyor. Daha eskiler yüklenmiyor."
+  "resultsCappedNote": "En yeni {count} kayıt gösteriliyor. Daha eskiler yüklenmiyor.",
+  "mapListView": "Liste görünümü"
 }

@@ -90,14 +90,6 @@ class AppRadius {
   static const double pill = 999;
 }
 
-class AppSpacing {
-  static const double xs = 4;
-  static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 16;
-  static const double xl = 20;
-  static const double xxl = 28;
-}
 
 class AppTheme {
   static ThemeData light() {
@@ -119,6 +111,9 @@ class AppTheme {
   static ThemeData _base(ColorScheme scheme, Color scaffold, Color fill) {
     return ThemeData(
       useMaterial3: true,
+      // Accessibility: every Material tap target pads to at
+      // least 48dp, even visually compact controls.
+      materialTapTargetSize: MaterialTapTargetSize.padded,
       pageTransitionsTheme: PageTransitionsTheme(builders: {
         TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
         TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
@@ -214,6 +209,8 @@ class AppTheme {
               ? AppColors.primaryLight
               : AppColors.primary,
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          minimumSize: const Size(44, 44),
+          tapTargetSize: MaterialTapTargetSize.padded,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),

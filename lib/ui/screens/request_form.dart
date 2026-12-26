@@ -550,8 +550,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                         TextButton(
                           onPressed: _discardDraft,
                           style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            foregroundColor: AppColors.primary,
+                                                        foregroundColor: AppColors.primary,
                           ),
                           child:
                               Text(AppLocalizations.of(context)!.discardDraft),
@@ -582,7 +581,12 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                         ),
                       ])
                         Expanded(
-                          child: GestureDetector(
+                          child: Semantics(
+                            button: true,
+                            selected: _kind == option.$1,
+                            enabled: !_selectionLocked,
+                            label: option.$2,
+                            child: GestureDetector(
                             onTap: _selectionLocked
                                 ? null
                                 : () => setState(() {
@@ -594,6 +598,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                                     }),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 200),
+                              constraints: const BoxConstraints(minHeight: 44),
                               padding: const EdgeInsets.symmetric(vertical: 11),
                               decoration: BoxDecoration(
                                 color: _kind == option.$1
@@ -631,6 +636,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                                   ),
                                 ],
                               ),
+                            ),
                             ),
                           ),
                         ),

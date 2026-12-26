@@ -604,8 +604,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                         for (var i = 1; i <= 5; i++)
                           IconButton(
                             tooltip: '$i/5',
-                            visualDensity: VisualDensity.compact,
-                            icon: Icon(
+                                                        icon: Icon(
                               (stars[app.id] ?? 0) >= i
                                   ? Icons.star_rounded
                                   : Icons.star_border_rounded,

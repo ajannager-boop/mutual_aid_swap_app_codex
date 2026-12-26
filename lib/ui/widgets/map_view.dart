@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/geo.dart';
+import '../../core/map_clustering.dart';
 import '../../core/models/request_model.dart';
 import '../../core/places.dart';
 import '../../core/theme/app_theme.dart';
@@ -41,6 +42,7 @@ class _ListingMapState extends State<ListingMap> {
   RequestModel? _selected;
   bool _tileError = false;
   int _tileEpoch = 0;
+  double _zoom = 12;
 
   /// No profile city = no invented home. The map opens on a world
   /// view instead of pretending the user lives in Eindhoven.
@@ -72,7 +74,62 @@ class _ListingMapState extends State<ListingMap> {
 
   void _recenter() {
     _controller.move(_center, _initialZoom);
-    setState(() => _selected = null);
+    setState(() {
+      _selected = null;
+      _zoom = _initialZoom;
+    });
+  }
+
+  /// Screen-reader / list alternative to the pins: every visible
+  /// listing as a tappable row.
+  void _showList(List<RequestModel> visible) {
+    final l10n = AppLocalizations.of(context)!;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.7),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(l10n.mapListingsCount(visible.length),
+                    style: const TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.w800)),
+              ),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: visible.length,
+                  itemBuilder: (_, i) {
+                    final r = visible[i];
+                    final style = categoryStyle(r.offerCategory);
+                    return ListTile(
+                      leading: Icon(style.icon, color: style.color),
+                      title: Text(r.title,
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text([
+                        localizedCategory(ctx, r.offerCategory),
+                        if (r.city.isNotEmpty) r.city,
+                      ].join(' · ')),
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        widget.onTapRequest(r);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -92,6 +149,11 @@ class _ListingMapState extends State<ListingMap> {
               minZoom: 3,
               maxZoom: 18,
               onTap: (_, __) => setState(() => _selected = null),
+              onPositionChanged: (camera, _) {
+                if ((camera.zoom - _zoom).abs() > 0.01 && mounted) {
+                  setState(() => _zoom = camera.zoom);
+                }
+              },
             ),
             children: [
               TileLayer(
@@ -110,36 +172,113 @@ class _ListingMapState extends State<ListingMap> {
                   if (_hasCenter)
                     Marker(
                       point: _center,
-                      width: 34,
-                      height: 34,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryDark,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 3),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.25),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
+                      width: 44,
+                      height: 44,
+                      child: Semantics(
+                        label: l10n.mapYourArea,
+                        child: Center(
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryDark,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 3),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.25),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
                             ),
-                          ],
+                            child: const Icon(Icons.home_rounded,
+                                color: Colors.white, size: 16),
+                          ),
                         ),
-                        child: const Icon(Icons.home_rounded,
-                            color: Colors.white, size: 16),
                       ),
                     ),
-                  for (final r in visible)
-                    if (_pinPoint(r) != null)
+                  // Pins cluster into counted groups at low zoom
+                  // and separate as the user zooms in (pure-Dart
+                  // grid clustering, core/map_clustering.dart).
+                  for (final cluster in clusterPins<RequestModel>(
+                    visible,
+                    zoom: _zoom,
+                    pointOf: (r) {
+                      final point = _pinPoint(r);
+                      return point == null
+                          ? null
+                          : (lat: point.latitude, lng: point.longitude);
+                    },
+                  ))
+                    if (cluster.isCluster)
                       Marker(
-                        point: _pinPoint(r)!,
+                        point: LatLng(cluster.lat, cluster.lng),
+                        width: 52,
+                        height: 52,
+                        child: Semantics(
+                          button: true,
+                          label: l10n.mapClusterCount(cluster.items.length),
+                          child: GestureDetector(
+                            onTap: () {
+                              final target =
+                                  (_zoom + 2).clamp(3, 18).toDouble();
+                              _controller.move(
+                                  LatLng(cluster.lat, cluster.lng), target);
+                              setState(() => _zoom = target);
+                            },
+                            child: Center(
+                              child: Container(
+                                width: 46,
+                                height: 46,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                      color: Colors.white, width: 3),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.primary
+                                          .withOpacity(0.45),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: Text('${cluster.items.length}',
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w800)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      Marker(
+                        point: LatLng(cluster.lat, cluster.lng),
                         width: 48,
                         height: 48,
-                        child: GestureDetector(
-                          onTap: () => setState(() => _selected = r),
-                          child: _Pin(
-                            request: r,
-                            selected: selected?.id == r.id,
+                        child: Semantics(
+                          button: true,
+                          label: l10n.mapPinLabel(
+                            cluster.items.single.title,
+                            cluster.items.single.city.isNotEmpty
+                                ? cluster.items.single.city
+                                : cluster.items.single.locationLabel,
+                          ),
+                          selected:
+                              selected?.id == cluster.items.single.id,
+                          child: GestureDetector(
+                            onTap: () => setState(
+                                () => _selected = cluster.items.single),
+                            child: _Pin(
+                              request: cluster.items.single,
+                              selected:
+                                  selected?.id == cluster.items.single.id,
+                            ),
                           ),
                         ),
                       ),
@@ -208,14 +347,22 @@ class _ListingMapState extends State<ListingMap> {
                 const SizedBox(height: 8),
                 _MapButton(
                   icon: Icons.add_rounded,
+                  tooltip: l10n.mapZoomIn,
                   onTap: () => _controller.move(_controller.camera.center,
                       (_controller.camera.zoom + 1).clamp(3, 18)),
                 ),
                 const SizedBox(height: 8),
                 _MapButton(
                   icon: Icons.remove_rounded,
+                  tooltip: l10n.mapZoomOut,
                   onTap: () => _controller.move(_controller.camera.center,
                       (_controller.camera.zoom - 1).clamp(3, 18)),
+                ),
+                const SizedBox(height: 8),
+                _MapButton(
+                  icon: Icons.list_rounded,
+                  tooltip: l10n.mapListView,
+                  onTap: () => _showList(visible),
                 ),
               ],
             ),
@@ -396,9 +543,15 @@ class _KindChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: GestureDetector(
       onTap: onTap,
       child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
           color: selected
@@ -422,6 +575,7 @@ class _KindChip extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -442,13 +596,18 @@ class _MapButton extends StatelessWidget {
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: SizedBox(
-          width: 42,
-          height: 42,
+          width: 44,
+          height: 44,
           child: Icon(icon, color: AppColors.primaryOf(context), size: 21),
         ),
       ),
     );
-    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
+    if (tooltip == null) return button;
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: Tooltip(message: tooltip!, child: button),
+    );
   }
 }
 
