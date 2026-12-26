@@ -51,12 +51,20 @@ class SafetyMenu extends StatelessWidget {
       ),
     );
     if (selected == null || !context.mounted) return;
-    await SafetyRepository().reportListing(
-      listingId: listingId,
-      ownerId: ownerId,
-      reporterId: reporterId,
-      reason: selected,
-    );
+    try {
+      await SafetyRepository().reportListing(
+        listingId: listingId,
+        ownerId: ownerId,
+        reporterId: reporterId,
+        reason: selected,
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.errorStateHint)),
+      );
+      return;
+    }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(l10n.reportSent)),
@@ -84,11 +92,19 @@ class SafetyMenu extends StatelessWidget {
       ),
     );
     if (ok != true || !context.mounted) return;
-    await SafetyRepository().blockUser(
-      blockerId: reporterId,
-      blockedId: ownerId,
-      blockedName: ownerName,
-    );
+    try {
+      await SafetyRepository().blockUser(
+        blockerId: reporterId,
+        blockedId: ownerId,
+        blockedName: ownerName,
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.errorStateHint)),
+      );
+      return;
+    }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(l10n.userBlocked)),

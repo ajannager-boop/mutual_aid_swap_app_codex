@@ -250,7 +250,25 @@ class DemoUserRepository implements UserRepository {
   final _store = DemoStore.instance;
 
   @override
-  Future<UserModel?> getUser(String uid) async => _store.demoUser();
+  Future<UserModel?> getUser(String uid) async {
+    if (uid == DemoStore.demoUid) return _store.demoUser();
+    // Seed owners: derive a profile from their listings instead of
+    // returning the demo user for every uid (wrong-person profile).
+    final owned = _store.requests.where((r) => r.ownerId == uid).toList();
+    if (owned.isEmpty) return null;
+    final first = owned.first;
+    return UserModel(
+      uid: uid,
+      name: first.ownerName,
+      email: '',
+      locationLabel: first.locationLabel,
+      countryCode: first.countryCode,
+      city: first.city,
+      latitude: first.latitude,
+      longitude: first.longitude,
+      rating: _store.ratingFor(uid),
+    );
+  }
 
   @override
   Future<void> saveUser(UserModel user) async {

@@ -15,7 +15,6 @@ import '../../core/application_flow.dart';
 import '../../core/connections_logic.dart';
 import '../../core/models/message_model.dart';
 import '../../core/providers.dart';
-import '../../core/rate_limiter.dart';
 import '../../core/repositories/safety_repository.dart';
 import '../../core/taxonomy.dart';
 import '../../core/theme/app_theme.dart';
@@ -26,6 +25,7 @@ import '../widgets/decorative_pattern.dart';
 import '../widgets/map_view.dart';
 import '../widgets/request_card.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/interest_flow.dart';
 import '../widgets/error_state.dart';
 import '../widgets/translatable_text.dart';
 import '../widgets/shimmer_card.dart';
@@ -50,6 +50,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final List<RequestModel> _allRequests = [];
   final List<ApplicationModel> _applications = [];
   String _connFilter = 'active';
+  bool _connFilterTouched = false;
   final Set<String> _expandedConnGroups = {};
   StreamSubscription<List<RequestModel>>? _reqSub;
   StreamSubscription<List<ApplicationModel>>? _appSub;
@@ -547,89 +548,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return null;
   }
 
-  final Set<String> _interestInFlight = {};
-
-  Future<void> _interest(RequestModel request) async {
-    final l10n = AppLocalizations.of(context)!;
-    if (request.ownerId == _uid) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.ownListingHint)));
-      return;
-    }
-    if (_interestInFlight.contains(request.id)) return;
-    final waitlist = request.isFull;
-    final introController = TextEditingController();
-    final send = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.introTitle),
-        content: TextField(
-          controller: introController,
-          maxLength: 280,
-          maxLines: 3,
-          decoration: InputDecoration(
-            hintText: l10n.introHint,
-            counterText: '',
-          ),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(l10n.commonCancel)),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(l10n.sendInterest)),
-        ],
-      ),
-    );
-    if (send != true || !mounted) return;
-    if (!await RateLimiter.tryAcquire('applications', kApplicationLimit)) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.rateLimitReached)));
-      return;
-    }
-    _interestInFlight.add(request.id);
-    try {
-      final created = await ref.read(applicationRepositoryProvider).apply(
-            requestId: request.id,
-            ownerId: request.ownerId,
-            applicantId: _uid,
-            waitlist: waitlist,
-            intro: introController.text,
-          );
-      // Only a newly created/reopened interest notifies the owner;
-      // a repeat tap on an existing interest must not duplicate it.
-      if (created) {
-        await ref.read(notificationRepositoryProvider).notify(
-            recipientId: request.ownerId,
-            type: NotificationType.applicationReceived,
-            actorId: _uid,
-            actorName: _profile.name.isNotEmpty
-                ? _profile.name
-                : (currentFirebaseUser()?.displayName ?? ''),
-            listingId: request.id,
-            listingTitle: request.title,
-            applicationId: '${request.id}_$_uid',
-            dedupeKey: 'interest_${request.id}_$_uid',
-          );
-      }
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(waitlist
-                ? AppLocalizations.of(context)!.waitlistSnack
-                : AppLocalizations.of(context)!.interestSavedSnack)),
+  Future<void> _interest(RequestModel request) => showInterestFlow(
+        context,
+        ref,
+        request,
+        uid: _uid,
+        actorName: _profile.name.isNotEmpty
+            ? _profile.name
+            : (currentFirebaseUser()?.displayName ?? ''),
       );
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.interestFailedSnack)),
-      );
-    } finally {
-      _interestInFlight.remove(request.id);
-    }
-  }
 
   void _openNotifications() {
     Navigator.of(context).push(
@@ -639,7 +566,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             final request = _requestById(id);
             if (request != null) _openDetail(request);
           },
-          onOpenConnections: () => setState(() => _tab = 2),
+          onOpenConnections: (bucket) => setState(() {
+            _tab = 2;
+            _connFilter = bucket;
+            _connFilterTouched = true;
+          }),
         ),
       ),
     );
@@ -655,10 +586,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _openDetail(RequestModel r) async {
     // Detail pops with the listing the user wants to help with,
     // which may be a "similar listing" rather than [r] itself.
-    final interested = await Navigator.of(context).push<RequestModel>(
+    await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => RequestDetailScreen(request: r)),
     );
-    if (interested != null && mounted) _interest(interested);
   }
 
   void _openChat(ApplicationModel app) {
@@ -1643,17 +1573,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         return actB.compareTo(actA);
       });
     final counts = statusCounts(apps, (a) => connectionBucket(a.status));
-    final filtered =
-        apps.where((a) => connectionBucket(a.status) == _connFilter).toList();
+    // A just-sent interest lives in Waiting; don't open on an empty
+    // Active bucket when everything is waiting.
+    final effectiveFilter = (!_connFilterTouched &&
+            (counts['active'] ?? 0) == 0 &&
+            (counts['waiting'] ?? 0) > 0)
+        ? 'waiting'
+        : _connFilter;
+    final filtered = apps
+        .where((a) => connectionBucket(a.status) == effectiveFilter)
+        .toList();
     final groups = groupByListing(filtered, (a) => a.requestId);
     final groupIds = groups.keys.toList();
 
     Widget chip(String bucket, String label) {
-      final selected = _connFilter == bucket;
+      final selected = effectiveFilter == bucket;
       return ChoiceChip(
         label: Text('$label (${counts[bucket] ?? 0})'),
         selected: selected,
-        onSelected: (_) => setState(() => _connFilter = bucket),
+        onSelected: (_) => setState(() {
+          _connFilter = bucket;
+          _connFilterTouched = true;
+        }),
       );
     }
 

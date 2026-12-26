@@ -250,9 +250,26 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     super.dispose();
   }
 
+  bool _sending = false;
+
   Future<void> _send() async {
     final text = _controller.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _sending) return;
+    _sending = true;
+    try {
+      await _sendInner(text);
+    } catch (_) {
+      if (mounted && _controller.text.isEmpty) _controller.text = text;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppLocalizations.of(context)!.errorStateHint)));
+      }
+    } finally {
+      _sending = false;
+    }
+  }
+
+  Future<void> _sendInner(String text) async {
     // Organizer<->sender blocks are also enforced in rules; this
     // covers the organizer-blocked-me case in the UI.
     if (DemoStore.instance.isBlocked(_req.ownerId) && _uid != _req.ownerId) {
@@ -310,12 +327,20 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
           content: Text(AppLocalizations.of(context)!.rateLimitReached)));
       return;
     }
-    await ref.read(messageRepositoryProvider).sendGroupPhotoMessage(
-          requestId: _req.id,
-          senderId: _uid,
-          senderName: _myName,
-          bytes: bytes,
-        );
+    try {
+      await ref.read(messageRepositoryProvider).sendGroupPhotoMessage(
+            requestId: _req.id,
+            senderId: _uid,
+            senderName: _myName,
+            bytes: bytes,
+          );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppLocalizations.of(context)!.errorStateHint)));
+      }
+      return;
+    }
     final day = DateTime.now();
     final stamp =
         '${day.year}${day.month.toString().padLeft(2, '0')}${day.day.toString().padLeft(2, '0')}';

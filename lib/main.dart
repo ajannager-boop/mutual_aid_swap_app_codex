@@ -16,6 +16,25 @@ import 'package:mutual_aid_swap_app/ui/screens/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Last-resort visibility: uncaught framework/async errors are
+  // logged instead of vanishing (no crash service yet), and a
+  // broken subtree shows a calm placeholder instead of red/grey.
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    debugPrint('FlutterError: ${details.exceptionAsString()}');
+  };
+  WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
+    debugPrint('Uncaught async error: $error');
+    return true;
+  };
+  ErrorWidget.builder = (details) => const Material(
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Icon(Icons.heart_broken_outlined, size: 40),
+          ),
+        ),
+      );
   // Placeholder config ile Firebase başlatmak Android'de açılışı kilitliyor;
   // gerçek config girilene kadar demo modunda açılır. Gerçek config'te bile
   // başlatma takılırsa uygulama yine açılsın diye zaman aşımı var.

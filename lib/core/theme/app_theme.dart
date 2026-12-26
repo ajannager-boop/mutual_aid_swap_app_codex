@@ -10,7 +10,7 @@ class AppColors {
   static const Color background = Color(0xFFF7F5EF); // warm cream
   static const Color surface = Colors.white;
   static const Color textDark = Color(0xFF1B2B2F);
-  static const Color textMuted = Color(0xFF6B7C82);
+  static const Color textMuted = Color(0xFF54666D); // >=4.5:1 on cream/white
   static const Color border = Color(0xFFE1E9EB);
 
   static const Color darkBackground = Color(0xFF0C171A);

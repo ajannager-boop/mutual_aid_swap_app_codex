@@ -22,6 +22,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   bool _busy = false;
 
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
   void _enterDemo() {
     DemoStore.instance.setOnboardingSeen();
     DemoStore.instance.setDemoMode(true);

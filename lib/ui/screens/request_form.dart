@@ -285,7 +285,11 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
           await photoRepo.deletePhoto(existing.id);
         }
         await repo.updateRequest(existing.copyWith(
-          hasPhoto: _photoBytes != null,
+          // Preserve the photo flag when existing bytes have not
+          // loaded yet; only explicit removal clears it.
+          hasPhoto: _photoRemoved
+              ? false
+              : (_photoBytes != null || existing.hasPhoto),
           title: _title.text.trim(),
           description: _desc.text.trim(),
           offerCategory: _category,
@@ -302,7 +306,8 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
           latitude: _place.latitude,
           longitude: _place.longitude,
           rewardNote: _reward.text.trim(),
-          expiresAt: DateTime.now().add(Duration(days: _validDays)),
+          // Editing must not silently extend expiry; republish does.
+          expiresAt: existing.expiresAt,
         ));
       } else {
         if (!await RateLimiter.tryAcquire('listings', kListingLimit)) {

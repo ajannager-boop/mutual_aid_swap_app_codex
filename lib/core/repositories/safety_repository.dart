@@ -32,8 +32,9 @@ class SafetyRepository {
         'createdAt': FieldValue.serverTimestamp(),
       });
     } catch (_) {
-      // Local copy already saved; a failed remote write must not
-      // block the user from reporting.
+      // Moderation only sees the remote copy; a failed write must
+      // surface so the UI does not claim the report was sent.
+      rethrow;
     }
   }
 
@@ -54,7 +55,9 @@ class SafetyRepository {
         'name': blockedName,
         'createdAt': FieldValue.serverTimestamp(),
       });
-    } catch (_) {}
+    } catch (_) {
+      rethrow; // rules-side block must exist, not just local mirror
+    }
   }
 
   /// Loads the signed-in user's Firestore block list into the local
@@ -89,6 +92,8 @@ class SafetyRepository {
           .collection('blocks')
           .doc(blockedId)
           .delete();
-    } catch (_) {}
+    } catch (_) {
+      rethrow;
+    }
   }
 }

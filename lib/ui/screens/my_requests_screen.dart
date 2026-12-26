@@ -31,6 +31,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   String _bucket = 'active'; // active | expired | all
   late final StreamSubscription<List<RequestModel>> _reqSub;
   late final StreamSubscription<List<ApplicationModel>> _appSub;
+  bool _loadError = false;
 
   String get _uid {
     if (DemoStore.instance.demoMode) return DemoStore.demoUid;
@@ -52,6 +53,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
             ..addAll(list);
         });
       }
+    }, onError: (_) {
+      if (mounted) setState(() => _loadError = true);
     });
     _appSub = ref.read(applicationRepositoryProvider).watchApplications(_uid).listen((list) {
       if (mounted) {
@@ -61,6 +64,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
             ..addAll(list);
         });
       }
+    }, onError: (_) {
+      if (mounted) setState(() => _loadError = true);
     });
   }
 
@@ -398,15 +403,15 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.inbox_outlined, size: 56, color: muted),
+                  Icon(_loadError ? Icons.cloud_off_outlined : Icons.inbox_outlined, size: 56, color: muted),
                   const SizedBox(height: 12),
                   Text(
-                    AppLocalizations.of(context)!.noRequestsYet,
+                    _loadError ? AppLocalizations.of(context)!.errorStateTitle : AppLocalizations.of(context)!.noRequestsYet,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: text),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    AppLocalizations.of(context)!.noRequestsYetHint,
+                    _loadError ? AppLocalizations.of(context)!.errorStateHint : AppLocalizations.of(context)!.noRequestsYetHint,
                     style: TextStyle(fontSize: 13, color: muted),
                   ),
                 ],

@@ -115,7 +115,16 @@ service cloud.firestore {
           || (isSignedIn() && resource.data.actorId == request.auth.uid
               && resource.data.type == 'application_received'
               && notificationId == 'interest_' + resource.data.applicationId);
-        allow create: if isSignedIn()
+        allow create: if isSignedIn() && !isBanned()
+          && (userId == request.auth.uid
+              || !blockedEither(request.auth.uid, userId))
+          && request.resource.data.get('listingId', '') is string
+          && request.resource.data.get('listingId', '').size() <= 200
+          && request.resource.data.get('applicationId', '') is string
+          && request.resource.data.get('applicationId', '').size() <= 200
+          && request.resource.data.get('stars', 0) is int
+          && request.resource.data.get('stars', 0) >= 0
+          && request.resource.data.get('stars', 0) <= 5
           && request.resource.data.actorId == request.auth.uid
           && ((userId != request.auth.uid
                && request.resource.data.type in [
@@ -184,6 +193,20 @@ service cloud.firestore {
       allow update: if isSignedIn() && (
         (resource.data.ownerId == request.auth.uid
           && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.get('kind', 'request') in ['request', 'offer']
+          && isValidCategory(request.resource.data.get('offerCategory', 'other'))
+          && request.resource.data.get('capacity', 1) is int
+          && request.resource.data.get('capacity', 1) >= 1
+          && request.resource.data.get('capacity', 1) <= 50
+          && request.resource.data.status
+               in ['open', 'closed', 'completed', 'expired']
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 120
+          && request.resource.data.description is string
+          && request.resource.data.description.size() <= 2000
+          && request.resource.data.get('ownerVerified', false)
+               == request.auth.token.get('email_verified', false)
           && isApproxCoord(request.resource.data.get('latitude', null), 90)
           && isApproxCoord(request.resource.data.get('longitude', null), 180)
           // Capacity is enforced here, not only in the client: when
@@ -203,6 +226,17 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data)
                .affectedKeys().hasOnly(['status'])
           && request.resource.data.status in ['completed', 'closed'])
+        // A participant giving up their spot removes only
+        // themselves from participants (withdraw path). Without
+        // this, applicant withdraw threw after the status flip
+        // and group access was retained (security audit).
+        || (request.auth.uid in resource.data.get('participants', [])
+          && request.auth.uid != resource.data.ownerId
+          && request.resource.data.diff(resource.data)
+               .affectedKeys().hasOnly(['participants'])
+          && request.resource.data.participants
+               == resource.data.participants
+                    .removeAll([request.auth.uid]))
       );
       allow delete: if isSignedIn()
         && (resource.data.ownerId == request.auth.uid || isAdmin());
@@ -310,6 +344,9 @@ service cloud.firestore {
                .affectedKeys().hasOnly(['status', 'intro'])
             && request.resource.data.get('intro', '') is string
             && request.resource.data.get('intro', '').size() <= 280
+            && (!request.resource.data.diff(resource.data)
+                  .affectedKeys().hasAny(['intro'])
+                || resource.data.applicantId == request.auth.uid)
             && (
               (resource.data.ownerId == request.auth.uid
                 && resource.data.status in ['pending', 'waitlisted']
@@ -333,6 +370,10 @@ service cloud.firestore {
                 && request.resource.data.status == 'withdrawn')
               // Applicant re-applies after withdraw/reject/not-selected.
               || (resource.data.applicantId == request.auth.uid
+                && !isBanned()
+                && !blockedEither(request.auth.uid,
+                     resource.data.ownerId)
+                && get(/databases/$(database)/documents/requests/$(resource.data.requestId)).data.status == 'open'
                 && resource.data.status
                      in ['withdrawn', 'rejected', 'not_selected']
                 && request.resource.data.status
@@ -419,7 +460,14 @@ service cloud.firestore {
         return get(/databases/$(database)/documents/applications/$(request.resource.data.applicationId)).data;
       }
       allow read: if isSignedIn();
-      allow create: if isSignedIn()
+      allow create: if isSignedIn() && !isBanned()
+        && ratingId == request.resource.data.applicationId
+             + '_' + request.auth.uid
+        && request.resource.data.get('comment', '') is string
+        && request.resource.data.get('comment', '').size() <= 300
+        && request.resource.data.keys().hasOnly([
+             'id', 'applicationId', 'requestId', 'fromUid', 'toUid',
+             'stars', 'comment', 'createdAt'])
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.toUid != request.auth.uid
         && request.resource.data.stars is int

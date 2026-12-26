@@ -158,9 +158,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     super.dispose();
   }
 
+  bool _sending = false;
+
   Future<void> _send() async {
     final text = _controller.text.trim();
-    if (text.isEmpty || !_canWrite) return;
+    if (text.isEmpty || !_canWrite || _sending) return;
+    _sending = true;
+    try {
+      await _sendInner(text);
+    } catch (_) {
+      // Never lose the typed message on a failed send.
+      if (mounted && _controller.text.isEmpty) _controller.text = text;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppLocalizations.of(context)!.errorStateHint)));
+      }
+    } finally {
+      _sending = false;
+    }
+  }
+
+  Future<void> _sendInner(String text) async {
     if (!await RateLimiter.tryAcquire('messages', kMessageLimit)) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -211,11 +229,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           content: Text(AppLocalizations.of(context)!.rateLimitReached)));
       return;
     }
-    await ref.read(messageRepositoryProvider).sendPhotoMessage(
-          applicationId: widget.application.id,
-          senderId: _uid,
-          bytes: bytes,
-        );
+    try {
+      await ref.read(messageRepositoryProvider).sendPhotoMessage(
+            applicationId: widget.application.id,
+            senderId: _uid,
+            bytes: bytes,
+          );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppLocalizations.of(context)!.errorStateHint)));
+      }
+      return;
+    }
     final otherUid = _uid == widget.application.ownerId
         ? widget.application.applicantId
         : widget.application.ownerId;

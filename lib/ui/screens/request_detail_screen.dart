@@ -17,6 +17,7 @@ import '../widgets/safety_menu.dart';
 import '../widgets/translatable_text.dart';
 import '../widgets/map_view.dart';
 import '../widgets/request_card.dart';
+import '../widgets/interest_flow.dart';
 import 'my_requests_screen.dart';
 import 'public_profile_screen.dart';
 import '../../core/providers.dart';
@@ -417,18 +418,34 @@ class RequestDetailScreen extends ConsumerWidget {
                             ),
                           )
                         : FilledButton.icon(
-                      // Pops with the listing itself so the caller can
-                      // start the interest flow for the right listing
-                      // even when reached via "similar listings".
-                      onPressed: () => Navigator.of(context).pop(request),
+                      // Detail owns the interest flow so the CTA
+                      // works from every entry point (home, public
+                      // profile, chat header, moderation, deep link).
+                      onPressed: (!request.isOpen || request.isExpired)
+                          ? null
+                          : () async {
+                              final me = await ref
+                                  .read(userRepositoryProvider)
+                                  .getUser(myUid);
+                              if (!context.mounted) return;
+                              await showInterestFlow(context, ref, request,
+                                  uid: myUid,
+                                  actorName: (me?.name.isNotEmpty ?? false)
+                                      ? me!.name
+                                      : (currentFirebaseUser()
+                                              ?.displayName ??
+                                          ''));
+                            },
                       icon: const Icon(Icons.favorite_rounded),
-                      label: Text(request.isFull
-                          ? l10n.joinWaitlist
-                          : request.isGroup
-                              ? l10n.joinGroup
-                              : (request.isOffer
-                                  ? l10n.iAmInterested
-                                  : l10n.iCanHelp)),
+                      label: Text((!request.isOpen || request.isExpired)
+                          ? l10n.statusClosed
+                          : request.isFull
+                              ? l10n.joinWaitlist
+                              : request.isGroup
+                                  ? l10n.joinGroup
+                                  : (request.isOffer
+                                      ? l10n.iAmInterested
+                                      : l10n.iCanHelp)),
                       style: FilledButton.styleFrom(
                         backgroundColor: style.color,
                         foregroundColor: Colors.white,

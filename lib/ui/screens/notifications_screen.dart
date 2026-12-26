@@ -11,7 +11,7 @@ import 'my_requests_screen.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   final ValueChanged<String>? onOpenListing;
-  final VoidCallback? onOpenConnections;
+  final void Function(String bucket)? onOpenConnections;
 
   const NotificationsScreen({
     super.key,
@@ -202,7 +202,19 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         n.type == NotificationType.spotOpened ||
         n.type == NotificationType.listingClosed) {
       Navigator.of(context).pop();
-      widget.onOpenConnections?.call();
+      widget.onOpenConnections?.call(switch (n.type) {
+        NotificationType.applicationRejected ||
+        NotificationType.eventCancelled ||
+        NotificationType.participantRemoved ||
+        NotificationType.helpCompleted ||
+        NotificationType.eventCompleted ||
+        NotificationType.listingClosed =>
+          'finished',
+        NotificationType.notSelected ||
+        NotificationType.spotOpened =>
+          'waiting',
+        _ => 'active',
+      });
     } else if (n.listingId.isNotEmpty) {
       Navigator.of(context).pop();
       widget.onOpenListing?.call(n.listingId);
