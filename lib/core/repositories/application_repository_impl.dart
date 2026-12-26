@@ -67,8 +67,17 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
     // Deterministic id (also enforced by Firestore rules) prevents
     // duplicate applications for the same listing + applicant.
     final doc = _db.collection('applications').doc('${requestId}_$applicantId');
-    final existing = await doc.get();
-    if (existing.exists) {
+    // Probe for a previous (withdrawn/rejected) application. If the
+    // probe itself is denied (older rules denied reading a missing
+    // doc), fall through to create — create rules still enforce
+    // ownership, listing state and blocks.
+    DocumentSnapshot<Map<String, dynamic>>? existing;
+    try {
+      existing = await doc.get();
+    } on FirebaseException catch (e) {
+      if (e.code != 'permission-denied') rethrow;
+    }
+    if (existing != null && existing.exists) {
       // Re-apply after withdraw/reject/not-selected reopens the
       // same deterministic application instead of duplicating it.
       final status = (existing.data()?['status'] ?? '').toString();

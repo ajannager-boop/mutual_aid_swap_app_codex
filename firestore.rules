@@ -259,7 +259,7 @@ service cloud.firestore {
     // Connection applications: only the two parties can see them.
     match /applications/{applicationId} {
       function isParty() {
-        return isSignedIn() && (
+        return isSignedIn() && resource != null && (
           resource.data.ownerId == request.auth.uid
           || resource.data.applicantId == request.auth.uid
         );
@@ -267,7 +267,17 @@ service cloud.firestore {
       function referencedListing() {
         return get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data;
       }
-      allow read: if isParty();
+      // The client reads the deterministic doc before creating it
+      // (reopen after withdraw/reject). Without the missing-doc
+      // branch, isParty dereferenced null resource.data and the
+      // get was denied, so showing interest always failed with
+      // "could not save" (live bug 2026-12-26). Only the would-be
+      // applicant (id suffix is their uid) may probe absence;
+      // outsiders still get 403 and learn nothing.
+      allow get: if isParty()
+        || (isSignedIn() && resource == null
+            && applicationId.matches('.*_' + request.auth.uid));
+      allow list: if isParty();
       allow create: if isSignedIn() && !isBanned()
         && applicationId == request.resource.data.requestId + '_' + request.auth.uid
         && request.resource.data.applicantId == request.auth.uid

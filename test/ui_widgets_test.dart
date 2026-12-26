@@ -1,10 +1,17 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mutual_aid_swap_app/core/demo/demo_store.dart';
 import 'package:mutual_aid_swap_app/core/models/request_model.dart';
 import 'package:mutual_aid_swap_app/l10n/app_localizations.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/app_logo.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/empty_state.dart';
+import 'package:mutual_aid_swap_app/core/providers.dart';
+import 'package:mutual_aid_swap_app/core/repositories/photo_repository.dart';
+import 'package:mutual_aid_swap_app/ui/widgets/listing_photo.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/request_card.dart';
 
 Widget _wrap(Widget child, {Brightness brightness = Brightness.light}) {
@@ -115,6 +122,45 @@ void main() {
     });
   });
 
+  testWidgets('ListingPhoto renders at infinite size (detail header)',
+      (tester) async {
+    // Regression 2026-12-26: detail header passes double.infinity;
+    // cacheWidth computation must not round infinity.
+    final png = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        photoRepositoryProvider.overrideWithValue(_FakePhotoRepository(png)),
+      ],
+      child: _wrap(SizedBox(
+        width: 400,
+        height: 240,
+        child: Stack(children: [
+          Positioned.fill(
+            child: ListingPhoto(
+              request: RequestModel(
+                id: 'r-photo',
+                ownerId: 'owner',
+                title: 'Gloves',
+                description: 'test',
+                offerCategory: 'home_repair',
+                hasPhoto: true,
+                expiresAt: DateTime.now().add(const Duration(days: 1)),
+              ),
+              width: double.infinity,
+              height: double.infinity,
+              borderRadius: 0,
+              fallback: const SizedBox.shrink(),
+            ),
+          ),
+        ]),
+      )),
+    ));
+    await tester.pump();
+    expect(find.byType(Image), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('BrandMark renders at small and large sizes', (tester) async {
     await tester.pumpWidget(_wrap(const Column(children: [
       BrandMark(size: 27),
@@ -123,4 +169,16 @@ void main() {
     expect(find.byType(BrandMark), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
+}
+
+
+class _FakePhotoRepository implements PhotoRepository {
+  _FakePhotoRepository(this.bytes);
+  final Uint8List bytes;
+  @override
+  Future<Uint8List?> getPhoto(String requestId) async => bytes;
+  @override
+  Future<void> setPhoto(String requestId, String ownerId, Uint8List b) async {}
+  @override
+  Future<void> deletePhoto(String requestId) async {}
 }

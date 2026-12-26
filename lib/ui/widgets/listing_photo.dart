@@ -34,15 +34,21 @@ class ListingPhoto extends ConsumerWidget {
         if (bytes == null) return fallback;
         // Decode at display size, not full photo size: cards show
         // a small tile, so a 300 KB JPEG need not become a
-        // multi-megabyte bitmap.
+        // multi-megabyte bitmap. The detail header passes
+        // double.infinity for width/height (Positioned.fill);
+        // infinity.round() throws, which turned the whole header
+        // into a grey error box and hid the photo (2026-12-26).
         final dpr = MediaQuery.devicePixelRatioOf(ctx);
+        final cacheWidth = width.isFinite
+            ? (width * dpr).round().clamp(1, 2048)
+            : (MediaQuery.sizeOf(ctx).width * dpr).round().clamp(1, 2048);
         return ClipRRect(
           borderRadius: BorderRadius.circular(borderRadius),
           child: Image.memory(
             bytes,
             width: width,
             height: height,
-            cacheWidth: (width * dpr).round().clamp(1, 2048),
+            cacheWidth: cacheWidth,
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => fallback,
           ),

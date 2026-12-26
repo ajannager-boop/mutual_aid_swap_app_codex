@@ -115,6 +115,15 @@ try:
     check('A creates request listing', st == 200, f'http {st}')
 
     app1 = f"{req1}_{users['B']['uid']}"
+    # The app reads the deterministic doc before creating it (to
+    # reopen withdrawn/rejected applications); a missing doc must
+    # read as 404 for the would-be applicant, not 403 — rules that
+    # dereference resource.data deny the get and break interest
+    # entirely (live bug 2026-12-26).
+    st, _ = get_doc('B', f'applications/{app1}')
+    check('applicant can probe own missing application (404)', st == 404, f'http {st}')
+    st, _ = get_doc('C', f'applications/{app1}')
+    check('outsider cannot probe missing application', st == 403, f'http {st}')
     st = set_doc('B', f'applications/{app1}', {
         'requestId': req1, 'ownerId': users['A']['uid'], 'applicantId': users['B']['uid'],
         'status': 'pending', 'createdAt': now_iso()})
