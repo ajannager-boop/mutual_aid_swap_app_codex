@@ -33,7 +33,7 @@ def check(name, cond, detail=''):
 
 def http(method, url, body=None, token=None):
     last = None
-    for attempt in range(4):
+    for attempt in range(10):
         req = urllib.request.Request(
             url, method=method,
             data=json.dumps(body).encode() if body is not None else None,
@@ -49,7 +49,7 @@ def http(method, url, body=None, token=None):
                 return e.code, {}
         except Exception as e:
             last = e
-            time.sleep(1 + attempt)
+            time.sleep(min(2 + attempt, 10))
     raise last
 
 
