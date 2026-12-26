@@ -1870,12 +1870,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _plainHeader(l10n.navConnections, l10n.connectionsSubtitle),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-          child: Row(
+          // Wrap, not Row: at large text scales the three chips
+          // overflow a fixed row (seen at font_scale 1.3).
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               chip(ApplicationStatus.active, l10n.connFilterActive),
-              const SizedBox(width: 8),
               chip('waiting', l10n.connFilterWaiting),
-              const SizedBox(width: 8),
               chip('finished', l10n.connFilterFinished),
             ],
           ),

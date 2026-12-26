@@ -881,9 +881,15 @@ finally:
         st, _ = http('DELETE', f'{FS}/{path}', token=users[actor]['token'])
         if st not in (200, 404): residue.append((path, st))
     for key, u in users.items():
-        st, _ = http('POST', f'https://identitytoolkit.googleapis.com/v1/accounts:delete?key={API_KEY}',
-                     {'idToken': u['token']})
-        print('cleanup auth', key, st)
+        # accounts:delete needs a fresh login; the signup token is
+        # too old by the end of a long run (400 CREDENTIAL_TOO_OLD).
+        st, r = http('POST', f'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={API_KEY}',
+                     {'email': u['email'], 'password': pw, 'returnSecureToken': True})
+        token = r.get('idToken', u['token']) if st == 200 else u['token']
+        st, r = http('POST', f'https://identitytoolkit.googleapis.com/v1/accounts:delete?key={API_KEY}',
+                     {'idToken': token})
+        print('cleanup auth', key, st,
+              '' if st == 200 else r.get('error', {}).get('message', ''))
     print('RESIDUE', residue if residue else 'none')
     passed = sum(1 for _, ok, _ in results if ok)
     print(f'SUMMARY {passed}/{len(results)} passed')
