@@ -32,17 +32,26 @@ def check(name, cond, detail=''):
     print(('PASS' if cond else 'FAIL'), name, detail)
 
 def http(method, url, body=None, token=None):
-    req = urllib.request.Request(url, method=method,
-        data=json.dumps(body).encode() if body is not None else None,
-        headers={**REF, **({'Authorization': f'Bearer {token}'} if token else {})})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return r.status, json.loads(r.read() or b'{}')
-    except urllib.error.HTTPError as e:
-        try: return e.code, json.loads(e.read() or b'{}')
-        except Exception: return e.code, {}
+    # Retry transient proxy/network truncations; HTTP status
+    # answers (incl. 403 denials) are never retried.
+    last = None
+    for attempt in range(4):
+        req = urllib.request.Request(url, method=method,
+            data=json.dumps(body).encode() if body is not None else None,
+            headers={**REF, **({'Authorization': f'Bearer {token}'} if token else {})})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.status, json.loads(r.read() or b'{}')
+        except urllib.error.HTTPError as e:
+            try: return e.code, json.loads(e.read() or b'{}')
+            except Exception: return e.code, {}
+        except Exception as e:
+            last = e
+            time.sleep(1 + attempt)
+    raise last
 
 def enc(v):
+    if isinstance(v, dict) and '_ts' in v: return {'timestampValue': v['_ts']}
     if v is None: return {'nullValue': None}
     if isinstance(v, bool): return {'booleanValue': v}
     if isinstance(v, int): return {'integerValue': str(v)}
@@ -53,6 +62,35 @@ def enc(v):
 def set_doc(actor, path, fields):
     st, _ = http('PATCH', f'{FS}/{path}',
                  {'fields': {k: enc(v) for k, v in fields.items()}},
+                 users[actor]['token'])
+    return st
+
+def create_doc(actor, path, fields, ts_fields=('createdAtTs',), track=True, allow_exists=True):
+    """Create with server-timestamp transforms + exists=false
+    precondition, mirroring the app client (rules require
+    createdAtTs == request.time on main collections)."""
+    body = {'writes': [{
+        'update': {'name': f'projects/{PROJECT}/databases/(default)/documents/{path}',
+                   'fields': {k: enc(v) for k, v in fields.items()}},
+        'updateTransforms': [{'fieldPath': f, 'setToServerValue': 'REQUEST_TIME'}
+                             for f in ts_fields],
+        'currentDocument': {'exists': False},
+    }]}
+    st, _ = http('POST', f'{FS}:commit', body, users[actor]['token'])
+    # A truncated response retries the commit; 409 then means the
+    # first attempt created it (precondition exists=false).
+    if st == 409 and allow_exists:
+        st = 200
+    if track and st == 200 and 'created' in globals():
+        created.append((actor, path))
+    return st
+
+def run_query(actor, collection, field=None, value=None):
+    q = {'from': [{'collectionId': collection}]}
+    if field:
+        q['where'] = {'fieldFilter': {'field': {'fieldPath': field},
+                      'op': 'EQUAL', 'value': enc(value)}}
+    st, _ = http('POST', f'{FS}:runQuery', {'structuredQuery': q},
                  users[actor]['token'])
     return st
 
@@ -75,9 +113,10 @@ def notify(actor, recipient_uid, nid, fields):
         'update': {'name': f'projects/{PROJECT}/databases/(default)/documents/users/{recipient_uid}/notifications/{nid}',
                    'fields': {k: enc(v) for k, v in fields.items()}},
         'updateTransforms': [{'fieldPath': 'createdAt', 'setToServerValue': 'REQUEST_TIME'}],
+        'currentDocument': {'exists': False},
     }]}
     st, _ = http('POST', f'{FS}:commit', body, users[actor]['token'])
-    return st
+    return 200 if st == 409 else st
 
 def now_iso(days=0):
     return (datetime.now(timezone.utc) + timedelta(days=days)).strftime('%Y-%m-%dT%H:%M:%S.000Z')
@@ -113,7 +152,7 @@ def setup():
            'emailA': users['A']['email'], 'emailB': users['B']['email']}
     for key, name in [('A', 'Del Owner'), ('B', 'Del Helper')]:
         u = users[key]
-        st = set_doc(key, f"users/{u['uid']}", {
+        st = create_doc(key, f"users/{u['uid']}", {
             'name': name, 'photoUrl': '', 'skills': ['math'], 'bio': 'fixture',
             'languages': ['en'], 'city': 'Eindhoven', 'countryCode': 'NL',
             'latitude': 51.44, 'longitude': 5.48, 'emailVerified': False,
@@ -121,24 +160,25 @@ def setup():
         check(f'{key} profile', st == 200, f'http {st}')
     check('A private contact', set_doc('A', f'users/{A}/private/contact',
           {'email': users['A']['email']}) == 200)
-    check('A blocks someone', set_doc('A', f'users/{A}/blocks/someone-else',
-          {'createdAt': now_iso()}) == 200)
+    check('A blocks someone', create_doc('A', f'users/{A}/blocks/someone-else',
+          {'name': 'Someone'}, ts_fields=('createdAt',)) == 200)
 
     # A own listing + photo; B applies, accepted, messages both ways.
     ids['reqA'] = f'del{ts}reqA'
-    check('A listing', set_doc('A', f"requests/{ids['reqA']}",
+    check('A listing', create_doc('A', f"requests/{ids['reqA']}",
           listing(A, 'Del Owner', 'A listing')) == 200)
-    check('A listing photo', set_doc('A', f"listingPhotos/{ids['reqA']}",
-          {'ownerId': A, 'data': 'aGVsbG8='}) == 200)
+    check('A listing photo', create_doc('A', f"listingPhotos/{ids['reqA']}",
+          {'ownerId': A, 'data': 'aGVsbG8='},
+          ts_fields=('updatedAt',)) == 200)
     update_doc('A', f"requests/{ids['reqA']}", {'hasPhoto': True})
     ids['appBA'] = f"{ids['reqA']}_{B}"
-    set_doc('B', f"applications/{ids['appBA']}", {
+    create_doc('B', f"applications/{ids['appBA']}", {
         'requestId': ids['reqA'], 'ownerId': A, 'applicantId': B,
         'status': 'pending', 'rsvp': '', 'createdAt': now_iso()})
     update_doc('A', f"applications/{ids['appBA']}", {'status': 'active'})
     update_doc('A', f"requests/{ids['reqA']}", {'participants': [A, B]})
     for actor, mid, text in [('A', 'm1', 'from A'), ('B', 'm2', 'from B')]:
-        st = set_doc(actor, f"applications/{ids['appBA']}/messages/{mid}", {
+        st = create_doc(actor, f"applications/{ids['appBA']}/messages/{mid}", {
             'applicationId': ids['appBA'],
             'senderId': users[actor]['uid'], 'text': text, 'createdAt': now_iso()})
         check(f'{actor} chat message', st == 200, f'http {st}')
@@ -149,38 +189,41 @@ def setup():
 
     # B listing; A applies, completed, mutual ratings.
     ids['reqB'] = f'del{ts}reqB'
-    set_doc('B', f"requests/{ids['reqB']}", listing(B, 'Del Helper', 'B listing'))
+    create_doc('B', f"requests/{ids['reqB']}", listing(B, 'Del Helper', 'B listing'))
     ids['appAB'] = f"{ids['reqB']}_{A}"
-    set_doc('A', f"applications/{ids['appAB']}", {
+    create_doc('A', f"applications/{ids['appAB']}", {
         'requestId': ids['reqB'], 'ownerId': B, 'applicantId': A,
         'status': 'pending', 'rsvp': '', 'createdAt': now_iso()})
     update_doc('B', f"applications/{ids['appAB']}", {'status': 'active'})
     update_doc('B', f"requests/{ids['reqB']}", {'participants': [B, A]})
-    set_doc('A', f"applications/{ids['appAB']}/messages/m1",
+    create_doc('A', f"applications/{ids['appAB']}/messages/m1",
             {'applicationId': ids['appAB'], 'senderId': A,
              'text': 'A here', 'createdAt': now_iso()})
     update_doc('B', f"applications/{ids['appAB']}", {'status': 'completed'})
     ids['ratingAB'] = f"{ids['appAB']}_{A}"
     ids['ratingBA'] = f"{ids['appAB']}_{B}"
-    check('A rates B', set_doc('A', f"ratings/{ids['ratingAB']}", {
-        'applicationId': ids['appAB'], 'fromUid': A, 'toUid': B,
+    check('A rates B', create_doc('A', f"ratings/{ids['ratingAB']}", {
+        'applicationId': ids['appAB'], 'requestId': ids['reqB'],
+        'fromUid': A, 'toUid': B,
         'stars': 5, 'comment': 'great', 'createdAt': now_iso()}) == 200)
-    check('B rates A', set_doc('B', f"ratings/{ids['ratingBA']}", {
-        'applicationId': ids['appAB'], 'fromUid': B, 'toUid': A,
+    check('B rates A', create_doc('B', f"ratings/{ids['ratingBA']}", {
+        'applicationId': ids['appAB'], 'requestId': ids['reqB'],
+        'fromUid': B, 'toUid': A,
         'stars': 4, 'comment': 'good', 'createdAt': now_iso()}) == 200)
 
     # A own group with B participant + group messages both.
     ids['grpA'] = f'del{ts}grpA'
-    set_doc('A', f"requests/{ids['grpA']}",
+    create_doc('A', f"requests/{ids['grpA']}",
             listing(A, 'Del Owner', 'A group', capacity=4, kind='offer'))
     ids['appGrpBA'] = f"{ids['grpA']}_{B}"
-    set_doc('B', f"applications/{ids['appGrpBA']}", {
+    create_doc('B', f"applications/{ids['appGrpBA']}", {
         'requestId': ids['grpA'], 'ownerId': A, 'applicantId': B,
         'status': 'pending', 'rsvp': '', 'createdAt': now_iso()})
     update_doc('A', f"applications/{ids['appGrpBA']}", {'status': 'active'})
     update_doc('A', f"requests/{ids['grpA']}", {'participants': [A, B]})
     for actor, mid in [('A', 'g1'), ('B', 'g2')]:
-        st = set_doc(actor, f"requests/{ids['grpA']}/groupMessages/{mid}", {
+        st = create_doc(actor, f"requests/{ids['grpA']}/groupMessages/{mid}", {
+            'applicationId': ids['grpA'],
             'senderId': users[actor]['uid'],
             'senderName': 'Del Owner' if actor == 'A' else 'Del Helper',
             'text': f'group from {actor}', 'createdAt': now_iso()})
@@ -189,16 +232,17 @@ def setup():
     # B group with A participant + A group message (must be erased),
     # B group message (must remain).
     ids['grpB'] = f'del{ts}grpB'
-    set_doc('B', f"requests/{ids['grpB']}",
+    create_doc('B', f"requests/{ids['grpB']}",
             listing(B, 'Del Helper', 'B group', capacity=4, kind='offer'))
     ids['appGrpAB'] = f"{ids['grpB']}_{A}"
-    set_doc('A', f"applications/{ids['appGrpAB']}", {
+    create_doc('A', f"applications/{ids['appGrpAB']}", {
         'requestId': ids['grpB'], 'ownerId': B, 'applicantId': A,
         'status': 'pending', 'rsvp': '', 'createdAt': now_iso()})
     update_doc('B', f"applications/{ids['appGrpAB']}", {'status': 'active'})
     update_doc('B', f"requests/{ids['grpB']}", {'participants': [B, A]})
     for actor, mid in [('A', 'g1'), ('B', 'g2')]:
-        st = set_doc(actor, f"requests/{ids['grpB']}/groupMessages/{mid}", {
+        st = create_doc(actor, f"requests/{ids['grpB']}/groupMessages/{mid}", {
+            'applicationId': ids['grpB'],
             'senderId': users[actor]['uid'],
             'senderName': 'Del Owner' if actor == 'A' else 'Del Helper',
             'text': f'group from {actor}', 'createdAt': now_iso()})
