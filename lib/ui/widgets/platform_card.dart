@@ -21,7 +21,12 @@ class PlatformCard extends StatelessWidget {
   /// the QR is already on display.
   final bool showInviteButton;
 
-  const PlatformCard({super.key, this.showInviteButton = true});
+  /// Render on the deep-pine hero background (login/welcome page):
+  /// translucent panel, cream text, light outlined buttons.
+  final bool onDark;
+
+  const PlatformCard(
+      {super.key, this.showInviteButton = true, this.onDark = false});
 
   Future<void> _openOrCopy(BuildContext context, String url) async {
     final l10n = AppLocalizations.of(context)!;
@@ -36,12 +41,34 @@ class PlatformCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final playLive = kPlayStoreUrl.isNotEmpty;
+    final titleColor =
+        onDark ? AppColors.background : AppColors.textOf(context);
+    final subtitleColor = onDark
+        ? AppColors.background.withOpacity(0.75)
+        : AppColors.mutedOf(context);
+    final outlineStyle = onDark
+        ? OutlinedButton.styleFrom(
+            foregroundColor: AppColors.background,
+            disabledForegroundColor: AppColors.background.withOpacity(0.55),
+            side: BorderSide(color: AppColors.background.withOpacity(0.45)),
+            minimumSize: const Size.fromHeight(48),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+          )
+        : OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+          );
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.softOf(context),
+        color: onDark
+            ? Colors.white.withOpacity(0.08)
+            : AppColors.softOf(context),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.borderOf(context)),
+        border: Border.all(
+            color: onDark
+                ? Colors.white.withOpacity(0.22)
+                : AppColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -68,7 +95,7 @@ class PlatformCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textOf(context),
+                        color: titleColor,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -77,7 +104,7 @@ class PlatformCard extends StatelessWidget {
                       style: TextStyle(
                           fontSize: 12.5,
                           height: 1.3,
-                          color: AppColors.mutedOf(context)),
+                          color: subtitleColor),
                     ),
                   ],
                 ),
@@ -112,13 +139,11 @@ class PlatformCard extends StatelessWidget {
                   label: Text(
                     playLive ? l10n.platformPlayGet : l10n.platformPlaySoon,
                     maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12.5),
+                    style: const TextStyle(fontSize: 12),
                   ),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                  ),
+                  style: outlineStyle,
                 ),
               ),
               const SizedBox(width: 10),
@@ -129,13 +154,11 @@ class PlatformCard extends StatelessWidget {
                   label: Text(
                     l10n.platformIosWeb,
                     maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12.5),
+                    style: const TextStyle(fontSize: 12),
                   ),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                  ),
+                  style: outlineStyle,
                 ),
               ),
             ],

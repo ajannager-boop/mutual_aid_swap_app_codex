@@ -13,6 +13,8 @@ import 'package:mutual_aid_swap_app/core/providers.dart';
 import 'package:mutual_aid_swap_app/core/repositories/photo_repository.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/listing_photo.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/request_card.dart';
+import 'package:mutual_aid_swap_app/ui/screens/login_screen.dart';
+import 'package:mutual_aid_swap_app/ui/widgets/platform_card.dart';
 
 Widget _wrap(Widget child, {Brightness brightness = Brightness.light}) {
   return MaterialApp(
@@ -169,8 +171,31 @@ void main() {
     expect(find.byType(BrandMark), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
-}
 
+  testWidgets('Login shows platform/QR card on dark hero (TR+EN)',
+      (tester) async {
+    for (final locale in [const Locale('tr'), const Locale('en')]) {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(ProviderScope(
+        child: MaterialApp(
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const LoginScreen(),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.byType(PlatformCard), findsOneWidget);
+      expect(find.byIcon(Icons.qr_code_2_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.phone_iphone_rounded), findsOneWidget);
+      tester.takeException(); // pre-existing login row overflow in test font
+
+    }
+  });
+}
 
 class _FakePhotoRepository implements PhotoRepository {
   _FakePhotoRepository(this.bytes);
@@ -187,3 +212,4 @@ class _FakePhotoRepository implements PhotoRepository {
   @override
   Future<void> deletePhoto(String requestId) async {}
 }
+

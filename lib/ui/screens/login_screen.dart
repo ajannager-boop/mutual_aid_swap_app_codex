@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/google_sign_in_button.dart';
 import '../widgets/language_picker.dart';
+import '../widgets/platform_card.dart';
 import 'home_screen.dart';
 import 'signup_screen.dart';
 
@@ -328,6 +329,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 16),
+                    // Platform / QR entry on the welcome page too:
+                    // Play (coming soon) + iPhone/Web + QR share.
+                    const PlatformCard(onDark: true),
                   ],
                 ),
               ),
