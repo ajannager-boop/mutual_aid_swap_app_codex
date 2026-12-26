@@ -1678,11 +1678,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ownStatusEnded => 'Dein Interesse an diesem Angebot ist beendet.';
 
   @override
-  String waitlistPosition(int position) {
-    return 'Wartelistenplatz $position';
-  }
-
-  @override
   String get placeRequired =>
       'Wähle deine Stadt, damit Nachbarn das ungefähre Gebiet kennen.';
 
@@ -1886,4 +1881,198 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get mapListView => 'Listenansicht';
+
+  @override
+  String get photosLabel => 'Fotos (maximal 4)';
+
+  @override
+  String get photosTotalTooLarge =>
+      'Diese Fotos sind zusammen zu groß. Entferne eines oder wähle kleinere.';
+
+  @override
+  String get photoGalleryLabel => 'Fotos des Eintrags';
+
+  @override
+  String typingIndicator(String name) {
+    return '$name schreibt…';
+  }
+
+  @override
+  String get typingGeneric => 'Schreibt…';
+
+  @override
+  String get seenLabel => 'Gesehen';
+
+  @override
+  String seenByCount(int count) {
+    return 'Gesehen von $count';
+  }
+
+  @override
+  String get sentLabel => 'Gesendet';
+
+  @override
+  String get settingsPresence => 'Schreib- & Lesebestätigungen';
+
+  @override
+  String get settingsPresenceSubtitle =>
+      'Zeigt, wenn du schreibst und Nachrichten gelesen hast. Ausblenden gilt auch für andere.';
+
+  @override
+  String get savedSearches => 'Gespeicherte Suchen';
+
+  @override
+  String get saveSearch => 'Diese Suche speichern';
+
+  @override
+  String get savedSearchSaved =>
+      'Suche gespeichert. Neue Treffer erscheinen in deinen Mitteilungen.';
+
+  @override
+  String get savedSearchDeleted => 'Gespeicherte Suche gelöscht.';
+
+  @override
+  String get savedSearchEmpty => 'Noch keine gespeicherten Suchen';
+
+  @override
+  String get savedSearchEmptyHint =>
+      'Filtere den Feed und tippe auf das Lesezeichen, um über neue Treffer informiert zu werden.';
+
+  @override
+  String get savedSearchAlertsHint =>
+      'Wird beim Öffnen der App geprüft; neue Treffer landen in den Mitteilungen.';
+
+  @override
+  String get notifSavedSearchTitle =>
+      'Neuer Eintrag für deine gespeicherte Suche';
+
+  @override
+  String notifSavedSearchBody(String title) {
+    return '\"$title\" passt zu deiner gespeicherten Suche.';
+  }
+
+  @override
+  String get addToCalendar => 'Zum Kalender hinzufügen';
+
+  @override
+  String get calendarDownloaded =>
+      'Kalenderdatei heruntergeladen — öffne sie, um den Termin hinzuzufügen.';
+
+  @override
+  String get calendarCopied =>
+      'Kalendertermin kopiert — füge ihn in eine .ics-Datei ein oder teile ihn.';
+
+  @override
+  String get inviteFriends => 'Freunde einladen';
+
+  @override
+  String get inviteSubtitle =>
+      'Elver funktioniert am besten mit Nachbarn, die du kennst';
+
+  @override
+  String get inviteMessage =>
+      'Mach mit bei Elver — hilf gleich in der Nähe. Bitte um Hilfe, biete an, was du kannst, lerne deine Nachbarn kennen.';
+
+  @override
+  String get inviteCopyLink => 'Einladungslink kopieren';
+
+  @override
+  String get inviteLinkCopied => 'Einladungslink kopiert.';
+
+  @override
+  String get inviteQrHint =>
+      'Lass einen Nachbarn diesen Code scannen, um Elver zu öffnen.';
+
+  @override
+  String get referralQuestion => 'Wie hast du von Elver erfahren? (optional)';
+
+  @override
+  String get referralNone => 'Keine Angabe';
+
+  @override
+  String get referralFriend => 'Ein Freund oder Nachbar';
+
+  @override
+  String get referralQr => 'QR-Code';
+
+  @override
+  String get referralPoster => 'Plakat / Flyer';
+
+  @override
+  String get referralSocial => 'Soziale Medien';
+
+  @override
+  String get referralInvite => 'Einladungslink';
+
+  @override
+  String get referralOther => 'Sonstiges';
+
+  @override
+  String get metricsTitle => 'Pilot-Kennzahlen';
+
+  @override
+  String get metricsUsers => 'Nutzer';
+
+  @override
+  String get metricsListings => 'Einträge';
+
+  @override
+  String get metricsOpenListings => 'Jetzt offen';
+
+  @override
+  String get metricsOffers => 'Angebote';
+
+  @override
+  String get metricsRequests => 'Gesuche';
+
+  @override
+  String get metricsApplications => 'Interessen';
+
+  @override
+  String get metricsMatches => 'Matches';
+
+  @override
+  String get metricsCompleted => 'Abgeschlossene Hilfen';
+
+  @override
+  String get metricsResponseRate => 'Antwortquote';
+
+  @override
+  String get metricsCompletionRate => 'Abschlussquote';
+
+  @override
+  String get metricsReferrals => 'Anmeldequellen';
+
+  @override
+  String get languageSelectTitle => 'Wähle deine Sprache';
+
+  @override
+  String get languageSelectSubtitle =>
+      'Du kannst das jederzeit in den Einstellungen ändern.';
+
+  @override
+  String get languageContinue => 'Weiter';
+
+  @override
+  String get installApp => 'Elver installieren';
+
+  @override
+  String get installAppSubtitle => 'Füge Elver zum Startbildschirm hinzu';
+
+  @override
+  String get installIosTitle => 'Elver zum Home-Bildschirm hinzufügen';
+
+  @override
+  String get installIosSteps =>
+      '1. Tippe in Safari auf Teilen (Quadrat mit Pfeil).\n2. Scrolle nach unten und tippe auf \"Zum Home-Bildschirm\".\n3. Tippe auf \"Hinzufügen\" — Elver öffnet sich jetzt wie eine App.';
+
+  @override
+  String get installHintBody =>
+      'Füge Elver für schnellen Zugriff zum Startbildschirm hinzu.';
+
+  @override
+  String get installNow => 'Installieren';
+
+  @override
+  String get installDismiss => 'Nicht jetzt';
 }

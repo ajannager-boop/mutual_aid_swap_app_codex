@@ -924,7 +924,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpFaqBody.
   ///
   /// In en, this message translates to:
-  /// **'• How do I create a listing? Use “New listing” on the home screen.\n• What does “I can help” do? It sends your interest (with an optional intro). The owner can chat with a few people, then selects who gets the spot — follow the status in Connections.\n• Group full? Joining the waitlist keeps your place in line; the owner can contact you if a spot opens.\n• How do I complete a help? In the chat, tap the complete button; rating is optional.\n• Why is my location approximate? Only your city area is public. Share an exact address in chat only if you choose.\n• What is demo mode? Sample data on your device only; create an account to connect for real.'**
+  /// **'• How do I create a listing? Use “New listing” on the home screen.\n• What does “I can help” do? It sends your interest (with an optional intro). The owner can chat with a few people, then selects who gets the spot — follow the status in Connections.\n• Group full? Join the waitlist and we will let you know if a spot opens.\n• How do I complete a help? In the chat, tap the complete button; rating is optional.\n• Why is my location approximate? Only your city area is public. Share an exact address in chat only if you choose.\n• What is demo mode? Sample data on your device only; create an account to connect for real.'**
   String get helpFaqBody;
 
   /// No description provided for @aboutApp.
@@ -3063,12 +3063,6 @@ abstract class AppLocalizations {
   /// **'Your interest in this listing has ended.'**
   String get ownStatusEnded;
 
-  /// No description provided for @waitlistPosition.
-  ///
-  /// In en, this message translates to:
-  /// **'Waitlist position {position}'**
-  String waitlistPosition(int position);
-
   /// No description provided for @placeRequired.
   ///
   /// In en, this message translates to:
@@ -3410,6 +3404,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'List view'**
   String get mapListView;
+
+  /// No description provided for @photosLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos (up to 4)'**
+  String get photosLabel;
+
+  /// No description provided for @photosTotalTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'These photos are too large together. Remove one or pick smaller ones.'**
+  String get photosTotalTooLarge;
+
+  /// No description provided for @photoGalleryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Listing photos'**
+  String get photoGalleryLabel;
+
+  /// No description provided for @typingIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is typing…'**
+  String typingIndicator(String name);
+
+  /// No description provided for @typingGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Typing…'**
+  String get typingGeneric;
+
+  /// No description provided for @seenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen'**
+  String get seenLabel;
+
+  /// No description provided for @seenByCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen by {count}'**
+  String seenByCount(int count);
+
+  /// No description provided for @sentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get sentLabel;
+
+  /// No description provided for @settingsPresence.
+  ///
+  /// In en, this message translates to:
+  /// **'Typing & read receipts'**
+  String get settingsPresence;
+
+  /// No description provided for @settingsPresenceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show when you are typing and when you have read messages. Turning this off hides other people\'s too.'**
+  String get settingsPresenceSubtitle;
+
+  /// No description provided for @savedSearches.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved searches'**
+  String get savedSearches;
+
+  /// No description provided for @saveSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this search'**
+  String get saveSearch;
+
+  /// No description provided for @savedSearchSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Search saved. New matches will appear in your notifications.'**
+  String get savedSearchSaved;
+
+  /// No description provided for @savedSearchDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved search deleted.'**
+  String get savedSearchDeleted;
+
+  /// No description provided for @savedSearchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved searches yet'**
+  String get savedSearchEmpty;
+
+  /// No description provided for @savedSearchEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter the feed, then tap the bookmark to get notified about new matching listings.'**
+  String get savedSearchEmptyHint;
+
+  /// No description provided for @savedSearchAlertsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked when you open the app; new matches land in Notifications.'**
+  String get savedSearchAlertsHint;
+
+  /// No description provided for @notifSavedSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New listing for your saved search'**
+  String get notifSavedSearchTitle;
+
+  /// No description provided for @notifSavedSearchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" matches your saved search.'**
+  String notifSavedSearchBody(String title);
+
+  /// No description provided for @addToCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to calendar'**
+  String get addToCalendar;
+
+  /// No description provided for @calendarDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar file downloaded — open it to add the event.'**
+  String get calendarDownloaded;
+
+  /// No description provided for @calendarCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar event copied — paste it into a .ics file or share it.'**
+  String get calendarCopied;
+
+  /// No description provided for @inviteFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite friends'**
+  String get inviteFriends;
+
+  /// No description provided for @inviteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Elver works best with neighbours you know'**
+  String get inviteSubtitle;
+
+  /// No description provided for @inviteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Join me on Elver — lend a hand, nearby. Ask for help, offer what you can, meet your neighbours.'**
+  String get inviteMessage;
+
+  /// No description provided for @inviteCopyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy invite link'**
+  String get inviteCopyLink;
+
+  /// No description provided for @inviteLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link copied.'**
+  String get inviteLinkCopied;
+
+  /// No description provided for @inviteQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Let a neighbour scan this code to open Elver.'**
+  String get inviteQrHint;
+
+  /// No description provided for @referralQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'How did you hear about Elver? (optional)'**
+  String get referralQuestion;
+
+  /// No description provided for @referralNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer not to say'**
+  String get referralNone;
+
+  /// No description provided for @referralFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'A friend or neighbour'**
+  String get referralFriend;
+
+  /// No description provided for @referralQr.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code'**
+  String get referralQr;
+
+  /// No description provided for @referralPoster.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster / flyer'**
+  String get referralPoster;
+
+  /// No description provided for @referralSocial.
+  ///
+  /// In en, this message translates to:
+  /// **'Social media'**
+  String get referralSocial;
+
+  /// No description provided for @referralInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link'**
+  String get referralInvite;
+
+  /// No description provided for @referralOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get referralOther;
+
+  /// No description provided for @metricsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pilot metrics'**
+  String get metricsTitle;
+
+  /// No description provided for @metricsUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Users'**
+  String get metricsUsers;
+
+  /// No description provided for @metricsListings.
+  ///
+  /// In en, this message translates to:
+  /// **'Listings'**
+  String get metricsListings;
+
+  /// No description provided for @metricsOpenListings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open now'**
+  String get metricsOpenListings;
+
+  /// No description provided for @metricsOffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Offers'**
+  String get metricsOffers;
+
+  /// No description provided for @metricsRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get metricsRequests;
+
+  /// No description provided for @metricsApplications.
+  ///
+  /// In en, this message translates to:
+  /// **'Interests'**
+  String get metricsApplications;
+
+  /// No description provided for @metricsMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches'**
+  String get metricsMatches;
+
+  /// No description provided for @metricsCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed helps'**
+  String get metricsCompleted;
+
+  /// No description provided for @metricsResponseRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Response rate'**
+  String get metricsResponseRate;
+
+  /// No description provided for @metricsCompletionRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Completion rate'**
+  String get metricsCompletionRate;
+
+  /// No description provided for @metricsReferrals.
+  ///
+  /// In en, this message translates to:
+  /// **'Signup sources'**
+  String get metricsReferrals;
+
+  /// No description provided for @languageSelectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your language'**
+  String get languageSelectTitle;
+
+  /// No description provided for @languageSelectSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this anytime in Settings.'**
+  String get languageSelectSubtitle;
+
+  /// No description provided for @languageContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get languageContinue;
+
+  /// No description provided for @installApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Install Elver'**
+  String get installApp;
+
+  /// No description provided for @installAppSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Elver to your home screen'**
+  String get installAppSubtitle;
+
+  /// No description provided for @installIosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Elver to your Home Screen'**
+  String get installIosTitle;
+
+  /// No description provided for @installIosSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Tap the Share button in Safari (square with an arrow).\n2. Scroll down and tap \"Add to Home Screen\".\n3. Tap \"Add\" — Elver now opens like an app.'**
+  String get installIosSteps;
+
+  /// No description provided for @installHintBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Elver to your home screen for quick access.'**
+  String get installHintBody;
+
+  /// No description provided for @installNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get installNow;
+
+  /// No description provided for @installDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get installDismiss;
 }
 
 class _AppLocalizationsDelegate

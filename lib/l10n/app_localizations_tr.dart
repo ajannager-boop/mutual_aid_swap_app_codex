@@ -1657,11 +1657,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ownStatusEnded => 'Bu ilana ilgin sona erdi.';
 
   @override
-  String waitlistPosition(int position) {
-    return 'Bekleme listesinde $position. sıradasın';
-  }
-
-  @override
   String get placeRequired => 'Yaklaşık bölgenin bilinmesi için şehrini seç.';
 
   @override
@@ -1864,4 +1859,196 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get mapListView => 'Liste görünümü';
+
+  @override
+  String get photosLabel => 'Fotoğraflar (en fazla 4)';
+
+  @override
+  String get photosTotalTooLarge =>
+      'Bu fotoğraflar birlikte çok büyük. Birini kaldırın veya daha küçüklerini seçin.';
+
+  @override
+  String get photoGalleryLabel => 'İlan fotoğrafları';
+
+  @override
+  String typingIndicator(String name) {
+    return '$name yazıyor…';
+  }
+
+  @override
+  String get typingGeneric => 'Yazıyor…';
+
+  @override
+  String get seenLabel => 'Görüldü';
+
+  @override
+  String seenByCount(int count) {
+    return '$count kişi gördü';
+  }
+
+  @override
+  String get sentLabel => 'Gönderildi';
+
+  @override
+  String get settingsPresence => 'Yazıyor ve okundu bilgisi';
+
+  @override
+  String get settingsPresenceSubtitle =>
+      'Yazdığınızda ve mesajları okuduğunuzda gösterilsin. Kapatırsanız başkalarınınki de gizlenir.';
+
+  @override
+  String get savedSearches => 'Kayıtlı aramalar';
+
+  @override
+  String get saveSearch => 'Bu aramayı kaydet';
+
+  @override
+  String get savedSearchSaved =>
+      'Arama kaydedildi. Yeni eşleşmeler bildirimlerinizde görünür.';
+
+  @override
+  String get savedSearchDeleted => 'Kayıtlı arama silindi.';
+
+  @override
+  String get savedSearchEmpty => 'Henüz kayıtlı arama yok';
+
+  @override
+  String get savedSearchEmptyHint =>
+      'Akışı filtreleyin, sonra yeni eşleşen ilanlardan haberdar olmak için yer imine dokunun.';
+
+  @override
+  String get savedSearchAlertsHint =>
+      'Uygulamayı açtığınızda kontrol edilir; yeni eşleşmeler Bildirimlere düşer.';
+
+  @override
+  String get notifSavedSearchTitle => 'Kayıtlı aramanıza yeni ilan';
+
+  @override
+  String notifSavedSearchBody(String title) {
+    return '\"$title\" kayıtlı aramanızla eşleşiyor.';
+  }
+
+  @override
+  String get addToCalendar => 'Takvime ekle';
+
+  @override
+  String get calendarDownloaded =>
+      'Takvim dosyası indirildi — etkinliği eklemek için açın.';
+
+  @override
+  String get calendarCopied =>
+      'Takvim etkinliği kopyalandı — bir .ics dosyasına yapıştırın veya paylaşın.';
+
+  @override
+  String get inviteFriends => 'Arkadaşlarını davet et';
+
+  @override
+  String get inviteSubtitle => 'Elver, tanıdığınız komşularla en iyi çalışır';
+
+  @override
+  String get inviteMessage =>
+      'Elver\'e katıl — bir el de sen ver. Yardım iste, yapabildiğini sun, komşularınla tanış.';
+
+  @override
+  String get inviteCopyLink => 'Davet bağlantısını kopyala';
+
+  @override
+  String get inviteLinkCopied => 'Davet bağlantısı kopyalandı.';
+
+  @override
+  String get inviteQrHint =>
+      'Bir komşunuz Elver\'i açmak için bu kodu tarasın.';
+
+  @override
+  String get referralQuestion => 'Elver\'i nereden duydunuz? (isteğe bağlı)';
+
+  @override
+  String get referralNone => 'Belirtmek istemiyorum';
+
+  @override
+  String get referralFriend => 'Bir arkadaş veya komşu';
+
+  @override
+  String get referralQr => 'QR kod';
+
+  @override
+  String get referralPoster => 'Afiş / el ilanı';
+
+  @override
+  String get referralSocial => 'Sosyal medya';
+
+  @override
+  String get referralInvite => 'Davet bağlantısı';
+
+  @override
+  String get referralOther => 'Diğer';
+
+  @override
+  String get metricsTitle => 'Pilot metrikleri';
+
+  @override
+  String get metricsUsers => 'Kullanıcılar';
+
+  @override
+  String get metricsListings => 'İlanlar';
+
+  @override
+  String get metricsOpenListings => 'Şu an açık';
+
+  @override
+  String get metricsOffers => 'Teklifler';
+
+  @override
+  String get metricsRequests => 'İstekler';
+
+  @override
+  String get metricsApplications => 'İlgiler';
+
+  @override
+  String get metricsMatches => 'Eşleşmeler';
+
+  @override
+  String get metricsCompleted => 'Tamamlanan yardımlar';
+
+  @override
+  String get metricsResponseRate => 'Yanıt oranı';
+
+  @override
+  String get metricsCompletionRate => 'Tamamlanma oranı';
+
+  @override
+  String get metricsReferrals => 'Kayıt kaynakları';
+
+  @override
+  String get languageSelectTitle => 'Dilinizi seçin';
+
+  @override
+  String get languageSelectSubtitle =>
+      'Bunu Ayarlar\'dan istediğiniz zaman değiştirebilirsiniz.';
+
+  @override
+  String get languageContinue => 'Devam et';
+
+  @override
+  String get installApp => 'Elver\'i yükle';
+
+  @override
+  String get installAppSubtitle => 'Elver\'i ana ekranınıza ekleyin';
+
+  @override
+  String get installIosTitle => 'Elver\'i Ana Ekranınıza ekleyin';
+
+  @override
+  String get installIosSteps =>
+      '1. Safari\'de Paylaş düğmesine dokunun (oklu kare).\n2. Aşağı kaydırıp \"Ana Ekrana Ekle\"ye dokunun.\n3. \"Ekle\"ye dokunun — Elver artık uygulama gibi açılır.';
+
+  @override
+  String get installHintBody =>
+      'Hızlı erişim için Elver\'i ana ekranınıza ekleyin.';
+
+  @override
+  String get installNow => 'Yükle';
+
+  @override
+  String get installDismiss => 'Şimdi değil';
 }

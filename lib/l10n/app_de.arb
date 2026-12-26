@@ -714,14 +714,6 @@
   "ownStatusWaitlisted": "Du bist auf der Warteliste für dieses Angebot.",
   "ownStatusCompleted": "Diese Verbindung ist abgeschlossen.",
   "ownStatusEnded": "Dein Interesse an diesem Angebot ist beendet.",
-  "waitlistPosition": "Wartelistenplatz {position}",
-  "@waitlistPosition": {
-    "placeholders": {
-      "position": {
-        "type": "int"
-      }
-    }
-  },
   "placeRequired": "Wähle deine Stadt, damit Nachbarn das ungefähre Gebiet kennen.",
   "kindCapacityLocked": "Art und Kapazität sind gesperrt, solange Personen ausgewählt sind. Entferne zuerst die Auswahl, um sie zu ändern.",
   "eventDatePast": "Das Veranstaltungsdatum liegt in der Vergangenheit. Wähle ein zukünftiges Datum und eine Uhrzeit.",
@@ -809,5 +801,84 @@
   "messageActionsHint": "Lang drücken für Nachrichtenaktionen",
   "exportTruncatedNote": "Hinweis: Einige Listen wurden für den Export begrenzt; die Zahlen zeigen, was enthalten ist.",
   "resultsCappedNote": "Die neuesten {count} werden angezeigt. Ältere Einträge werden nicht geladen.",
-  "mapListView": "Listenansicht"
+  "mapListView": "Listenansicht",
+  "photosLabel": "Fotos (maximal 4)",
+  "photosTotalTooLarge": "Diese Fotos sind zusammen zu groß. Entferne eines oder wähle kleinere.",
+  "photoGalleryLabel": "Fotos des Eintrags",
+  "typingIndicator": "{name} schreibt…",
+  "@typingIndicator": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "typingGeneric": "Schreibt…",
+  "seenLabel": "Gesehen",
+  "seenByCount": "Gesehen von {count}",
+  "@seenByCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sentLabel": "Gesendet",
+  "settingsPresence": "Schreib- & Lesebestätigungen",
+  "settingsPresenceSubtitle": "Zeigt, wenn du schreibst und Nachrichten gelesen hast. Ausblenden gilt auch für andere.",
+  "savedSearches": "Gespeicherte Suchen",
+  "saveSearch": "Diese Suche speichern",
+  "savedSearchSaved": "Suche gespeichert. Neue Treffer erscheinen in deinen Mitteilungen.",
+  "savedSearchDeleted": "Gespeicherte Suche gelöscht.",
+  "savedSearchEmpty": "Noch keine gespeicherten Suchen",
+  "savedSearchEmptyHint": "Filtere den Feed und tippe auf das Lesezeichen, um über neue Treffer informiert zu werden.",
+  "savedSearchAlertsHint": "Wird beim Öffnen der App geprüft; neue Treffer landen in den Mitteilungen.",
+  "notifSavedSearchTitle": "Neuer Eintrag für deine gespeicherte Suche",
+  "notifSavedSearchBody": "\"{title}\" passt zu deiner gespeicherten Suche.",
+  "@notifSavedSearchBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "addToCalendar": "Zum Kalender hinzufügen",
+  "calendarDownloaded": "Kalenderdatei heruntergeladen — öffne sie, um den Termin hinzuzufügen.",
+  "calendarCopied": "Kalendertermin kopiert — füge ihn in eine .ics-Datei ein oder teile ihn.",
+  "inviteFriends": "Freunde einladen",
+  "inviteSubtitle": "Elver funktioniert am besten mit Nachbarn, die du kennst",
+  "inviteMessage": "Mach mit bei Elver — hilf gleich in der Nähe. Bitte um Hilfe, biete an, was du kannst, lerne deine Nachbarn kennen.",
+  "inviteCopyLink": "Einladungslink kopieren",
+  "inviteLinkCopied": "Einladungslink kopiert.",
+  "inviteQrHint": "Lass einen Nachbarn diesen Code scannen, um Elver zu öffnen.",
+  "referralQuestion": "Wie hast du von Elver erfahren? (optional)",
+  "referralNone": "Keine Angabe",
+  "referralFriend": "Ein Freund oder Nachbar",
+  "referralQr": "QR-Code",
+  "referralPoster": "Plakat / Flyer",
+  "referralSocial": "Soziale Medien",
+  "referralInvite": "Einladungslink",
+  "referralOther": "Sonstiges",
+  "metricsTitle": "Pilot-Kennzahlen",
+  "metricsUsers": "Nutzer",
+  "metricsListings": "Einträge",
+  "metricsOpenListings": "Jetzt offen",
+  "metricsOffers": "Angebote",
+  "metricsRequests": "Gesuche",
+  "metricsApplications": "Interessen",
+  "metricsMatches": "Matches",
+  "metricsCompleted": "Abgeschlossene Hilfen",
+  "metricsResponseRate": "Antwortquote",
+  "metricsCompletionRate": "Abschlussquote",
+  "metricsReferrals": "Anmeldequellen",
+  "languageSelectTitle": "Wähle deine Sprache",
+  "languageSelectSubtitle": "Du kannst das jederzeit in den Einstellungen ändern.",
+  "languageContinue": "Weiter",
+  "installApp": "Elver installieren",
+  "installAppSubtitle": "Füge Elver zum Startbildschirm hinzu",
+  "installIosTitle": "Elver zum Home-Bildschirm hinzufügen",
+  "installIosSteps": "1. Tippe in Safari auf Teilen (Quadrat mit Pfeil).\n2. Scrolle nach unten und tippe auf \"Zum Home-Bildschirm\".\n3. Tippe auf \"Hinzufügen\" — Elver öffnet sich jetzt wie eine App.",
+  "installHintBody": "Füge Elver für schnellen Zugriff zum Startbildschirm hinzu.",
+  "installNow": "Installieren",
+  "installDismiss": "Nicht jetzt"
 }

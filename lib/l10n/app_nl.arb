@@ -714,14 +714,6 @@
   "ownStatusWaitlisted": "Je staat op de wachtlijst voor deze vermelding.",
   "ownStatusCompleted": "Deze verbinding is afgerond.",
   "ownStatusEnded": "Je interesse in deze vermelding is beëindigd.",
-  "waitlistPosition": "Wachtlijstpositie {position}",
-  "@waitlistPosition": {
-    "placeholders": {
-      "position": {
-        "type": "int"
-      }
-    }
-  },
   "placeRequired": "Kies je stad zodat buren het globale gebied kennen.",
   "kindCapacityLocked": "Type en capaciteit zijn vergrendeld terwijl er mensen geselecteerd zijn. Verwijder eerst de selectie om ze te wijzigen.",
   "eventDatePast": "De evenementdatum ligt in het verleden. Kies een toekomstige datum en tijd.",
@@ -809,5 +801,84 @@
   "messageActionsHint": "Houd ingedrukt voor berichtacties",
   "exportTruncatedNote": "Let op: sommige lijsten zijn begrensd voor export; aantallen tonen wat is opgenomen.",
   "resultsCappedNote": "De nieuwste {count} worden getoond. Oudere items worden niet geladen.",
-  "mapListView": "Lijstweergave"
+  "mapListView": "Lijstweergave",
+  "photosLabel": "Foto's (maximaal 4)",
+  "photosTotalTooLarge": "Deze foto's zijn samen te groot. Verwijder er een of kies kleinere.",
+  "photoGalleryLabel": "Foto's van de advertentie",
+  "typingIndicator": "{name} is aan het typen…",
+  "@typingIndicator": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "typingGeneric": "Aan het typen…",
+  "seenLabel": "Gezien",
+  "seenByCount": "Gezien door {count}",
+  "@seenByCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sentLabel": "Verzonden",
+  "settingsPresence": "Typ- en leesbevestigingen",
+  "settingsPresenceSubtitle": "Toon wanneer je typt en berichten hebt gelezen. Uitzetten verbergt die van anderen ook.",
+  "savedSearches": "Opgeslagen zoekopdrachten",
+  "saveSearch": "Bewaar deze zoekopdracht",
+  "savedSearchSaved": "Zoekopdracht bewaard. Nieuwe matches verschijnen in je meldingen.",
+  "savedSearchDeleted": "Opgeslagen zoekopdracht verwijderd.",
+  "savedSearchEmpty": "Nog geen opgeslagen zoekopdrachten",
+  "savedSearchEmptyHint": "Filter de feed en tik op het bladwijzer-icoon om meldingen te krijgen over nieuwe matches.",
+  "savedSearchAlertsHint": "Wordt gecontroleerd als je de app opent; nieuwe matches komen in Meldingen.",
+  "notifSavedSearchTitle": "Nieuwe advertentie voor je opgeslagen zoekopdracht",
+  "notifSavedSearchBody": "\"{title}\" past bij je opgeslagen zoekopdracht.",
+  "@notifSavedSearchBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "addToCalendar": "Aan agenda toevoegen",
+  "calendarDownloaded": "Agendabestand gedownload — open het om het evenement toe te voegen.",
+  "calendarCopied": "Agenda-evenement gekopieerd — plak het in een .ics-bestand of deel het.",
+  "inviteFriends": "Vrienden uitnodigen",
+  "inviteSubtitle": "Elver werkt het best met buren die je kent",
+  "inviteMessage": "Doe mee met Elver — steek een handje toe, in de buurt. Vraag hulp, bied aan wat je kunt, leer je buren kennen.",
+  "inviteCopyLink": "Uitnodigingslink kopiëren",
+  "inviteLinkCopied": "Uitnodigingslink gekopieerd.",
+  "inviteQrHint": "Laat een buur deze code scannen om Elver te openen.",
+  "referralQuestion": "Hoe heb je Elver leren kennen? (optioneel)",
+  "referralNone": "Liever niet zeggen",
+  "referralFriend": "Een vriend of buur",
+  "referralQr": "QR-code",
+  "referralPoster": "Poster / flyer",
+  "referralSocial": "Social media",
+  "referralInvite": "Uitnodigingslink",
+  "referralOther": "Anders",
+  "metricsTitle": "Pilotcijfers",
+  "metricsUsers": "Gebruikers",
+  "metricsListings": "Advertenties",
+  "metricsOpenListings": "Nu open",
+  "metricsOffers": "Aanbiedingen",
+  "metricsRequests": "Verzoeken",
+  "metricsApplications": "Interesses",
+  "metricsMatches": "Matches",
+  "metricsCompleted": "Afgeronde hulp",
+  "metricsResponseRate": "Reactiepercentage",
+  "metricsCompletionRate": "Afrondingspercentage",
+  "metricsReferrals": "Aanmeldbronnen",
+  "languageSelectTitle": "Kies je taal",
+  "languageSelectSubtitle": "Je kunt dit altijd wijzigen in Instellingen.",
+  "languageContinue": "Doorgaan",
+  "installApp": "Elver installeren",
+  "installAppSubtitle": "Voeg Elver toe aan je startscherm",
+  "installIosTitle": "Voeg Elver toe aan je beginscherm",
+  "installIosSteps": "1. Tik op de Deel-knop in Safari (vierkant met pijl).\n2. Scroll omlaag en tik op \"Zet op beginscherm\".\n3. Tik op \"Voeg toe\" — Elver opent nu als app.",
+  "installHintBody": "Voeg Elver toe aan je startscherm voor snelle toegang.",
+  "installNow": "Installeren",
+  "installDismiss": "Niet nu"
 }

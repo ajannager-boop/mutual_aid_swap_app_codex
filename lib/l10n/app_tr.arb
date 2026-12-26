@@ -714,14 +714,6 @@
   "ownStatusWaitlisted": "Bu ilanın bekleme listesindesin.",
   "ownStatusCompleted": "Bu bağlantı tamamlandı.",
   "ownStatusEnded": "Bu ilana ilgin sona erdi.",
-  "waitlistPosition": "Bekleme listesinde {position}. sıradasın",
-  "@waitlistPosition": {
-    "placeholders": {
-      "position": {
-        "type": "int"
-      }
-    }
-  },
   "placeRequired": "Yaklaşık bölgenin bilinmesi için şehrini seç.",
   "kindCapacityLocked": "Kişiler seçiliyken tür ve kapasite kilitli. Değiştirmek için önce seçimi kaldır.",
   "eventDatePast": "Etkinlik tarihi geçmişte. Gelecek bir tarih ve saat seç.",
@@ -809,5 +801,84 @@
   "messageActionsHint": "Mesaj işlemleri için uzun bas",
   "exportTruncatedNote": "Not: bazı listeler dışa aktarımda sınırlandırıldı; sayılar dahil edilenleri gösterir.",
   "resultsCappedNote": "En yeni {count} kayıt gösteriliyor. Daha eskiler yüklenmiyor.",
-  "mapListView": "Liste görünümü"
+  "mapListView": "Liste görünümü",
+  "photosLabel": "Fotoğraflar (en fazla 4)",
+  "photosTotalTooLarge": "Bu fotoğraflar birlikte çok büyük. Birini kaldırın veya daha küçüklerini seçin.",
+  "photoGalleryLabel": "İlan fotoğrafları",
+  "typingIndicator": "{name} yazıyor…",
+  "@typingIndicator": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "typingGeneric": "Yazıyor…",
+  "seenLabel": "Görüldü",
+  "seenByCount": "{count} kişi gördü",
+  "@seenByCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sentLabel": "Gönderildi",
+  "settingsPresence": "Yazıyor ve okundu bilgisi",
+  "settingsPresenceSubtitle": "Yazdığınızda ve mesajları okuduğunuzda gösterilsin. Kapatırsanız başkalarınınki de gizlenir.",
+  "savedSearches": "Kayıtlı aramalar",
+  "saveSearch": "Bu aramayı kaydet",
+  "savedSearchSaved": "Arama kaydedildi. Yeni eşleşmeler bildirimlerinizde görünür.",
+  "savedSearchDeleted": "Kayıtlı arama silindi.",
+  "savedSearchEmpty": "Henüz kayıtlı arama yok",
+  "savedSearchEmptyHint": "Akışı filtreleyin, sonra yeni eşleşen ilanlardan haberdar olmak için yer imine dokunun.",
+  "savedSearchAlertsHint": "Uygulamayı açtığınızda kontrol edilir; yeni eşleşmeler Bildirimlere düşer.",
+  "notifSavedSearchTitle": "Kayıtlı aramanıza yeni ilan",
+  "notifSavedSearchBody": "\"{title}\" kayıtlı aramanızla eşleşiyor.",
+  "@notifSavedSearchBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "addToCalendar": "Takvime ekle",
+  "calendarDownloaded": "Takvim dosyası indirildi — etkinliği eklemek için açın.",
+  "calendarCopied": "Takvim etkinliği kopyalandı — bir .ics dosyasına yapıştırın veya paylaşın.",
+  "inviteFriends": "Arkadaşlarını davet et",
+  "inviteSubtitle": "Elver, tanıdığınız komşularla en iyi çalışır",
+  "inviteMessage": "Elver'e katıl — bir el de sen ver. Yardım iste, yapabildiğini sun, komşularınla tanış.",
+  "inviteCopyLink": "Davet bağlantısını kopyala",
+  "inviteLinkCopied": "Davet bağlantısı kopyalandı.",
+  "inviteQrHint": "Bir komşunuz Elver'i açmak için bu kodu tarasın.",
+  "referralQuestion": "Elver'i nereden duydunuz? (isteğe bağlı)",
+  "referralNone": "Belirtmek istemiyorum",
+  "referralFriend": "Bir arkadaş veya komşu",
+  "referralQr": "QR kod",
+  "referralPoster": "Afiş / el ilanı",
+  "referralSocial": "Sosyal medya",
+  "referralInvite": "Davet bağlantısı",
+  "referralOther": "Diğer",
+  "metricsTitle": "Pilot metrikleri",
+  "metricsUsers": "Kullanıcılar",
+  "metricsListings": "İlanlar",
+  "metricsOpenListings": "Şu an açık",
+  "metricsOffers": "Teklifler",
+  "metricsRequests": "İstekler",
+  "metricsApplications": "İlgiler",
+  "metricsMatches": "Eşleşmeler",
+  "metricsCompleted": "Tamamlanan yardımlar",
+  "metricsResponseRate": "Yanıt oranı",
+  "metricsCompletionRate": "Tamamlanma oranı",
+  "metricsReferrals": "Kayıt kaynakları",
+  "languageSelectTitle": "Dilinizi seçin",
+  "languageSelectSubtitle": "Bunu Ayarlar'dan istediğiniz zaman değiştirebilirsiniz.",
+  "languageContinue": "Devam et",
+  "installApp": "Elver'i yükle",
+  "installAppSubtitle": "Elver'i ana ekranınıza ekleyin",
+  "installIosTitle": "Elver'i Ana Ekranınıza ekleyin",
+  "installIosSteps": "1. Safari'de Paylaş düğmesine dokunun (oklu kare).\n2. Aşağı kaydırıp \"Ana Ekrana Ekle\"ye dokunun.\n3. \"Ekle\"ye dokunun — Elver artık uygulama gibi açılır.",
+  "installHintBody": "Hızlı erişim için Elver'i ana ekranınıza ekleyin.",
+  "installNow": "Yükle",
+  "installDismiss": "Şimdi değil"
 }

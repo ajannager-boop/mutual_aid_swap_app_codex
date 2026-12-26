@@ -1670,11 +1670,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get ownStatusEnded => 'Je interesse in deze vermelding is beëindigd.';
 
   @override
-  String waitlistPosition(int position) {
-    return 'Wachtlijstpositie $position';
-  }
-
-  @override
   String get placeRequired =>
       'Kies je stad zodat buren het globale gebied kennen.';
 
@@ -1878,4 +1873,197 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get mapListView => 'Lijstweergave';
+
+  @override
+  String get photosLabel => 'Foto\'s (maximaal 4)';
+
+  @override
+  String get photosTotalTooLarge =>
+      'Deze foto\'s zijn samen te groot. Verwijder er een of kies kleinere.';
+
+  @override
+  String get photoGalleryLabel => 'Foto\'s van de advertentie';
+
+  @override
+  String typingIndicator(String name) {
+    return '$name is aan het typen…';
+  }
+
+  @override
+  String get typingGeneric => 'Aan het typen…';
+
+  @override
+  String get seenLabel => 'Gezien';
+
+  @override
+  String seenByCount(int count) {
+    return 'Gezien door $count';
+  }
+
+  @override
+  String get sentLabel => 'Verzonden';
+
+  @override
+  String get settingsPresence => 'Typ- en leesbevestigingen';
+
+  @override
+  String get settingsPresenceSubtitle =>
+      'Toon wanneer je typt en berichten hebt gelezen. Uitzetten verbergt die van anderen ook.';
+
+  @override
+  String get savedSearches => 'Opgeslagen zoekopdrachten';
+
+  @override
+  String get saveSearch => 'Bewaar deze zoekopdracht';
+
+  @override
+  String get savedSearchSaved =>
+      'Zoekopdracht bewaard. Nieuwe matches verschijnen in je meldingen.';
+
+  @override
+  String get savedSearchDeleted => 'Opgeslagen zoekopdracht verwijderd.';
+
+  @override
+  String get savedSearchEmpty => 'Nog geen opgeslagen zoekopdrachten';
+
+  @override
+  String get savedSearchEmptyHint =>
+      'Filter de feed en tik op het bladwijzer-icoon om meldingen te krijgen over nieuwe matches.';
+
+  @override
+  String get savedSearchAlertsHint =>
+      'Wordt gecontroleerd als je de app opent; nieuwe matches komen in Meldingen.';
+
+  @override
+  String get notifSavedSearchTitle =>
+      'Nieuwe advertentie voor je opgeslagen zoekopdracht';
+
+  @override
+  String notifSavedSearchBody(String title) {
+    return '\"$title\" past bij je opgeslagen zoekopdracht.';
+  }
+
+  @override
+  String get addToCalendar => 'Aan agenda toevoegen';
+
+  @override
+  String get calendarDownloaded =>
+      'Agendabestand gedownload — open het om het evenement toe te voegen.';
+
+  @override
+  String get calendarCopied =>
+      'Agenda-evenement gekopieerd — plak het in een .ics-bestand of deel het.';
+
+  @override
+  String get inviteFriends => 'Vrienden uitnodigen';
+
+  @override
+  String get inviteSubtitle => 'Elver werkt het best met buren die je kent';
+
+  @override
+  String get inviteMessage =>
+      'Doe mee met Elver — steek een handje toe, in de buurt. Vraag hulp, bied aan wat je kunt, leer je buren kennen.';
+
+  @override
+  String get inviteCopyLink => 'Uitnodigingslink kopiëren';
+
+  @override
+  String get inviteLinkCopied => 'Uitnodigingslink gekopieerd.';
+
+  @override
+  String get inviteQrHint =>
+      'Laat een buur deze code scannen om Elver te openen.';
+
+  @override
+  String get referralQuestion => 'Hoe heb je Elver leren kennen? (optioneel)';
+
+  @override
+  String get referralNone => 'Liever niet zeggen';
+
+  @override
+  String get referralFriend => 'Een vriend of buur';
+
+  @override
+  String get referralQr => 'QR-code';
+
+  @override
+  String get referralPoster => 'Poster / flyer';
+
+  @override
+  String get referralSocial => 'Social media';
+
+  @override
+  String get referralInvite => 'Uitnodigingslink';
+
+  @override
+  String get referralOther => 'Anders';
+
+  @override
+  String get metricsTitle => 'Pilotcijfers';
+
+  @override
+  String get metricsUsers => 'Gebruikers';
+
+  @override
+  String get metricsListings => 'Advertenties';
+
+  @override
+  String get metricsOpenListings => 'Nu open';
+
+  @override
+  String get metricsOffers => 'Aanbiedingen';
+
+  @override
+  String get metricsRequests => 'Verzoeken';
+
+  @override
+  String get metricsApplications => 'Interesses';
+
+  @override
+  String get metricsMatches => 'Matches';
+
+  @override
+  String get metricsCompleted => 'Afgeronde hulp';
+
+  @override
+  String get metricsResponseRate => 'Reactiepercentage';
+
+  @override
+  String get metricsCompletionRate => 'Afrondingspercentage';
+
+  @override
+  String get metricsReferrals => 'Aanmeldbronnen';
+
+  @override
+  String get languageSelectTitle => 'Kies je taal';
+
+  @override
+  String get languageSelectSubtitle =>
+      'Je kunt dit altijd wijzigen in Instellingen.';
+
+  @override
+  String get languageContinue => 'Doorgaan';
+
+  @override
+  String get installApp => 'Elver installeren';
+
+  @override
+  String get installAppSubtitle => 'Voeg Elver toe aan je startscherm';
+
+  @override
+  String get installIosTitle => 'Voeg Elver toe aan je beginscherm';
+
+  @override
+  String get installIosSteps =>
+      '1. Tik op de Deel-knop in Safari (vierkant met pijl).\n2. Scroll omlaag en tik op \"Zet op beginscherm\".\n3. Tik op \"Voeg toe\" — Elver opent nu als app.';
+
+  @override
+  String get installHintBody =>
+      'Voeg Elver toe aan je startscherm voor snelle toegang.';
+
+  @override
+  String get installNow => 'Installeren';
+
+  @override
+  String get installDismiss => 'Niet nu';
 }

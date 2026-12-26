@@ -193,7 +193,7 @@
   "privacyBody": "In demo mode, everything stays on your device and nothing is sent to a server.\n\nWith an account, your data is stored in Google Firebase (Auth + Firestore). Your email is private and never shown on your public profile; only an approximate city area is shown, never an exact address — share that in chat only if you choose.\n\nOther people's listings and messages are translated on your device where supported. You can export your data or delete your account in Settings; deletion removes your profile, listings, applications and your sent messages.",
   "helpFaq": "Help & FAQ",
   "helpFaqSubtitle": "Frequently asked questions",
-  "helpFaqBody": "• How do I create a listing? Use “New listing” on the home screen.\n• What does “I can help” do? It sends your interest (with an optional intro). The owner can chat with a few people, then selects who gets the spot — follow the status in Connections.\n• Group full? Joining the waitlist keeps your place in line; the owner can contact you if a spot opens.\n• How do I complete a help? In the chat, tap the complete button; rating is optional.\n• Why is my location approximate? Only your city area is public. Share an exact address in chat only if you choose.\n• What is demo mode? Sample data on your device only; create an account to connect for real.",
+  "helpFaqBody": "• How do I create a listing? Use “New listing” on the home screen.\n• What does “I can help” do? It sends your interest (with an optional intro). The owner can chat with a few people, then selects who gets the spot — follow the status in Connections.\n• Group full? Join the waitlist and we will let you know if a spot opens.\n• How do I complete a help? In the chat, tap the complete button; rating is optional.\n• Why is my location approximate? Only your city area is public. Share an exact address in chat only if you choose.\n• What is demo mode? Sample data on your device only; create an account to connect for real.",
   "aboutApp": "About the app",
   "aboutBody": "Elver — Lend a hand, nearby\n\nA neighbourhood mutual-aid platform. Ask for help, offer what you can, and let kindness grow when shared.",
   "durationDays": "{count, plural, =1{1 day} other{{count} days}}",
@@ -851,14 +851,6 @@
   "ownStatusWaitlisted": "You are on the waitlist for this listing.",
   "ownStatusCompleted": "This connection is completed.",
   "ownStatusEnded": "Your interest in this listing has ended.",
-  "waitlistPosition": "Waitlist position {position}",
-  "@waitlistPosition": {
-    "placeholders": {
-      "position": {
-        "type": "int"
-      }
-    }
-  },
   "placeRequired": "Choose your city so neighbours know the approximate area.",
   "kindCapacityLocked": "Kind and capacity are locked while people are selected. Remove the selection first to change them.",
   "eventDatePast": "The event date is in the past. Pick a future date and time.",
@@ -970,5 +962,84 @@
       }
     }
   },
-  "mapListView": "List view"
+  "mapListView": "List view",
+  "photosLabel": "Photos (up to 4)",
+  "photosTotalTooLarge": "These photos are too large together. Remove one or pick smaller ones.",
+  "photoGalleryLabel": "Listing photos",
+  "typingIndicator": "{name} is typing…",
+  "@typingIndicator": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "typingGeneric": "Typing…",
+  "seenLabel": "Seen",
+  "seenByCount": "Seen by {count}",
+  "@seenByCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sentLabel": "Sent",
+  "settingsPresence": "Typing & read receipts",
+  "settingsPresenceSubtitle": "Show when you are typing and when you have read messages. Turning this off hides other people's too.",
+  "savedSearches": "Saved searches",
+  "saveSearch": "Save this search",
+  "savedSearchSaved": "Search saved. New matches will appear in your notifications.",
+  "savedSearchDeleted": "Saved search deleted.",
+  "savedSearchEmpty": "No saved searches yet",
+  "savedSearchEmptyHint": "Filter the feed, then tap the bookmark to get notified about new matching listings.",
+  "savedSearchAlertsHint": "Checked when you open the app; new matches land in Notifications.",
+  "notifSavedSearchTitle": "New listing for your saved search",
+  "notifSavedSearchBody": "\"{title}\" matches your saved search.",
+  "@notifSavedSearchBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "addToCalendar": "Add to calendar",
+  "calendarDownloaded": "Calendar file downloaded — open it to add the event.",
+  "calendarCopied": "Calendar event copied — paste it into a .ics file or share it.",
+  "inviteFriends": "Invite friends",
+  "inviteSubtitle": "Elver works best with neighbours you know",
+  "inviteMessage": "Join me on Elver — lend a hand, nearby. Ask for help, offer what you can, meet your neighbours.",
+  "inviteCopyLink": "Copy invite link",
+  "inviteLinkCopied": "Invite link copied.",
+  "inviteQrHint": "Let a neighbour scan this code to open Elver.",
+  "referralQuestion": "How did you hear about Elver? (optional)",
+  "referralNone": "Prefer not to say",
+  "referralFriend": "A friend or neighbour",
+  "referralQr": "QR code",
+  "referralPoster": "Poster / flyer",
+  "referralSocial": "Social media",
+  "referralInvite": "Invite link",
+  "referralOther": "Other",
+  "metricsTitle": "Pilot metrics",
+  "metricsUsers": "Users",
+  "metricsListings": "Listings",
+  "metricsOpenListings": "Open now",
+  "metricsOffers": "Offers",
+  "metricsRequests": "Requests",
+  "metricsApplications": "Interests",
+  "metricsMatches": "Matches",
+  "metricsCompleted": "Completed helps",
+  "metricsResponseRate": "Response rate",
+  "metricsCompletionRate": "Completion rate",
+  "metricsReferrals": "Signup sources",
+  "languageSelectTitle": "Choose your language",
+  "languageSelectSubtitle": "You can change this anytime in Settings.",
+  "languageContinue": "Continue",
+  "installApp": "Install Elver",
+  "installAppSubtitle": "Add Elver to your home screen",
+  "installIosTitle": "Add Elver to your Home Screen",
+  "installIosSteps": "1. Tap the Share button in Safari (square with an arrow).\n2. Scroll down and tap \"Add to Home Screen\".\n3. Tap \"Add\" — Elver now opens like an app.",
+  "installHintBody": "Add Elver to your home screen for quick access.",
+  "installNow": "Install",
+  "installDismiss": "Not now"
 }

@@ -461,7 +461,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpFaqBody =>
-      '• How do I create a listing? Use “New listing” on the home screen.\n• What does “I can help” do? It sends your interest (with an optional intro). The owner can chat with a few people, then selects who gets the spot — follow the status in Connections.\n• Group full? Joining the waitlist keeps your place in line; the owner can contact you if a spot opens.\n• How do I complete a help? In the chat, tap the complete button; rating is optional.\n• Why is my location approximate? Only your city area is public. Share an exact address in chat only if you choose.\n• What is demo mode? Sample data on your device only; create an account to connect for real.';
+      '• How do I create a listing? Use “New listing” on the home screen.\n• What does “I can help” do? It sends your interest (with an optional intro). The owner can chat with a few people, then selects who gets the spot — follow the status in Connections.\n• Group full? Join the waitlist and we will let you know if a spot opens.\n• How do I complete a help? In the chat, tap the complete button; rating is optional.\n• Why is my location approximate? Only your city area is public. Share an exact address in chat only if you choose.\n• What is demo mode? Sample data on your device only; create an account to connect for real.';
 
   @override
   String get aboutApp => 'About the app';
@@ -1654,11 +1654,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownStatusEnded => 'Your interest in this listing has ended.';
 
   @override
-  String waitlistPosition(int position) {
-    return 'Waitlist position $position';
-  }
-
-  @override
   String get placeRequired =>
       'Choose your city so neighbours know the approximate area.';
 
@@ -1862,4 +1857,195 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapListView => 'List view';
+
+  @override
+  String get photosLabel => 'Photos (up to 4)';
+
+  @override
+  String get photosTotalTooLarge =>
+      'These photos are too large together. Remove one or pick smaller ones.';
+
+  @override
+  String get photoGalleryLabel => 'Listing photos';
+
+  @override
+  String typingIndicator(String name) {
+    return '$name is typing…';
+  }
+
+  @override
+  String get typingGeneric => 'Typing…';
+
+  @override
+  String get seenLabel => 'Seen';
+
+  @override
+  String seenByCount(int count) {
+    return 'Seen by $count';
+  }
+
+  @override
+  String get sentLabel => 'Sent';
+
+  @override
+  String get settingsPresence => 'Typing & read receipts';
+
+  @override
+  String get settingsPresenceSubtitle =>
+      'Show when you are typing and when you have read messages. Turning this off hides other people\'s too.';
+
+  @override
+  String get savedSearches => 'Saved searches';
+
+  @override
+  String get saveSearch => 'Save this search';
+
+  @override
+  String get savedSearchSaved =>
+      'Search saved. New matches will appear in your notifications.';
+
+  @override
+  String get savedSearchDeleted => 'Saved search deleted.';
+
+  @override
+  String get savedSearchEmpty => 'No saved searches yet';
+
+  @override
+  String get savedSearchEmptyHint =>
+      'Filter the feed, then tap the bookmark to get notified about new matching listings.';
+
+  @override
+  String get savedSearchAlertsHint =>
+      'Checked when you open the app; new matches land in Notifications.';
+
+  @override
+  String get notifSavedSearchTitle => 'New listing for your saved search';
+
+  @override
+  String notifSavedSearchBody(String title) {
+    return '\"$title\" matches your saved search.';
+  }
+
+  @override
+  String get addToCalendar => 'Add to calendar';
+
+  @override
+  String get calendarDownloaded =>
+      'Calendar file downloaded — open it to add the event.';
+
+  @override
+  String get calendarCopied =>
+      'Calendar event copied — paste it into a .ics file or share it.';
+
+  @override
+  String get inviteFriends => 'Invite friends';
+
+  @override
+  String get inviteSubtitle => 'Elver works best with neighbours you know';
+
+  @override
+  String get inviteMessage =>
+      'Join me on Elver — lend a hand, nearby. Ask for help, offer what you can, meet your neighbours.';
+
+  @override
+  String get inviteCopyLink => 'Copy invite link';
+
+  @override
+  String get inviteLinkCopied => 'Invite link copied.';
+
+  @override
+  String get inviteQrHint => 'Let a neighbour scan this code to open Elver.';
+
+  @override
+  String get referralQuestion => 'How did you hear about Elver? (optional)';
+
+  @override
+  String get referralNone => 'Prefer not to say';
+
+  @override
+  String get referralFriend => 'A friend or neighbour';
+
+  @override
+  String get referralQr => 'QR code';
+
+  @override
+  String get referralPoster => 'Poster / flyer';
+
+  @override
+  String get referralSocial => 'Social media';
+
+  @override
+  String get referralInvite => 'Invite link';
+
+  @override
+  String get referralOther => 'Other';
+
+  @override
+  String get metricsTitle => 'Pilot metrics';
+
+  @override
+  String get metricsUsers => 'Users';
+
+  @override
+  String get metricsListings => 'Listings';
+
+  @override
+  String get metricsOpenListings => 'Open now';
+
+  @override
+  String get metricsOffers => 'Offers';
+
+  @override
+  String get metricsRequests => 'Requests';
+
+  @override
+  String get metricsApplications => 'Interests';
+
+  @override
+  String get metricsMatches => 'Matches';
+
+  @override
+  String get metricsCompleted => 'Completed helps';
+
+  @override
+  String get metricsResponseRate => 'Response rate';
+
+  @override
+  String get metricsCompletionRate => 'Completion rate';
+
+  @override
+  String get metricsReferrals => 'Signup sources';
+
+  @override
+  String get languageSelectTitle => 'Choose your language';
+
+  @override
+  String get languageSelectSubtitle =>
+      'You can change this anytime in Settings.';
+
+  @override
+  String get languageContinue => 'Continue';
+
+  @override
+  String get installApp => 'Install Elver';
+
+  @override
+  String get installAppSubtitle => 'Add Elver to your home screen';
+
+  @override
+  String get installIosTitle => 'Add Elver to your Home Screen';
+
+  @override
+  String get installIosSteps =>
+      '1. Tap the Share button in Safari (square with an arrow).\n2. Scroll down and tap \"Add to Home Screen\".\n3. Tap \"Add\" — Elver now opens like an app.';
+
+  @override
+  String get installHintBody =>
+      'Add Elver to your home screen for quick access.';
+
+  @override
+  String get installNow => 'Install';
+
+  @override
+  String get installDismiss => 'Not now';
 }
