@@ -2423,7 +2423,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get listingCommunityHint =>
-      'Yalnızca katıldığın topluluklar. İlan genel akışta da görünür.';
+      'Sadece katıldığın topluluklar. İlanı kimlerin görebileceğini aşağıdan seç.';
 
   @override
   String get myCommunitiesFilter => 'Topluluklarım';
@@ -2507,4 +2507,189 @@ class AppLocalizationsTr extends AppLocalizations {
   String selectConfirmLastSpot(String name, int capacity) {
     return '$name seçilsin mi? Bu, $capacity yerin sonuncusunu doldurur. İlgilenen diğer herkes bekleme listesine alınır ve bilgilendirilir; yer açılırsa oradan seçilebilirler.';
   }
+
+  @override
+  String get listingVisibility => 'Bu ilanı kimler görebilir?';
+
+  @override
+  String get visibilityCommunityOnly => 'Sadece topluluk';
+
+  @override
+  String get visibilityPublic => 'Herkes';
+
+  @override
+  String get visibilityCommunityHint => 'Sadece bu topluluğun üyeleri görebilir. Genel akışta, haritada ve aramada görünmez.';
+
+  @override
+  String get visibilityPublicHint => 'Herkes genel akışta bu topluluk etiketiyle görebilir.';
+
+  @override
+  String get communityOnlyBadge => 'Sadece topluluk';
+
+  @override
+  String get joinModeLabel => 'Kimler katılabilir?';
+
+  @override
+  String get joinModeOpen => 'Açık — herkes katılabilir';
+
+  @override
+  String get joinModeApproval => 'Onaylı — istekleri sen onaylarsın';
+
+  @override
+  String get joinModeHint => 'Onaylı katılımda komşular istek gönderir, sen (veya bir moderatör) onaylarsın. Davet kodu veya QR bağlantısı yine anında katılır.';
+
+  @override
+  String get approvalBadge => 'Onayla katılım';
+
+  @override
+  String get requestToJoin => 'Katılma isteği gönder';
+
+  @override
+  String get joinPending => 'İstek bekliyor';
+
+  @override
+  String get joinPendingHint => 'Topluluk sahibi veya bir moderatör isteğini inceleyecek. Bildirim alacaksın.';
+
+  @override
+  String get cancelJoinRequest => 'İsteği geri çek';
+
+  @override
+  String get joinRejected => 'İstek reddedildi';
+
+  @override
+  String get joinRejectedHint => 'İsteğin reddedildi. Tekrar deneyebilir veya davet koduyla katılabilirsin.';
+
+  @override
+  String get haveInviteCode => 'Davet kodum var';
+
+  @override
+  String get inviteCodeLabel => 'Davet kodu';
+
+  @override
+  String get joinWithCode => 'Kodla katıl';
+
+  @override
+  String get inviteCodeInvalid => 'Bu davet kodu bu topluluk için geçerli değil.';
+
+  @override
+  String get joinRequestSent => 'İstek gönderildi. İncelendiğinde bildirim alacaksın.';
+
+  @override
+  String get joinRequestsTitle => 'Katılma istekleri';
+
+  @override
+  String get approveJoin => 'Onayla';
+
+  @override
+  String get noJoinRequests => 'Bekleyen katılma isteği yok.';
+
+  @override
+  String get communityInviteTitle => 'Komşuları davet et';
+
+  @override
+  String get communityInviteHint => 'Bu bağlantı veya koda sahip herkes, onay açık olsa bile anında katılır. Eski bağlantıları geçersiz kılmak için kodu yenile.';
+
+  @override
+  String get regenerateCode => 'Kodu yenile';
+
+  @override
+  String get regenerateCodeConfirm => 'Eski kod ve bağlantılar çalışmaz olur. Devam edilsin mi?';
+
+  @override
+  String get disableCode => 'Kodu kapat';
+
+  @override
+  String get codeDisabled => 'Davet kodu kapalı. Açmak için kodu yenile.';
+
+  @override
+  String get copyInviteText => 'Davet metnini kopyala';
+
+  @override
+  String communityInviteMessage(String name, String url, String code) {
+    return 'Elver topluluğumuza katıl: "$name" — komşular birbirine yardım ediyor. $url (davet kodu: $code)';
+  }
+
+  @override
+  String get communityChat => 'Topluluk sohbeti';
+
+  @override
+  String get communityChatHint => 'Sadece üyeler. Tam adresler burada yalnızca sen istersen paylaşılır.';
+
+  @override
+  String get pinnedAnnouncement => 'Sabitlenmiş duyuru';
+
+  @override
+  String get pinMessage => 'Duyuru olarak sabitle';
+
+  @override
+  String get unpinMessage => 'Sabitlemeyi kaldır';
+
+  @override
+  String get deleteMessage => 'Mesajı sil';
+
+  @override
+  String get chatMembersOnly => 'Sohbeti okumak ve yazmak için bu topluluğa katıl.';
+
+  @override
+  String unreadCount(int count) {
+    return '$count okunmamış';
+  }
+
+  @override
+  String get pilotTemplateTitle => 'Eindhoven mahalle pilotu başlat';
+
+  @override
+  String get pilotTemplateHint => 'Sokağın veya mahallen için hazır, onaylı katılım topluluğu. Adı ve bölgeyi düzenle, sonra QR afişiyle komşuları davet et.';
+
+  @override
+  String get pilotTemplateName => 'Eindhoven\'da sokağımız';
+
+  @override
+  String get pilotTemplateArea => 'Eindhoven';
+
+  @override
+  String get pilotTemplateDescription => 'Eindhoven\'daki mahallemizde komşular birbirine yardım ediyor: alet ödünç ver, beceri paylaş, yakından yardım iste. Sadece yaklaşık bölge görünür — tam adresler sohbette, isteğe bağlı paylaşılır.';
+
+  @override
+  String get posterTitle => 'QR afişi';
+
+  @override
+  String get posterHeadline => 'Komşular birbirine yardım ediyor';
+
+  @override
+  String posterSubtitle(String name) {
+    return 'Elver\'de "$name" topluluğuna katılmak için tara — bir el de sen ver.';
+  }
+
+  @override
+  String get posterScanHint => 'Kameranı koda doğrult. Tam adresin asla herkese açık gösterilmez.';
+
+  @override
+  String get communityMetricsTitle => 'Topluluklar (pilot)';
+
+  @override
+  String get metricsMembers => 'Üyeler';
+
+  @override
+  String get metricsPendingJoins => 'Bekleyen katılımlar';
+
+  @override
+  String get communityLinkUnavailable => 'Bu topluluk bağlantısı artık geçerli değil.';
+
+  @override
+  String get openPoster => 'QR afişi';
+
+  @override
+  String get notifCommunityListingRemovedTitle => 'İlanların topluluktan çıkarıldı';
+
+  @override
+  String notifCommunityListingRemovedBody(String title) {
+    return '"$title" topluluğundan çıkarıldın. Herkese açık ilanların topluluk etiketi olmadan genel akışta kalır; sadece topluluğa açık ilanların kapatıldı. Hiçbir şey silinmedi.';
+  }
+
+  @override
+  String get leaveCommunityConfirm => 'Bu topluluktan ayrılınsın mı? Buradaki ilanların da topluluktan çıkar: herkese açık olanlar etiketsiz genel akışta kalır, sadece topluluğa açık olanlar kapatılır.';
+
+  @override
+  String get removeMemberConfirm => 'Bu üye çıkarılsın mı? İlanları da topluluktan çıkar: herkese açık olanlar etiketsiz genel akışta kalır, sadece topluluğa açık olanlar kapatılır ve sahibine bildirim gider.';
 }

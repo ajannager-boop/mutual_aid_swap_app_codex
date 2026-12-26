@@ -1924,12 +1924,30 @@ class DemoStore {
         moderatorIds:
             communities[i].moderatorIds.where((m) => m != uid).toList());
     joinRequests[communityId]?.removeWhere((r) => r.uid == uid);
+    detachMemberListings(communityId, uid);
     _persistCommunities();
     _persistJoinRequests();
     _notify();
   }
 
-  void removeCommunityMember(String communityId, String uid) {
+  /// Mirror of the Firestore detach: the departing member's
+  /// listings leave the community feed (public untagged,
+  /// community-only closed). Returns how many were affected.
+  int detachMemberListings(String communityId, String uid) {
+    var affected = 0;
+    for (var i = 0; i < requests.length; i++) {
+      final r = requests[i];
+      if (r.communityId == communityId && r.ownerId == uid) {
+        requests[i] = detachListingFromCommunity(r);
+        affected++;
+      }
+    }
+    if (affected > 0) _persistRequests();
+    return affected;
+  }
+
+  void removeCommunityMember(String communityId, String uid,
+      {String actorId = '', String actorName = ''}) {
     final i = communities.indexWhere((c) => c.id == communityId);
     if (i == -1 || communities[i].ownerId == uid) return;
     communities[i] = communities[i].copyWith(
@@ -1937,6 +1955,16 @@ class DemoStore {
         moderatorIds:
             communities[i].moderatorIds.where((m) => m != uid).toList());
     joinRequests[communityId]?.removeWhere((r) => r.uid == uid);
+    final affected = detachMemberListings(communityId, uid);
+    if (affected > 0 && uid == demoUid) {
+      addTypedNotification(
+        type: NotificationType.communityListingRemoved,
+        actorId: actorId,
+        actorName: actorName,
+        listingId: communityId,
+        listingTitle: communities[i].name,
+      );
+    }
     _persistCommunities();
     _persistJoinRequests();
     _notify();

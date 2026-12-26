@@ -203,6 +203,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           body: l10n.notifCommunityJoinRejectedBody(_titleOf(n)),
           icon: Icons.group_off_rounded,
         ),
+      NotificationType.communityListingRemoved => (
+          title: l10n.notifCommunityListingRemovedTitle,
+          body: l10n.notifCommunityListingRemovedBody(_titleOf(n)),
+          icon: Icons.group_off_rounded,
+        ),
       _ => (
           title: n.title,
           body: n.body,
@@ -222,7 +227,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     // leaders, membership state for the requester).
     if (n.type == NotificationType.communityJoinRequest ||
         n.type == NotificationType.communityJoinApproved ||
-        n.type == NotificationType.communityJoinRejected) {
+        n.type == NotificationType.communityJoinRejected ||
+        n.type == NotificationType.communityListingRemoved) {
       if (n.listingId.isNotEmpty) {
         Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => CommunityDetailScreen(communityId: n.listingId),

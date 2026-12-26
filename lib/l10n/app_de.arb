@@ -1166,5 +1166,16 @@
   "metricsMembers": "Mitglieder",
   "metricsPendingJoins": "Offene Beitritte",
   "communityLinkUnavailable": "Dieser Gemeinschafts-Link ist nicht mehr verfügbar.",
-  "openPoster": "QR-Plakat"
+  "openPoster": "QR-Plakat",
+  "notifCommunityListingRemovedTitle": "Deine Anzeigen wurden aus der Gemeinschaft entfernt",
+  "notifCommunityListingRemovedBody": "Du wurdest aus \"{title}\" entfernt. Deine öffentlichen Anzeigen bleiben ohne Gemeinschafts-Kennzeichnung im allgemeinen Feed; Anzeigen nur für die Gemeinschaft wurden geschlossen. Nichts wurde gelöscht.",
+  "@notifCommunityListingRemovedBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveCommunityConfirm": "Diese Gemeinschaft verlassen? Deine Anzeigen hier verlassen die Gemeinschaft ebenfalls: öffentliche bleiben ohne Kennzeichnung im allgemeinen Feed, Anzeigen nur für die Gemeinschaft werden geschlossen.",
+  "removeMemberConfirm": "Dieses Mitglied entfernen? Seine Anzeigen verlassen die Gemeinschaft ebenfalls: öffentliche bleiben ohne Kennzeichnung im allgemeinen Feed, Anzeigen nur für die Gemeinschaft werden geschlossen und der Eigentümer wird benachrichtigt."
 }

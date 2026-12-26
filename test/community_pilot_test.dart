@@ -326,6 +326,54 @@ void main() {
               applicantId: 'outsider'),
           isFalse);
     });
+
+    test('removing a member detaches their listings + notifies owner',
+        () {
+      final store = DemoStore.instance;
+      // Demo user is a member of Strijp with a community-only
+      // listing (demo-1 or demo-4, whichever they own) plus add
+      // a public tagged one.
+      final pub = store.addRequest(
+        ownerId: DemoStore.demoUid,
+        ownerName: 'Demo',
+        title: 'Public tagged',
+        description: 'stays in general feed',
+        offerCategory: 'food',
+        validDays: 7,
+        communityId: 'demo-community-strijp',
+        communityName: 'Strijp Neighbours',
+        visibility: 'public',
+      );
+      final gated = store.addRequest(
+        ownerId: DemoStore.demoUid,
+        ownerName: 'Demo',
+        title: 'Members only',
+        description: 'closed on removal',
+        offerCategory: 'food',
+        validDays: 7,
+        communityId: 'demo-community-strijp',
+        communityName: 'Strijp Neighbours',
+      );
+      expect(gated.isCommunityOnly, isTrue);
+      store.removeCommunityMember('demo-community-strijp', DemoStore.demoUid,
+          actorId: 'owner-x', actorName: 'Owner');
+      final pubAfter = store.requests.firstWhere((r) => r.id == pub.id);
+      expect(pubAfter.communityId, '');
+      expect(pubAfter.status, 'open');
+      final gatedAfter = store.requests.firstWhere((r) => r.id == gated.id);
+      expect(gatedAfter.communityId, '');
+      expect(gatedAfter.status, 'closed');
+      expect(
+          store.notifications
+              .any((n) => n.type == 'community_listing_removed'),
+          isTrue);
+      // Community feed no longer contains either listing.
+      expect(
+          store.requests.any((r) =>
+              r.communityId == 'demo-community-strijp' &&
+              r.ownerId == DemoStore.demoUid),
+          isFalse);
+    });
   });
 
   group('community invite link + metrics', () {
@@ -381,6 +429,25 @@ void main() {
       expect(metrics.single.communityOnlyListings, 1);
       expect(metrics.single.completedHelps, 1);
       expect(metrics.single.responseRate, 0.5);
+    });
+  });
+
+  group('member removal detaches listings', () {
+    test('public listing: tag removed, stays open', () {
+      final detached = detachListingFromCommunity(
+          _listing(visibility: 'public', communityId: 'c1'));
+      expect(detached.communityId, '');
+      expect(detached.communityName, '');
+      expect(detached.visibility, 'public');
+      expect(detached.status, 'open');
+    });
+
+    test('community-only listing: tag removed and closed', () {
+      final detached = detachListingFromCommunity(
+          _listing(visibility: 'community', communityId: 'c1'));
+      expect(detached.communityId, '');
+      expect(detached.visibility, 'public');
+      expect(detached.status, 'closed');
     });
   });
 }

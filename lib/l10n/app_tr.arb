@@ -1166,5 +1166,16 @@
   "metricsMembers": "Üyeler",
   "metricsPendingJoins": "Bekleyen katılımlar",
   "communityLinkUnavailable": "Bu topluluk bağlantısı artık geçerli değil.",
-  "openPoster": "QR afişi"
+  "openPoster": "QR afişi",
+  "notifCommunityListingRemovedTitle": "İlanların topluluktan çıkarıldı",
+  "notifCommunityListingRemovedBody": "\"{title}\" topluluğundan çıkarıldın. Herkese açık ilanların topluluk etiketi olmadan genel akışta kalır; sadece topluluğa açık ilanların kapatıldı. Hiçbir şey silinmedi.",
+  "@notifCommunityListingRemovedBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveCommunityConfirm": "Bu topluluktan ayrılınsın mı? Buradaki ilanların da topluluktan çıkar: herkese açık olanlar etiketsiz genel akışta kalır, sadece topluluğa açık olanlar kapatılır.",
+  "removeMemberConfirm": "Bu üye çıkarılsın mı? İlanları da topluluktan çıkar: herkese açık olanlar etiketsiz genel akışta kalır, sadece topluluğa açık olanlar kapatılır ve sahibine bildirim gider."
 }

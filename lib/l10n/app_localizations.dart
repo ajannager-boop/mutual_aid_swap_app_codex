@@ -4538,6 +4538,360 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select {name}? This fills the last of the {capacity} spot(s). Everyone else who showed interest moves to the waitlist and is notified; if a spot opens again they can be picked from there.'**
   String selectConfirmLastSpot(String name, int capacity);
+  /// No description provided for @listingVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can see this listing?'**
+  String get listingVisibility;
+
+  /// No description provided for @visibilityCommunityOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Community only'**
+  String get visibilityCommunityOnly;
+
+  /// No description provided for @visibilityPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get visibilityPublic;
+
+  /// No description provided for @visibilityCommunityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only members of this community can see it. It stays out of the general feed, map and search.'**
+  String get visibilityCommunityHint;
+
+  /// No description provided for @visibilityPublicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone can see it in the general feed, tagged with this community.'**
+  String get visibilityPublicHint;
+
+  /// No description provided for @communityOnlyBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Community only'**
+  String get communityOnlyBadge;
+
+  /// No description provided for @joinModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can join?'**
+  String get joinModeLabel;
+
+  /// No description provided for @joinModeOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open — anyone can join'**
+  String get joinModeOpen;
+
+  /// No description provided for @joinModeApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Approval — you approve requests'**
+  String get joinModeApproval;
+
+  /// No description provided for @joinModeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With approval, neighbours request to join and you (or a moderator) approve them. An invite code or QR link still joins immediately.'**
+  String get joinModeHint;
+
+  /// No description provided for @approvalBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Approval to join'**
+  String get approvalBadge;
+
+  /// No description provided for @requestToJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Request to join'**
+  String get requestToJoin;
+
+  /// No description provided for @joinPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Request pending'**
+  String get joinPending;
+
+  /// No description provided for @joinPendingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The community owner or a moderator will review your request. You will get a notification.'**
+  String get joinPendingHint;
+
+  /// No description provided for @cancelJoinRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw request'**
+  String get cancelJoinRequest;
+
+  /// No description provided for @joinRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Request declined'**
+  String get joinRejected;
+
+  /// No description provided for @joinRejectedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request was declined. You can try again, or join with an invite code.'**
+  String get joinRejectedHint;
+
+  /// No description provided for @haveInviteCode.
+  ///
+  /// In en, this message translates to:
+  /// **'I have an invite code'**
+  String get haveInviteCode;
+
+  /// No description provided for @inviteCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get inviteCodeLabel;
+
+  /// No description provided for @joinWithCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Join with code'**
+  String get joinWithCode;
+
+  /// No description provided for @inviteCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That invite code is not valid for this community.'**
+  String get inviteCodeInvalid;
+
+  /// No description provided for @joinRequestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent. You will be notified when it is reviewed.'**
+  String get joinRequestSent;
+
+  /// No description provided for @joinRequestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join requests'**
+  String get joinRequestsTitle;
+
+  /// No description provided for @approveJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get approveJoin;
+
+  /// No description provided for @noJoinRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending join requests.'**
+  String get noJoinRequests;
+
+  /// No description provided for @communityInviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite neighbours'**
+  String get communityInviteTitle;
+
+  /// No description provided for @communityInviteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with this link or code joins immediately, even when approval is on. Regenerate the code to invalidate old links.'**
+  String get communityInviteHint;
+
+  /// No description provided for @regenerateCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate code'**
+  String get regenerateCode;
+
+  /// No description provided for @regenerateCodeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The old code and links stop working. Continue?'**
+  String get regenerateCodeConfirm;
+
+  /// No description provided for @disableCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable code'**
+  String get disableCode;
+
+  /// No description provided for @codeDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code is off. Regenerate to turn it back on.'**
+  String get codeDisabled;
+
+  /// No description provided for @copyInviteText.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy invite text'**
+  String get copyInviteText;
+
+  /// No description provided for @communityInviteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Join our Elver community "{name}" — neighbours helping neighbours nearby. {url} (invite code: {code})'**
+  String communityInviteMessage(String name, String url, String code);
+
+  /// No description provided for @communityChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Community chat'**
+  String get communityChat;
+
+  /// No description provided for @communityChatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Members only. Exact addresses are shared here only if you choose to.'**
+  String get communityChatHint;
+
+  /// No description provided for @pinnedAnnouncement.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned announcement'**
+  String get pinnedAnnouncement;
+
+  /// No description provided for @pinMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin as announcement'**
+  String get pinMessage;
+
+  /// No description provided for @unpinMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get unpinMessage;
+
+  /// No description provided for @deleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete message'**
+  String get deleteMessage;
+
+  /// No description provided for @chatMembersOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Join this community to read and write in its chat.'**
+  String get chatMembersOnly;
+
+  /// No description provided for @unreadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unread'**
+  String unreadCount(int count);
+
+  /// No description provided for @pilotTemplateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start an Eindhoven neighbourhood pilot'**
+  String get pilotTemplateTitle;
+
+  /// No description provided for @pilotTemplateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A ready-made approval-only community for your street or neighbourhood. Edit the name and area, then invite neighbours with the QR poster.'**
+  String get pilotTemplateHint;
+
+  /// No description provided for @pilotTemplateName.
+  ///
+  /// In en, this message translates to:
+  /// **'Our street in Eindhoven'**
+  String get pilotTemplateName;
+
+  /// No description provided for @pilotTemplateArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Eindhoven'**
+  String get pilotTemplateArea;
+
+  /// No description provided for @pilotTemplateDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbours in our part of Eindhoven helping each other: lend tools, share skills, ask for a hand nearby. Only our approximate area is shown — exact addresses stay in chat, shared by choice.'**
+  String get pilotTemplateDescription;
+
+  /// No description provided for @posterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'QR poster'**
+  String get posterTitle;
+
+  /// No description provided for @posterHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbours helping neighbours'**
+  String get posterHeadline;
+
+  /// No description provided for @posterSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to join "{name}" on Elver — lend a hand, nearby.'**
+  String posterSubtitle(String name);
+
+  /// No description provided for @posterScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point your camera at the code. No exact address is ever shown publicly.'**
+  String get posterScanHint;
+
+  /// No description provided for @communityMetricsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Communities (pilot)'**
+  String get communityMetricsTitle;
+
+  /// No description provided for @metricsMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get metricsMembers;
+
+  /// No description provided for @metricsPendingJoins.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending joins'**
+  String get metricsPendingJoins;
+
+  /// No description provided for @communityLinkUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'That community link is no longer available.'**
+  String get communityLinkUnavailable;
+
+  /// No description provided for @openPoster.
+  ///
+  /// In en, this message translates to:
+  /// **'QR poster'**
+  String get openPoster;
+
+  /// No description provided for @notifCommunityListingRemovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your listings left the community'**
+  String get notifCommunityListingRemovedTitle;
+
+  /// No description provided for @notifCommunityListingRemovedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You were removed from "{title}". Your public listings stay in the general feed without the community tag; community-only listings were closed. Nothing was deleted.'**
+  String notifCommunityListingRemovedBody(String title);
+
+  /// No description provided for @leaveCommunityConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this community? Your listings here leave the community too: public ones stay in the general feed without the tag, community-only ones are closed.'**
+  String get leaveCommunityConfirm;
+
+  /// No description provided for @removeMemberConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this member? Their listings leave the community too: public ones stay in the general feed without the tag, community-only ones are closed, and the owner is notified.'**
+  String get removeMemberConfirm;
+
 }
 
 class _AppLocalizationsDelegate

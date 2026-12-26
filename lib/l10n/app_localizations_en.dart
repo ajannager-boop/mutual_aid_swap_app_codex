@@ -2419,7 +2419,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listingCommunityHint =>
-      'Only communities you joined. The listing also stays in the general feed.';
+      'Only communities you joined. Choose below who can see the listing.';
 
   @override
   String get myCommunitiesFilter => 'My communities';
@@ -2504,4 +2504,189 @@ class AppLocalizationsEn extends AppLocalizations {
   String selectConfirmLastSpot(String name, int capacity) {
     return 'Select $name? This fills the last of the $capacity spot(s). Everyone else who showed interest moves to the waitlist and is notified; if a spot opens again they can be picked from there.';
   }
+
+  @override
+  String get listingVisibility => 'Who can see this listing?';
+
+  @override
+  String get visibilityCommunityOnly => 'Community only';
+
+  @override
+  String get visibilityPublic => 'Everyone';
+
+  @override
+  String get visibilityCommunityHint => 'Only members of this community can see it. It stays out of the general feed, map and search.';
+
+  @override
+  String get visibilityPublicHint => 'Everyone can see it in the general feed, tagged with this community.';
+
+  @override
+  String get communityOnlyBadge => 'Community only';
+
+  @override
+  String get joinModeLabel => 'Who can join?';
+
+  @override
+  String get joinModeOpen => 'Open — anyone can join';
+
+  @override
+  String get joinModeApproval => 'Approval — you approve requests';
+
+  @override
+  String get joinModeHint => 'With approval, neighbours request to join and you (or a moderator) approve them. An invite code or QR link still joins immediately.';
+
+  @override
+  String get approvalBadge => 'Approval to join';
+
+  @override
+  String get requestToJoin => 'Request to join';
+
+  @override
+  String get joinPending => 'Request pending';
+
+  @override
+  String get joinPendingHint => 'The community owner or a moderator will review your request. You will get a notification.';
+
+  @override
+  String get cancelJoinRequest => 'Withdraw request';
+
+  @override
+  String get joinRejected => 'Request declined';
+
+  @override
+  String get joinRejectedHint => 'Your request was declined. You can try again, or join with an invite code.';
+
+  @override
+  String get haveInviteCode => 'I have an invite code';
+
+  @override
+  String get inviteCodeLabel => 'Invite code';
+
+  @override
+  String get joinWithCode => 'Join with code';
+
+  @override
+  String get inviteCodeInvalid => 'That invite code is not valid for this community.';
+
+  @override
+  String get joinRequestSent => 'Request sent. You will be notified when it is reviewed.';
+
+  @override
+  String get joinRequestsTitle => 'Join requests';
+
+  @override
+  String get approveJoin => 'Approve';
+
+  @override
+  String get noJoinRequests => 'No pending join requests.';
+
+  @override
+  String get communityInviteTitle => 'Invite neighbours';
+
+  @override
+  String get communityInviteHint => 'Anyone with this link or code joins immediately, even when approval is on. Regenerate the code to invalidate old links.';
+
+  @override
+  String get regenerateCode => 'Regenerate code';
+
+  @override
+  String get regenerateCodeConfirm => 'The old code and links stop working. Continue?';
+
+  @override
+  String get disableCode => 'Disable code';
+
+  @override
+  String get codeDisabled => 'Invite code is off. Regenerate to turn it back on.';
+
+  @override
+  String get copyInviteText => 'Copy invite text';
+
+  @override
+  String communityInviteMessage(String name, String url, String code) {
+    return 'Join our Elver community "$name" — neighbours helping neighbours nearby. $url (invite code: $code)';
+  }
+
+  @override
+  String get communityChat => 'Community chat';
+
+  @override
+  String get communityChatHint => 'Members only. Exact addresses are shared here only if you choose to.';
+
+  @override
+  String get pinnedAnnouncement => 'Pinned announcement';
+
+  @override
+  String get pinMessage => 'Pin as announcement';
+
+  @override
+  String get unpinMessage => 'Unpin';
+
+  @override
+  String get deleteMessage => 'Delete message';
+
+  @override
+  String get chatMembersOnly => 'Join this community to read and write in its chat.';
+
+  @override
+  String unreadCount(int count) {
+    return '$count unread';
+  }
+
+  @override
+  String get pilotTemplateTitle => 'Start an Eindhoven neighbourhood pilot';
+
+  @override
+  String get pilotTemplateHint => 'A ready-made approval-only community for your street or neighbourhood. Edit the name and area, then invite neighbours with the QR poster.';
+
+  @override
+  String get pilotTemplateName => 'Our street in Eindhoven';
+
+  @override
+  String get pilotTemplateArea => 'Eindhoven';
+
+  @override
+  String get pilotTemplateDescription => 'Neighbours in our part of Eindhoven helping each other: lend tools, share skills, ask for a hand nearby. Only our approximate area is shown — exact addresses stay in chat, shared by choice.';
+
+  @override
+  String get posterTitle => 'QR poster';
+
+  @override
+  String get posterHeadline => 'Neighbours helping neighbours';
+
+  @override
+  String posterSubtitle(String name) {
+    return 'Scan to join "$name" on Elver — lend a hand, nearby.';
+  }
+
+  @override
+  String get posterScanHint => 'Point your camera at the code. No exact address is ever shown publicly.';
+
+  @override
+  String get communityMetricsTitle => 'Communities (pilot)';
+
+  @override
+  String get metricsMembers => 'Members';
+
+  @override
+  String get metricsPendingJoins => 'Pending joins';
+
+  @override
+  String get communityLinkUnavailable => 'That community link is no longer available.';
+
+  @override
+  String get openPoster => 'QR poster';
+
+  @override
+  String get notifCommunityListingRemovedTitle => 'Your listings left the community';
+
+  @override
+  String notifCommunityListingRemovedBody(String title) {
+    return 'You were removed from "$title". Your public listings stay in the general feed without the community tag; community-only listings were closed. Nothing was deleted.';
+  }
+
+  @override
+  String get leaveCommunityConfirm => 'Leave this community? Your listings here leave the community too: public ones stay in the general feed without the tag, community-only ones are closed.';
+
+  @override
+  String get removeMemberConfirm => 'Remove this member? Their listings leave the community too: public ones stay in the general feed without the tag, community-only ones are closed, and the owner is notified.';
 }

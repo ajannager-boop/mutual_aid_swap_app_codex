@@ -275,3 +275,20 @@ bool listingVisibleTo(
   if (uid.isNotEmpty && listing.ownerId == uid) return true;
   return memberCommunityIds.contains(listing.communityId);
 }
+
+/// What happens to a listing when its owner leaves (or is
+/// removed from) the community it was posted into: the community
+/// tag always comes off so it leaves the community feed. A
+/// public listing stays live in the general feed; a
+/// community-only listing is closed (hidden everywhere) rather
+/// than silently becoming public — the owner can republish it
+/// from My Listings if they want it public. The listing itself
+/// is never deleted.
+RequestModel detachListingFromCommunity(RequestModel listing) {
+  return listing.copyWith(
+    communityId: '',
+    communityName: '',
+    visibility: ListingVisibility.public,
+    status: listing.isCommunityOnly ? 'closed' : listing.status,
+  );
+}

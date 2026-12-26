@@ -518,6 +518,76 @@ try:
     st, _ = get('C', f'requests/{gated}')
     check('ex-member loses community-only listing read', st == 403,
           f'http {st}')
+
+    # Member removal detaches their listings (bug 2026-12-26):
+    # B (moderator/member) posts public + community-only listings.
+    bpub = f'e2epilot{ts}bpub'
+    st = listing2('B', 'bpub', comm2, 'E2E Pilot Neighbours', 'public')
+    check('member posts public tagged listing', st == 200, f'http {st}')
+    bgated = f'e2epilot{ts}bgated'
+    st = listing2('B', 'bgated', comm2, 'E2E Pilot Neighbours', 'community')
+    check('member posts community-only listing (removal)', st == 200,
+          f'http {st}')
+    st, ids = run_query('A', 'communityId', comm2)
+    check('community feed shows member listings before removal',
+          st == 200 and bpub in ids and bgated in ids, f'http {st}')
+    # Negative: non-leader cannot detach someone else's listing.
+    st = update('C', f'requests/{bgated}',
+                {'communityId': '', 'communityName': '',
+                 'visibility': 'public', 'status': 'closed'})
+    check('non-leader cannot detach listing', st == 403, f'http {st}')
+    # Negative: leader cannot close a public listing via detach.
+    st = update('A', f'requests/{bpub}',
+                {'communityId': '', 'communityName': '',
+                 'visibility': 'public', 'status': 'closed'})
+    check('leader cannot close public listing via detach', st == 403,
+          f'http {st}')
+    # Negative: leader cannot edit other fields via detach.
+    st = update('A', f'requests/{bgated}',
+                {'communityId': '', 'communityName': '',
+                 'visibility': 'public', 'status': 'closed',
+                 'title': 'hijacked'})
+    check('leader detach cannot edit title', st == 403, f'http {st}')
+    # Removal batch exactly as the client writes it.
+    st = commit('A', [
+        (f'communities/{comm2}', {'memberIds': [a],
+                                  'moderatorIds': []}, (), True,
+         ['memberIds', 'moderatorIds']),
+        (f'communities/{comm2}/joinRequests/{b}', None, (), None, None),
+        (f'requests/{bpub}',
+         {'communityId': '', 'communityName': '',
+          'visibility': 'public', 'status': 'open'}, (), True,
+         ['communityId', 'communityName', 'visibility', 'status']),
+        (f'requests/{bgated}',
+         {'communityId': '', 'communityName': '',
+          'visibility': 'public', 'status': 'closed'}, (), True,
+         ['communityId', 'communityName', 'visibility', 'status'])])
+    check('owner removes member + detaches listings', st == 200,
+          f'http {st}')
+    st = notify('A', b, 'community_listing_removed', comm2,
+                'E2E Pilot Neighbours')
+    check('removed owner notified', st == 200, f'http {st}')
+    st, ids = run_query('A', 'communityId', comm2)
+    check('community feed no longer shows removed member listings',
+          st == 200 and bpub not in ids and bgated not in ids,
+          f'http {st}')
+    st, r = get('D', f'requests/{bpub}')
+    fields = r.get('fields', {}) if isinstance(r, dict) else {}
+    check('public listing survives untagged + open',
+          st == 200
+          and fields.get('communityId', {}).get('stringValue') == ''
+          and fields.get('status', {}).get('stringValue') == 'open',
+          f'http {st}')
+    st, r = get('B', f'requests/{bgated}')
+    fields = r.get('fields', {}) if isinstance(r, dict) else {}
+    check('community-only listing closed, not deleted',
+          st == 200
+          and fields.get('communityId', {}).get('stringValue') == ''
+          and fields.get('status', {}).get('stringValue') == 'closed',
+          f'http {st}')
+    st, _ = get('B', f'users/{b}/notifications/'
+                     f'community_listing_removed_{comm2}_{a}_{ts}')
+    check('owner can read removal notification', st == 200, f'http {st}')
 finally:
     residue = []
     for actor, path in reversed(created):

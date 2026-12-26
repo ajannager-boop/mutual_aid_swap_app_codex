@@ -351,10 +351,7 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
       return SizedBox(
         width: double.infinity,
         child: OutlinedButton.icon(
-          onPressed: _busy
-              ? null
-              : () => _run(() =>
-                  ref.read(communityRepositoryProvider).leave(c.id, _uid)),
+          onPressed: _busy ? null : () => _confirmLeave(c),
           icon: const Icon(Icons.logout_rounded, size: 18),
           label: Text(l10n.leaveCommunity),
           style: OutlinedButton.styleFrom(
@@ -547,6 +544,56 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     if (ok == true && mounted && controller.text.trim().isNotEmpty) {
       await _joinWithCode(c, controller.text.trim());
     }
+  }
+
+
+  Future<void> _confirmLeave(CommunityModel c) async {
+    final l10n = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(l10n.leaveCommunity),
+        content: Text(l10n.leaveCommunityConfirm),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.commonCancel)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.leaveCommunity)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _run(() => ref.read(communityRepositoryProvider).leave(c.id, _uid));
+  }
+
+  Future<void> _confirmRemoveMember(CommunityModel c, String memberId) async {
+    final l10n = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(l10n.removeMember),
+        content: Text(l10n.removeMemberConfirm),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.commonCancel)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.removeMember)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _run(() => ref.read(communityRepositoryProvider).removeMember(
+          c.id,
+          memberId,
+          actorId: _uid,
+          actorName: communityActorName(),
+        ));
   }
 
   /// Owner/moderator approval queue.
@@ -992,7 +1039,14 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
       stream: ref.watch(requestRepositoryProvider).watchRequests(),
       builder: (context, snap) {
         final items = (snap.data ?? const <RequestModel>[])
-            .where((r) => r.communityId == c.id && r.isOpen && !r.isExpired)
+            .where((r) =>
+                r.communityId == c.id &&
+                r.isOpen &&
+                !r.isExpired &&
+                // Safety net for listings tagged before the
+                // detach-on-removal fix: a non-member's listing
+                // never shows in the community feed.
+                c.isMember(r.ownerId))
             .toList();
         if (items.isEmpty) {
           return Padding(
@@ -1096,9 +1150,7 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
                                   .updateCommunity(
                                       c.copyWith(moderatorIds: mods)));
                             } else if (v == 'remove') {
-                              _run(() => ref
-                                  .read(communityRepositoryProvider)
-                                  .removeMember(c.id, ids[i]));
+                              _confirmRemoveMember(c, ids[i]);
                             }
                           },
                           itemBuilder: (_) => [

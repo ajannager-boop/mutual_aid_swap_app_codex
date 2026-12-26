@@ -121,4 +121,8 @@ abstract final class NotificationType {
   static const communityJoinRequest = 'community_join_request';
   static const communityJoinApproved = 'community_join_approved';
   static const communityJoinRejected = 'community_join_rejected';
+  // Member removed: their listings left the community (public
+  // ones untagged, community-only ones closed). listingId
+  // carries the community id, listingTitle the community name.
+  static const communityListingRemoved = 'community_listing_removed';
 }

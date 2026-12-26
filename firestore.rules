@@ -670,6 +670,28 @@ service cloud.firestore {
           && request.resource.data.participants
                == resource.data.participants
                     .removeAll([request.auth.uid]))
+        // Community leader detaches a departing/removed member's
+        // listing from the community: tag cleared, visibility
+        // public, and a community-only listing must close (never
+        // silently become public) while a public listing keeps
+        // its status. Nothing else about the listing may change.
+        || ((isCommunityLeaderOf(resource.data.get('communityId', ''))
+              || isAdmin())
+          && resource.data.ownerId != request.auth.uid
+          && request.resource.data.diff(resource.data)
+               .affectedKeys()
+               .hasOnly(['communityId', 'communityName', 'visibility',
+                         'status'])
+          && request.resource.data.get('communityId', '') == ''
+          && request.resource.data.get('communityName', '') == ''
+          && request.resource.data.get('visibility', 'public')
+               == 'public'
+          && ((resource.data.get('visibility', 'public') == 'community'
+                && request.resource.data.status == 'closed')
+              || (resource.data.get('visibility', 'public')
+                    != 'community'
+                  && request.resource.data.status
+                       == resource.data.status)))
         // Moderation photo removal also clears the photo flags.
         || (isAdmin()
           && request.resource.data.diff(resource.data)

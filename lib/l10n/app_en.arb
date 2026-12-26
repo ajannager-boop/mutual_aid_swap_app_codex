@@ -1357,5 +1357,16 @@
   "metricsMembers": "Members",
   "metricsPendingJoins": "Pending joins",
   "communityLinkUnavailable": "That community link is no longer available.",
-  "openPoster": "QR poster"
+  "openPoster": "QR poster",
+  "notifCommunityListingRemovedTitle": "Your listings left the community",
+  "notifCommunityListingRemovedBody": "You were removed from \"{title}\". Your public listings stay in the general feed without the community tag; community-only listings were closed. Nothing was deleted.",
+  "@notifCommunityListingRemovedBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveCommunityConfirm": "Leave this community? Your listings here leave the community too: public ones stay in the general feed without the tag, community-only ones are closed.",
+  "removeMemberConfirm": "Remove this member? Their listings leave the community too: public ones stay in the general feed without the tag, community-only ones are closed, and the owner is notified."
 }

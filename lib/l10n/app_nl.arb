@@ -1166,5 +1166,16 @@
   "metricsMembers": "Leden",
   "metricsPendingJoins": "Openstaande aanvragen",
   "communityLinkUnavailable": "Die gemeenschapslink is niet meer beschikbaar.",
-  "openPoster": "QR-poster"
+  "openPoster": "QR-poster",
+  "notifCommunityListingRemovedTitle": "Je advertenties zijn uit de gemeenschap verwijderd",
+  "notifCommunityListingRemovedBody": "Je bent verwijderd uit \"{title}\". Je openbare advertenties blijven zonder gemeenschapslabel in de algemene feed; advertenties alleen voor de gemeenschap zijn gesloten. Er is niets verwijderd.",
+  "@notifCommunityListingRemovedBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveCommunityConfirm": "Deze gemeenschap verlaten? Je advertenties hier verlaten de gemeenschap ook: openbare blijven zonder label in de algemene feed, advertenties alleen voor de gemeenschap worden gesloten.",
+  "removeMemberConfirm": "Dit lid verwijderen? Hun advertenties verlaten de gemeenschap ook: openbare blijven zonder label in de algemene feed, advertenties alleen voor de gemeenschap worden gesloten en de eigenaar krijgt een melding."
 }

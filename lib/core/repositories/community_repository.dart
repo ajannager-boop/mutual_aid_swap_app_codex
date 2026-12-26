@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../demo/demo_store.dart';
 import '../models/community_model.dart';
+import '../models/request_model.dart';
 import 'notification_repository.dart';
 
 /// Communities: discovery list, join/leave (open or approval
@@ -36,12 +37,18 @@ abstract class CommunityRepository {
   /// an approved join request exists (invite-code path). Rules
   /// deny anything else; use [requestJoin] for the full flow.
   Future<void> join(String communityId, String uid);
+  /// Leaving also detaches the leaver's listings from this
+  /// community (see detachListingFromCommunity).
   Future<void> leave(String communityId, String uid);
 
   /// Owner removes a member (and any moderator role / join
   /// request they held, so removal cannot be undone by rejoining
   /// on a stale approval).
-  Future<void> removeMember(String communityId, String uid);
+  /// Removal also detaches the member's listings from this
+  /// community (public: tag removed, stays in general feed;
+  /// community-only: closed) and notifies the listing owner.
+  Future<void> removeMember(String communityId, String uid,
+      {String actorId = '', String actorName = ''});
 
   /// Full join flow. Returns true when the user is a member
   /// afterwards (open community, or valid [inviteCode] bypassing
@@ -238,8 +245,43 @@ class CommunityRepositoryImpl implements CommunityRepository {
     });
   }
 
+  /// The member's listings tagged with this community, queried
+  /// while membership still holds (rules list access) and
+  /// filtered to the owner client-side. Bounded like the feed.
+  Future<List<RequestModel>> _memberListings(
+      String communityId, String uid) async {
+    try {
+      final snap = await _db
+          .collection('requests')
+          .where('communityId', isEqualTo: communityId)
+          .orderBy('createdAt', descending: true)
+          .limit(300)
+          .get();
+      return snap.docs
+          .map((d) => RequestModel.fromJson(d.data(), id: d.id))
+          .where((r) => r.ownerId == uid)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  void _detachListings(
+      WriteBatch batch, List<RequestModel> listings) {
+    for (final listing in listings) {
+      final detached = detachListingFromCommunity(listing);
+      batch.update(_db.collection('requests').doc(listing.id), {
+        'communityId': '',
+        'communityName': '',
+        'visibility': detached.visibility,
+        'status': detached.status,
+      });
+    }
+  }
+
   @override
   Future<void> leave(String communityId, String uid) async {
+    final listings = await _memberListings(communityId, uid);
     final batch = _db.batch();
     batch.update(_communities.doc(communityId), {
       'memberIds': FieldValue.arrayRemove([uid]),
@@ -247,18 +289,37 @@ class CommunityRepositoryImpl implements CommunityRepository {
     });
     // No stale approval left behind to rejoin on.
     batch.delete(_joinRequests(communityId).doc(uid));
+    _detachListings(batch, listings);
     await batch.commit();
   }
 
   @override
-  Future<void> removeMember(String communityId, String uid) async {
+  Future<void> removeMember(String communityId, String uid,
+      {String actorId = '', String actorName = ''}) async {
+    final listings = await _memberListings(communityId, uid);
     final batch = _db.batch();
     batch.update(_communities.doc(communityId), {
       'memberIds': FieldValue.arrayRemove([uid]),
       'moderatorIds': FieldValue.arrayRemove([uid]),
     });
     batch.delete(_joinRequests(communityId).doc(uid));
+    _detachListings(batch, listings);
     await batch.commit();
+    if (listings.isNotEmpty) {
+      // Tell the owner what happened to their listings.
+      try {
+        final snap = await _communities.doc(communityId).get();
+        final community =
+            CommunityModel.fromJson(snap.data() ?? {}, id: communityId);
+        await _notify(
+          recipientId: uid,
+          type: NotificationType.communityListingRemoved,
+          actorId: actorId,
+          actorName: actorName,
+          community: community,
+        );
+      } catch (_) {}
+    }
   }
 
   @override
@@ -533,8 +594,10 @@ class DemoCommunityRepository implements CommunityRepository {
       _store.leaveCommunity(communityId, uid);
 
   @override
-  Future<void> removeMember(String communityId, String uid) async =>
-      _store.removeCommunityMember(communityId, uid);
+  Future<void> removeMember(String communityId, String uid,
+          {String actorId = '', String actorName = ''}) async =>
+      _store.removeCommunityMember(communityId, uid,
+          actorId: actorId, actorName: actorName);
 
   @override
   Future<bool> requestJoin({

@@ -2438,7 +2438,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get listingCommunityHint =>
-      'Alleen gemeenschappen waar je lid van bent. De vermelding blijft ook in de algemene feed staan.';
+      'Alleen gemeenschappen waar je lid van bent. Kies hieronder wie de advertentie ziet.';
 
   @override
   String get myCommunitiesFilter => 'Mijn gemeenschappen';
@@ -2523,4 +2523,189 @@ class AppLocalizationsNl extends AppLocalizations {
   String selectConfirmLastSpot(String name, int capacity) {
     return '$name selecteren? Daarmee is de laatste van de $capacity plek(ken) bezet. Alle andere geinteresseerden gaan op de wachtlijst en krijgen bericht; als er weer een plek vrijkomt, kunnen ze daaruit gekozen worden.';
   }
+
+  @override
+  String get listingVisibility => 'Wie kan deze advertentie zien?';
+
+  @override
+  String get visibilityCommunityOnly => 'Alleen de gemeenschap';
+
+  @override
+  String get visibilityPublic => 'Iedereen';
+
+  @override
+  String get visibilityCommunityHint => 'Alleen leden van deze gemeenschap zien dit. Het blijft buiten de algemene feed, kaart en zoekresultaten.';
+
+  @override
+  String get visibilityPublicHint => 'Iedereen ziet dit in de algemene feed, met deze gemeenschap als label.';
+
+  @override
+  String get communityOnlyBadge => 'Alleen gemeenschap';
+
+  @override
+  String get joinModeLabel => 'Wie kan lid worden?';
+
+  @override
+  String get joinModeOpen => 'Open — iedereen kan lid worden';
+
+  @override
+  String get joinModeApproval => 'Goedkeuring — jij keurt aanvragen goed';
+
+  @override
+  String get joinModeHint => 'Met goedkeuring vragen buren om lid te worden en keur jij (of een moderator) ze goed. Een uitnodigingscode of QR-link maakt direct lid.';
+
+  @override
+  String get approvalBadge => 'Goedkeuring nodig';
+
+  @override
+  String get requestToJoin => 'Lidmaatschap aanvragen';
+
+  @override
+  String get joinPending => 'Aanvraag in behandeling';
+
+  @override
+  String get joinPendingHint => 'De eigenaar of een moderator beoordeelt je aanvraag. Je krijgt een melding.';
+
+  @override
+  String get cancelJoinRequest => 'Aanvraag intrekken';
+
+  @override
+  String get joinRejected => 'Aanvraag afgewezen';
+
+  @override
+  String get joinRejectedHint => 'Je aanvraag is afgewezen. Je kunt het opnieuw proberen of lid worden met een uitnodigingscode.';
+
+  @override
+  String get haveInviteCode => 'Ik heb een uitnodigingscode';
+
+  @override
+  String get inviteCodeLabel => 'Uitnodigingscode';
+
+  @override
+  String get joinWithCode => 'Lid worden met code';
+
+  @override
+  String get inviteCodeInvalid => 'Deze uitnodigingscode is niet geldig voor deze gemeenschap.';
+
+  @override
+  String get joinRequestSent => 'Aanvraag verzonden. Je krijgt een melding zodra deze is beoordeeld.';
+
+  @override
+  String get joinRequestsTitle => 'Lidmaatschapsaanvragen';
+
+  @override
+  String get approveJoin => 'Goedkeuren';
+
+  @override
+  String get noJoinRequests => 'Geen openstaande aanvragen.';
+
+  @override
+  String get communityInviteTitle => 'Buren uitnodigen';
+
+  @override
+  String get communityInviteHint => 'Iedereen met deze link of code wordt direct lid, ook als goedkeuring aanstaat. Vernieuw de code om oude links ongeldig te maken.';
+
+  @override
+  String get regenerateCode => 'Code vernieuwen';
+
+  @override
+  String get regenerateCodeConfirm => 'De oude code en links werken dan niet meer. Doorgaan?';
+
+  @override
+  String get disableCode => 'Code uitschakelen';
+
+  @override
+  String get codeDisabled => 'De uitnodigingscode staat uit. Vernieuw om deze weer aan te zetten.';
+
+  @override
+  String get copyInviteText => 'Uitnodigingstekst kopiëren';
+
+  @override
+  String communityInviteMessage(String name, String url, String code) {
+    return 'Word lid van onze Elver-gemeenschap "$name" — buren helpen buren in de buurt. $url (uitnodigingscode: $code)';
+  }
+
+  @override
+  String get communityChat => 'Gemeenschapchat';
+
+  @override
+  String get communityChatHint => 'Alleen voor leden. Exacte adressen deel je hier alleen als je dat zelf wilt.';
+
+  @override
+  String get pinnedAnnouncement => 'Vastgezet bericht';
+
+  @override
+  String get pinMessage => 'Vastzetten als aankondiging';
+
+  @override
+  String get unpinMessage => 'Losmaken';
+
+  @override
+  String get deleteMessage => 'Bericht verwijderen';
+
+  @override
+  String get chatMembersOnly => 'Word lid van deze gemeenschap om de chat te lezen en te schrijven.';
+
+  @override
+  String unreadCount(int count) {
+    return '$count ongelezen';
+  }
+
+  @override
+  String get pilotTemplateTitle => 'Start een Eindhovense buurtpilot';
+
+  @override
+  String get pilotTemplateHint => 'Een kant-en-klare gemeenschap met goedkeuring voor je straat of buurt. Pas naam en gebied aan en nodig buren uit met de QR-poster.';
+
+  @override
+  String get pilotTemplateName => 'Onze straat in Eindhoven';
+
+  @override
+  String get pilotTemplateArea => 'Eindhoven';
+
+  @override
+  String get pilotTemplateDescription => 'Buren in ons deel van Eindhoven helpen elkaar: gereedschap lenen, vaardigheden delen, hulp vragen in de buurt. Alleen ons globale gebied is zichtbaar — exacte adressen blijven in de chat, alleen als je dat wilt.';
+
+  @override
+  String get posterTitle => 'QR-poster';
+
+  @override
+  String get posterHeadline => 'Buren helpen buren';
+
+  @override
+  String posterSubtitle(String name) {
+    return 'Scan om lid te worden van "$name" op Elver — help een handje in de buurt.';
+  }
+
+  @override
+  String get posterScanHint => 'Richt je camera op de code. Je exacte adres wordt nooit openbaar getoond.';
+
+  @override
+  String get communityMetricsTitle => 'Gemeenschappen (pilot)';
+
+  @override
+  String get metricsMembers => 'Leden';
+
+  @override
+  String get metricsPendingJoins => 'Openstaande aanvragen';
+
+  @override
+  String get communityLinkUnavailable => 'Die gemeenschapslink is niet meer beschikbaar.';
+
+  @override
+  String get openPoster => 'QR-poster';
+
+  @override
+  String get notifCommunityListingRemovedTitle => 'Je advertenties zijn uit de gemeenschap verwijderd';
+
+  @override
+  String notifCommunityListingRemovedBody(String title) {
+    return 'Je bent verwijderd uit "$title". Je openbare advertenties blijven zonder gemeenschapslabel in de algemene feed; advertenties alleen voor de gemeenschap zijn gesloten. Er is niets verwijderd.';
+  }
+
+  @override
+  String get leaveCommunityConfirm => 'Deze gemeenschap verlaten? Je advertenties hier verlaten de gemeenschap ook: openbare blijven zonder label in de algemene feed, advertenties alleen voor de gemeenschap worden gesloten.';
+
+  @override
+  String get removeMemberConfirm => 'Dit lid verwijderen? Hun advertenties verlaten de gemeenschap ook: openbare blijven zonder label in de algemene feed, advertenties alleen voor de gemeenschap worden gesloten en de eigenaar krijgt een melding.';
 }
