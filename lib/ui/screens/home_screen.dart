@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/deep_link.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/listing_discovery.dart';
+import '../../core/translation_service.dart';
 import '../../core/geo.dart';
 import '../../core/local_notifications.dart';
 import '../../core/models/application_model.dart';
@@ -39,6 +40,7 @@ import 'profile_edit_screen.dart';
 import 'request_detail_screen.dart';
 import 'request_form.dart';
 import 'settings_screen.dart';
+import 'signup_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -89,6 +91,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final Map<String, List<MessageModel>> _threadMessages = {};
   final Map<String, StreamSubscription<List<MessageModel>>> _threadSubs = {};
   StreamSubscription<Set<String>>? _favSub;
+  StreamSubscription<User?>? _authSub;
+  bool _sessionEnded = false;
   StreamSubscription<Map<String, DateTime>>? _readSub;
   final Map<String, String> _nameCache = {};
 
@@ -103,7 +107,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _subscribeRequests() {
     _reqSub?.cancel();
-    _reqSub = ref.read(requestRepositoryProvider).watchRequests().listen((list) {
+    _reqSub =
+        ref.read(requestRepositoryProvider).watchRequests().listen((list) {
       if (!mounted) return;
       setState(() {
         _allRequests
@@ -141,8 +146,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _subscribeApplications() {
     _appSub?.cancel();
-    _appSub =
-        ref.read(applicationRepositoryProvider).watchApplications(_uid).listen((list) {
+    _appSub = ref
+        .read(applicationRepositoryProvider)
+        .watchApplications(_uid)
+        .listen((list) {
       if (!mounted) return;
       setState(() {
         _applications
@@ -171,11 +178,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (r.id == id) match = r;
     }
     if (match == null) {
-      if (list.isNotEmpty) DeepLink.pendingListingId = null;
+      if (list.isNotEmpty) {
+        DeepLink.pendingListingId = null;
+        // Unknown/deleted listing: say so instead of silently
+        // dropping the shared link.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content:
+                  Text(AppLocalizations.of(context)!.listingLinkUnavailable)));
+        });
+      }
       return;
     }
     DeepLink.pendingListingId = null;
     if (match.ownerId != _uid && DemoStore.instance.isBlocked(match.ownerId)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppLocalizations.of(context)!.listingLinkBlocked)));
+      });
       return;
     }
     final request = match;
@@ -248,6 +270,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (mounted) setState(() => _readState = state);
     }, onError: (_) {});
     _loadProfile();
+    // Revoked/expired session (password changed elsewhere, account
+    // disabled, token revoked): leave Home for the login screen
+    // instead of sitting on stale data with failing streams.
+    // Demo mode has no Firebase session and is exempt.
+    if (!DemoStore.instance.demoMode) {
+      try {
+        _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+          if (user == null && mounted && !_sessionEnded) {
+            _sessionEnded = true;
+            final l10n = AppLocalizations.of(context);
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const LoginScreen()),
+              (route) => false,
+            );
+            if (l10n != null) {
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(l10n.sessionExpired)));
+            }
+          }
+        }, onError: (_) {});
+      } catch (_) {}
+    }
   }
 
   /// Chat threads the user can see: 1:1 per application in a chat
@@ -256,11 +300,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// messages capped at kPreviewMessageLimit; preview/unread derive
   /// from the same stream the chat screen uses.
   String? _threadKeyFor(ApplicationModel app) {
-    if (!['chatting', 'active', 'completed'].contains(app.status)) {
+    // Waitlisted after chatting keeps the (read-only) history
+    // reachable; writing stays gated by status in ChatScreen.
+    if (!['chatting', 'active', 'completed', 'waitlisted']
+        .contains(app.status)) {
       return null;
     }
     final req = _requestById(app.requestId);
-    if (req != null && req.isGroup && app.status != 'chatting') {
+    if (req != null &&
+        req.isGroup &&
+        app.status != 'chatting' &&
+        app.status != 'waitlisted') {
       return groupThreadKey(req.id);
     }
     return appThreadKey(app.id);
@@ -294,8 +344,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   int _threadUnread(String? key) {
     if (key == null) return 0;
-    return unreadCount(
-        _threadMessages[key] ?? const [], _uid, _readState[key]);
+    return unreadCount(_threadMessages[key] ?? const [], _uid, _readState[key]);
   }
 
   int get _totalUnread =>
@@ -342,8 +391,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           );
       // Applicants must not be left hanging on an expired listing:
       // end open interest and tell them once (deduped).
-      for (final app in _applications.where((a) =>
-          a.requestId == r.id && endsOnListingClose(a.status))) {
+      for (final app in _applications
+          .where((a) => a.requestId == r.id && endsOnListingClose(a.status))) {
         ref
             .read(applicationRepositoryProvider)
             .setStatus(app.id, 'not_selected');
@@ -355,7 +404,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               listingId: r.id,
               listingTitle: r.title,
               applicationId: app.id,
-              dedupeKey: 'closed_${app.id}_${r.expiresAt.millisecondsSinceEpoch}',
+              dedupeKey:
+                  'closed_${app.id}_${r.expiresAt.millisecondsSinceEpoch}',
             );
       }
     }
@@ -435,8 +485,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _removeRecentSearch(String query) {
-    setState(() => _recentSearches =
-        _recentSearches.where((e) => e != query).toList());
+    setState(() =>
+        _recentSearches = _recentSearches.where((e) => e != query).toList());
     _persistRecentSearches();
   }
 
@@ -472,6 +522,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _storeSub.cancel();
     _notifSub.cancel();
     _favSub?.cancel();
+    _authSub?.cancel();
     _readSub?.cancel();
     for (final s in _threadSubs.values) {
       s.cancel();
@@ -505,12 +556,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           (_kindFilter == 'favorites' && _favorites.contains(r.id));
       final matchesCategory =
           _category == 'all' || r.offerCategory == _category;
-      final matchesQuery = _query.isEmpty ||
-          r.title.toLowerCase().contains(_query) ||
-          r.description.toLowerCase().contains(_query);
+      final locale = Localizations.localeOf(context).languageCode;
+      final matchesQuery = listingMatchesQuery(
+        r,
+        _query,
+        translatedTitle: TranslationService.cachedTranslation(r.title, locale),
+        translatedDescription:
+            TranslationService.cachedTranslation(r.description, locale),
+        categoryLabel: localizedCategory(context, r.offerCategory),
+        skillLabel:
+            r.subcategory.isEmpty ? '' : localizedSkill(context, r.subcategory),
+      );
       final dist = _distanceKm(r);
-      final matchesRadius =
-          _radiusKm == null || (dist != null && dist <= _radiusKm!);
+      // Without a profile location a radius cannot be applied;
+      // show everything (with a prompt to set the city) instead of
+      // filtering the whole feed out.
+      final matchesRadius = _radiusKm == null ||
+          !_hasProfileLocation ||
+          (dist != null && dist <= _radiusKm!);
       return matchesKind && matchesCategory && matchesQuery && matchesRadius;
     }).toList();
     list.sort((a, b) => compareListings(
@@ -522,6 +585,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ));
     return list;
   }
+
+  bool get _hasProfileLocation =>
+      _profile.latitude != null && _profile.longitude != null;
 
   double? _distanceKm(RequestModel r) {
     final plat = _profile.latitude;
@@ -541,8 +607,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return l10n.matchesYourSkills;
     }
     if (r.isOffer &&
-        _openRequests.any(
-            (o) => o.ownerId == _uid && !o.isOffer && o.offerCategory == r.offerCategory)) {
+        _openRequests.any((o) =>
+            o.ownerId == _uid &&
+            !o.isOffer &&
+            o.offerCategory == r.offerCategory)) {
       return l10n.matchesYourRequest;
     }
     return null;
@@ -595,7 +663,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final req = _requestById(app.requestId);
     if (req == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.requestNoLongerAvailable)),
+        SnackBar(
+            content:
+                Text(AppLocalizations.of(context)!.requestNoLongerAvailable)),
       );
       return;
     }
@@ -607,6 +677,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _logout() async {
+    _sessionEnded = true; // intentional sign-out, not a revoked session
     final store = DemoStore.instance;
     final authRepo = store.demoMode ? null : ref.read(authRepositoryProvider);
     if (store.demoMode) {
@@ -667,8 +738,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             selectedIcon: Badge(
               isLabelVisible: _totalUnread > 0,
               label: Text('$_totalUnread'),
-              child: const Icon(Icons.handshake_rounded,
-                  color: AppColors.primary),
+              child:
+                  const Icon(Icons.handshake_rounded, color: AppColors.primary),
             ),
             label: l10n.navConnections,
           ),
@@ -711,12 +782,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         Expanded(
           child: RefreshIndicator(
             onRefresh: () async {
-              if (_feedError) _retryFeed();
+              // Real refresh: re-subscribe the feed + applications
+              // streams (fresh server read) and reload the profile,
+              // instead of only repainting local state.
+              _retryFeed();
+              _retryApplications();
               if (DemoStore.instance.demoMode) {
                 setState(() => _profile = DemoStore.instance.demoUser());
               } else {
                 await _loadProfile();
               }
+              await Future<void>.delayed(const Duration(milliseconds: 600));
             },
             color: AppColors.primary,
             child: ListView(
@@ -725,6 +801,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 100),
               children: [
                 _buildVerifyBanner(),
+                _buildDemoBanner(),
                 _buildSearchField(),
                 _buildRecentSearches(),
                 const SizedBox(height: 14),
@@ -739,10 +816,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
                       onPressed: _clearAllFilters,
-                      icon: const Icon(Icons.filter_alt_off_rounded,
-                          size: 17),
-                      label: Text(
-                          AppLocalizations.of(context)!.clearAllFilters),
+                      icon: const Icon(Icons.filter_alt_off_rounded, size: 17),
+                      label:
+                          Text(AppLocalizations.of(context)!.clearAllFilters),
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.primary,
                         visualDensity: VisualDensity.compact,
@@ -774,11 +850,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       child: OutlinedButton(
                         onPressed: () =>
                             setState(() => _visibleCount += _feedPageSize),
-                        child: Text(AppLocalizations.of(context)!
-                            .feedShowMore(
-                                filtered.length - visibleCount > _feedPageSize
-                                    ? _feedPageSize
-                                    : filtered.length - visibleCount)),
+                        child: Text(AppLocalizations.of(context)!.feedShowMore(
+                            filtered.length - visibleCount > _feedPageSize
+                                ? _feedPageSize
+                                : filtered.length - visibleCount)),
                       ),
                     ),
                 ],
@@ -812,8 +887,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         decoration: BoxDecoration(
                           color: const Color(0xFF07231F),
                           borderRadius: BorderRadius.circular(9),
-                          border: Border.all(
-                              color: Colors.white.withOpacity(0.25)),
+                          border:
+                              Border.all(color: Colors.white.withOpacity(0.25)),
                         ),
                         child: const Center(child: BrandMark(size: 27)),
                       ),
@@ -845,11 +920,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(AppLocalizations.of(context)!.greeting, style: const TextStyle(color: Colors.white70, fontSize: 14)),
+                            Text(AppLocalizations.of(context)!.greeting,
+                                style: const TextStyle(
+                                    color: Colors.white70, fontSize: 14)),
                             const SizedBox(height: 4),
                             Text(
                               AppLocalizations.of(context)!.greetingQuestion,
-                              style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700),
                             ),
                           ],
                         ),
@@ -865,9 +945,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               decoration: BoxDecoration(
                                 color: Colors.white.withOpacity(0.18),
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: Colors.white.withOpacity(0.3)),
+                                border: Border.all(
+                                    color: Colors.white.withOpacity(0.3)),
                               ),
-                              child: const Icon(Icons.notifications_rounded, color: Colors.white),
+                              child: const Icon(Icons.notifications_rounded,
+                                  color: Colors.white),
                             ),
                             if (_unread > 0)
                               Positioned(
@@ -876,12 +958,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.all(5),
                                   decoration: const BoxDecoration(
-                                    color: Color(0xFFFF5252),
+                                    color: AppColors.badgeRed,
                                     shape: BoxShape.circle,
                                   ),
                                   child: Text(
                                     '$_unread',
-                                    style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800),
                                   ),
                                 ),
                               ),
@@ -892,20 +977,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       GestureDetector(
                         onTap: () => setState(() => _tab = 3),
                         child: Container(
-                        width: 44,
-                        height: 44,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(colors: [
-                            AppColors.amber,
-                            Color(0xFFE76F2E),
-                          ]),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Text(
-                          _profile.name.isNotEmpty ? _profile.name.substring(0, 1) : 'E',
-                          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
-                        ),
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(colors: [
+                              AppColors.amber,
+                              Color(0xFFE76F2E),
+                            ]),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Text(
+                            _profile.name.isNotEmpty
+                                ? _profile.name.substring(0, 1)
+                                : 'E',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800),
+                          ),
                         ),
                       ),
                     ],
@@ -918,9 +1008,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         _radiusKm == null
                             ? AppLocalizations.of(context)!
                                 .openRequestsCount(_filteredRequests().length)
-                            : AppLocalizations.of(context)!
-                                .listingsWithinKm(
-                                    _filteredRequests().length, _radiusKm!),
+                            : AppLocalizations.of(context)!.listingsWithinKm(
+                                _filteredRequests().length, _radiusKm!),
                       ),
                       const SizedBox(width: 10),
                       GestureDetector(
@@ -953,9 +1042,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+                  Text(title,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
-                  Text(subtitle, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                  Text(subtitle,
+                      style:
+                          const TextStyle(color: Colors.white70, fontSize: 13)),
                 ],
               ),
             ),
@@ -978,7 +1073,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         children: [
           Icon(icon, color: Colors.white, size: 16),
           const SizedBox(width: 6),
-          Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(label,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -992,8 +1091,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ('soon', l10n.sortEndingSoon, Icons.hourglass_bottom_rounded),
       ('distance', l10n.sortDistance, Icons.near_me_outlined),
     ];
-    final currentSort =
-        sortOptions.firstWhere((o) => o.$1 == _sort, orElse: () => sortOptions.first);
+    final currentSort = sortOptions.firstWhere((o) => o.$1 == _sort,
+        orElse: () => sortOptions.first);
     return Row(
       children: [
         Expanded(
@@ -1010,18 +1109,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withOpacity(0.14),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   '$count',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primary),
+                      color: AppColors.primaryOf(context)),
                 ),
               ),
             ],
@@ -1089,7 +1187,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             child: Text(
               AppLocalizations.of(context)!.demoMode,
-              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFFF57C00)),
+              style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.amberText),
             ),
           ),
       ],
@@ -1117,9 +1218,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: Text(
                   l10n.recentSearches,
                   style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: muted),
+                      fontSize: 13, fontWeight: FontWeight.w700, color: muted),
                 ),
               ),
               TextButton(
@@ -1143,8 +1242,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             children: [
               for (final query in _recentSearches)
                 InputChip(
-                  avatar: Icon(Icons.history_rounded,
-                      size: 15, color: muted),
+                  avatar: Icon(Icons.history_rounded, size: 15, color: muted),
                   label: Text(query),
                   onPressed: () => _applyRecentSearch(query),
                   onDeleted: () => _removeRecentSearch(query),
@@ -1243,7 +1341,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ? AppColors.primary
                             : AppColors.mutedOf(context)),
                     const SizedBox(width: 5),
-                    Flexible(child: Text(
+                    Flexible(
+                        child: Text(
                       o.$2,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1287,12 +1386,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               decoration: BoxDecoration(
                 color: selected ? AppColors.primary : surface,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
-                border: Border.all(color: selected ? AppColors.primary : border),
+                border:
+                    Border.all(color: selected ? AppColors.primary : border),
               ),
               child: Row(
                 children: [
                   if (c != 'all') ...[
-                    Icon(categoryStyle(c).icon, size: 16, color: selected ? Colors.white : categoryStyle(c).color),
+                    Icon(categoryStyle(c).icon,
+                        size: 16,
+                        color:
+                            selected ? Colors.white : categoryStyle(c).color),
                     const SizedBox(width: 6),
                   ],
                   Text(
@@ -1315,9 +1418,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildNearbyToggle() {
     final l10n = AppLocalizations.of(context)!;
     final muted = AppColors.mutedOf(context);
-    final loc = _profile.city.isNotEmpty
-        ? _profile.city
-        : _profile.locationLabel;
+    final loc =
+        _profile.city.isNotEmpty ? _profile.city : _profile.locationLabel;
     Widget chip(String label, int? value) {
       final selected = _radiusKm == value;
       return Padding(
@@ -1325,7 +1427,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: FilterChip(
           label: Text(label),
           selected: selected,
-          onSelected: (_) => setState(() => _radiusKm = value),
+          onSelected: (_) {
+            if (value != null && !_hasProfileLocation) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content:
+                      Text(AppLocalizations.of(context)!.radiusNeedsLocation)));
+            }
+            setState(() => _radiusKm = value);
+          },
           selectedColor: AppColors.primary.withOpacity(0.16),
           checkmarkColor: AppColors.primary,
           labelStyle: TextStyle(
@@ -1357,6 +1466,57 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           chip(l10n.radiusKm(25), 25),
           chip(l10n.radiusKm(50), 50),
           chip(l10n.radiusKm(100), 100),
+          if (!_hasProfileLocation)
+            TextButton.icon(
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute(
+                      builder: (_) => const ProfileEditScreen()))
+                  .then((_) => _loadProfile()),
+              icon: const Icon(Icons.my_location_rounded, size: 15),
+              label: Text(l10n.setMyCity),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                textStyle:
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Demo mode: clear sign-up call to action (demo data is sample
+  /// data; connecting for real needs an account).
+  Widget _buildDemoBanner() {
+    if (!DemoStore.instance.demoMode) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.primary
+            .withOpacity(AppColors.isDark(context) ? 0.20 : 0.10),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary.withOpacity(0.35)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.explore_rounded,
+              color: AppColors.primaryOf(context), size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(l10n.demoBannerBody,
+                style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.35,
+                    color: AppColors.textOf(context))),
+          ),
+          const SizedBox(width: 10),
+          FilledButton(
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const SignupScreen())),
+            child: Text(l10n.demoSignUpCta),
+          ),
         ],
       ),
     );
@@ -1389,7 +1549,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Row(
             children: [
               const Icon(Icons.mark_email_unread_outlined,
-                  color: Color(0xFFEF6C00), size: 20),
+                  color: Color(0xFFBF360C), size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(l10n.verifyEmailTitle,
@@ -1402,8 +1562,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                 visualDensity: VisualDensity.compact,
                 icon: Icon(Icons.close_rounded, size: 18, color: muted),
-                onPressed: () =>
-                    setState(() => _verifyBannerDismissed = true),
+                onPressed: () => setState(() => _verifyBannerDismissed = true),
               ),
             ],
           ),
@@ -1433,7 +1592,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         }
                       },
                 style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFEF6C00)),
+                    backgroundColor: const Color(0xFFBF360C)),
                 child: Text(l10n.verifyEmailResend),
               ),
               const SizedBox(width: 8),
@@ -1487,18 +1646,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         matchLabel: _matchLabel(r),
         distanceLabel: _distanceKm(r) == null
             ? null
-            : AppLocalizations.of(context)!.mapDistanceKm(
-                _distanceKm(r)! < 1
-                    ? '<1'
-                    : _distanceKm(r)! < 10
-                        ? _distanceKm(r)!.toStringAsFixed(1)
-                        : _distanceKm(r)!.round().toString()),
+            : AppLocalizations.of(context)!.mapDistanceKm(_distanceKm(r)! < 1
+                ? '<1'
+                : _distanceKm(r)! < 10
+                    ? _distanceKm(r)!.toStringAsFixed(1)
+                    : _distanceKm(r)!.round().toString()),
         showInterestButton: r.ownerId != _uid,
+        isOwn: r.ownerId == _uid,
         isFavorite: _favorites.contains(r.id),
         onFavoriteToggle: r.ownerId == _uid
             ? null
-            : () => ref.read(personalRepositoryProvider).setFavorite(
-                _uid, r.id, !_favorites.contains(r.id)),
+            : () => ref
+                .read(personalRepositoryProvider)
+                .setFavorite(_uid, r.id, !_favorites.contains(r.id)),
         onInterest: () => _interest(r),
         onTap: () => _openDetail(r),
       ),
@@ -1506,17 +1666,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _buildEmptyState() {
+    final l10n = AppLocalizations.of(context)!;
+    final favorites = _kindFilter == 'favorites';
     return Center(
       child: EmptyState(
-        icon: _kindFilter == 'favorites'
+        icon: favorites
             ? Icons.favorite_border_rounded
             : Icons.volunteer_activism_rounded,
-        title: _kindFilter == 'favorites'
-            ? AppLocalizations.of(context)!.noFavoritesYet
-            : AppLocalizations.of(context)!.noRequestsFound,
-        hint: _kindFilter == 'favorites'
-            ? AppLocalizations.of(context)!.noFavoritesHint
-            : AppLocalizations.of(context)!.noRequestsHint,
+        title: favorites ? l10n.noFavoritesYet : l10n.noRequestsFound,
+        hint: favorites ? l10n.noFavoritesHint : l10n.noRequestsHint,
+        actionLabel: favorites
+            ? l10n.browseListings
+            : (_filtersActive ? l10n.clearAllFilters : l10n.addRequest),
+        actionIcon: favorites
+            ? Icons.explore_rounded
+            : (_filtersActive
+                ? Icons.filter_alt_off_rounded
+                : Icons.add_rounded),
+        onAction: favorites
+            ? () => setState(() => _kindFilter = 'all')
+            : (_filtersActive ? _clearAllFilters : _showAddDialog),
       ),
     );
   }
@@ -1532,11 +1701,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: ListingMap(
-              requests: _openRequests
-                  .where((r) =>
-                      r.ownerId == _uid ||
-                      !DemoStore.instance.isBlocked(r.ownerId))
-                  .toList(),
+              // Same filtered set as the feed (kind/category/search/
+              // radius/favorites), so the map never shows listings
+              // the user just filtered out.
+              requests: _filteredRequests(),
               onTapRequest: _openDetail,
               centerLat: _profile.latitude ?? 0,
               centerLng: _profile.longitude ?? 0,
@@ -1622,6 +1790,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         icon: Icons.handshake_outlined,
                         title: l10n.noConnectionsYet,
                         hint: l10n.noConnectionsHint,
+                        actionLabel: l10n.browseListings,
+                        actionIcon: Icons.explore_rounded,
+                        onAction: () => setState(() => _tab = 0),
                       ),
                     )
                   : ListView.builder(
@@ -1666,8 +1837,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final muted = AppColors.mutedOf(context);
     final surface = AppColors.surfaceOf(context);
     final expanded = _expandedConnGroups.contains(requestId);
-    final unread = rows.fold<int>(
-        0, (sum, a) => sum + _threadUnread(_threadKeyFor(a)));
+    final unread =
+        rows.fold<int>(0, (sum, a) => sum + _threadUnread(_threadKeyFor(a)));
     final summary = statusCounts(rows, (a) => a.status)
         .entries
         .map((e) => '${e.value} ${_statusLabel(e.key)}')
@@ -1733,7 +1904,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE53935),
+                        color: AppColors.badgeRed,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text('$unread',
@@ -1758,7 +1929,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 0, 10, 2),
               child: Column(
-                children: [for (final a in rows) _connectionCard(a, grouped: true)],
+                children: [
+                  for (final a in rows) _connectionCard(a, grouped: true)
+                ],
               ),
             ),
         ],
@@ -1793,8 +1966,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .setStatus(app.id, 'withdrawn');
     // Retract the owner's "New interest" notice so withdraw +
     // re-interest leaves exactly one fresh notification.
-    await ref.read(notificationRepositoryProvider).removeNotification(
-        app.ownerId, 'interest_${app.requestId}_$_uid');
+    await ref
+        .read(notificationRepositoryProvider)
+        .removeNotification(app.ownerId, 'interest_${app.requestId}_$_uid');
     await ref.read(notificationRepositoryProvider).notify(
           recipientId: app.ownerId,
           type: NotificationType.applicantWithdrawn,
@@ -1805,8 +1979,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           applicationId: app.id,
         );
     if (wasActive) {
-      for (final w in _applications.where((a) =>
-          a.requestId == app.requestId && a.status == 'waitlisted')) {
+      for (final w in _applications.where(
+          (a) => a.requestId == app.requestId && a.status == 'waitlisted')) {
         await ref.read(notificationRepositoryProvider).notify(
               recipientId: w.applicantId,
               type: NotificationType.spotOpened,
@@ -1838,9 +2012,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   String _relativeTime(ApplicationModel app) {
     final key = _threadKeyFor(app);
-    final last = key == null
-        ? null
-        : lastMessageOf(_threadMessages[key] ?? const []);
+    final last =
+        key == null ? null : lastMessageOf(_threadMessages[key] ?? const []);
     if (last == null) return '';
     final l10n = AppLocalizations.of(context)!;
     final (bucket, value) = relativeBucket(last.createdAt, DateTime.now());
@@ -1853,8 +2026,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _resolveApplicantName(ApplicationModel app) {
-    if (app.applicantId == _uid ||
-        _nameCache.containsKey(app.applicantId)) {
+    if (app.applicantId == _uid || _nameCache.containsKey(app.applicantId)) {
       return;
     }
     _nameCache[app.applicantId] = '';
@@ -1886,35 +2058,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     switch (app.status) {
       case 'pending':
         statusLabel = AppLocalizations.of(context)!.statusPending;
-        statusColor = const Color(0xFFF57C00);
+        statusColor = AppColors.adaptive(
+            context, const Color(0xFF9C5700), const Color(0xFFFFB74D));
         break;
       case 'active':
         statusLabel = AppLocalizations.of(context)!.statusActive;
-        statusColor = AppColors.primary;
+        statusColor = AppColors.primaryOf(context);
         break;
       case 'completed':
         statusLabel = AppLocalizations.of(context)!.completed;
-        statusColor = const Color(0xFF2E7D32);
+        statusColor = AppColors.adaptive(
+            context, const Color(0xFF2E7D32), const Color(0xFFA5D6A7));
         break;
       case 'rejected':
         statusLabel = AppLocalizations.of(context)!.statusRejected;
-        statusColor = const Color(0xFFC62828);
+        statusColor = AppColors.adaptive(
+            context, const Color(0xFFC62828), const Color(0xFFEF9A9A));
         break;
       case 'waitlisted':
         statusLabel = AppLocalizations.of(context)!.waitlisted;
-        statusColor = const Color(0xFF6A1B9A);
+        statusColor = AppColors.adaptive(
+            context, const Color(0xFF6A1B9A), const Color(0xFFCE93D8));
         break;
       case 'chatting':
         statusLabel = AppLocalizations.of(context)!.statusChatting;
-        statusColor = const Color(0xFF00838F);
+        statusColor = AppColors.adaptive(
+            context, const Color(0xFF006064), const Color(0xFF4DD0E1));
         break;
       case 'not_selected':
         statusLabel = AppLocalizations.of(context)!.statusNotSelected;
         statusColor = muted;
         break;
       case 'removed':
-        statusLabel = AppLocalizations.of(context)!.notifParticipantRemovedTitle;
-        statusColor = const Color(0xFFC62828);
+        statusLabel =
+            AppLocalizations.of(context)!.notifParticipantRemovedTitle;
+        statusColor = AppColors.adaptive(
+            context, const Color(0xFFC62828), const Color(0xFFEF9A9A));
         break;
       case 'withdrawn':
         statusLabel = AppLocalizations.of(context)!.statusWithdrawn;
@@ -1937,174 +2116,193 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         children: [
           Row(
             children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: style.gradient,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(style.icon, color: Colors.white, size: 22),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (grouped)
-                  Text(
-                    app.applicantId == _uid
-                        ? (req?.ownerName ?? '')
-                        : (_nameCache[app.applicantId] ?? ''),
-                    style: TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w700, color: text),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  )
-                else if (req != null &&
-                    req.ownerId != _uid &&
-                    DemoStore.instance.translateMessages)
-                  TranslatableText(
-                    original: req.title,
-                    style: TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w700, color: text),
-                    mutedColor: muted,
-                    maxLines: 2,
-                    showLoading: false,
-                  )
-                else
-                  Text(
-                    req?.title ?? AppLocalizations.of(context)!.requestFallback,
-                    style: TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w700, color: text),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: style.gradient,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-                const SizedBox(height: 4),
-                Row(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(style.icon, color: Colors.white, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: statusColor.withOpacity(0.14),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        statusLabel,
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: statusColor),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
+                    if (grouped)
+                      Text(
                         app.applicantId == _uid
                             ? (req?.ownerName ?? '')
                             : (_nameCache[app.applicantId] ?? ''),
-                        style: TextStyle(fontSize: 12, color: muted),
+                        style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: text),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                if (_previewLine(app) != null) ...[
-                  const SizedBox(height: 5),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _previewLine(app)!,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: _threadUnread(_threadKeyFor(app)) > 0
-                                ? text
-                                : muted,
-                            fontWeight:
-                                _threadUnread(_threadKeyFor(app)) > 0
-                                    ? FontWeight.w700
-                                    : FontWeight.w400,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
+                      )
+                    else if (req != null &&
+                        req.ownerId != _uid &&
+                        DemoStore.instance.translateMessages)
+                      TranslatableText(
+                        original: req.title,
+                        style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: text),
+                        mutedColor: muted,
+                        maxLines: 2,
+                        showLoading: false,
+                      )
+                    else
                       Text(
-                        _relativeTime(app),
-                        style: TextStyle(fontSize: 11, color: muted),
+                        req?.title ??
+                            AppLocalizations.of(context)!.requestFallback,
+                        style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: text),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      if (_threadUnread(_threadKeyFor(app)) > 0) ...[
-                        const SizedBox(width: 6),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 2),
+                              horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE53935),
-                            borderRadius: BorderRadius.circular(10),
+                            color: statusColor.withOpacity(0.14),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            '${_threadUnread(_threadKeyFor(app))}',
-                            style: const TextStyle(
-                                color: Colors.white,
+                            statusLabel,
+                            style: TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w800),
+                                fontWeight: FontWeight.w700,
+                                color: statusColor),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            app.applicantId == _uid
+                                ? (req?.ownerName ?? '')
+                                : (_nameCache[app.applicantId] ?? ''),
+                            style: TextStyle(fontSize: 12, color: muted),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
+                    ),
+                    if (_previewLine(app) != null) ...[
+                      const SizedBox(height: 5),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _previewLine(app)!,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: _threadUnread(_threadKeyFor(app)) > 0
+                                    ? text
+                                    : muted,
+                                fontWeight:
+                                    _threadUnread(_threadKeyFor(app)) > 0
+                                        ? FontWeight.w700
+                                        : FontWeight.w400,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            _relativeTime(app),
+                            style: TextStyle(fontSize: 11, color: muted),
+                          ),
+                          if (_threadUnread(_threadKeyFor(app)) > 0) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: AppColors.badgeRed,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '${_threadUnread(_threadKeyFor(app))}',
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (app.status == 'chatting' ||
+                  app.status == 'active' ||
+                  app.status == 'completed' ||
+                  (app.status == 'waitlisted' &&
+                      (_threadMessages[_threadKeyFor(app)]?.isNotEmpty ??
+                          false)))
+                FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.pill)),
                   ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (app.status == 'chatting' ||
-              app.status == 'active' ||
-              app.status == 'completed')
-            FilledButton.tonal(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.pill)),
-              ),
-              onPressed: req == null
-                  ? null
-                  : () => (req.isGroup && app.status != 'chatting')
-                      ? Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => GroupChatScreen(request: req)))
-                      : _openChat(app),
-              child: Text((req?.isGroup == true && app.status != 'chatting')
-                  ? AppLocalizations.of(context)!.groupChat
-                  : AppLocalizations.of(context)!.chat),
-            )
-          else if ((app.status == 'pending' || app.status == 'waitlisted') &&
-              app.ownerId == _uid)
-            FilledButton.tonal(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.pill)),
-              ),
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) =>
-                      MyRequestsScreen(focusListingId: app.requestId))),
-              child: Text(AppLocalizations.of(context)!.reviewInterest),
-            )
-          else if (app.status == 'pending' || app.status == 'waitlisted')
-            Chip(
-              avatar: const Icon(Icons.hourglass_top_rounded, size: 15),
-              label: Text(
-                AppLocalizations.of(context)!.waitingForAcceptance,
-                style: const TextStyle(fontSize: 12),
-              ),
-              visualDensity: VisualDensity.compact,
-            ),
+                  onPressed: req == null
+                      ? null
+                      : () => (req.isGroup &&
+                              app.status != 'chatting' &&
+                              app.status != 'waitlisted')
+                          ? Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => GroupChatScreen(request: req)))
+                          : _openChat(app),
+                  child: Text((req?.isGroup == true &&
+                          app.status != 'chatting' &&
+                          app.status != 'waitlisted')
+                      ? AppLocalizations.of(context)!.groupChat
+                      : AppLocalizations.of(context)!.chat),
+                )
+              else if ((app.status == 'pending' ||
+                      app.status == 'waitlisted') &&
+                  app.ownerId == _uid)
+                FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.pill)),
+                  ),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) =>
+                          MyRequestsScreen(focusListingId: app.requestId))),
+                  child: Text(AppLocalizations.of(context)!.reviewInterest),
+                )
+              else if (app.status == 'pending' || app.status == 'waitlisted')
+                Chip(
+                  avatar: const Icon(Icons.hourglass_top_rounded, size: 15),
+                  label: Text(
+                    AppLocalizations.of(context)!.waitingForAcceptance,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
             ],
           ),
           if (app.applicantId == _uid && canWithdraw(app.status))
@@ -2120,7 +2318,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  /// One source of truth for identity surfaces: the signed-in
+  /// account's email/name win over possibly stale profile fields;
+  /// demo shows the demo profile's own values (never a fake
+  /// placeholder address).
+  String get _displayEmail {
+    if (DemoStore.instance.demoMode) return _profile.email;
+    final authEmail = currentFirebaseUser()?.email ?? '';
+    return authEmail.isNotEmpty ? authEmail : _profile.email;
+  }
+
+  String get _displayName {
+    if (_profile.name.isNotEmpty) return _profile.name;
+    return currentFirebaseUser()?.displayName ?? '';
+  }
+
   Widget _buildProfile() {
+    final stats = profileStats(
+      _applications,
+      uid: _uid,
+      applicantIdOf: (a) => a.applicantId,
+      ownerIdOf: (a) => a.ownerId,
+      statusOf: (a) => a.status,
+      storedHelpGiven: _profile.helpGiven,
+    );
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
     final rating = _profile.rating;
@@ -2138,19 +2359,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             child: Text(
               _profile.name.isNotEmpty ? _profile.name.substring(0, 1) : 'E',
-              style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: Colors.white),
+              style: const TextStyle(
+                  fontSize: 34,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white),
             ),
           ),
           const SizedBox(height: 14),
           Text(
-            _profile.name.isEmpty ? AppLocalizations.of(context)!.userFallback : _profile.name,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: text),
+            _displayName.isEmpty
+                ? AppLocalizations.of(context)!.userFallback
+                : _displayName,
+            style: TextStyle(
+                fontSize: 20, fontWeight: FontWeight.w700, color: text),
           ),
           const SizedBox(height: 4),
-          Text(
-            _profile.email.isEmpty ? 'demo@elver.app' : _profile.email,
-            style: TextStyle(fontSize: 13, color: muted),
-          ),
+          if (_displayEmail.isNotEmpty)
+            Text(
+              _displayEmail,
+              style: TextStyle(fontSize: 13, color: muted),
+            ),
           if (_profile.locationLabel.isNotEmpty) ...[
             const SizedBox(height: 6),
             Row(
@@ -2158,25 +2386,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               children: [
                 Icon(Icons.location_on_outlined, size: 14, color: muted),
                 const SizedBox(width: 4),
-                Text(_profile.locationLabel, style: TextStyle(fontSize: 12, color: muted)),
+                Text(_profile.locationLabel,
+                    style: TextStyle(fontSize: 12, color: muted)),
               ],
             ),
           ],
           const SizedBox(height: 14),
           OutlinedButton.icon(
             onPressed: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const ProfileEditScreen()))
+                .push(MaterialPageRoute(
+                    builder: (_) => const ProfileEditScreen()))
                 .then((_) => _loadProfile()),
             icon: const Icon(Icons.edit_rounded, size: 18),
             label: Text(AppLocalizations.of(context)!.editProfile),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.primary,
               side: const BorderSide(color: AppColors.primary),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
             ),
           ),
-          if (_profile.emailVerified ||
-              (currentFirebaseUser()?.emailVerified ?? false)) ...[
+          if (!DemoStore.instance.demoMode &&
+              (_profile.emailVerified ||
+                  (currentFirebaseUser()?.emailVerified ?? false))) ...[
             const SizedBox(height: 8),
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -2211,8 +2443,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           color: text)),
                   const SizedBox(height: 4),
                   Text(AppLocalizations.of(context)!.profileCompleteBody,
-                      style:
-                          TextStyle(fontSize: 12.5, color: muted, height: 1.35)),
+                      style: TextStyle(
+                          fontSize: 12.5, color: muted, height: 1.35)),
                   const SizedBox(height: 8),
                   FilledButton(
                     onPressed: () => Navigator.of(context)
@@ -2229,15 +2461,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           const SizedBox(height: 20),
           Row(
             children: [
-              Expanded(child: _profileStat('${_myApplications.length}', AppLocalizations.of(context)!.statInterests)),
+              Expanded(
+                  child: _profileStat('${stats.interests}',
+                      AppLocalizations.of(context)!.statInterests)),
               const SizedBox(width: 10),
-              Expanded(child: _profileStat('${_applications.where((a) => a.status == 'completed').isNotEmpty ? _applications.where((a) => a.status == 'completed').length : _profile.helpGiven}', AppLocalizations.of(context)!.statHelps)),
+              Expanded(
+                  child: _profileStat('${stats.helps}',
+                      AppLocalizations.of(context)!.statHelps)),
               const SizedBox(width: 10),
               Expanded(
                 child: StreamBuilder(
-                  stream: ref
-                      .read(ratingRepositoryProvider)
-                      .watchRatingsFor(_uid),
+                  stream:
+                      ref.read(ratingRepositoryProvider).watchRatingsFor(_uid),
                   builder: (context, snap) {
                     final list = snap.data ?? const [];
                     final avg = list.isEmpty
@@ -2272,7 +2507,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     avatar: Icon(
                       categoryStyle(kSkillCategory[skill] ?? skill).icon,
                       size: 15,
-                      color: categoryStyle(kSkillCategory[skill] ?? skill).color,
+                      color:
+                          categoryStyle(kSkillCategory[skill] ?? skill).color,
                     ),
                     label: Text(localizedSkill(context, skill)),
                     visualDensity: VisualDensity.compact,
@@ -2287,26 +2523,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ],
           const SizedBox(height: 20),
-          _profileTile(Icons.badge_rounded,
-              AppLocalizations.of(context)!.viewProfile, () {
+          _profileTile(
+              Icons.badge_rounded, AppLocalizations.of(context)!.viewProfile,
+              () {
             Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => PublicProfileScreen(
-                  uid: _uid, fallbackName: _profile.name),
+              builder: (_) =>
+                  PublicProfileScreen(uid: _uid, fallbackName: _profile.name),
             ));
           }),
-          _profileTile(Icons.list_alt_rounded, AppLocalizations.of(context)!.myRequests, () {
+          _profileTile(
+              Icons.list_alt_rounded, AppLocalizations.of(context)!.myRequests,
+              () {
             Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const MyRequestsScreen()),
             );
           }),
           _profileTile(Icons.notifications_rounded,
               AppLocalizations.of(context)!.notifications, _openNotifications),
-          _profileTile(Icons.settings_rounded, AppLocalizations.of(context)!.settingsTitle, () {
+          _profileTile(Icons.settings_rounded,
+              AppLocalizations.of(context)!.settingsTitle, () {
             Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const SettingsScreen()),
             );
           }),
-          _profileTile(Icons.logout_rounded, AppLocalizations.of(context)!.logOut, _logout),
+          _profileTile(Icons.logout_rounded,
+              AppLocalizations.of(context)!.logOut, _logout),
         ],
       ),
     );
@@ -2324,7 +2565,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         children: [
           Text(
             value,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.primary),
+            style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: AppColors.primaryOf(context)),
           ),
           const SizedBox(height: 2),
           Text(label, style: TextStyle(fontSize: 12, color: muted)),
@@ -2344,20 +2588,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg)),
         leading: Container(
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: AppColors.primary.withOpacity(
-                AppColors.isDark(context) ? 0.22 : 0.10),
+            color: AppColors.primary
+                .withOpacity(AppColors.isDark(context) ? 0.22 : 0.10),
             borderRadius: BorderRadius.circular(11),
           ),
           child: Icon(icon, color: AppColors.primary, size: 20),
         ),
         title: Text(
           label,
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: text),
+          style:
+              TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: text),
         ),
         trailing: Icon(Icons.chevron_right_rounded, color: muted),
         onTap: onTap,

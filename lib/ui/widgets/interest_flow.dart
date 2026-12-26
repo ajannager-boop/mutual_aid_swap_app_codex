@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/models/notification_model.dart';
+import '../../core/demo/demo_store.dart';
 import '../../core/models/request_model.dart';
 import '../../core/providers.dart';
 import '../../core/rate_limiter.dart';
@@ -85,7 +85,11 @@ Future<void> showInterestFlow(
     }
     messenger.showSnackBar(
       SnackBar(
-          content: Text(waitlist ? l10n.waitlistSnack : l10n.interestSavedSnack)),
+          content: Text(waitlist
+              ? l10n.waitlistSnack
+              : DemoStore.instance.demoMode
+                  ? l10n.demoOwnerReplied
+                  : l10n.interestSavedSnack)),
     );
   } catch (_) {
     messenger.showSnackBar(

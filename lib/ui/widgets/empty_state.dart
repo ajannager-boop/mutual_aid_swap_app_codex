@@ -1,12 +1,25 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 
-/// Consistent empty/loading placeholder: soft brand disc, title, hint.
+/// Consistent empty/loading placeholder: soft brand disc, title,
+/// hint, and an optional call to action so empty screens always
+/// offer a next step instead of a dead end.
 class EmptyState extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? hint;
-  const EmptyState({super.key, required this.icon, required this.title, this.hint});
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final IconData? actionIcon;
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.hint,
+    this.actionLabel,
+    this.onAction,
+    this.actionIcon,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +43,7 @@ class EmptyState extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.borderOf(context)),
             ),
-            child: Icon(icon, size: 38, color: AppColors.primary),
+            child: Icon(icon, size: 38, color: AppColors.primaryOf(context)),
           ),
           const SizedBox(height: 16),
           Text(title,
@@ -47,6 +60,14 @@ class EmptyState extends StatelessWidget {
                     fontSize: 13,
                     height: 1.4,
                     color: AppColors.mutedOf(context))),
+          ],
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: onAction,
+              icon: Icon(actionIcon ?? Icons.arrow_forward_rounded, size: 18),
+              label: Text(actionLabel!),
+            ),
           ],
         ],
       ),

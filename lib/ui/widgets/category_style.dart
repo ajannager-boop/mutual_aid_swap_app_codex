@@ -201,16 +201,16 @@ CategoryStyle categoryStyle(String category) {
     case 'cleaning':
       return const CategoryStyle(
         Icons.cleaning_services_rounded,
-        Color(0xFF0288D1),
+        Color(0xFF01579B),
         Color(0xFFE1F5FE),
-        [Color(0xFF4FC3F7), Color(0xFF0288D1)],
+        [Color(0xFF4FC3F7), Color(0xFF01579B)],
       );
     case 'food':
       return const CategoryStyle(
         Icons.restaurant_rounded,
-        Color(0xFFF57C00),
+        Color(0xFF9C5700),
         Color(0xFFFFF3E0),
-        [Color(0xFFFFB74D), Color(0xFFF57C00)],
+        [Color(0xFFFFB74D), Color(0xFF9C5700)],
       );
     case 'care':
       return const CategoryStyle(
@@ -229,16 +229,16 @@ CategoryStyle categoryStyle(String category) {
     case 'tech':
       return const CategoryStyle(
         Icons.devices_rounded,
-        Color(0xFF00838F),
+        Color(0xFF006064),
         Color(0xFFE0F7FA),
-        [Color(0xFF4DD0E1), Color(0xFF00838F)],
+        [Color(0xFF4DD0E1), Color(0xFF006064)],
       );
     case 'transport':
       return const CategoryStyle(
         Icons.local_shipping_rounded,
-        Color(0xFF558B2F),
+        Color(0xFF33691E),
         Color(0xFFF1F8E9),
-        [Color(0xFF9CCC65), Color(0xFF558B2F)],
+        [Color(0xFF9CCC65), Color(0xFF33691E)],
       );
     case 'vehicle':
       return const CategoryStyle(
@@ -257,23 +257,23 @@ CategoryStyle categoryStyle(String category) {
     case 'crafts':
       return const CategoryStyle(
         Icons.palette_rounded,
-        Color(0xFF8E24AA),
+        Color(0xFF7B1FA2),
         Color(0xFFF3E5F5),
-        [Color(0xFFBA68C8), Color(0xFF8E24AA)],
+        [Color(0xFFBA68C8), Color(0xFF7B1FA2)],
       );
     case 'social':
       return const CategoryStyle(
         Icons.groups_rounded,
-        Color(0xFF00897B),
+        Color(0xFF00796B),
         Color(0xFFE0F2F1),
-        [Color(0xFF4DB6AC), Color(0xFF00897B)],
+        [Color(0xFF4DB6AC), Color(0xFF00796B)],
       );
     case 'other':
       return const CategoryStyle(
         Icons.category_rounded,
-        Color(0xFF546E7A),
+        Color(0xFF455A64),
         Color(0xFFECEFF1),
-        [Color(0xFF546E7A), Color(0xFF263238)],
+        [Color(0xFF455A64), Color(0xFF263238)],
       );
     default:
       return const CategoryStyle(
