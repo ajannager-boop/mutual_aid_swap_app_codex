@@ -45,15 +45,19 @@ what data the app processes and why. We collect as little as possible.</p>
   introduction you write for the listing owner. The owner may chat with
   several interested people before selecting up to the listing's capacity;
   others wait on a waitlist, and you can withdraw your interest at any
-  time. Photos you send in chat are compressed in the app (location metadata
-  stripped) and visible only to that conversation's participants.
+  time. Photos and small files (up to 700 KB) you send in chat are stored
+  with the conversation and visible only to its participants; photos are
+  compressed in the app and their location metadata is stripped.
   One-to-one chat is visible only to the two people in that
   conversation; group-activity chat is visible only to the organizer and
   accepted participants. Reports (including reports about a listing
   photo) are visible only to moderators, who can remove listings and ban
   accounts that break the rules.</li>
-  <li><strong>Private preferences:</strong> listings you saved as favorites
-  and which chat threads you have read (for unread badges). Only you can
+  <li><strong>Private preferences:</strong> listings you saved as favorites,
+  saved searches, and which chat threads you have read (for unread
+  badges); typing and read indicators are shared with chat participants
+  while you chat and can be turned off in Settings. Community member
+  lists are visible to signed-in members. Only you can
   read these. In-app notifications about applications, messages and
   listing changes are stored under your account; optional local reminders
   on your phone (for example before a listing expires) are generated on
@@ -82,7 +86,10 @@ original text is always one tap away.</p>
 <p>We use Google Firebase (Authentication, Cloud Firestore, Hosting and App
 Check) to run accounts and store app data, in the Netherlands
 (europe-west4) region where applicable. OpenStreetMap provides map tiles and
-city search; a city search sends only the text you type. We do not sell
+city search; a city search sends only the text you type. Feedback you
+send from Settings goes through Formspree to our mailbox with the
+category, message, optional name/reply email and app version, platform
+and language. We do not sell
 personal data and we do not use advertising trackers.</p>
 
 <h2>Your choices</h2>
@@ -92,8 +99,10 @@ personal data and we do not use advertising trackers.</p>
   <li>Delete your account yourself in Settings &rarr; Delete my account;
   this removes your profile, listings and their photos, applications,
   your sent messages and chat photos, ratings you gave, favorites, read markers,
-  notifications and blocks. Ratings others gave you may remain without your
-  profile. You can also ask us via the contact email on the app store
+  notifications and blocks. Ratings and reports about you, moderator
+  warnings and any ban record may remain without your profile, as may
+  messages you sent in other people's group or community threads that
+  others still take part in. You can also ask us via the contact email on the app store
   listing.</li>
 </ul>
 
@@ -133,15 +142,18 @@ en az veriyi toplarız.</p>
   engellemeler.</strong> Başvurunda ilan sahibine yazdığın kısa bir tanıtım
   metni olabilir. İlan sahibi, kapasite dolana kadar seçim yapmadan önce
   birden fazla ilgiliyle sohbet edebilir; diğerleri bekleme listesinde
-  kalır, ilgini istediğin zaman geri çekebilirsin. Sohbette gönderdiğin
-  fotoğraflar uygulamada sıkıştırılır (konum verisi silinir) ve yalnızca o
-  konuşmanın katılımcılarına görünür. Bire bir sohbet yalnızca
+  kalır, ilgini istediğin zaman geri çekebilirsin. Sohbette gönderdiğin fotoğraflar ve küçük dosyalar (en fazla 700 KB)
+  konuşmayla birlikte saklanır ve yalnızca katılımcılara görünür;
+  fotoğraflar uygulamada sıkıştırılır, konum verisi silinir. Bire bir sohbet yalnızca
   o konuşmadaki iki kişiye, grup etkinliği sohbeti yalnızca düzenleyen ve
   kabul edilen katılımcılara görünür. Şikâyetler (ilan fotoğrafı hakkındaki
   şikâyetler dahil) yalnızca moderatörlere görünür; moderatörler ilan
   kaldırabilir ve kuralları bozan hesapları yasaklayabilir.</li>
-  <li><strong>Özel tercihlerin:</strong> favori olarak kaydettiğin ilanlar
-  ve hangi sohbetleri okuduğun (okunmamış rozetleri için). Bunları yalnızca
+  <li><strong>Özel tercihlerin:</strong> favori olarak kaydettiğin ilanlar,
+  kayıtlı aramaların ve hangi sohbetleri okuduğun (okunmamış rozetleri
+  için); yazıyor/okundu göstergeleri sohbet sırasında katılımcılarla
+  paylaşılır ve Ayarlar'dan kapatılabilir. Topluluk üye listeleri giriş
+  yapmış üyelere görünür. Bunları yalnızca
   sen okuyabilirsin. Başvurular, mesajlar ve ilan değişiklikleri hakkındaki
   uygulama içi bildirimler hesabının altında saklanır; telefonundaki
   isteğe bağlı yerel hatırlatmalar (örneğin ilan süresi dolmadan önce)
@@ -170,7 +182,9 @@ Ayarlar'dan kapatabilirsin; orijinal metin her zaman tek dokunuş uzağında.</p
 (Authentication, Cloud Firestore, Hosting ve App Check) kullanırız; veriler
 uygulanabildiği yerde Hollanda (europe-west4) bölgesindedir. Harita ve şehir
 arama OpenStreetMap'tendir; şehir araması yalnızca yazdığın metni gönderir.
-Kişisel veriyi satmayız, reklam takipçisi kullanmayız.</p>
+Ayarlar'dan gönderdiğin geri bildirim, kategori, mesaj, isteğe bağlı
+ad/cevap e-postası ve uygulama sürümü, platform ve dil bilgisiyle
+Formspree üzerinden posta kutumuza ulaşır. Kişisel veriyi satmayız, reklam takipçisi kullanmayız.</p>
 
 <h2>Seçimlerin</h2>
 <ul>
@@ -181,8 +195,10 @@ Kişisel veriyi satmayız, reklam takipçisi kullanmayız.</p>
   <li>Hesabını Ayarlar &rarr; Hesabımı sil yolundan kendin silebilirsin; bu
   profilini, ilanlarını ve fotoğraflarını, başvurularını, gönderdiğin
   mesajları ve sohbet fotoğraflarını, verdiğin puanları, favorilerini, okundu işaretlerini,
-  bildirimlerini ve engellemelerini kaldırır. Başkalarının sana verdiği puanlar profilin olmadan
-  kalabilir. İstersen mağaza sayfasındaki iletişim e-postasından da
+  bildirimlerini ve engellemelerini kaldırır. Hakkındaki puanlar ve
+  şikâyetler, moderatör uyarıları ve varsa yasak kaydı, ayrıca başkalarının
+  grup/topluluk sohbetlerinde gönderdiğin ve diğerlerinin hâlâ katıldığı
+  mesajlar profilin olmadan kalabilir. İstersen mağaza sayfasındaki iletişim e-postasından da
   isteyebilirsin.</li>
 </ul>
 

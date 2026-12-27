@@ -470,7 +470,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get helpFaqBody =>
-      '• Wie erstelle ich ein Angebot? Nutze „Neues Angebot“ auf dem Startbildschirm.\n• Was macht „Ich kann helfen“? Es sendet dein Interesse (mit optionaler Vorstellung). Die Eigentümerin/der Eigentümer kann mit einigen Personen chatten und wählt dann, wer den Platz bekommt — verfolge den Status unter Verbindungen.\n• Gruppe voll? Die Warteliste sichert deinen Platz in der Reihe; die Organisation kann dich kontaktieren, wenn ein Platz frei wird.\n• Wie schließe ich eine Hilfe ab? Tippe im Chat auf Abschließen; Bewerten ist optional.\n• Warum ist mein Standort ungefähr? Öffentlich ist nur dein Stadtteilgebiet. Teile eine genaue Adresse nur im Chat, wenn du möchtest.\n• Was ist der Demo-Modus? Beispieldaten nur auf deinem Gerät; erstelle ein Konto, um dich wirklich zu verbinden.';
+      '• Wie erstelle ich ein Angebot? Nutze „Neues Angebot“ auf dem Startbildschirm.\n• Was macht „Ich kann helfen“? Es sendet dein Interesse (mit optionaler Vorstellung). Die Eigentümerin/der Eigentümer kann mit einigen Personen chatten und wählt dann, wer den Platz bekommt — verfolge den Status unter Verbindungen.\n• Gruppe voll? Du kommst auf die Warteliste; die Organisation kann dich kontaktieren, wenn ein Platz frei wird.\n• Wie schließe ich eine Hilfe ab? Tippe im Chat auf Abschließen; Bewerten ist optional.\n• Warum ist mein Standort ungefähr? Öffentlich ist nur dein Stadtteilgebiet. Teile eine genaue Adresse nur im Chat, wenn du möchtest.\n• Was ist der Demo-Modus? Beispieldaten nur auf deinem Gerät; erstelle ein Konto, um dich wirklich zu verbinden.';
 
   @override
   String get aboutApp => 'Über die App';
@@ -1505,7 +1505,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String notifListingRepublishedBody(String title) {
-    return '\"$title\" wurde automatisch erneut veröffentlicht, weil die wöchentliche Wiederholung aktiv ist.';
+    return '\"$title\" wurde automatisch erneut veröffentlicht, weil die automatische Wiederveröffentlichung aktiv ist.';
   }
 
   @override

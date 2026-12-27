@@ -2778,7 +2778,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifListingRepublishedBody.
   ///
   /// In en, this message translates to:
-  /// **'\"{title}\" was republished automatically because weekly repeat is on.'**
+  /// **'\"{title}\" was republished automatically because auto-republish is on.'**
   String notifListingRepublishedBody(String title);
 
   /// No description provided for @timeMinutesAgo.

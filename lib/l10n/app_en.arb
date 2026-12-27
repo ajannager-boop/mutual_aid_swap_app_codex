@@ -726,7 +726,7 @@
   "repeatWeeklyHint": "When it expires, this listing is republished automatically with the same lifetime.",
   "notifListingRepublishedTitle": "Listing republished",
   "previewYou": "You",
-  "notifListingRepublishedBody": "\"{title}\" was republished automatically because weekly repeat is on.",
+  "notifListingRepublishedBody": "\"{title}\" was republished automatically because auto-republish is on.",
   "@notifListingRepublishedBody": {
     "placeholders": {
       "title": {

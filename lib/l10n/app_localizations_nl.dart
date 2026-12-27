@@ -467,7 +467,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get helpFaqBody =>
-      '• Hoe maak ik een vermelding? Gebruik “Nieuwe vermelding” op het homescherm.\n• Wat doet “Ik kan helpen”? Het stuurt je interesse (met optionele intro). De eigenaar kan met een paar mensen chatten en kiest dan wie de plek krijgt — volg de status in Verbindingen.\n• Groep vol? De wachtlijst bewaart je plek in de rij; de eigenaar kan je contacteren als er plek vrijkomt.\n• Hoe rond ik hulp af? Tik in de chat op de afrondknop; beoordelen is optioneel.\n• Waarom is mijn locatie globaal? Alleen je wijkgebied is openbaar. Deel een exact adres alleen in de chat als je dat wilt.\n• Wat is de demomodus? Voorbeeldgegevens alleen op je apparaat; maak een account om echt te verbinden.';
+      '• Hoe maak ik een vermelding? Gebruik “Nieuwe vermelding” op het homescherm.\n• Wat doet “Ik kan helpen”? Het stuurt je interesse (met optionele intro). De eigenaar kan met een paar mensen chatten en kiest dan wie de plek krijgt — volg de status in Verbindingen.\n• Groep vol? Je komt op de wachtlijst; de eigenaar kan je contacteren als er plek vrijkomt.\n• Hoe rond ik hulp af? Tik in de chat op de afrondknop; beoordelen is optioneel.\n• Waarom is mijn locatie globaal? Alleen je wijkgebied is openbaar. Deel een exact adres alleen in de chat als je dat wilt.\n• Wat is de demomodus? Voorbeeldgegevens alleen op je apparaat; maak een account om echt te verbinden.';
 
   @override
   String get aboutApp => 'Over de app';
@@ -1499,7 +1499,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String notifListingRepublishedBody(String title) {
-    return '\"$title\" is automatisch opnieuw geplaatst omdat wekelijks herhalen aanstaat.';
+    return '\"$title\" is automatisch opnieuw geplaatst omdat automatisch opnieuw plaatsen aanstaat.';
   }
 
   @override

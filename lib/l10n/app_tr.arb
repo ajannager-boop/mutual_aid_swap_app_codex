@@ -610,7 +610,7 @@
   "repeatWeeklyHint": "Süresi dolunca ilan aynı süreyle otomatik yeniden yayınlanır.",
   "notifListingRepublishedTitle": "İlanın yeniden yayınlandı",
   "previewYou": "Sen",
-  "notifListingRepublishedBody": "\"{title}\" haftalık tekrar açık olduğu için otomatik yeniden yayınlandı.",
+  "notifListingRepublishedBody": "\"{title}\" otomatik yeniden yayınlama açık olduğu için otomatik yeniden yayınlandı.",
   "@notifListingRepublishedBody": {
     "placeholders": {
       "title": {

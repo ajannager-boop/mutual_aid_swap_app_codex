@@ -1486,7 +1486,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notifListingRepublishedBody(String title) {
-    return '\"$title\" was republished automatically because weekly repeat is on.';
+    return '\"$title\" was republished automatically because auto-republish is on.';
   }
 
   @override

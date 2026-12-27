@@ -194,7 +194,7 @@
   "privacyBody": "Im Demo-Modus bleibt alles auf deinem Gerät und nichts wird an einen Server gesendet.\n\nMit einem Konto werden deine Daten in Google Firebase (Auth + Firestore) gespeichert. Deine E-Mail ist privat und nie auf deinem öffentlichen Profil sichtbar; gezeigt wird nur ein ungefähres Stadtteilgebiet, nie eine genaue Adresse oder Hausnummer — teile sie nur im Chat, wenn du möchtest.\n\nAngebote und Nachrichten anderer werden, wo unterstützt, auf deinem Gerät übersetzt. Deine Daten liegen in deinem Konto. Du kannst dein Konto in den Einstellungen löschen; die Löschung entfernt dein Profil, deine Angebote, Bewerbungen und gesendeten Nachrichten.",
   "helpFaq": "Hilfe & FAQ",
   "helpFaqSubtitle": "Häufige Fragen",
-  "helpFaqBody": "• Wie erstelle ich ein Angebot? Nutze „Neues Angebot“ auf dem Startbildschirm.\n• Was macht „Ich kann helfen“? Es sendet dein Interesse (mit optionaler Vorstellung). Die Eigentümerin/der Eigentümer kann mit einigen Personen chatten und wählt dann, wer den Platz bekommt — verfolge den Status unter Verbindungen.\n• Gruppe voll? Die Warteliste sichert deinen Platz in der Reihe; die Organisation kann dich kontaktieren, wenn ein Platz frei wird.\n• Wie schließe ich eine Hilfe ab? Tippe im Chat auf Abschließen; Bewerten ist optional.\n• Warum ist mein Standort ungefähr? Öffentlich ist nur dein Stadtteilgebiet. Teile eine genaue Adresse nur im Chat, wenn du möchtest.\n• Was ist der Demo-Modus? Beispieldaten nur auf deinem Gerät; erstelle ein Konto, um dich wirklich zu verbinden.",
+  "helpFaqBody": "• Wie erstelle ich ein Angebot? Nutze „Neues Angebot“ auf dem Startbildschirm.\n• Was macht „Ich kann helfen“? Es sendet dein Interesse (mit optionaler Vorstellung). Die Eigentümerin/der Eigentümer kann mit einigen Personen chatten und wählt dann, wer den Platz bekommt — verfolge den Status unter Verbindungen.\n• Gruppe voll? Du kommst auf die Warteliste; die Organisation kann dich kontaktieren, wenn ein Platz frei wird.\n• Wie schließe ich eine Hilfe ab? Tippe im Chat auf Abschließen; Bewerten ist optional.\n• Warum ist mein Standort ungefähr? Öffentlich ist nur dein Stadtteilgebiet. Teile eine genaue Adresse nur im Chat, wenn du möchtest.\n• Was ist der Demo-Modus? Beispieldaten nur auf deinem Gerät; erstelle ein Konto, um dich wirklich zu verbinden.",
   "aboutApp": "Über die App",
   "aboutBody": "Elver — Hilf mit, gleich in der Nähe\n\nEine Plattform für gegenseitige Hilfe in der Nachbarschaft. Bitte um Hilfe, biete an, was du kannst, und lass Freundlichkeit wachsen, wenn man sie teilt.",
   "durationDays": "{count, plural, =1{1 Tag} other{{count} Tage}}",
@@ -610,7 +610,7 @@
   "repeatWeeklyHint": "Nach Ablauf wird das Angebot automatisch mit derselben Laufzeit erneut veröffentlicht.",
   "notifListingRepublishedTitle": "Angebot erneut veröffentlicht",
   "previewYou": "Du",
-  "notifListingRepublishedBody": "\"{title}\" wurde automatisch erneut veröffentlicht, weil die wöchentliche Wiederholung aktiv ist.",
+  "notifListingRepublishedBody": "\"{title}\" wurde automatisch erneut veröffentlicht, weil die automatische Wiederveröffentlichung aktiv ist.",
   "@notifListingRepublishedBody": {
     "placeholders": {
       "title": {

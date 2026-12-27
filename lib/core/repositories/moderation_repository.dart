@@ -279,7 +279,7 @@ class ModerationRepository {
     String action = 'view',
   }) async {
     if (_demo || adminUid.isEmpty || targetId.isEmpty) return;
-    final ref = _db.collection('adminAccess').doc('${targetType}_$targetId');
+    final ref = _db.collection('adminAccess').doc('${adminUid}_${targetType}_$targetId');
     try {
       await ref.set({
         'adminUid': adminUid,

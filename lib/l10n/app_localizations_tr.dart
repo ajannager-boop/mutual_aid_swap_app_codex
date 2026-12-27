@@ -1490,7 +1490,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String notifListingRepublishedBody(String title) {
-    return '\"$title\" haftalık tekrar açık olduğu için otomatik yeniden yayınlandı.';
+    return '\"$title\" otomatik yeniden yayınlama açık olduğu için otomatik yeniden yayınlandı.';
   }
 
   @override

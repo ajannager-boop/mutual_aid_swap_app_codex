@@ -25,9 +25,7 @@ service cloud.firestore {
     // that specific listing/community context for that admin.
     function hasAdminGrant(key) {
       return isAdmin()
-        && exists(/databases/$(database)/documents/adminAccess/$(key))
-        && get(/databases/$(database)/documents/adminAccess/$(key))
-             .data.adminUid == request.auth.uid;
+        && exists(/databases/$(database)/documents/adminAccess/$(request.auth.uid + '_' + key));
     }
 
     // True when either user blocked the other. Rules-side exists()
@@ -376,14 +374,11 @@ service cloud.firestore {
               && (appData().ownerId == actor
                   || actorAppData().status in ['withdrawn', 'removed']))
             || (d.type == 'participant_removed'
-              && ((d.applicationId != ''
-                    && appData().ownerId == actor
-                    && appData().applicantId == userId
-                    && appData().requestId == d.listingId
-                    && appData().status == 'removed')
-                  || (d.applicationId == ''
-                    && listingData().ownerId == actor
-                    && !(userId in listingData().get('participants', [])))))
+              && d.applicationId != ''
+              && appData().ownerId == actor
+              && appData().applicantId == userId
+              && appData().requestId == d.listingId
+              && appData().status == 'removed')
             || (d.type == 'event_no_show'
               && appData().ownerId == actor
               && appData().applicantId == userId
@@ -541,7 +536,9 @@ service cloud.firestore {
                   || actor
                        in communityDoc(d.listingId).get('moderatorIds', []))
               && !(userId
-                     in communityDoc(d.listingId).get('memberIds', [])))
+                     in communityDoc(d.listingId).get('memberIds', []))
+              && notificationId == 'community_listing_removed_'
+                   + d.listingId + '_' + userId)
             // Ownership succession (owner deleting their account):
             // sent by the still-current owner to members before
             // the transfer write, deterministic id pinned so each
@@ -1934,7 +1931,8 @@ service cloud.firestore {
         && request.resource.data.targetId.size() > 0
         && isBoundedString(request.resource.data.get('communityId', ''), 200)
         && request.resource.data.action in ['view', 'deleteCommunity']
-        && key == request.resource.data.targetType + '_'
+        && key == request.auth.uid + '_'
+             + request.resource.data.targetType + '_'
              + request.resource.data.targetId
         && request.resource.data.createdAt == request.time
         && request.resource.data.lastAccessAt == request.time
@@ -1944,7 +1942,9 @@ service cloud.firestore {
         && resource.data.adminUid == request.auth.uid
         && request.resource.data.diff(resource.data)
              .affectedKeys().hasOnly(['lastAccessAt', 'reportId', 'action'])
-        && request.resource.data.lastAccessAt == request.time;
+        && request.resource.data.lastAccessAt == request.time
+        && (request.resource.data.action == 'deleteCommunity'
+            || reportMatches());
       allow delete: if false;
     }
 

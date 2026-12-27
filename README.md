@@ -14,10 +14,10 @@ Privacy: https://paylas-yardimlasma.web.app/privacy.html
 ## Features
 
 - **Listings**: requests and offers, 12 categories + 66 sub-skills,
-  capacity 1–20 (group activities), optional event date/time, weekly
-  auto-republish for offers/groups, up to 4 photos (compressed
-  on-device, EXIF stripped, first = cover), expiry with one-tap
-  republish, add group events to your calendar (.ics)
+  capacity 1–20 or unlimited for offers, separate group-activity
+  toggle (group chat), auto-republish on expiry, up to 4 photos
+  (compressed on-device, EXIF stripped, first = cover), expiry
+  with one-tap republish; dates go in the listing text
 - **Selection flow**: express interest with a short intro, owner chats
   with several people, selects up to capacity; others waitlist,
   withdraw anytime, spot-opened notifications

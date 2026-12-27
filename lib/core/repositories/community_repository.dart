@@ -454,6 +454,7 @@ class CommunityRepositoryImpl implements CommunityRepository {
           actorId: actorId,
           actorName: actorName,
           community: community,
+          dedupeKey: 'community_listing_removed_${communityId}_$uid',
         );
       } catch (_) {}
     }
