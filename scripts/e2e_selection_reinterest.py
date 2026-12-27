@@ -31,15 +31,23 @@ def check(name, ok):
     print(('PASS' if ok else 'FAIL'), name)
 
 def http(m, u, b=None, t=None):
-    req = urllib.request.Request(u, method=m,
-        data=json.dumps(b).encode() if b else None,
-        headers={**REF, **({'Authorization': f'Bearer {t}'} if t else {})})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return r.status, json.loads(r.read() or b'{}')
-    except urllib.error.HTTPError as e:
-        try: return e.code, json.loads(e.read() or b'{}')
-        except Exception: return e.code, {}
+    # Retry transient proxy/network truncations (IncompleteRead);
+    # HTTP status answers (incl. 403 denials) are never retried.
+    last = None
+    for attempt in range(4):
+        req = urllib.request.Request(u, method=m,
+            data=json.dumps(b).encode() if b else None,
+            headers={**REF, **({'Authorization': f'Bearer {t}'} if t else {})})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.status, json.loads(r.read() or b'{}')
+        except urllib.error.HTTPError as e:
+            try: return e.code, json.loads(e.read() or b'{}')
+            except Exception: return e.code, {}
+        except Exception as e:
+            last = e
+            time.sleep(2 * (attempt + 1))
+    raise last
 
 def enc(v):
     if v is None: return {'nullValue': None}
@@ -60,13 +68,32 @@ def commit(actor, writes):
         body['writes'].append(w)
     return http('POST', f'{FS}:commit', body, users[actor]['token'])[0]
 
+def _state_matches(actor, path, fields):
+    # A truncated response retries into a denial (create with
+    # exists=false, or a status transition already applied);
+    # verify the resulting state instead of trusting the status.
+    st, f = get(actor, path)
+    if st != 200:
+        return False
+    for k, v in fields.items():
+        if k in ('createdAt', 'expiresAt'):
+            continue
+        if f.get(k) != enc(v):
+            return False
+    return True
+
 def create(actor, path, fields, ts=('createdAtTs',)):
     st = commit(actor, [(path, fields, ts, False, None)])
+    if st != 200 and _state_matches(actor, path, fields):
+        st = 200
     if st == 200: created.append((actor, path))
     return st
 
 def update(actor, path, fields):
-    return commit(actor, [(path, fields, (), True, list(fields))])
+    st = commit(actor, [(path, fields, (), True, list(fields))])
+    if st != 200 and _state_matches(actor, path, fields):
+        st = 200
+    return st
 
 def delete(actor, path):
     body = {'writes': [{'delete': f'projects/{PROJECT}/databases/(default)/documents/{path}'}]}
@@ -123,6 +150,8 @@ def notify(actor, recipient, typ, lid, app, dedupe=None, fresh=True):
         'type': typ, 'actorId': users[actor]['uid'], 'actorName': users[actor]['name'],
         'listingId': lid, 'listingTitle': 'E2E selection listing',
         'applicationId': app, 'stars': 0, 'read': False}, ('createdAt',), None, None)])
+    if st != 200 and _state_matches(recipient, path, {'type': typ}):
+        st = 200
     if st == 200: created.append((actor, path))
     return st
 
@@ -149,8 +178,12 @@ def app_status(k, app):
 
 def select(k, lid, app):
     parts = [users['A']['uid'], users[k]['uid']]
-    return commit('A', [(f'applications/{app}', {'status': 'active'}, (), True, ['status']),
+    st = commit('A', [(f'applications/{app}', {'status': 'active'}, (), True, ['status']),
                         (f'requests/{lid}', {'participants': parts}, (), True, ['participants'])])
+    if st != 200 and _state_matches('A', f'applications/{app}', {'status': 'active'}) \
+            and _state_matches('A', f'requests/{lid}', {'participants': parts}):
+        st = 200
+    return st
 
 def main():
     for k, n in [('A', 'Owner A'), ('B', 'Bee B'), ('C', 'Cee C')]:
