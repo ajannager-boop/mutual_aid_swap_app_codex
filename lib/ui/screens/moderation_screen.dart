@@ -349,6 +349,32 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
       body: Column(
         children: [
           _buildMetrics(context),
+          StreamBuilder<List<Map<String, dynamic>>>(
+            stream:
+                ref.read(moderationRepositoryProvider).watchAdminAudit(),
+            builder: (context, snap) {
+              final entries = snap.data ?? const [];
+              if (entries.isEmpty) return const SizedBox.shrink();
+              return ExpansionTile(
+                title: Text(
+                    '${l10n.adminAuditTitle} (${entries.length})',
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w700)),
+                children: [
+                  for (final e in entries.take(20))
+                    ListTile(
+                      dense: true,
+                      title: Text(
+                          '${e['action']} · ${e['targetType']}/${e['targetId']}',
+                          style: const TextStyle(fontSize: 12)),
+                      subtitle: Text(
+                          'admin ${e['adminUid']} · report ${e['reportId']}',
+                          style: const TextStyle(fontSize: 11)),
+                    ),
+                ],
+              );
+            },
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: SegmentedButton<bool>(
@@ -604,19 +630,56 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
                                 spacing: 8,
                                 runSpacing: 4,
                                 children: [
-                                  if (listing != null)
+                                  if (report.listingId.isNotEmpty)
                                     OutlinedButton.icon(
                                       icon: const Icon(
                                           Icons.open_in_new_rounded,
                                           size: 16),
                                       label: Text(l10n.viewListing),
-                                      onPressed: () =>
-                                          Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) => RequestDetailScreen(
-                                              request: listing),
-                                        ),
-                                      ),
+                                      onPressed: () async {
+                                        // Report-based access: log
+                                        // the grant first, then the
+                                        // rules open this listing.
+                                        final repo = ref.read(
+                                            moderationRepositoryProvider);
+                                        await repo.grantAdminAccess(
+                                          adminUid: currentFirebaseUid(),
+                                          reportId: report.id,
+                                          targetType: 'listing',
+                                          targetId: report.listingId,
+                                          communityId:
+                                              listing?.communityId ??
+                                                  (report.scope ==
+                                                          'community'
+                                                      ? report.scopeId
+                                                      : ''),
+                                        );
+                                        if (report.scope == 'community' &&
+                                            report.scopeId.isNotEmpty) {
+                                          await repo.grantAdminAccess(
+                                            adminUid:
+                                                currentFirebaseUid(),
+                                            reportId: report.id,
+                                            targetType: 'community',
+                                            targetId: report.scopeId,
+                                            communityId: report.scopeId,
+                                          );
+                                        }
+                                        final fetched = listing ??
+                                            await repo.fetchListing(
+                                                report.listingId);
+                                        if (!context.mounted ||
+                                            fetched == null) {
+                                          return;
+                                        }
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                RequestDetailScreen(
+                                                    request: fetched),
+                                          ),
+                                        );
+                                      },
                                     ),
                                   OutlinedButton.icon(
                                     icon: const Icon(Icons.person_rounded,

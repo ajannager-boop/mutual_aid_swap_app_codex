@@ -1726,6 +1726,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get markAllRead => 'Alle als gelesen markieren';
 
   @override
+  String get deleteNotification => 'Benachrichtigung löschen';
+
+  @override
+  String get clearReadNotifications => 'Gelesene löschen';
+
+  @override
   String get themeLabel => 'Design';
 
   @override
@@ -1991,6 +1997,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get metricsTitle => 'Pilot-Kennzahlen';
+
+  @override
+  String get adminAuditTitle => 'Admin-Zugriffsprotokoll';
 
   @override
   String get metricsUsers => 'Nutzer';
@@ -2396,6 +2405,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get deleteCommunityBody =>
       'Dies löscht die Gemeinschaft und ihre Ankündigungen für alle. Angebote bleiben, verlieren aber ihre Gemeinschaftsmarkierung. Das kann nicht rückgängig gemacht werden.';
+
+  @override
+  String get deleteCommunityFailed =>
+      'Gemeinschaft konnte nicht gelöscht werden. Bitte erneut versuchen.';
 
   @override
   String get communitySaveFailed =>

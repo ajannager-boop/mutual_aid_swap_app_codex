@@ -71,8 +71,10 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
   void initState() {
     super.initState();
     final repo = ref.read(communityRepositoryProvider);
-    _isAdmin =
-        ref.read(moderationRepositoryProvider).isAdmin(communityUid());
+    // Admin identity is the real Firebase uid, never the demo uid.
+    _isAdmin = ref
+        .read(moderationRepositoryProvider)
+        .isAdmin(currentFirebaseUid());
     _communityStream = repo.watchCommunity(widget.communityId);
     _joinRequestsStream = repo.watchJoinRequests(widget.communityId);
     _announcementsStream = repo.watchAnnouncements(widget.communityId);
@@ -126,7 +128,8 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     }
   }
 
-  Future<void> _run(Future<void> Function() action) async {
+  Future<void> _run(Future<void> Function() action,
+      {String? errorText}) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
@@ -134,8 +137,8 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:
-              Text(AppLocalizations.of(context)!.communityJoinFailed)));
+          content: Text(errorText ??
+              AppLocalizations.of(context)!.communityJoinFailed)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -237,11 +240,22 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     );
     if (ok != true || !mounted) return;
     await _run(() async {
+      // Admin deleting someone else's community is audited.
+      if (!community.isOwner(_uid)) {
+        await ref.read(moderationRepositoryProvider).grantAdminAccess(
+              adminUid: currentFirebaseUid(),
+              reportId: '',
+              targetType: 'community',
+              targetId: community.id,
+              communityId: community.id,
+              action: 'deleteCommunity',
+            );
+      }
       await ref
           .read(communityRepositoryProvider)
           .deleteCommunity(community.id);
       if (mounted) Navigator.of(context).pop();
-    });
+    }, errorText: l10n.deleteCommunityFailed);
   }
 
   Widget _buildBody(BuildContext context, CommunityModel c) {

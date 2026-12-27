@@ -1706,6 +1706,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get markAllRead => 'Tümünü okundu işaretle';
 
   @override
+  String get deleteNotification => 'Bildirimi sil';
+
+  @override
+  String get clearReadNotifications => 'Okunanları temizle';
+
+  @override
   String get themeLabel => 'Tema';
 
   @override
@@ -1969,6 +1975,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get metricsTitle => 'Pilot metrikleri';
+
+  @override
+  String get adminAuditTitle => 'Yönetici erişim kaydı';
 
   @override
   String get metricsUsers => 'Kullanıcılar';
@@ -2373,6 +2382,10 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get deleteCommunityBody =>
       'Bu, topluluğu ve duyurularını herkes için siler. İlanlar kalır ama topluluk etiketi kalkar. Bu geri alınamaz.';
+
+  @override
+  String get deleteCommunityFailed =>
+      'Topluluk silinemedi. Lütfen tekrar dene.';
 
   @override
   String get communitySaveFailed =>

@@ -266,6 +266,65 @@ class ModerationRepository {
     await batch.commit();
   }
 
+  /// Report-based admin access: writes the adminAccess grant
+  /// (audit log entry) that unlocks reading this specific
+  /// reported listing/community context. Rules verify the report
+  /// references the target. Refreshes lastAccessAt on repeat.
+  Future<void> grantAdminAccess({
+    required String adminUid,
+    required String reportId,
+    required String targetType, // listing | community
+    required String targetId,
+    String communityId = '',
+    String action = 'view',
+  }) async {
+    if (_demo || adminUid.isEmpty || targetId.isEmpty) return;
+    final ref = _db.collection('adminAccess').doc('${targetType}_$targetId');
+    try {
+      await ref.set({
+        'adminUid': adminUid,
+        'reportId': reportId,
+        'targetType': targetType,
+        'targetId': targetId,
+        'communityId': communityId,
+        'action': action,
+        'createdAt': FieldValue.serverTimestamp(),
+        'lastAccessAt': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {
+      // Existing grant by this admin: refresh the audit stamp.
+      await ref.update({
+        'lastAccessAt': FieldValue.serverTimestamp(),
+        'reportId': reportId,
+        'action': action,
+      });
+    }
+  }
+
+  /// Audit log of admin accesses (moderation screen).
+  Stream<List<Map<String, dynamic>>> watchAdminAudit() {
+    if (_demo) return Stream.value(const []);
+    return _db
+        .collection('adminAccess')
+        .orderBy('lastAccessAt', descending: true)
+        .limit(100)
+        .snapshots()
+        .map((s) => s.docs.map((d) => {...d.data(), 'id': d.id}).toList());
+  }
+
+  /// Fetches one listing by id (after grantAdminAccess).
+  Future<RequestModel?> fetchListing(String listingId) async {
+    if (_demo) {
+      for (final r in DemoStore.instance.requests) {
+        if (r.id == listingId) return r;
+      }
+      return null;
+    }
+    final doc = await _db.collection('requests').doc(listingId).get();
+    if (!doc.exists) return null;
+    return RequestModel.fromJson(doc.data() ?? {}, id: doc.id);
+  }
+
   /// Removes a listing with its applications, chats and photo
   /// (moderation cascade; admin rules allow deleting all of it).
   Future<void> deleteListing(String listingId) async {

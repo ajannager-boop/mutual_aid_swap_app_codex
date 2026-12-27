@@ -3147,6 +3147,18 @@ abstract class AppLocalizations {
   /// **'Mark all read'**
   String get markAllRead;
 
+  /// No description provided for @deleteNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete notification'**
+  String get deleteNotification;
+
+  /// No description provided for @clearReadNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear read'**
+  String get clearReadNotifications;
+
   /// No description provided for @themeLabel.
   ///
   /// In en, this message translates to:
@@ -3602,6 +3614,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pilot metrics'**
   String get metricsTitle;
+
+  /// No description provided for @adminAuditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin access log'**
+  String get adminAuditTitle;
 
   /// No description provided for @metricsUsers.
   ///
@@ -4316,6 +4334,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This deletes the community and its announcements for everyone. Listings stay, but lose their community tag. This cannot be undone.'**
   String get deleteCommunityBody;
+
+  /// No description provided for @deleteCommunityFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Community could not be deleted. Please try again.'**
+  String get deleteCommunityFailed;
 
   /// No description provided for @communitySaveFailed.
   ///

@@ -1719,6 +1719,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get markAllRead => 'Alles als gelezen markeren';
 
   @override
+  String get deleteNotification => 'Melding verwijderen';
+
+  @override
+  String get clearReadNotifications => 'Gelezen wissen';
+
+  @override
   String get themeLabel => 'Thema';
 
   @override
@@ -1983,6 +1989,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get metricsTitle => 'Pilotcijfers';
+
+  @override
+  String get adminAuditTitle => 'Admin-toegangslog';
 
   @override
   String get metricsUsers => 'Gebruikers';
@@ -2388,6 +2397,10 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get deleteCommunityBody =>
       'Dit verwijdert de gemeenschap en haar aankondigingen voor iedereen. Vermeldingen blijven, maar verliezen hun gemeenschapstag. Dit kan niet ongedaan worden gemaakt.';
+
+  @override
+  String get deleteCommunityFailed =>
+      'Gemeenschap kon niet worden verwijderd. Probeer het opnieuw.';
 
   @override
   String get communitySaveFailed =>

@@ -15,6 +15,12 @@ abstract class NotificationRepository {
   /// alone must not clear the unread state.
   Future<void> markRead(String uid, String notificationId);
 
+  /// Delete one of the owner's notifications (swipe/menu).
+  Future<void> deleteNotification(String uid, String notificationId);
+
+  /// Delete all read notifications of the owner.
+  Future<void> clearReadNotifications(String uid);
+
   /// Remove a previously sent notification (withdrawn interest
   /// retracts the owner's "New interest" notice). Best-effort.
   Future<void> removeNotification(String recipientId, String notificationId);
@@ -63,6 +69,16 @@ class DemoNotificationRepository implements NotificationRepository {
   Future<void> removeNotification(
       String recipientId, String notificationId) async {
     _store.removeNotification(notificationId);
+  }
+
+  @override
+  Future<void> deleteNotification(String uid, String notificationId) async {
+    _store.removeNotification(notificationId);
+  }
+
+  @override
+  Future<void> clearReadNotifications(String uid) async {
+    _store.clearReadNotifications();
   }
 
   @override

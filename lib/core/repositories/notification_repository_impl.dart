@@ -97,6 +97,28 @@ class NotificationRepositoryImpl implements NotificationRepository {
   }
 
   @override
+  Future<void> deleteNotification(String uid, String notificationId) async {
+    if (uid.isEmpty || notificationId.isEmpty) return;
+    await _inbox(uid).doc(notificationId).delete();
+  }
+
+  @override
+  Future<void> clearReadNotifications(String uid) async {
+    if (uid.isEmpty) return;
+    while (true) {
+      final snap =
+          await _inbox(uid).where('read', isEqualTo: true).limit(100).get();
+      if (snap.docs.isEmpty) return;
+      final batch = _db.batch();
+      for (final doc in snap.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+      if (snap.docs.length < 100) return;
+    }
+  }
+
+  @override
   Future<void> removeNotification(
       String recipientId, String notificationId) async {
     if (recipientId.isEmpty || notificationId.isEmpty) return;

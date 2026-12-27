@@ -270,9 +270,33 @@ class CommunityRepositoryImpl implements CommunityRepository {
         await batch.commit();
       }
     } catch (_) {}
-    // Best-effort subcollection cleanup first (owner/mod delete
-    // rights cover it while the community still exists); the
-    // community delete itself must not be blocked by leftovers.
+    // Chat photo/file bytes live outside the community doc
+    // (chatPhotos/chatFiles, keyed by message id, never
+    // listable), so collect the media message ids before the
+    // messages themselves are deleted. Admin delete rights cover
+    // other people's media; owner/mod rights cover the rest.
+    try {
+      final messages =
+          await pagedDocs(_communities.doc(id).collection('messages'));
+      final media = messages.where((d) {
+        final kind = (d.data()['kind'] ?? 'text').toString();
+        return kind == 'photo' || kind == 'file';
+      }).toList();
+      for (var i = 0; i < media.length; i += 200) {
+        final batch = _db.batch();
+        for (final d in media.sublist(i, (i + 200).clamp(0, media.length))) {
+          final kind = (d.data()['kind'] ?? '').toString();
+          batch.delete(_db
+              .collection(kind == 'photo' ? 'chatPhotos' : 'chatFiles')
+              .doc(d.id));
+        }
+        await batch.commit();
+      }
+    } catch (_) {}
+    // Best-effort subcollection cleanup first (owner/mod/admin
+    // delete rights cover it while the community still exists);
+    // the community delete itself must not be blocked by
+    // leftovers.
     for (final sub in ['announcements', 'messages', 'joinRequests']) {
       try {
         final docs = await pagedDocs(_communities.doc(id).collection(sub));

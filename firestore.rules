@@ -17,6 +17,19 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
+    // Report-based admin access: admins do NOT see community-only
+    // content of communities they are not members of. Opening a
+    // reported item from the moderation queue first writes an
+    // adminAccess grant (the audit log entry: admin, report,
+    // target, timestamp); only then do the read rules below open
+    // that specific listing/community context for that admin.
+    function hasAdminGrant(key) {
+      return isAdmin()
+        && exists(/databases/$(database)/documents/adminAccess/$(key))
+        && get(/databases/$(database)/documents/adminAccess/$(key))
+             .data.adminUid == request.auth.uid;
+    }
+
     // True when either user blocked the other. Rules-side exists()
     // checks are not limited by the blocks subcollection read rule.
     function blockedEither(a, b) {
@@ -76,8 +89,16 @@ service cloud.firestore {
       return isSignedIn() && (
         !listingIsCommunityOnly(data)
         || data.ownerId == request.auth.uid
-        || isAdmin()
         || isCommunityMemberOf(data.get('communityId', '')));
+    }
+
+    // Id-aware variant: a reported listing (or its community
+    // context) opens for the admin who logged the access grant.
+    function canReadListing(id, data) {
+      return canReadListingData(data)
+        || hasAdminGrant('listing_' + id)
+        || (data.get('communityId', '') != ''
+            && hasAdminGrant('community_' + data.get('communityId', '')));
     }
 
     // Approximate-location privacy, enforced server-side: stored
@@ -547,6 +568,12 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data)
                .affectedKeys().hasOnly(['read'])
           && request.resource.data.read == true;
+        // Owner deletes own notifications (swipe/menu/clear read);
+        // the actor may retract their own event (withdrawn
+        // interest removes the owner's notice).
+        allow delete: if isSignedIn()
+          && (resource == null || isOwner(userId)
+              || resource.data.actorId == request.auth.uid);
       }
 
       // Admin warnings: moderators create/read/delete, the warned
@@ -655,7 +682,7 @@ service cloud.firestore {
       // Get: single-document visibility (fail-closed: a legacy
       // tagged doc without a visibility field is community-only;
       // only explicit public / untagged docs are public).
-      allow get: if canReadListingData(resource.data);
+      allow get: if canReadListing(requestId, resource.data);
       // List: split allows so each feed query can prove
       // readability from its constraints (rules are not
       // filters): public query, legacy no-community query,
@@ -669,7 +696,6 @@ service cloud.firestore {
         && resource.data.communityId == '';
       allow list: if isSignedIn()
         && resource.data.ownerId == request.auth.uid;
-      allow list: if isAdmin();
       allow list: if isCommunityMemberOf(resource.data.communityId);
       allow create: if isSignedIn() && !isBanned()
         && validListing(request.resource.data)
@@ -827,7 +853,8 @@ service cloud.firestore {
             || listing().ownerId == request.auth.uid
             || isCommunityMemberOf(listing().get('communityId', ''));
         }
-        allow read: if (isParticipant() && communityGate()) || isAdmin();
+        allow read: if (isParticipant() && communityGate())
+          || hasAdminGrant('listing_' + requestId);
         allow create: if isParticipant() && communityGate() && !isBanned()
           && request.resource.data.keys().hasOnly([
                'applicationId', 'senderId', 'senderName', 'text',
@@ -899,7 +926,7 @@ service cloud.firestore {
           .data.ownerId;
       }
       // Community-only listing photos are members-only too.
-      allow get: if canReadListingData(
+      allow get: if canReadListing(requestId,
         get(/databases/$(database)/documents/requests/$(requestId)).data);
       allow list: if false;
       allow create, update: if isSignedIn() && !isBanned()
@@ -1191,7 +1218,9 @@ service cloud.firestore {
             && isCommunityMemberOf(data.scopeId))
         );
       }
-      allow get: if photoReader(resource.data) || isAdmin();
+      allow get: if photoReader(resource.data)
+        || hasAdminGrant('community_' + resource.data.scopeId)
+        || hasAdminGrant('listing_' + resource.data.scopeId);
       allow list: if false;
       allow create: if photoParty(request.resource.data)
         && !isBanned()
@@ -1271,7 +1300,9 @@ service cloud.firestore {
             && isCommunityMemberOf(data.scopeId))
         );
       }
-      allow get: if fileReader(resource.data) || isAdmin();
+      allow get: if fileReader(resource.data)
+        || hasAdminGrant('community_' + resource.data.scopeId)
+        || hasAdminGrant('listing_' + resource.data.scopeId);
       allow list: if false;
       allow create: if fileParty(request.resource.data)
         && !isBanned()
@@ -1574,7 +1605,8 @@ service cloud.firestore {
             || resource.data.ownerId == request.auth.uid || isAdmin());
 
       match /announcements/{announcementId} {
-        allow read: if isCommunityMember() || isAdmin();
+        allow read: if isCommunityMember()
+          || hasAdminGrant('community_' + communityId);
         allow create: if isCommunityOwnerOrMod() && !isBanned()
           && request.resource.data.keys().hasOnly([
                'authorId', 'authorName', 'title', 'body',
@@ -1663,7 +1695,8 @@ service cloud.firestore {
       // and delete any message (moderation), senders their own.
       // Report/block reuse the shared reports/blocks paths.
       match /messages/{messageId} {
-        allow read: if isCommunityMemberOf(communityId) || isAdmin();
+        allow read: if isCommunityMemberOf(communityId)
+          || hasAdminGrant('community_' + communityId);
         allow create: if isCommunityMemberOf(communityId) && !isBanned()
           && request.resource.data.keys().hasOnly([
                'applicationId', 'senderId', 'senderName', 'text',
@@ -1702,6 +1735,51 @@ service cloud.firestore {
     // Moderator allowlist: readable by the moderator themselves
     // (so the app can show the moderation screen), writable only
     // from the Firebase console.
+    // Admin access grants = audit log. Created by an admin when
+    // opening reported non-member community content (report must
+    // exist and reference the target) or when deleting a
+    // community for moderation/cleanup (action deleteCommunity,
+    // no report needed). Only admins read the log; entries are
+    // immutable except lastAccessAt refresh by the same admin.
+    match /adminAccess/{key} {
+      function reportMatches() {
+        return exists(/databases/$(database)/documents/reports/$(request.resource.data.reportId))
+          && (get(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.get('listingId', '')
+                == request.resource.data.targetId
+              || get(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.get('targetId', '')
+                == request.resource.data.targetId
+              || get(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.get('scopeId', '')
+                == request.resource.data.targetId
+              || get(/databases/$(database)/documents/reports/$(request.resource.data.reportId)).data.get('scopeId', '')
+                == request.resource.data.get('communityId', ''));
+      }
+      allow get, list: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+             'adminUid', 'reportId', 'targetType', 'targetId',
+             'communityId', 'action', 'createdAt', 'lastAccessAt'])
+        && request.resource.data.adminUid == request.auth.uid
+        && isBoundedString(request.resource.data.get('reportId', ''), 300)
+        && request.resource.data.targetType
+             in ['listing', 'community', 'message', 'photo']
+        && isBoundedString(request.resource.data.targetId, 200)
+        && request.resource.data.targetId.size() > 0
+        && isBoundedString(request.resource.data.get('communityId', ''), 200)
+        && request.resource.data.action in ['view', 'deleteCommunity']
+        && key == request.resource.data.targetType + '_'
+             + request.resource.data.targetId
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.lastAccessAt == request.time
+        && (request.resource.data.action == 'deleteCommunity'
+            || reportMatches());
+      allow update: if isAdmin()
+        && resource.data.adminUid == request.auth.uid
+        && request.resource.data.diff(resource.data)
+             .affectedKeys().hasOnly(['lastAccessAt', 'reportId', 'action'])
+        && request.resource.data.lastAccessAt == request.time;
+      allow delete: if false;
+    }
+
     match /admins/{uid} {
       allow get: if isOwner(uid) || isAdmin();
       allow list, write: if false;

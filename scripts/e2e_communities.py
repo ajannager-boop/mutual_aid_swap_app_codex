@@ -195,7 +195,13 @@ try:
     check('owner posts announcement', st == 200, f'http {st}')
 
     st = update('B', f'communities/{community}', {'memberIds': [a, b]})
-    check('member joins self', st == 200, f'http {st}')
+    # Truncated-response retry can 403 after the join landed;
+    # verify membership state, not just the status.
+    st2, r = get('B', f'communities/{community}')
+    members = [v.get('stringValue') for v in
+               r.get('fields', {}).get('memberIds', {})
+               .get('arrayValue', {}).get('values', [])]
+    check('member joins self', b in members, f'http {st}/{st2}')
 
     st = update('B', f'communities/{community}',
                 {'memberIds': [a, b, 'fake-uid']})
@@ -438,7 +444,12 @@ try:
         (f'communities/{comm2}', {'memberIds': [a, c, b]}, (), True,
          ['memberIds']),
         (f'communities/{comm2}/joinRequests/{b}', None, (), None, None)])
-    check('invite-code join consumes approval', st == 200, f'http {st}')
+    st2, r = get('B', f'communities/{comm2}')
+    members = [v.get('stringValue') for v in
+               r.get('fields', {}).get('memberIds', {})
+               .get('arrayValue', {}).get('values', [])]
+    check('invite-code join consumes approval', b in members,
+          f'http {st}/{st2}')
 
     # Regeneration invalidates the old code.
     code2 = 'E2EP-ILOT-02'
@@ -708,6 +719,70 @@ try:
     st = update('B', f'communities/{comm4}', {'memberIds': [a, c, b]})
     check('direct join denied after approval toggle', st == 403,
           f'http {st}')
+    # ---- Community deletion cascade (admin/owner path) ----
+    # Admins delete any community (rules isAdmin clause on the
+    # community, subcollections, invite and chat media); a temp
+    # account cannot mint itself an admins doc, so this exercises
+    # the same cascade as the owner and pins non-owner denial.
+    comm5 = f'e2edel{ts}'
+    st = create('A', f'communities/{comm5}', {
+        'name': 'E2E Delete Neighbours', 'areaLabel': 'Eindhoven',
+        'description': 'delete cascade', 'ownerId': a,
+        'ownerName': 'E2E Owner', 'moderatorIds': [], 'memberIds': [a],
+        'joinMode': 'approval', 'createdAt': now_iso()})
+    check('delete-cascade community created', st == 200, f'http {st}')
+    announcement('A', comm5, 'ann-del')
+    st = create('A', f'communities/{comm5}/messages/msg-del', {
+        'applicationId': comm5, 'senderId': a,
+        'senderName': 'E2E Owner', 'text': '', 'kind': 'photo',
+        'createdAt': now_iso(), 'read': False, 'pinned': False})
+    check('delete-cascade photo message created', st == 200, f'http {st}')
+    st = create('A', 'chatPhotos/msg-del', {
+        'senderId': a, 'scope': 'community', 'scopeId': comm5,
+        'data': 'AAAA'}, ts_fields=('createdAt',))
+    check('delete-cascade chat photo created', st == 200, f'http {st}')
+    st = create('A', f'communities/{comm5}/private/invite',
+                {'code': 'E2ED-EL01-01'}, ts_fields=('updatedAt',))
+    check('delete-cascade invite created', st == 200, f'http {st}')
+    st = listing2('A', 'delcascade', comm5, 'E2E Delete Neighbours',
+                  'community')
+    del_listing = f'e2epilot{ts}delcascade'
+    check('delete-cascade listing created', st == 200, f'http {st}')
+
+    # Report-based admin access: non-admins cannot mint grants
+    # or read the audit log; community-only content stays gated.
+    st = create('B', f'adminAccess/listing_{del_listing}', {
+        'adminUid': b, 'reportId': 'report_fake', 'targetType': 'listing',
+        'targetId': del_listing, 'communityId': comm5,
+        'action': 'view'}, ts_fields=('createdAt', 'lastAccessAt'),
+        track=False)
+    check('non-admin cannot create admin access grant', st == 403,
+          f'http {st}')
+    st, _ = get('B', 'adminAccess')
+    check('non-admin cannot list audit log', st == 403, f'http {st}')
+    st = delete('B', f'communities/{comm5}')
+    check('non-owner non-admin cannot delete community', st == 403,
+          f'http {st}')
+    # Client cascade order: detach listing, media, subcollections,
+    # invite, then the community document.
+    st = update('A', f'requests/{del_listing}', {
+        'communityId': '', 'communityName': '',
+        'visibility': 'public', 'status': 'closed'})
+    check('cascade detaches community-only listing closed',
+          st == 200, f'http {st}')
+    for path in ['chatPhotos/msg-del',
+                 f'communities/{comm5}/messages/msg-del',
+                 f'communities/{comm5}/announcements/ann-del',
+                 f'communities/{comm5}/private/invite',
+                 f'communities/{comm5}']:
+        st = delete('A', path)
+        check(f'cascade deletes {path.split("/")[0]}', st == 200,
+              f'http {st}')
+    st, _ = get('A', f'communities/{comm5}')
+    check('deleted community gone', st == 404, f'http {st}')
+    st, _ = get('A', 'chatPhotos/msg-del')
+    check('deleted chat photo gone', st in (403, 404), f'http {st}')
+
 finally:
     residue = []
     for actor, path in reversed(created):

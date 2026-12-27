@@ -357,6 +357,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 ref.read(notificationRepositoryProvider).markAllRead(_uid),
             child: Text(AppLocalizations.of(context)!.markAllRead),
           ),
+          IconButton(
+            tooltip: AppLocalizations.of(context)!.clearReadNotifications,
+            icon: const Icon(Icons.cleaning_services_rounded),
+            onPressed: () => ref
+                .read(notificationRepositoryProvider)
+                .clearReadNotifications(_uid),
+          ),
         ],
       ),
       body: StreamBuilder<List<AppNotification>>(
@@ -390,7 +397,24 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             itemBuilder: (ctx, i) {
               final n = list[i];
               final rendered = _render(n);
-              return Padding(
+              return Dismissible(
+                key: ValueKey('notif-${n.id}'),
+                direction: DismissDirection.endToStart,
+                background: Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.only(right: 20),
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFC62828),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                  ),
+                  child: const Icon(Icons.delete_rounded,
+                      color: Colors.white),
+                ),
+                onDismissed: (_) => ref
+                    .read(notificationRepositoryProvider)
+                    .deleteNotification(_uid, n.id),
+                child: Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Material(
                   color: surface,
@@ -398,6 +422,25 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(AppRadius.lg),
                     onTap: () => _open(n),
+                    onLongPress: () async {
+                      final l10n = AppLocalizations.of(context)!;
+                      final choice = await showModalBottomSheet<String>(
+                        context: context,
+                        builder: (ctx) => SafeArea(
+                          child: ListTile(
+                            leading: const Icon(Icons.delete_rounded,
+                                color: Color(0xFFC62828)),
+                            title: Text(l10n.deleteNotification),
+                            onTap: () => Navigator.pop(ctx, 'delete'),
+                          ),
+                        ),
+                      );
+                      if (choice == 'delete') {
+                        await ref
+                            .read(notificationRepositoryProvider)
+                            .deleteNotification(_uid, n.id);
+                      }
+                    },
                     child: Container(
                       padding: const EdgeInsets.all(14),
                       child: Row(
@@ -462,6 +505,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       ),
                     ),
                   ),
+                ),
                 ),
               );
             },

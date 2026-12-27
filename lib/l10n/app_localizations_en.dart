@@ -1703,6 +1703,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get markAllRead => 'Mark all read';
 
   @override
+  String get deleteNotification => 'Delete notification';
+
+  @override
+  String get clearReadNotifications => 'Clear read';
+
+  @override
   String get themeLabel => 'Theme';
 
   @override
@@ -1965,6 +1971,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get metricsTitle => 'Pilot metrics';
+
+  @override
+  String get adminAuditTitle => 'Admin access log';
 
   @override
   String get metricsUsers => 'Users';
@@ -2369,6 +2378,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteCommunityBody =>
       'This deletes the community and its announcements for everyone. Listings stay, but lose their community tag. This cannot be undone.';
+
+  @override
+  String get deleteCommunityFailed =>
+      'Community could not be deleted. Please try again.';
 
   @override
   String get communitySaveFailed =>

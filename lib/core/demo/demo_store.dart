@@ -2509,6 +2509,12 @@ class DemoStore {
     _notify();
   }
 
+  void clearReadNotifications() {
+    notifications.removeWhere((n) => n.read);
+    _persistNotifications();
+    _notify();
+  }
+
   int get unreadNotifications => notifications.where((n) => !n.read).length;
 
   void markNotificationRead(String id) {
