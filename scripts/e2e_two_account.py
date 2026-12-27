@@ -296,11 +296,13 @@ try:
         'ownerId': users['A']['uid'], 'ownerName': 'E2E Owner', 'ownerVerified': False,
         'title': 'E2E expired listing', 'description': 'expiry notice test',
         'offerCategory': 'food', 'subcategory': 'grocery_shopping', 'kind': 'request',
-        'status': 'expired', 'locationLabel': 'Eindhoven', 'countryCode': 'NL',
+        'status': 'open', 'locationLabel': 'Eindhoven', 'countryCode': 'NL',
         'city': 'Eindhoven', 'latitude': 51.44, 'longitude': 5.48,
-        'rewardNote': '', 'createdAt': now_iso(-20), 'expiresAt': now_iso(-6),
+        'rewardNote': '', 'createdAt': now_iso(-20), 'expiresAt': now_iso(1),
         'capacity': 1, 'participants': [users['A']['uid']]})
-    check('A creates expired listing', st == 200, f'http {st}')
+    check('A creates soon-expired listing', st == 200, f'http {st}')
+    st = update_doc('A', f'requests/{req_exp}', {'status': 'expired'})
+    check('A expires own listing', st == 200, f'http {st}')
     exp_id = f'exp_{req_exp}_123'
     st = notify('A', users['A']['uid'], exp_id, {
         'type': 'listing_expired', 'actorId': users['A']['uid'], 'actorName': 'E2E Owner',
