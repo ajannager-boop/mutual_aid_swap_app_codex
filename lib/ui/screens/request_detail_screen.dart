@@ -56,9 +56,19 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     _favorites =
         ref.read(personalRepositoryProvider).watchFavorites(_myUid);
     _ratings = RatingRepository.create().watchRatingsFor(request.ownerId);
-    _community = ref
-        .read(communityRepositoryProvider)
-        .watchCommunity(request.communityId);
+    // Only the membership gate below needs the community stream.
+    // Public listings carry communityId '' and the live Firestore
+    // repository throws synchronously on doc('') — watching
+    // unconditionally crashed every public listing detail in
+    // live mode (2026-12-27 broken-heart screen); the tolerant
+    // demo repository hid it from widget tests.
+    _community = (request.isCommunityOnly &&
+            request.ownerId != _myUid &&
+            request.communityId.isNotEmpty)
+        ? ref
+            .read(communityRepositoryProvider)
+            .watchCommunity(request.communityId)
+        : Stream<CommunityModel?>.value(null);
   }
 
   @override

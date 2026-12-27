@@ -190,6 +190,9 @@ class CommunityRepositoryImpl implements CommunityRepository {
 
   @override
   Stream<CommunityModel?> watchCommunity(String id) {
+    // doc('') throws ArgumentError synchronously; an empty id
+    // (public listing, no community) simply has no community.
+    if (id.isEmpty) return Stream<CommunityModel?>.value(null);
     return _communities.doc(id).snapshots().map((doc) => doc.exists
         ? CommunityModel.fromJson(doc.data() ?? {}, id: doc.id)
         : null);

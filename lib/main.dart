@@ -27,11 +27,32 @@ Future<void> main() async {
     debugPrint('Uncaught async error: $error');
     return true;
   };
-  ErrorWidget.builder = (details) => const Material(
+  // Calm placeholder, but not a dead end: when this subtree sits
+  // inside a Navigator, offer a way back instead of only the icon
+  // (2026-12-27: a whole-screen crash left no exit but reload).
+  ErrorWidget.builder = (details) => Material(
         child: Center(
           child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Icon(Icons.heart_broken_outlined, size: 40),
+            padding: const EdgeInsets.all(24),
+            child: Builder(
+              builder: (context) {
+                final navigator = Navigator.maybeOf(context);
+                final canGoBack = navigator?.canPop() ?? false;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.heart_broken_outlined, size: 40),
+                    if (canGoBack) ...[
+                      const SizedBox(height: 16),
+                      IconButton.filledTonal(
+                        icon: const Icon(Icons.arrow_back_rounded),
+                        onPressed: () => navigator!.maybePop(),
+                      ),
+                    ],
+                  ],
+                );
+              },
+            ),
           ),
         ),
       );
