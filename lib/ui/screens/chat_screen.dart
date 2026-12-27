@@ -101,8 +101,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           .read(personalRepositoryProvider)
           .markRead(_uid, widget.application.id);
       if (DemoStore.instance.presenceEnabled) {
-        ref.read(messageRepositoryProvider).markChatReadPresence(
-            widget.application.id, _uid, _myName);
+        ref
+            .read(messageRepositoryProvider)
+            .markChatReadPresence(widget.application.id, _uid, _myName);
       }
     });
   }
@@ -163,9 +164,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         .watchApplications(_uid)
         .first;
     final mine = apps.where((a) => a.requestId == widget.request.id);
-    final active = mine.where((a) => a.status == ApplicationStatus.active).length;
-    if (widget.request.capacity > 0 &&
-        active >= widget.request.capacity) {
+    final active =
+        mine.where((a) => a.status == ApplicationStatus.active).length;
+    if (widget.request.capacity > 0 && active >= widget.request.capacity) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.groupFull)));
@@ -192,11 +193,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           applicationId: widget.application.id,
         );
     var movedToWaitlist = false;
-    if (widget.request.capacity > 0 &&
-        active + 1 >= widget.request.capacity) {
+    if (widget.request.capacity > 0 && active + 1 >= widget.request.capacity) {
       for (final other in mine.where((a) =>
           a.id != widget.application.id &&
-          (a.status == ApplicationStatus.pending || a.status == ApplicationStatus.chatting))) {
+          (a.status == ApplicationStatus.pending ||
+              a.status == ApplicationStatus.chatting))) {
         movedToWaitlist = true;
         await ref
             .read(applicationRepositoryProvider)
@@ -235,8 +236,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           .listen((list) {
         if (mounted) setState(() => _presence = list);
       }, onError: (_) {});
-      ref.read(messageRepositoryProvider).markChatReadPresence(
-          widget.application.id, _uid, _myName);
+      ref
+          .read(messageRepositoryProvider)
+          .markChatReadPresence(widget.application.id, _uid, _myName);
     }
     _controller.addListener(() {
       if (DemoStore.instance.presenceEnabled && _canWrite) {
@@ -478,7 +480,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         );
   }
 
-
   String get _myDisplayName =>
       currentFirebaseUser()?.displayName ?? DemoStore.instance.profileName;
 
@@ -551,8 +552,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               onPressed: () => Navigator.pop(ctx, false),
               child: Text(l10n.commonCancel)),
           FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(title)),
+              onPressed: () => Navigator.pop(ctx, true), child: Text(title)),
         ],
       ),
     );
@@ -570,9 +570,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _respondReopen(bool accept) async {
     final l10n = AppLocalizations.of(context)!;
     try {
-      await ref.read(applicationRepositoryProvider).respondChatReopen(
-          widget.application.id, _uid,
-          accept: accept);
+      await ref
+          .read(applicationRepositoryProvider)
+          .respondChatReopen(widget.application.id, _uid, accept: accept);
       await _notifyReopen(accept
           ? NotificationType.chatReopenAccepted
           : NotificationType.chatReopenDeclined);
@@ -671,9 +671,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ? l10n.chatReopenRequestSent
                 : state == ChatReopenState.requested
                     ? l10n.chatReopenIncoming(
-                        _partnerName.isEmpty
-                            ? l10n.userFallback
-                            : _partnerName)
+                        _partnerName.isEmpty ? l10n.userFallback : _partnerName)
                     : state == ChatReopenState.declined && !canAsk
                         ? l10n.chatReopenDeclinedNote
                         : l10n.chatArchiveNote,
@@ -836,45 +834,45 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               button: true,
               label: _partnerName.isEmpty
                   ? AppLocalizations.of(context)!.chat
-                  : AppLocalizations.of(context)!
-                      .chatWithPartner(_partnerName),
+                  : AppLocalizations.of(context)!.chatWithPartner(_partnerName),
               child: GestureDetector(
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => PublicProfileScreen(
-                      uid: _otherUid, fallbackName: _partnerName),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => PublicProfileScreen(
+                        uid: _otherUid, fallbackName: _partnerName),
+                  ),
                 ),
-              ),
-              child: Text(
-                _partnerName.isEmpty
-                    ? AppLocalizations.of(context)!.chat
-                    : AppLocalizations.of(context)!
-                        .chatWithPartner(_partnerName),
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+                child: Text(
+                  _partnerName.isEmpty
+                      ? AppLocalizations.of(context)!.chat
+                      : AppLocalizations.of(context)!
+                          .chatWithPartner(_partnerName),
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w700),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
             Semantics(
               button: true,
               label: '${widget.request.title} · ${_statusLine(context)}',
               child: GestureDetector(
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => RequestDetailScreen(request: widget.request),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        RequestDetailScreen(request: widget.request),
+                  ),
                 ),
-              ),
-              child: Text(
-                '${widget.request.title} · ${_statusLine(context)}',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.primaryOf(context),
+                child: Text(
+                  '${widget.request.title} · ${_statusLine(context)}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: AppColors.primaryOf(context),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
               ),
             ),
           ],
@@ -926,8 +924,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   requestedAt: _app.chatReopenRequestedAt,
                 );
                 return [
-                  if (state == ChatReopenState.requested &&
-                      !requestedByMe) ...[
+                  if (state == ChatReopenState.requested && !requestedByMe) ...[
                     PopupMenuItem(
                       value: 'accept',
                       enabled: !_otherBlocked,
@@ -945,15 +942,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         title: Text(l10n.chatReopenDecline),
                       ),
                     ),
-                  ] else if (canAsk &&
-                      state != ChatReopenState.requested)
+                  ] else if (canAsk && state != ChatReopenState.requested)
                     PopupMenuItem(
                       value: 'request',
                       enabled: !_otherBlocked,
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading:
-                            const Icon(Icons.chat_bubble_outline_rounded),
+                        leading: const Icon(Icons.chat_bubble_outline_rounded),
                         title: Text(l10n.chatMessageAgain),
                       ),
                     ),
@@ -1058,65 +1053,65 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             hint: AppLocalizations.of(context)!
                                 .messageActionsHint,
                             child: GestureDetector(
-                            onLongPress: () => showMessageActions(
-                              context,
-                              message: m,
-                              listingId: widget.request.id,
-                              reporterId: _uid,
-                              scope: 'application',
-                              scopeId: widget.application.id,
-                            ),
-                            child: Container(
-                              margin: const EdgeInsets.only(bottom: 10),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 10),
-                              constraints: BoxConstraints(
-                                maxWidth:
-                                    MediaQuery.of(context).size.width * 0.75,
+                              onLongPress: () => showMessageActions(
+                                context,
+                                message: m,
+                                listingId: widget.request.id,
+                                reporterId: _uid,
+                                scope: 'application',
+                                scopeId: widget.application.id,
                               ),
-                              decoration: BoxDecoration(
-                                color: mine ? AppColors.primary : surface,
-                                borderRadius: BorderRadius.only(
-                                  topLeft: const Radius.circular(18),
-                                  topRight: const Radius.circular(18),
-                                  bottomLeft: Radius.circular(mine ? 18 : 4),
-                                  bottomRight: Radius.circular(mine ? 4 : 18),
+                              child: Container(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 10),
+                                constraints: BoxConstraints(
+                                  maxWidth:
+                                      MediaQuery.of(context).size.width * 0.75,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: mine ? AppColors.primary : surface,
+                                  borderRadius: BorderRadius.only(
+                                    topLeft: const Radius.circular(18),
+                                    topRight: const Radius.circular(18),
+                                    bottomLeft: Radius.circular(mine ? 18 : 4),
+                                    bottomRight: Radius.circular(mine ? 4 : 18),
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (m.isPhoto)
+                                      ChatPhotoBubble(messageId: m.id)
+                                    else if (m.isFile)
+                                      ChatFileBubble(message: m, mine: mine)
+                                    else if (!mine &&
+                                        DemoStore.instance.translateMessages)
+                                      TranslatableText(
+                                        key: ValueKey('tr-${m.id}'),
+                                        original: m.text,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          height: 1.35,
+                                          color: text,
+                                        ),
+                                        mutedColor: muted,
+                                      )
+                                    else
+                                      LinkifiedText(
+                                        text: m.text,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          height: 1.35,
+                                          color: mine ? Colors.white : text,
+                                        ),
+                                        linkColor: mine
+                                            ? Colors.white
+                                            : AppColors.primary,
+                                      ),
+                                  ],
                                 ),
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (m.isPhoto)
-                                    ChatPhotoBubble(messageId: m.id)
-                                  else if (m.isFile)
-                                    ChatFileBubble(message: m, mine: mine)
-                                  else if (!mine &&
-                                      DemoStore.instance.translateMessages)
-                                    TranslatableText(
-                                      key: ValueKey('tr-${m.id}'),
-                                      original: m.text,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        height: 1.35,
-                                        color: text,
-                                      ),
-                                      mutedColor: muted,
-                                    )
-                                  else
-                                    LinkifiedText(
-                                      text: m.text,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        height: 1.35,
-                                        color: mine ? Colors.white : text,
-                                      ),
-                                      linkColor: mine
-                                          ? Colors.white
-                                          : AppColors.primary,
-                                    ),
-                                ],
-                              ),
-                            ),
                             ),
                           ),
                         ),
@@ -1124,8 +1119,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             mine &&
                             i == list.length - 1)
                           SeenLine(
-                            seenBy: seenByCount(
-                                _presence, _uid, m.createdAt),
+                            seenBy: seenByCount(_presence, _uid, m.createdAt),
                           ),
                       ],
                     );
@@ -1186,18 +1180,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     // disabled, not just be disabled.
                     opacity: _canWrite ? 1 : 0.35,
                     child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      gradient: AppColors.heroGradient,
-                      shape: BoxShape.circle,
-                    ),
-                    child: IconButton(
-                      tooltip: AppLocalizations.of(context)!.sendMessage,
-                      icon: const Icon(Icons.send_rounded,
-                          color: Colors.white, size: 20),
-                      onPressed: _canWrite ? _send : null,
-                    ),
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        gradient: AppColors.heroGradient,
+                        shape: BoxShape.circle,
+                      ),
+                      child: IconButton(
+                        tooltip: AppLocalizations.of(context)!.sendMessage,
+                        icon: const Icon(Icons.send_rounded,
+                            color: Colors.white, size: 20),
+                        onPressed: _canWrite ? _send : null,
+                      ),
                     ),
                   ),
                 ],

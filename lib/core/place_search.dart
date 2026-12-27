@@ -90,13 +90,42 @@ List<String> placeSearchQueryVariants(String query, {String cityHint = ''}) {
 /// key, so apostrophe variants compare equal.
 String normalizePlaceName(String value) {
   const diacritics = {
-    'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a',
-    'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e',
-    'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i', 'ı': 'i',
-    'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
-    'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u',
-    'ý': 'y', 'ÿ': 'y', 'ñ': 'n', 'ç': 'c', 'ş': 's', 'ğ': 'g',
-    'ß': 'ss', 'æ': 'ae', 'œ': 'oe', 'ø': 'o', 'đ': 'd', 'ł': 'l',
+    'à': 'a',
+    'á': 'a',
+    'â': 'a',
+    'ã': 'a',
+    'ä': 'a',
+    'å': 'a',
+    'è': 'e',
+    'é': 'e',
+    'ê': 'e',
+    'ë': 'e',
+    'ì': 'i',
+    'í': 'i',
+    'î': 'i',
+    'ï': 'i',
+    'ı': 'i',
+    'ò': 'o',
+    'ó': 'o',
+    'ô': 'o',
+    'õ': 'o',
+    'ö': 'o',
+    'ù': 'u',
+    'ú': 'u',
+    'û': 'u',
+    'ü': 'u',
+    'ý': 'y',
+    'ÿ': 'y',
+    'ñ': 'n',
+    'ç': 'c',
+    'ş': 's',
+    'ğ': 'g',
+    'ß': 'ss',
+    'æ': 'ae',
+    'œ': 'oe',
+    'ø': 'o',
+    'đ': 'd',
+    'ł': 'l',
   };
   final buffer = StringBuffer();
   for (final ch in value.toLowerCase().split('')) {
@@ -145,10 +174,8 @@ String _text(dynamic v) => (v ?? '').toString().trim();
     return '';
   }
 
-  final neighbourhood =
-      firstOf(['neighbourhood', 'quarter', 'residential']);
-  final district =
-      firstOf(['suburb', 'city_district', 'district', 'borough']);
+  final neighbourhood = firstOf(['neighbourhood', 'quarter', 'residential']);
+  final district = firstOf(['suburb', 'city_district', 'district', 'borough']);
 
   final wanted = normalizePlaceName(query.split(',').first);
   bool matches(String v) =>

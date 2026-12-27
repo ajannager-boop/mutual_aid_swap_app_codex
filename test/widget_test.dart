@@ -55,7 +55,8 @@ void main() {
       );
       final parsed = UserModel.fromJson(u.toJson(), uid: 'u1');
       expect(parsed.name, 'Ali');
-      expect(parsed.skills, ['home_repair']); // legacy skill normalized to new category
+      expect(parsed.skills,
+          ['home_repair']); // legacy skill normalized to new category
       final updated = parsed.copyWith(rating: 4.5);
       expect(updated.rating, 4.5);
     });
@@ -65,8 +66,8 @@ void main() {
     test('roundtrip', () {
       final m = MessageModel(id: 'm1', senderId: 'u1', text: 'Merhaba');
       expect(MessageModel.fromJson(m.toJson(), id: 'm1').text, 'Merhaba');
-      final ph = MessageModel(
-          id: 'm2', senderId: 'u1', text: '', kind: 'photo');
+      final ph =
+          MessageModel(id: 'm2', senderId: 'u1', text: '', kind: 'photo');
       final phBack = MessageModel.fromJson(ph.toJson(), id: 'm2');
       expect(phBack.isPhoto, isTrue);
       expect(MessageModel.fromJson(m.toJson(), id: 'm1').isPhoto, isFalse);

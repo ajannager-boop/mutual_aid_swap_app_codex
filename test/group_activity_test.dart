@@ -3,8 +3,7 @@ import 'package:mutual_aid_swap_app/core/listing_draft.dart';
 import 'package:mutual_aid_swap_app/core/listing_templates.dart';
 import 'package:mutual_aid_swap_app/core/models/request_model.dart';
 
-RequestModel listing({int capacity = 1, bool? groupActivity}) =>
-    RequestModel(
+RequestModel listing({int capacity = 1, bool? groupActivity}) => RequestModel(
       id: 'g1',
       ownerId: 'owner',
       title: 'Soup distribution',
@@ -63,10 +62,8 @@ void main() {
     });
 
     test('templates: soup individual, walking group', () {
-      final soup =
-          kListingTemplates.firstWhere((t) => t.id == 'soup_sharing');
-      final walk =
-          kListingTemplates.firstWhere((t) => t.id == 'walking_group');
+      final soup = kListingTemplates.firstWhere((t) => t.id == 'soup_sharing');
+      final walk = kListingTemplates.firstWhere((t) => t.id == 'walking_group');
       expect(soup.capacity, greaterThan(1));
       expect(soup.groupActivity, isFalse);
       expect(walk.groupActivity, isTrue);
@@ -74,8 +71,10 @@ void main() {
 
     test('draft roundtrip keeps the toggle', () {
       const draft = ListingDraft(
-          title: 'Walk', description: 'Sunday walk in the park',
-          capacity: 8, groupActivity: true);
+          title: 'Walk',
+          description: 'Sunday walk in the park',
+          capacity: 8,
+          groupActivity: true);
       final back = ListingDraft.decode(draft.encode());
       expect(back?.groupActivity, isTrue);
       expect(back?.capacity, 8);

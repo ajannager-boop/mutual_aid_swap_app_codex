@@ -16,8 +16,7 @@ class GoogleSignInButton extends ConsumerStatefulWidget {
   const GoogleSignInButton({super.key, required this.onSignedIn});
 
   @override
-  ConsumerState<GoogleSignInButton> createState() =>
-      _GoogleSignInButtonState();
+  ConsumerState<GoogleSignInButton> createState() => _GoogleSignInButtonState();
 }
 
 class _GoogleSignInButtonState extends ConsumerState<GoogleSignInButton> {
@@ -26,8 +25,7 @@ class _GoogleSignInButtonState extends ConsumerState<GoogleSignInButton> {
   Future<void> _tap() async {
     setState(() => _busy = true);
     try {
-      final user =
-          await ref.read(authRepositoryProvider).signInWithGoogle();
+      final user = await ref.read(authRepositoryProvider).signInWithGoogle();
       if (user == null) return; // user cancelled the picker
       DemoStore.instance.setDemoMode(false);
       ref.read(demoModeProvider.notifier).state = false;
@@ -75,8 +73,7 @@ class _GoogleSignInButtonState extends ConsumerState<GoogleSignInButton> {
           side: BorderSide(color: AppColors.borderOf(context)),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle:
-              const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
         ),
         child: _busy
             ? const SizedBox(

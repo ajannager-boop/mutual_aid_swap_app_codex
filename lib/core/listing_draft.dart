@@ -98,9 +98,8 @@ class ListingDraft {
                 : (map['capacity'] as num).toInt().clamp(1, 20))
             : 1,
         groupActivity: map['groupActivity'] == true,
-        validDays: (map['validDays'] is num)
-            ? (map['validDays'] as num).toInt()
-            : 14,
+        validDays:
+            (map['validDays'] is num) ? (map['validDays'] as num).toInt() : 14,
         repeatWeekly: map['repeatWeekly'] == true,
         city: str('city'),
         countryCode: str('countryCode'),

@@ -254,8 +254,7 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                             onRetry: () =>
                                 setState(() => _messages = _watch()));
                       }
-                      final pinned =
-                          list.where((m) => m.pinned).toList();
+                      final pinned = list.where((m) => m.pinned).toList();
                       if (list.isEmpty) {
                         return Center(
                           child: EmptyState(
@@ -286,8 +285,7 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                                       CrossAxisAlignment.stretch,
                                   children: [
                                     if (separator != null)
-                                      ChatSeparatorLabel(
-                                          separator: separator),
+                                      ChatSeparatorLabel(separator: separator),
                                     Align(
                                       alignment: mine
                                           ? Alignment.centerRight
@@ -295,8 +293,7 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                                       child: Semantics(
                                         hint: l10n.messageActionsHint,
                                         child: GestureDetector(
-                                          onLongPress: () =>
-                                              showMessageActions(
+                                          onLongPress: () => showMessageActions(
                                             context,
                                             message: m,
                                             listingId: _c.id,
@@ -304,16 +301,13 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                                             scope: 'community',
                                             scopeId: _c.id,
                                             canPin: _leader,
-                                            canDelete:
-                                                mine || _leader,
+                                            canDelete: mine || _leader,
                                             onTogglePin: () => ref
-                                                .read(
-                                                    messageRepositoryProvider)
+                                                .read(messageRepositoryProvider)
                                                 .setCommunityMessagePinned(
                                                     _c.id, m.id, !m.pinned),
                                             onDeleteMessage: () => ref
-                                                .read(
-                                                    messageRepositoryProvider)
+                                                .read(messageRepositoryProvider)
                                                 .deleteCommunityMessage(
                                                     _c.id, m.id),
                                             onBlockSender: () =>
@@ -322,10 +316,8 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                                           child: Container(
                                             margin: const EdgeInsets.only(
                                                 bottom: 10),
-                                            padding:
-                                                const EdgeInsets.symmetric(
-                                                    horizontal: 14,
-                                                    vertical: 10),
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 14, vertical: 10),
                                             constraints: BoxConstraints(
                                                 maxWidth: MediaQuery.of(context)
                                                         .size
@@ -365,7 +357,8 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                                                                 : AppColors
                                                                     .primaryOf(
                                                                         context)),
-                                                        const SizedBox(width: 4),
+                                                        const SizedBox(
+                                                            width: 4),
                                                         Text(
                                                           l10n.pinnedAnnouncement,
                                                           style: TextStyle(
@@ -386,27 +379,25 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                                                   LiveName(
                                                     uid: m.senderId,
                                                     fallback: m.senderName,
-                                                    builder: (senderName) =>
-                                                        senderName.isEmpty
-                                                            ? const SizedBox
-                                                                .shrink()
-                                                            : Padding(
-                                                                padding:
-                                                                    const EdgeInsets
+                                                    builder:
+                                                        (senderName) =>
+                                                            senderName.isEmpty
+                                                                ? const SizedBox
+                                                                    .shrink()
+                                                                : Padding(
+                                                                    padding: const EdgeInsets
                                                                         .only(
                                                                         bottom:
                                                                             3),
-                                                                child: Text(
-                                                                    senderName,
-                                                                    style: TextStyle(
-                                                                        fontSize:
-                                                                            11,
-                                                                        fontWeight:
-                                                                            FontWeight
-                                                                                .w800,
-                                                                        color: AppColors.primaryOf(
-                                                                            context))),
-                                                              ),
+                                                                    child: Text(
+                                                                        senderName,
+                                                                        style: TextStyle(
+                                                                            fontSize:
+                                                                                11,
+                                                                            fontWeight:
+                                                                                FontWeight.w800,
+                                                                            color: AppColors.primaryOf(context))),
+                                                                  ),
                                                   ),
                                                 if (m.isPhoto)
                                                   ChatPhotoBubble(

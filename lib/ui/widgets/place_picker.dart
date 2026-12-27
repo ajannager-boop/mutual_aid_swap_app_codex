@@ -87,8 +87,7 @@ class _PlacePickerState extends State<PlacePicker> {
       try {
         final lang = Localizations.localeOf(context).languageCode;
         final found = await searchPlaces(query,
-            languageCode: lang,
-            cityHint: widget.initialPlace?.city ?? '');
+            languageCode: lang, cityHint: widget.initialPlace?.city ?? '');
         if (!mounted || seq != _requestSeq) return;
         final merged = <String, Place>{
           for (final p in seedMatches) p.id: p,

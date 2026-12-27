@@ -109,8 +109,7 @@ class FirestorePhotoRepository implements PhotoRepository {
   }
 
   @override
-  Future<void> setPhoto(
-          String requestId, String ownerId, Uint8List bytes) =>
+  Future<void> setPhoto(String requestId, String ownerId, Uint8List bytes) =>
       setPhotos(requestId, ownerId, [bytes]);
 
   @override
@@ -154,8 +153,7 @@ class DemoPhotoRepository implements PhotoRepository {
   }
 
   @override
-  Future<void> setPhoto(
-          String requestId, String ownerId, Uint8List bytes) =>
+  Future<void> setPhoto(String requestId, String ownerId, Uint8List bytes) =>
       setPhotos(requestId, ownerId, [bytes]);
 
   @override

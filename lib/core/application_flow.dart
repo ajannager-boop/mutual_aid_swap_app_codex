@@ -5,10 +5,15 @@ library;
 
 import 'status.dart';
 
-const kOpenInterestStatuses = [ApplicationStatus.pending, ApplicationStatus.chatting, ApplicationStatus.waitlisted];
+const kOpenInterestStatuses = [
+  ApplicationStatus.pending,
+  ApplicationStatus.chatting,
+  ApplicationStatus.waitlisted
+];
 
 bool canWithdraw(String status) =>
-    kOpenInterestStatuses.contains(status) || status == ApplicationStatus.active;
+    kOpenInterestStatuses.contains(status) ||
+    status == ApplicationStatus.active;
 
 bool canReapply(String status) =>
     status == ApplicationStatus.withdrawn ||
@@ -42,8 +47,7 @@ bool canRequestChatReopen({
   if (chatReopenState == ChatReopenState.none) return true;
   if (chatReopenState != ChatReopenState.declined) return false;
   if (requestedAt == null) return true;
-  return (now ?? DateTime.now())
-      .isAfter(requestedAt.add(kChatReopenCooldown));
+  return (now ?? DateTime.now()).isAfter(requestedAt.add(kChatReopenCooldown));
 }
 
 /// Statuses that end when a listing closes/expires without them.

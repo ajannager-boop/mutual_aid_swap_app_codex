@@ -60,8 +60,7 @@ void main() {
       expect(near.matches(listing()), isFalse);
     });
 
-    test('new matches: after last check, not own, capped, oldest first',
-        () {
+    test('new matches: after last check, not own, capped, oldest first', () {
       final listings = [
         listing(id: 'old', createdAt: DateTime(2026, 12, 25)),
         listing(id: 'mine', ownerId: 'me'),
@@ -100,10 +99,10 @@ void main() {
       ];
       expect(seenByCount(presence, 'me', msgAt), 2);
       expect(
-          typingOthers(
-                  [ChatPresence(uid: 'b', typingUntil: now.add(const Duration(seconds: 1)))],
-                  'me',
-                  now)
+          typingOthers([
+            ChatPresence(
+                uid: 'b', typingUntil: now.add(const Duration(seconds: 1)))
+          ], 'me', now)
               .length,
           1);
     });
@@ -137,16 +136,28 @@ void main() {
         listings: [listing(), listing(id: 'r2', kind: 'request')],
         applications: [
           ApplicationModel(
-              id: '1', requestId: 'r', ownerId: 'a', applicantId: 'b',
+              id: '1',
+              requestId: 'r',
+              ownerId: 'a',
+              applicantId: 'b',
               status: 'completed'),
           ApplicationModel(
-              id: '2', requestId: 'r', ownerId: 'a', applicantId: 'c',
+              id: '2',
+              requestId: 'r',
+              ownerId: 'a',
+              applicantId: 'c',
               status: 'chatting'),
           ApplicationModel(
-              id: '3', requestId: 'r', ownerId: 'a', applicantId: 'c',
+              id: '3',
+              requestId: 'r',
+              ownerId: 'a',
+              applicantId: 'c',
               status: 'pending'),
           ApplicationModel(
-              id: '4', requestId: 'r', ownerId: 'a', applicantId: 'b',
+              id: '4',
+              requestId: 'r',
+              ownerId: 'a',
+              applicantId: 'b',
               status: 'active'),
         ],
       );

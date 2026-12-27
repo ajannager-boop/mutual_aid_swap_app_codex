@@ -27,10 +27,7 @@ class RateLimiter {
       final prefs = await SharedPreferences.getInstance();
       final now = DateTime.now();
       final raw = prefs.getStringList('rate_$key') ?? const [];
-      final events = raw
-          .map(DateTime.tryParse)
-          .whereType<DateTime>()
-          .toList();
+      final events = raw.map(DateTime.tryParse).whereType<DateTime>().toList();
       if (!limit.allows(events, now)) return false;
       final kept = limit.pruned(events, now)..add(now);
       await prefs.setStringList(

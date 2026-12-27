@@ -49,17 +49,16 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
     _requests = ref.read(requestRepositoryProvider).watchRequests();
   }
 
-  Future<List<String>> _namesOf(ReportEntry report) =>
-      _nameFutures.putIfAbsent(
-          report.id,
-          () => Future.wait(
-              [_nameOf(report.ownerId), _nameOf(report.reporterId)]));
+  Future<List<String>> _namesOf(ReportEntry report) => _nameFutures.putIfAbsent(
+      report.id,
+      () => Future.wait([_nameOf(report.ownerId), _nameOf(report.reporterId)]));
 
   Future<bool> _bannedOf(String uid) =>
       _bannedFutures.putIfAbsent(uid, () => _isBanned(uid));
 
-  Future<List<WarningEntry>> _warningsOf(String uid) => _warningFutures
-      .putIfAbsent(uid, () => ref.read(moderationRepositoryProvider).warningsFor(uid));
+  Future<List<WarningEntry>> _warningsOf(String uid) =>
+      _warningFutures.putIfAbsent(
+          uid, () => ref.read(moderationRepositoryProvider).warningsFor(uid));
 
   Future<String> _nameOf(String uid) async {
     final cached = _names[uid];
@@ -67,7 +66,8 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
     var name = '';
     if (!DemoStore.instance.demoMode) {
       try {
-        name = (await ref.read(userRepositoryProvider).getUser(uid))?.name ?? '';
+        name =
+            (await ref.read(userRepositoryProvider).getUser(uid))?.name ?? '';
       } catch (_) {}
     }
     if (name.isEmpty) {
@@ -179,8 +179,7 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
         userId: userId,
         userName: userName,
         nameOf: _nameOf,
-        onWarned: (uid) =>
-            setState(() => _warningFutures.remove(uid)),
+        onWarned: (uid) => setState(() => _warningFutures.remove(uid)),
       ),
     ));
   }
@@ -284,7 +283,6 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
     );
   }
 
-
   Widget _buildCommunityMetrics(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return FutureBuilder<List<CommunityPilotMetrics>>(
@@ -350,14 +348,12 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
         children: [
           _buildMetrics(context),
           StreamBuilder<List<Map<String, dynamic>>>(
-            stream:
-                ref.read(moderationRepositoryProvider).watchAdminAudit(),
+            stream: ref.read(moderationRepositoryProvider).watchAdminAudit(),
             builder: (context, snap) {
               final entries = snap.data ?? const [];
               if (entries.isEmpty) return const SizedBox.shrink();
               return ExpansionTile(
-                title: Text(
-                    '${l10n.adminAuditTitle} (${entries.length})',
+                title: Text('${l10n.adminAuditTitle} (${entries.length})',
                     style: const TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w700)),
                 children: [
@@ -396,8 +392,8 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
                     : all;
                 if (list.isEmpty) {
                   return Center(
-                      child: Text(l10n.noReports,
-                          style: TextStyle(color: muted)));
+                      child:
+                          Text(l10n.noReports, style: TextStyle(color: muted)));
                 }
                 // watchReports caps at 200: say so instead of
                 // silently truncating the queue.
@@ -430,18 +426,16 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
                                   if (v == true) {
                                     _selected.addAll(list.map((r) => r.id));
                                   } else {
-                                    _selected
-                                        .removeAll(list.map((r) => r.id));
+                                    _selected.removeAll(list.map((r) => r.id));
                                   }
                                 }),
                               ),
                               Text(l10n.selectAllReports,
-                                  style: TextStyle(
-                                      fontSize: 13, color: text)),
+                                  style: TextStyle(fontSize: 13, color: text)),
                               const Spacer(),
                               if (_selected.isNotEmpty)
-                                Text(l10n.selectedReportsCount(
-                                    _selected.length),
+                                Text(
+                                    l10n.selectedReportsCount(_selected.length),
                                     style: TextStyle(
                                         fontSize: 12.5, color: muted)),
                             ],
@@ -449,8 +443,7 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
                         ),
                         if (_selected.isNotEmpty)
                           Padding(
-                            padding:
-                                const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                             child: Wrap(
                               spacing: 8,
                               children: [
@@ -469,8 +462,7 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
                                 TextButton(
                                   onPressed: _bulkBusy
                                       ? null
-                                      : () =>
-                                          setState(_selected.clear),
+                                      : () => setState(_selected.clear),
                                   child: Text(l10n.bulkClearSelection),
                                 ),
                               ],
@@ -478,372 +470,380 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
                           ),
                         Expanded(
                           child: ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: list.length,
-                      itemBuilder: (ctx, i) {
-                        final report = list[i];
-                        final listing = listings[report.listingId];
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: surface,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                                color: AppColors.borderOf(context)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Checkbox(
-                                    value: _selected.contains(report.id),
-                                    onChanged: (v) => setState(() {
-                                      if (v == true) {
-                                        _selected.add(report.id);
-                                      } else {
-                                        _selected.remove(report.id);
-                                      }
-                                    }),
-                                  ),
-                                  Chip(
-                                    label: Text(
-                                        _reasonLabel(l10n, report.reason)),
-                                                                      ),
-                                  const SizedBox(width: 8),
-                                  if (report.reason == 'photo' ||
-                                      listing?.hasPhoto == true)
-                                    Chip(
-                                      avatar: const Icon(
-                                          Icons.photo_outlined,
-                                          size: 15),
-                                      label: Text(l10n.photoReportChip),
-                                                                          ),
-                                  const SizedBox(width: 8),
-                                  Chip(
-                                    label: Text(
-                                        _statusLabel(l10n, report.status)),
-                                                                      ),
-                                  const Spacer(),
-                                  if (report.createdAt != null)
-                                    Text(
-                                      DateFormat.MMMd(Localizations.localeOf(
-                                                  context)
-                                              .languageCode)
-                                          .format(report.createdAt!),
-                                      style: TextStyle(
-                                          fontSize: 11, color: muted),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              InkWell(
-                                onTap: report.listingId.isEmpty
-                                    ? null
-                                    : () => _openHistory(
-                                          title: l10n.historyForListing,
-                                          field: 'listingId',
-                                          value: report.listingId,
-                                        ),
-                                child: Text(
-                                  listing?.title ?? report.listingId,
-                                  style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w800,
-                                      color: text,
-                                      decoration:
-                                          TextDecoration.underline),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                            padding: const EdgeInsets.all(16),
+                            itemCount: list.length,
+                            itemBuilder: (ctx, i) {
+                              final report = list[i];
+                              final listing = listings[report.listingId];
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 12),
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: surface,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                      color: AppColors.borderOf(context)),
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              FutureBuilder<List<String>>(
-                                future: _namesOf(report),
-                                builder: (ctx, names) {
-                                  final owner = names.data?[0] ?? '…';
-                                  final reporter = names.data?[1] ?? '…';
-                                  final style = TextStyle(
-                                      fontSize: 12.5,
-                                      color: muted,
-                                      height: 1.4,
-                                      decoration:
-                                          TextDecoration.underline);
-                                  return Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      InkWell(
-                                        onTap: () => _openHistory(
-                                          title: l10n
-                                              .historyAboutUser(owner),
-                                          field: 'ownerId',
-                                          value: report.ownerId,
-                                          userId: report.ownerId,
-                                          userName: owner,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Checkbox(
+                                          value: _selected.contains(report.id),
+                                          onChanged: (v) => setState(() {
+                                            if (v == true) {
+                                              _selected.add(report.id);
+                                            } else {
+                                              _selected.remove(report.id);
+                                            }
+                                          }),
                                         ),
-                                        child: Text(
-                                            l10n.reportOwner(owner),
-                                            style: style),
-                                      ),
-                                      InkWell(
-                                        onTap: () => _openHistory(
-                                          title:
-                                              l10n.historyByUser(reporter),
-                                          field: 'reporterId',
-                                          value: report.reporterId,
-                                          userId: report.reporterId,
-                                          userName: reporter,
+                                        Chip(
+                                          label: Text(_reasonLabel(
+                                              l10n, report.reason)),
                                         ),
-                                        child: Text(
-                                            l10n.reportedBy(reporter),
-                                            style: style),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 6),
-                              FutureBuilder<List<WarningEntry>>(
-                                future: _warningsOf(report.ownerId),
-                                builder: (ctx, warnSnap) {
-                                  final count =
-                                      warnSnap.data?.length ?? 0;
-                                  if (warnSnap.data == null) {
-                                    return const SizedBox.shrink();
-                                  }
-                                  return Chip(
-                                    avatar: Icon(
-                                        Icons.warning_amber_rounded,
-                                        size: 15,
-                                        color: count > 0
-                                            ? const Color(0xFFC62828)
-                                            : muted),
-                                    label:
-                                        Text(l10n.warningsCount(count)),
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 4,
-                                children: [
-                                  if (report.listingId.isNotEmpty)
-                                    OutlinedButton.icon(
-                                      icon: const Icon(
-                                          Icons.open_in_new_rounded,
-                                          size: 16),
-                                      label: Text(l10n.viewListing),
-                                      onPressed: () async {
-                                        // Report-based access: log
-                                        // the grant first, then the
-                                        // rules open this listing.
-                                        final repo = ref.read(
-                                            moderationRepositoryProvider);
-                                        await repo.grantAdminAccess(
-                                          adminUid: currentFirebaseUid(),
-                                          reportId: report.id,
-                                          targetType: 'listing',
-                                          targetId: report.listingId,
-                                          communityId:
-                                              listing?.communityId ??
-                                                  (report.scope ==
-                                                          'community'
-                                                      ? report.scopeId
-                                                      : ''),
-                                        );
-                                        if (report.scope == 'community' &&
-                                            report.scopeId.isNotEmpty) {
-                                          await repo.grantAdminAccess(
-                                            adminUid:
-                                                currentFirebaseUid(),
-                                            reportId: report.id,
-                                            targetType: 'community',
-                                            targetId: report.scopeId,
-                                            communityId: report.scopeId,
-                                          );
-                                        }
-                                        final fetched = listing ??
-                                            await repo.fetchListing(
-                                                report.listingId);
-                                        if (!context.mounted ||
-                                            fetched == null) {
-                                          return;
-                                        }
-                                        Navigator.of(context).push(
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                RequestDetailScreen(
-                                                    request: fetched),
+                                        const SizedBox(width: 8),
+                                        if (report.reason == 'photo' ||
+                                            listing?.hasPhoto == true)
+                                          Chip(
+                                            avatar: const Icon(
+                                                Icons.photo_outlined,
+                                                size: 15),
+                                            label: Text(l10n.photoReportChip),
                                           ),
+                                        const SizedBox(width: 8),
+                                        Chip(
+                                          label: Text(_statusLabel(
+                                              l10n, report.status)),
+                                        ),
+                                        const Spacer(),
+                                        if (report.createdAt != null)
+                                          Text(
+                                            DateFormat.MMMd(
+                                                    Localizations.localeOf(
+                                                            context)
+                                                        .languageCode)
+                                                .format(report.createdAt!),
+                                            style: TextStyle(
+                                                fontSize: 11, color: muted),
+                                          ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    InkWell(
+                                      onTap: report.listingId.isEmpty
+                                          ? null
+                                          : () => _openHistory(
+                                                title: l10n.historyForListing,
+                                                field: 'listingId',
+                                                value: report.listingId,
+                                              ),
+                                      child: Text(
+                                        listing?.title ?? report.listingId,
+                                        style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w800,
+                                            color: text,
+                                            decoration:
+                                                TextDecoration.underline),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    FutureBuilder<List<String>>(
+                                      future: _namesOf(report),
+                                      builder: (ctx, names) {
+                                        final owner = names.data?[0] ?? '…';
+                                        final reporter = names.data?[1] ?? '…';
+                                        final style = TextStyle(
+                                            fontSize: 12.5,
+                                            color: muted,
+                                            height: 1.4,
+                                            decoration:
+                                                TextDecoration.underline);
+                                        return Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            InkWell(
+                                              onTap: () => _openHistory(
+                                                title: l10n
+                                                    .historyAboutUser(owner),
+                                                field: 'ownerId',
+                                                value: report.ownerId,
+                                                userId: report.ownerId,
+                                                userName: owner,
+                                              ),
+                                              child: Text(
+                                                  l10n.reportOwner(owner),
+                                                  style: style),
+                                            ),
+                                            InkWell(
+                                              onTap: () => _openHistory(
+                                                title: l10n
+                                                    .historyByUser(reporter),
+                                                field: 'reporterId',
+                                                value: report.reporterId,
+                                                userId: report.reporterId,
+                                                userName: reporter,
+                                              ),
+                                              child: Text(
+                                                  l10n.reportedBy(reporter),
+                                                  style: style),
+                                            ),
+                                          ],
                                         );
                                       },
                                     ),
-                                  OutlinedButton.icon(
-                                    icon: const Icon(Icons.person_rounded,
-                                        size: 16),
-                                    label: Text(l10n.viewProfile),
-                                    onPressed: () async {
-                                      final name =
-                                          await _nameOf(report.ownerId);
-                                      if (!context.mounted) return;
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) => PublicProfileScreen(
-                                            uid: report.ownerId,
-                                            fallbackName: name,
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                  if (report.status == 'open') ...[
-                                    FilledButton.tonal(
-                                      onPressed: () =>
-                                          _resolve(report, 'reviewed'),
-                                      child: Text(l10n.markReviewed),
+                                    const SizedBox(height: 6),
+                                    FutureBuilder<List<WarningEntry>>(
+                                      future: _warningsOf(report.ownerId),
+                                      builder: (ctx, warnSnap) {
+                                        final count =
+                                            warnSnap.data?.length ?? 0;
+                                        if (warnSnap.data == null) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        return Chip(
+                                          avatar: Icon(
+                                              Icons.warning_amber_rounded,
+                                              size: 15,
+                                              color: count > 0
+                                                  ? const Color(0xFFC62828)
+                                                  : muted),
+                                          label:
+                                              Text(l10n.warningsCount(count)),
+                                        );
+                                      },
                                     ),
-                                    TextButton(
-                                      onPressed: () =>
-                                          _resolve(report, 'dismissed'),
-                                      child: Text(l10n.dismissReport),
+                                    const SizedBox(height: 10),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 4,
+                                      children: [
+                                        if (report.listingId.isNotEmpty)
+                                          OutlinedButton.icon(
+                                            icon: const Icon(
+                                                Icons.open_in_new_rounded,
+                                                size: 16),
+                                            label: Text(l10n.viewListing),
+                                            onPressed: () async {
+                                              // Report-based access: log
+                                              // the grant first, then the
+                                              // rules open this listing.
+                                              final repo = ref.read(
+                                                  moderationRepositoryProvider);
+                                              await repo.grantAdminAccess(
+                                                adminUid: currentFirebaseUid(),
+                                                reportId: report.id,
+                                                targetType: 'listing',
+                                                targetId: report.listingId,
+                                                communityId: listing
+                                                        ?.communityId ??
+                                                    (report.scope == 'community'
+                                                        ? report.scopeId
+                                                        : ''),
+                                              );
+                                              if (report.scope == 'community' &&
+                                                  report.scopeId.isNotEmpty) {
+                                                await repo.grantAdminAccess(
+                                                  adminUid:
+                                                      currentFirebaseUid(),
+                                                  reportId: report.id,
+                                                  targetType: 'community',
+                                                  targetId: report.scopeId,
+                                                  communityId: report.scopeId,
+                                                );
+                                              }
+                                              final fetched = listing ??
+                                                  await repo.fetchListing(
+                                                      report.listingId);
+                                              if (!context.mounted ||
+                                                  fetched == null) {
+                                                return;
+                                              }
+                                              Navigator.of(context).push(
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      RequestDetailScreen(
+                                                          request: fetched),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        OutlinedButton.icon(
+                                          icon: const Icon(Icons.person_rounded,
+                                              size: 16),
+                                          label: Text(l10n.viewProfile),
+                                          onPressed: () async {
+                                            final name =
+                                                await _nameOf(report.ownerId);
+                                            if (!context.mounted) return;
+                                            Navigator.of(context).push(
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    PublicProfileScreen(
+                                                  uid: report.ownerId,
+                                                  fallbackName: name,
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                        if (report.status == 'open') ...[
+                                          FilledButton.tonal(
+                                            onPressed: () =>
+                                                _resolve(report, 'reviewed'),
+                                            child: Text(l10n.markReviewed),
+                                          ),
+                                          TextButton(
+                                            onPressed: () =>
+                                                _resolve(report, 'dismissed'),
+                                            child: Text(l10n.dismissReport),
+                                          ),
+                                        ],
+                                        TextButton.icon(
+                                          icon: const Icon(
+                                              Icons.delete_outline_rounded,
+                                              size: 16),
+                                          label: Text(l10n.deleteListing),
+                                          style: TextButton.styleFrom(
+                                              foregroundColor:
+                                                  const Color(0xFFC62828)),
+                                          onPressed: () async {
+                                            if (!await _confirm(
+                                                l10n.deleteListing,
+                                                l10n.deleteListingBody,
+                                                l10n.commonDelete)) {
+                                              return;
+                                            }
+                                            await ref
+                                                .read(
+                                                    moderationRepositoryProvider)
+                                                .deleteListing(
+                                                    report.listingId);
+                                            await ref
+                                                .read(
+                                                    moderationRepositoryProvider)
+                                                .setReportStatus(
+                                                    report.id, 'reviewed');
+                                            if (!mounted) return;
+                                            setState(() => _openOnly = false);
+                                            _snack(l10n.listingDeleted);
+                                          },
+                                        ),
+                                        if (report.targetType == 'photo' ||
+                                            report.targetType == 'message' ||
+                                            report.targetType == 'rating')
+                                          TextButton.icon(
+                                            icon: const Icon(
+                                                Icons.delete_sweep_outlined,
+                                                size: 16),
+                                            label: Text(
+                                                l10n.deleteReportedContent),
+                                            style: TextButton.styleFrom(
+                                                foregroundColor:
+                                                    const Color(0xFFC62828)),
+                                            onPressed: () async {
+                                              if (!await _confirm(
+                                                  l10n.deleteReportedContent,
+                                                  l10n.deleteReportedContentBody,
+                                                  l10n.commonDelete)) {
+                                                return;
+                                              }
+                                              final repo = ref.read(
+                                                  moderationRepositoryProvider);
+                                              switch (report.targetType) {
+                                                case 'photo':
+                                                  await repo.deleteListingPhoto(
+                                                      report.listingId);
+                                                case 'message':
+                                                  await repo.deleteMessage(
+                                                    scope: report.scope,
+                                                    scopeId: report.scopeId,
+                                                    messageId: report.targetId,
+                                                  );
+                                                case 'rating':
+                                                  await repo.deleteRating(
+                                                      report.targetId);
+                                              }
+                                              await repo.setReportStatus(
+                                                  report.id, 'reviewed');
+                                              if (!mounted) return;
+                                              setState(() => _openOnly = false);
+                                              _snack(
+                                                  l10n.reportedContentDeleted);
+                                            },
+                                          ),
+                                        TextButton.icon(
+                                          icon: const Icon(
+                                              Icons.warning_amber_rounded,
+                                              size: 16),
+                                          label: Text(l10n.warnUser),
+                                          style: TextButton.styleFrom(
+                                              foregroundColor:
+                                                  const Color(0xFFEF6C00)),
+                                          onPressed: () async {
+                                            final name =
+                                                await _nameOf(report.ownerId);
+                                            await _warn(report.ownerId, name,
+                                                reportId: report.id,
+                                                listingId: report.listingId);
+                                          },
+                                        ),
+                                        FutureBuilder<bool>(
+                                          future: _bannedOf(report.ownerId),
+                                          builder: (ctx, bannedSnap) {
+                                            final banned =
+                                                bannedSnap.data ?? false;
+                                            return TextButton.icon(
+                                              icon: Icon(
+                                                  banned
+                                                      ? Icons.lock_open_rounded
+                                                      : Icons.block_rounded,
+                                                  size: 16),
+                                              label: Text(banned
+                                                  ? l10n.unbanUser
+                                                  : l10n.banUser),
+                                              style: TextButton.styleFrom(
+                                                  foregroundColor:
+                                                      const Color(0xFFC62828)),
+                                              onPressed: () async {
+                                                final name = await _nameOf(
+                                                    report.ownerId);
+                                                if (!banned &&
+                                                    !await _confirm(
+                                                        l10n.banUser,
+                                                        l10n.banUserBody(name),
+                                                        l10n.banUser)) {
+                                                  return;
+                                                }
+                                                final repo = ref.read(
+                                                    moderationRepositoryProvider);
+                                                if (banned) {
+                                                  await repo.unbanUser(
+                                                      report.ownerId);
+                                                  _snack(l10n.userUnbanned);
+                                                } else {
+                                                  await repo.banUser(
+                                                      report.ownerId, name);
+                                                  _snack(l10n.userBanned);
+                                                }
+                                                setState(() =>
+                                                    _banned[report.ownerId] =
+                                                        !banned);
+                                              },
+                                            );
+                                          },
+                                        ),
+                                      ],
                                     ),
                                   ],
-                                  TextButton.icon(
-                                    icon: const Icon(
-                                        Icons.delete_outline_rounded,
-                                        size: 16),
-                                    label: Text(l10n.deleteListing),
-                                    style: TextButton.styleFrom(
-                                        foregroundColor:
-                                            const Color(0xFFC62828)),
-                                    onPressed: () async {
-                                      if (!await _confirm(
-                                          l10n.deleteListing,
-                                          l10n.deleteListingBody,
-                                          l10n.commonDelete)) {
-                                        return;
-                                      }
-                                      await ref
-                                          .read(moderationRepositoryProvider)
-                                          .deleteListing(report.listingId);
-                                      await ref
-                                          .read(moderationRepositoryProvider)
-                                          .setReportStatus(
-                                              report.id, 'reviewed');
-                                      if (!mounted) return;
-                                      setState(() => _openOnly = false);
-                                      _snack(l10n.listingDeleted);
-                                    },
-                                  ),
-                                  if (report.targetType == 'photo' ||
-                                      report.targetType == 'message' ||
-                                      report.targetType == 'rating')
-                                    TextButton.icon(
-                                      icon: const Icon(
-                                          Icons.delete_sweep_outlined,
-                                          size: 16),
-                                      label: Text(l10n.deleteReportedContent),
-                                      style: TextButton.styleFrom(
-                                          foregroundColor:
-                                              const Color(0xFFC62828)),
-                                      onPressed: () async {
-                                        if (!await _confirm(
-                                            l10n.deleteReportedContent,
-                                            l10n.deleteReportedContentBody,
-                                            l10n.commonDelete)) {
-                                          return;
-                                        }
-                                        final repo = ref.read(
-                                            moderationRepositoryProvider);
-                                        switch (report.targetType) {
-                                          case 'photo':
-                                            await repo.deleteListingPhoto(
-                                                report.listingId);
-                                          case 'message':
-                                            await repo.deleteMessage(
-                                              scope: report.scope,
-                                              scopeId: report.scopeId,
-                                              messageId: report.targetId,
-                                            );
-                                          case 'rating':
-                                            await repo.deleteRating(
-                                                report.targetId);
-                                        }
-                                        await repo.setReportStatus(
-                                            report.id, 'reviewed');
-                                        if (!mounted) return;
-                                        setState(() => _openOnly = false);
-                                        _snack(l10n.reportedContentDeleted);
-                                      },
-                                    ),
-                                  TextButton.icon(
-                                    icon: const Icon(
-                                        Icons.warning_amber_rounded,
-                                        size: 16),
-                                    label: Text(l10n.warnUser),
-                                    style: TextButton.styleFrom(
-                                        foregroundColor:
-                                            const Color(0xFFEF6C00)),
-                                    onPressed: () async {
-                                      final name =
-                                          await _nameOf(report.ownerId);
-                                      await _warn(report.ownerId, name,
-                                          reportId: report.id,
-                                          listingId: report.listingId);
-                                    },
-                                  ),
-                                  FutureBuilder<bool>(
-                                    future: _bannedOf(report.ownerId),
-                                    builder: (ctx, bannedSnap) {
-                                      final banned = bannedSnap.data ?? false;
-                                      return TextButton.icon(
-                                        icon: Icon(
-                                            banned
-                                                ? Icons.lock_open_rounded
-                                                : Icons.block_rounded,
-                                            size: 16),
-                                        label: Text(banned
-                                            ? l10n.unbanUser
-                                            : l10n.banUser),
-                                        style: TextButton.styleFrom(
-                                            foregroundColor:
-                                                const Color(0xFFC62828)),
-                                        onPressed: () async {
-                                          final name =
-                                              await _nameOf(report.ownerId);
-                                          if (!banned &&
-                                              !await _confirm(
-                                                  l10n.banUser,
-                                                  l10n.banUserBody(name),
-                                                  l10n.banUser)) {
-                                            return;
-                                          }
-                                          final repo = ref.read(
-                                              moderationRepositoryProvider);
-                                          if (banned) {
-                                            await repo
-                                                .unbanUser(report.ownerId);
-                                            _snack(l10n.userUnbanned);
-                                          } else {
-                                            await repo.banUser(
-                                                report.ownerId, name);
-                                            _snack(l10n.userBanned);
-                                          }
-                                          setState(() =>
-                                              _banned[report.ownerId] = !banned);
-                                        },
-                                      );
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ],
@@ -978,8 +978,7 @@ class _ModerationHistoryScreenState
   void _load() {
     final repo = ref.read(moderationRepositoryProvider);
     _history = repo.reportHistory(widget.field, widget.value);
-    _warnings =
-        widget.userId == null ? null : repo.warningsFor(widget.userId!);
+    _warnings = widget.userId == null ? null : repo.warningsFor(widget.userId!);
   }
 
   String _reasonLabel(AppLocalizations l10n, String reason) => switch (reason) {
@@ -1047,10 +1046,8 @@ class _ModerationHistoryScreenState
                           ),
                           FilledButton.tonal(
                             onPressed: () async {
-                              final sent = await showWarnDialog(
-                                  context, ref,
-                                  uid: widget.userId!,
-                                  name: widget.userName);
+                              final sent = await showWarnDialog(context, ref,
+                                  uid: widget.userId!, name: widget.userName);
                               if (sent && mounted) {
                                 widget.onWarned?.call(widget.userId!);
                                 setState(_load);
@@ -1086,8 +1083,7 @@ class _ModerationHistoryScreenState
               }
               final list = snap.data ?? const <ReportEntry>[];
               if (list.isEmpty) {
-                return Text(l10n.historyEmpty,
-                    style: TextStyle(color: muted));
+                return Text(l10n.historyEmpty, style: TextStyle(color: muted));
               }
               return Column(
                 children: [
@@ -1099,8 +1095,7 @@ class _ModerationHistoryScreenState
                       decoration: BoxDecoration(
                         color: surface,
                         borderRadius: BorderRadius.circular(14),
-                        border:
-                            Border.all(color: AppColors.borderOf(context)),
+                        border: Border.all(color: AppColors.borderOf(context)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1109,11 +1104,11 @@ class _ModerationHistoryScreenState
                             spacing: 8,
                             children: [
                               Chip(
-                                  label: Text(
-                                      _reasonLabel(l10n, report.reason))),
+                                  label:
+                                      Text(_reasonLabel(l10n, report.reason))),
                               Chip(
-                                  label: Text(
-                                      _statusLabel(l10n, report.status))),
+                                  label:
+                                      Text(_statusLabel(l10n, report.status))),
                               if (report.createdAt != null)
                                 Chip(label: Text(date(report.createdAt))),
                             ],
@@ -1129,9 +1124,7 @@ class _ModerationHistoryScreenState
                               '${l10n.reportedBy(names.data?[1] ?? '…')}'
                               '${report.listingId.isEmpty ? '' : '\n${report.listingId}'}',
                               style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: muted,
-                                  height: 1.4),
+                                  fontSize: 12.5, color: muted, height: 1.4),
                             ),
                           ),
                         ],

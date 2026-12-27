@@ -143,7 +143,6 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     }
   }
 
-
   Future<void> _loadJoinedCommunities() async {
     try {
       final uid = DemoStore.instance.demoMode
@@ -384,8 +383,8 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                       color: AppColors.textOf(ctx))),
               const SizedBox(height: 4),
               Text(l10n.templatePickerHint,
-                  style: TextStyle(
-                      fontSize: 12.5, color: AppColors.mutedOf(ctx))),
+                  style:
+                      TextStyle(fontSize: 12.5, color: AppColors.mutedOf(ctx))),
               const SizedBox(height: 12),
               Flexible(
                 child: ListView.separated(
@@ -398,8 +397,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                     return ListTile(
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
-                          side: BorderSide(
-                              color: AppColors.borderOf(ctx))),
+                          side: BorderSide(color: AppColors.borderOf(ctx))),
                       tileColor: AppColors.surfaceOf(ctx),
                       leading: Container(
                         width: 40,
@@ -408,16 +406,13 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                           color: AppColors.softOf(ctx),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(style.icon,
-                            color: style.color, size: 20),
+                        child: Icon(style.icon, color: style.color, size: 20),
                       ),
                       title: Text(t.title(l10n),
                           style: const TextStyle(
                               fontSize: 14, fontWeight: FontWeight.w700)),
                       subtitle: Text(
-                        t.kind == 'offer'
-                            ? l10n.kindOffer
-                            : l10n.kindRequest,
+                        t.kind == 'offer' ? l10n.kindOffer : l10n.kindRequest,
                         style: const TextStyle(fontSize: 12),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
@@ -529,8 +524,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
           // community-only (the posting default); moving it out
           // makes it public. Unchanged community keeps the
           // existing visibility.
-          visibility:
-              _communityId.isEmpty ? 'public' : _visibility,
+          visibility: _communityId.isEmpty ? 'public' : _visibility,
           // Editing must not silently extend expiry; republish does.
           expiresAt: existing.expiresAt,
         ));
@@ -597,8 +591,8 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
         if (_photos.isNotEmpty) {
           try {
             await photoRepo.setPhotos(created.id, uid, _photos);
-            await repo.updateRequest(
-                created.copyWith(photoCount: _photos.length));
+            await repo
+                .updateRequest(created.copyWith(photoCount: _photos.length));
           } catch (_) {
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
@@ -710,7 +704,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                         TextButton(
                           onPressed: _discardDraft,
                           style: TextButton.styleFrom(
-                                                        foregroundColor: AppColors.primary,
+                            foregroundColor: AppColors.primary,
                           ),
                           child:
                               Text(AppLocalizations.of(context)!.discardDraft),
@@ -725,8 +719,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: _busy ? null : _pickTemplate,
-                      icon: const Icon(Icons.auto_awesome_rounded,
-                          size: 18),
+                      icon: const Icon(Icons.auto_awesome_rounded, size: 18),
                       label: Text(
                           AppLocalizations.of(context)!.templatePickerTitle),
                       style: OutlinedButton.styleFrom(
@@ -765,61 +758,65 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                             enabled: !_selectionLocked,
                             label: option.$2,
                             child: GestureDetector(
-                            onTap: _selectionLocked
-                                ? null
-                                : () => setState(() {
-                                      _kind = option.$1;
-                                      // Unlimited is offers-only.
-                                      if (_kind != 'offer' &&
-                                          _capacity == 0) {
-                                        _capacity = 1;
-                                      }
-                                      if (!validDayOptionsFor(_kind)
-                                          .contains(_validDays)) {
-                                        _validDays = defaultValidDaysFor(_kind);
-                                      }
-                                    }),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              constraints: const BoxConstraints(minHeight: 44),
-                              padding: const EdgeInsets.symmetric(vertical: 11),
-                              decoration: BoxDecoration(
-                                color: _kind == option.$1
-                                    ? Colors.white
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(11),
-                                boxShadow: _kind == option.$1
-                                    ? [
-                                        BoxShadow(
-                                          color: Colors.black.withOpacity(0.08),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(option.$3,
-                                      size: 17,
-                                      color: _kind == option.$1
-                                          ? AppColors.primary
-                                          : AppColors.mutedOf(context)),
-                                  const SizedBox(width: 7),
-                                  Text(
-                                    option.$2,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: _kind == option.$1
-                                          ? AppColors.primary
-                                          : AppColors.mutedOf(context),
+                              onTap: _selectionLocked
+                                  ? null
+                                  : () => setState(() {
+                                        _kind = option.$1;
+                                        // Unlimited is offers-only.
+                                        if (_kind != 'offer' &&
+                                            _capacity == 0) {
+                                          _capacity = 1;
+                                        }
+                                        if (!validDayOptionsFor(_kind)
+                                            .contains(_validDays)) {
+                                          _validDays =
+                                              defaultValidDaysFor(_kind);
+                                        }
+                                      }),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                constraints:
+                                    const BoxConstraints(minHeight: 44),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 11),
+                                decoration: BoxDecoration(
+                                  color: _kind == option.$1
+                                      ? Colors.white
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(11),
+                                  boxShadow: _kind == option.$1
+                                      ? [
+                                          BoxShadow(
+                                            color:
+                                                Colors.black.withOpacity(0.08),
+                                            blurRadius: 8,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(option.$3,
+                                        size: 17,
+                                        color: _kind == option.$1
+                                            ? AppColors.primary
+                                            : AppColors.mutedOf(context)),
+                                    const SizedBox(width: 7),
+                                    Text(
+                                      option.$2,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: _kind == option.$1
+                                            ? AppColors.primary
+                                            : AppColors.mutedOf(context),
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
                             ),
                           ),
                         ),
@@ -925,8 +922,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                                       padding: const EdgeInsets.all(3),
                                       decoration: BoxDecoration(
                                         color: Colors.black54,
-                                        borderRadius:
-                                            BorderRadius.circular(8),
+                                        borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: const Icon(Icons.star_rounded,
                                           color: AppColors.amber, size: 14),
@@ -1064,8 +1060,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                   isExpanded: true,
                   initialValue: _communityId,
                   decoration: InputDecoration(
-                    labelText:
-                        AppLocalizations.of(context)!.listingCommunity,
+                    labelText: AppLocalizations.of(context)!.listingCommunity,
                     helperText:
                         AppLocalizations.of(context)!.listingCommunityHint,
                     helperMaxLines: 2,
@@ -1074,15 +1069,14 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                   items: [
                     DropdownMenuItem(
                       value: '',
-                      child: Text(AppLocalizations.of(context)!
-                          .listingCommunityNone),
+                      child: Text(
+                          AppLocalizations.of(context)!.listingCommunityNone),
                     ),
                     // A community the poster has since left stays
                     // selectable as-is so editing never drops the tag
                     // silently (rules grandfather an unchanged tag).
                     if (_communityId.isNotEmpty &&
-                        !_joinedCommunities
-                            .any((c) => c.id == _communityId))
+                        !_joinedCommunities.any((c) => c.id == _communityId))
                       DropdownMenuItem(
                         value: _communityId,
                         child: Text(_communityName),
@@ -1145,8 +1139,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                   const SizedBox(height: 8),
                   Text(
                     _visibility == 'community'
-                        ? AppLocalizations.of(context)!
-                            .visibilityCommunityHint
+                        ? AppLocalizations.of(context)!.visibilityCommunityHint
                         : AppLocalizations.of(context)!.visibilityPublicHint,
                     style: TextStyle(
                         fontSize: 12,
@@ -1185,15 +1178,14 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                     ),
                     if (_kind == 'offer')
                       ChoiceChip(
-                        avatar: const Icon(Icons.all_inclusive_rounded,
-                            size: 16),
-                        label: Text(AppLocalizations.of(context)!
-                            .capacityUnlimited),
+                        avatar:
+                            const Icon(Icons.all_inclusive_rounded, size: 16),
+                        label: Text(
+                            AppLocalizations.of(context)!.capacityUnlimited),
                         selected: _capacity == 0,
                         onSelected: _selectionLocked
                             ? null
-                            : (v) => setState(
-                                () => _capacity = v ? 0 : 1),
+                            : (v) => setState(() => _capacity = v ? 0 : 1),
                       ),
                     IconButton(
                       tooltip: AppLocalizations.of(context)!.decreaseCapacity,

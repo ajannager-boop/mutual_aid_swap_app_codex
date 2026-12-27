@@ -30,8 +30,7 @@ void main() {
   group('community model', () {
     test('membership, owner and moderator helpers', () {
       final c = _community('c1',
-          members: const ['owner', 'mod', 'member'],
-          moderators: const ['mod']);
+          members: const ['owner', 'mod', 'member'], moderators: const ['mod']);
       expect(c.memberCount, 3);
       expect(c.isMember('member'), isTrue);
       expect(c.isMember('stranger'), isFalse);
@@ -65,13 +64,12 @@ void main() {
 
     test('discovery puts joined communities first, newest first', () {
       final old = _community('old',
-          members: const ['owner', 'me'],
-          createdAt: DateTime.utc(2026, 12, 1));
+          members: const ['owner', 'me'], createdAt: DateTime.utc(2026, 12, 1));
       final joinedNew = _community('joined-new',
           members: const ['owner', 'me'],
           createdAt: DateTime.utc(2026, 12, 10));
-      final discover = _community('discover',
-          createdAt: DateTime.utc(2026, 12, 25));
+      final discover =
+          _community('discover', createdAt: DateTime.utc(2026, 12, 25));
       final sorted =
           sortCommunitiesForDiscovery([discover, old, joinedNew], 'me');
       expect(sorted.map((c) => c.id), ['joined-new', 'old', 'discover']);
@@ -109,8 +107,8 @@ void main() {
       final back = RequestModel.fromJson(r.toJson(), id: 'r1');
       expect(back.communityId, 'c1');
       expect(back.communityName, 'Strijp Neighbours');
-      final legacy = RequestModel.fromJson(
-          {'ownerId': 'me', 'title': 'Old'}, id: 'r2');
+      final legacy =
+          RequestModel.fromJson({'ownerId': 'me', 'title': 'Old'}, id: 'r2');
       expect(legacy.communityId, '');
       expect(legacy.communityName, '');
       expect(r.copyWith(communityId: '', communityName: '').communityId, '');
@@ -145,8 +143,7 @@ void main() {
       );
     });
 
-    test('join/leave, owner cannot leave, moderator cleared on leave',
-        () {
+    test('join/leave, owner cannot leave, moderator cleared on leave', () {
       final store = DemoStore.instance;
       // Bikes is approval-mode in the seed: join via its invite code.
       store.requestJoinCommunity(
@@ -164,8 +161,8 @@ void main() {
       expect(bikes.isMember(DemoStore.demoUid), isFalse);
       // Owner leaving is a no-op (delete instead), like the rules.
       store.leaveCommunity('demo-community-strijp', DemoStore.demoUid);
-      final strijp = store.communities
-          .firstWhere((c) => c.id == 'demo-community-strijp');
+      final strijp =
+          store.communities.firstWhere((c) => c.id == 'demo-community-strijp');
       expect(strijp.isMember(DemoStore.demoUid), isTrue);
     });
 
@@ -196,8 +193,7 @@ void main() {
   });
 
   group('translation status', () {
-    test('skipped outcome for non-linguistic text, no status noise',
-        () async {
+    test('skipped outcome for non-linguistic text, no status noise', () async {
       TranslationStatusCenter.set(TranslationStatus.idle);
       final attempt = await TranslationService.translateDetailed('123', 'en');
       expect(attempt.result, isNull);
@@ -207,8 +203,8 @@ void main() {
 
     test('status center publishes downloading with progress', () {
       TranslationStatusCenter.downloading('tr', progress: 0.5);
-      expect(TranslationStatusCenter.current.phase,
-          TranslationPhase.downloading);
+      expect(
+          TranslationStatusCenter.current.phase, TranslationPhase.downloading);
       expect(TranslationStatusCenter.current.languageCode, 'tr');
       expect(TranslationStatusCenter.current.progress, 0.5);
       TranslationStatusCenter.set(TranslationStatus.idle);

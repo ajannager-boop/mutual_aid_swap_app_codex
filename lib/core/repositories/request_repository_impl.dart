@@ -171,8 +171,8 @@ class RequestRepositoryImpl implements RequestRepository {
     _initialDone = false;
     _listenQuery(
         'public',
-        _FeedQuery(requests.where('visibility', isEqualTo: 'public'),
-            PageSizes.feed),
+        _FeedQuery(
+            requests.where('visibility', isEqualTo: 'public'), PageSizes.feed),
         initial: true);
     _listenQuery(
         'legacy',
@@ -182,8 +182,8 @@ class RequestRepositoryImpl implements RequestRepository {
     if (uid.isEmpty) return;
     _listenQuery(
         'own',
-        _FeedQuery(requests.where('ownerId', isEqualTo: uid),
-            PageSizes.feedOwn),
+        _FeedQuery(
+            requests.where('ownerId', isEqualTo: uid), PageSizes.feedOwn),
         initial: true);
     // My communities drive the per-community queries. Member
     // communities plus owned ones (a legacy owner may not be
@@ -201,8 +201,8 @@ class RequestRepositoryImpl implements RequestRepository {
       for (final id in added) {
         _listenQuery(
             'community:$id',
-            _FeedQuery(requests.where('communityId', isEqualTo: id),
-                PageSizes.feed));
+            _FeedQuery(
+                requests.where('communityId', isEqualTo: id), PageSizes.feed));
       }
       _emit();
     }
@@ -266,9 +266,8 @@ class RequestRepositoryImpl implements RequestRepository {
   @override
   Future<void> loadMoreRequests() async {
     if (_loadingMore || _controller == null) return;
-    final pending = _queries.values
-        .where((q) => !q.exhausted && q.cursor != null)
-        .toList();
+    final pending =
+        _queries.values.where((q) => !q.exhausted && q.cursor != null).toList();
     if (pending.isEmpty) return;
     _loadingMore = true;
     try {
@@ -360,8 +359,7 @@ class RequestRepositoryImpl implements RequestRepository {
       final tagged = (data['communityId'] ?? '').toString().isNotEmpty;
       final expiresAt = DateTime.tryParse((data['expiresAt'] ?? '').toString());
       batch.update(doc.reference, {
-        if (needsVisibility)
-          'visibility': tagged ? 'community' : 'public',
+        if (needsVisibility) 'visibility': tagged ? 'community' : 'public',
         if (!data.containsKey('communityId')) 'communityId': '',
         if (!data.containsKey('communityName')) 'communityName': '',
         if (needsExpiry && expiresAt != null)
@@ -481,13 +479,17 @@ class RequestRepositoryImpl implements RequestRepository {
 
   @override
   Future<void> setStatus(String id, String status) async {
-    await _db.collection('requests').doc(id).update(
-        {'status': status, 'eventAt': FieldValue.delete()});
+    await _db
+        .collection('requests')
+        .doc(id)
+        .update({'status': status, 'eventAt': FieldValue.delete()});
   }
 
   @override
   Future<void> setParticipants(String id, List<String> participants) async {
-    await _db.collection('requests').doc(id).update(
-        {'participants': participants, 'eventAt': FieldValue.delete()});
+    await _db
+        .collection('requests')
+        .doc(id)
+        .update({'participants': participants, 'eventAt': FieldValue.delete()});
   }
 }

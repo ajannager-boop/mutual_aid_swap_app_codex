@@ -38,9 +38,8 @@ CommunityModel transferCommunityOwnership(
   required String successorId,
   required String successorName,
 }) {
-  final members = community.memberIds
-      .where((id) => id != community.ownerId)
-      .toList();
+  final members =
+      community.memberIds.where((id) => id != community.ownerId).toList();
   if (!members.contains(successorId)) members.add(successorId);
   return community.copyWith(
     ownerId: successorId,
@@ -65,10 +64,8 @@ List<String> ownershipNoticeRecipients(
   required String successorId,
 }) {
   return community.memberIds
-      .where((id) =>
-          id.isNotEmpty &&
-          id != community.ownerId &&
-          id != successorId)
+      .where(
+          (id) => id.isNotEmpty && id != community.ownerId && id != successorId)
       .take(kOwnershipNoticeMemberCap)
       .toList();
 }

@@ -13,6 +13,7 @@ abstract class ApplicationRepository {
   bool get hasMoreApplications;
   Future<void> loadMoreApplications(String uid);
   void refreshApplications();
+
   /// True when a new/reopened interest was recorded (notify owner);
   /// false when an active interest already existed (no duplicate).
   Future<bool> apply({
@@ -28,8 +29,8 @@ abstract class ApplicationRepository {
   /// is rate-limited client-side and cooldown-enforced in rules;
   /// only the other party may accept/decline.
   Future<void> requestChatReopen(String applicationId, String uid);
-  Future<void> respondChatReopen(
-      String applicationId, String uid, {required bool accept});
+  Future<void> respondChatReopen(String applicationId, String uid,
+      {required bool accept});
 
   /// Deletes the archive from [uid]'s own view only; the other
   /// party keeps their copy.

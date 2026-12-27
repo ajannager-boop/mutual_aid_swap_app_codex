@@ -33,7 +33,8 @@ class ChatSeparator {
 
   final DateTime at;
 
-  const ChatSeparator({required this.day, required this.showTime, required this.at});
+  const ChatSeparator(
+      {required this.day, required this.showTime, required this.at});
 }
 
 /// One entry per message time, in order: the separator to show
@@ -43,8 +44,8 @@ List<ChatSeparator?> chatSeparators(List<DateTime> times, DateTime now) {
   DateTime? prev;
   for (final t in times) {
     if (prev == null || !isSameChatDay(prev, t)) {
-      result.add(ChatSeparator(
-          day: chatDayBucket(t, now), showTime: true, at: t));
+      result.add(
+          ChatSeparator(day: chatDayBucket(t, now), showTime: true, at: t));
     } else if (t.difference(prev) > kChatTimeLabelGap) {
       result.add(ChatSeparator(day: null, showTime: true, at: t));
     } else {
@@ -82,8 +83,8 @@ List<LinkSpan> extractLinks(String text) {
     var end = match.end;
     var url = text.substring(match.start, end);
     // Trim trailing punctuation that belongs to the sentence.
-    while (url.isNotEmpty &&
-        _trailingPunctuation.contains(url[url.length - 1])) {
+    while (
+        url.isNotEmpty && _trailingPunctuation.contains(url[url.length - 1])) {
       url = url.substring(0, url.length - 1);
       end--;
     }
@@ -91,15 +92,14 @@ List<LinkSpan> extractLinks(String text) {
     // the URL, e.g. "(https://example.org/a)".
     for (final pair in const [('(', ')'), ('[', ']'), ('{', '}')]) {
       while (url.endsWith(pair.$2) &&
-          pair.$2.allMatches(url).length >
-              pair.$1.allMatches(url).length) {
+          pair.$2.allMatches(url).length > pair.$1.allMatches(url).length) {
         url = url.substring(0, url.length - 1);
         end--;
       }
     }
     // A bare scheme/host stub ("www." after trimming) is no link.
-    final host = url.replaceFirst(
-        RegExp(r'^https?://', caseSensitive: false), '');
+    final host =
+        url.replaceFirst(RegExp(r'^https?://', caseSensitive: false), '');
     if (host.length < 4 || !host.contains('.')) continue;
     if (match.start > cursor) {
       spans.add(LinkSpan(text.substring(cursor, match.start)));

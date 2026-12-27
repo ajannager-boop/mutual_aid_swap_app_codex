@@ -11,7 +11,8 @@ import '../saved_search.dart';
 /// Demo mode mirrors both in the local store.
 class PersonalRepository {
   final bool _demo;
-  PersonalRepository({bool? demo}) : _demo = demo ?? DemoStore.instance.demoMode;
+  PersonalRepository({bool? demo})
+      : _demo = demo ?? DemoStore.instance.demoMode;
 
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
@@ -41,11 +42,8 @@ class PersonalRepository {
       return;
     }
     if (uid.isEmpty) return;
-    final doc = _db
-        .collection('users')
-        .doc(uid)
-        .collection('favorites')
-        .doc(listingId);
+    final doc =
+        _db.collection('users').doc(uid).collection('favorites').doc(listingId);
     if (favorite) {
       await doc.set({'createdAt': FieldValue.serverTimestamp()});
     } else {

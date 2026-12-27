@@ -45,8 +45,7 @@ RequestModel listing({
 /// a non-empty string"), unlike the tolerant demo repository.
 /// Regression guard for the 2026-12-27 broken-heart crash when
 /// opening a public (communityId == '') listing in live mode.
-class _StrictCommunityRepository extends Fake
-    implements CommunityRepository {
+class _StrictCommunityRepository extends Fake implements CommunityRepository {
   final CommunityRepository _inner = DemoCommunityRepository();
   final List<String> watchedIds = [];
 
@@ -106,13 +105,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('detail community listing renders for member',
-      (tester) async {
+  testWidgets('detail community listing renders for member', (tester) async {
     final community = DemoStore.instance.communities.first;
     await pumpDetail(
-        tester,
-        listing(
-            visibility: 'community', communityId: community.id));
+        tester, listing(visibility: 'community', communityId: community.id));
     expect(find.text('Ladder to lend this weekend'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -125,17 +121,13 @@ void main() {
     final strict = _StrictCommunityRepository();
     await pumpDetail(
       tester,
-      listing(
-          ownerId: DemoStore.demoUid, capacity: 0, photoCount: 4),
-      overrides: [
-        communityRepositoryProvider.overrideWithValue(strict)
-      ],
+      listing(ownerId: DemoStore.demoUid, capacity: 0, photoCount: 4),
+      overrides: [communityRepositoryProvider.overrideWithValue(strict)],
     );
     expect(tester.takeException(), isNull);
     expect(find.text('Ladder to lend this weekend'), findsWidgets);
     expect(strict.watchedIds, isNot(contains('')));
-    await tester.scrollUntilVisible(
-        find.text('Manage in My listings'), 300);
+    await tester.scrollUntilVisible(find.text('Manage in My listings'), 300);
     expect(find.text('Manage in My listings'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -146,9 +138,7 @@ void main() {
     await pumpDetail(
       tester,
       listing(ownerId: DemoStore.demoUid, capacity: 3),
-      overrides: [
-        communityRepositoryProvider.overrideWithValue(strict)
-      ],
+      overrides: [communityRepositoryProvider.overrideWithValue(strict)],
     );
     expect(tester.takeException(), isNull);
     expect(find.text('Ladder to lend this weekend'), findsWidgets);
@@ -161,9 +151,7 @@ void main() {
     await pumpDetail(
       tester,
       listing(photoCount: 2),
-      overrides: [
-        communityRepositoryProvider.overrideWithValue(strict)
-      ],
+      overrides: [communityRepositoryProvider.overrideWithValue(strict)],
     );
     expect(tester.takeException(), isNull);
     expect(find.text('Ladder to lend this weekend'), findsWidgets);
@@ -181,9 +169,7 @@ void main() {
           visibility: 'community',
           communityId: community.id,
           capacity: 0),
-      overrides: [
-        communityRepositoryProvider.overrideWithValue(strict)
-      ],
+      overrides: [communityRepositoryProvider.overrideWithValue(strict)],
     );
     expect(tester.takeException(), isNull);
     expect(find.text('Ladder to lend this weekend'), findsWidgets);

@@ -69,8 +69,8 @@ void main() {
     expect(group(['owner', 'a']).acceptedCount, 1);
     expect(group(['owner', 'a']).isFull, isFalse);
     expect(group(['owner', 'a', 'b']).isFull, isTrue);
-    final back = RequestModel.fromJson(
-        group(['owner', 'a']).toJson(), id: 'g1');
+    final back =
+        RequestModel.fromJson(group(['owner', 'a']).toJson(), id: 'g1');
     expect(back.participants, ['owner', 'a']);
   });
 
@@ -82,8 +82,8 @@ void main() {
       applicantId: 'u',
       status: 'waitlisted',
     );
-    expect(ApplicationModel.fromJson(a.toJson(), id: 'a1').status,
-        'waitlisted');
+    expect(
+        ApplicationModel.fromJson(a.toJson(), id: 'a1').status, 'waitlisted');
     final legacy = ApplicationModel.fromJson(
         {'requestId': 'g1', 'ownerId': 'o', 'applicantId': 'u'},
         id: 'a2');
@@ -95,8 +95,8 @@ void verifiedTests() {
   test('emailVerified and ownerVerified roundtrip, legacy defaults false', () {
     final user = UserModel(uid: 'u', name: 'A', emailVerified: true);
     expect(UserModel.fromJson(user.toJson()).emailVerified, isTrue);
-    expect(UserModel.fromJson({'uid': 'u', 'name': 'A'}).emailVerified,
-        isFalse);
+    expect(
+        UserModel.fromJson({'uid': 'u', 'name': 'A'}).emailVerified, isFalse);
     final listing = RequestModel(
       id: 'r',
       ownerId: 'u',

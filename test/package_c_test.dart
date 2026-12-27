@@ -389,8 +389,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: MediaQuery(
-              data: const MediaQueryData(
-                  textScaler: TextScaler.linear(2.0)),
+              data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
               child: ChatFileBubble(message: message, mine: true),
             ),
           ),
@@ -449,8 +448,8 @@ void main() {
       addTearDown(() => DemoStore.instance.demoMode = false);
       await tester.pumpWidget(ProviderScope(
         overrides: [
-          messageRepositoryProvider.overrideWithValue(
-              _FailingMessageRepository(streamError: true)),
+          messageRepositoryProvider
+              .overrideWithValue(_FailingMessageRepository(streamError: true)),
         ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,

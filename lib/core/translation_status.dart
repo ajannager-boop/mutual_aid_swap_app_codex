@@ -24,8 +24,7 @@ class TranslationStatus {
   /// 0..1 download progress where the platform reports it (web).
   final double? progress;
 
-  const TranslationStatus(this.phase,
-      {this.languageCode = '', this.progress});
+  const TranslationStatus(this.phase, {this.languageCode = '', this.progress});
 
   static const idle = TranslationStatus(TranslationPhase.idle);
 

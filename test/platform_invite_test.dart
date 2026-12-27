@@ -18,7 +18,8 @@ void main() {
     expect(inviteUrl(), 'https://elver.web.app/get?ref=invite');
   });
 
-  testWidgets('InviteScreen QR encodes the /get invite link and shows '
+  testWidgets(
+      'InviteScreen QR encodes the /get invite link and shows '
       'platform buttons', (tester) async {
     tester.view.physicalSize = const Size(420, 1100);
     tester.view.devicePixelRatio = 1.0;
@@ -30,8 +31,7 @@ void main() {
     // semanticsLabel to the encoded URL for screen readers.
     final qr = tester.widget<QrImageView>(find.byType(QrImageView));
     expect(qr.semanticsLabel, inviteUrl());
-    expect(qr.semanticsLabel,
-        'https://elver.web.app/get?ref=invite');
+    expect(qr.semanticsLabel, 'https://elver.web.app/get?ref=invite');
 
     // Platform buttons under the QR: Play coming soon (disabled)
     // and iPhone/Web.
@@ -44,13 +44,13 @@ void main() {
         reason: 'Play button disabled while kPlayStoreUrl is empty');
   });
 
-  testWidgets('PlatformCard (settings/login) offers QR/share + platforms and '
+  testWidgets(
+      'PlatformCard (settings/login) offers QR/share + platforms and '
       'opens the InviteScreen', (tester) async {
     tester.view.physicalSize = const Size(420, 1100);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-        _app(const Scaffold(body: PlatformCard())));
+    await tester.pumpWidget(_app(const Scaffold(body: PlatformCard())));
     await tester.pumpAndSettle();
 
     expect(find.byType(PlatformCard), findsOneWidget);

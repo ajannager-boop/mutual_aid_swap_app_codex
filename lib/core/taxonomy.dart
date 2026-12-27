@@ -18,17 +18,89 @@ const List<String> kCategoryCodes = [
 ];
 
 const Map<String, List<String>> kSubSkills = {
-  'home_repair': ['electrical', 'plumbing', 'painting', 'furniture_assembly', 'carpentry', 'locks', 'garden', 'small_repairs'],
-  'cleaning': ['home_cleaning', 'ironing', 'windows', 'moving_help', 'organizing', 'laundry'],
-  'food': ['home_cooking', 'baking', 'grocery_shopping', 'meal_delivery', 'special_diet'],
-  'care': ['childcare', 'elderly_companion', 'patient_visit', 'pet_care', 'plant_watering', 'house_sitting'],
-  'education': ['math', 'science', 'homework', 'exam_prep', 'english', 'turkish', 'dutch', 'german', 'conversation_practice', 'music'],
-  'tech': ['phone_computer_help', 'internet_setup', 'software', 'website', 'photo_video', 'cv_documents'],
-  'transport': ['car_transport', 'airport_ride', 'heavy_lifting', 'moving_transport', 'bike_delivery'],
+  'home_repair': [
+    'electrical',
+    'plumbing',
+    'painting',
+    'furniture_assembly',
+    'carpentry',
+    'locks',
+    'garden',
+    'small_repairs'
+  ],
+  'cleaning': [
+    'home_cleaning',
+    'ironing',
+    'windows',
+    'moving_help',
+    'organizing',
+    'laundry'
+  ],
+  'food': [
+    'home_cooking',
+    'baking',
+    'grocery_shopping',
+    'meal_delivery',
+    'special_diet'
+  ],
+  'care': [
+    'childcare',
+    'elderly_companion',
+    'patient_visit',
+    'pet_care',
+    'plant_watering',
+    'house_sitting'
+  ],
+  'education': [
+    'math',
+    'science',
+    'homework',
+    'exam_prep',
+    'english',
+    'turkish',
+    'dutch',
+    'german',
+    'conversation_practice',
+    'music'
+  ],
+  'tech': [
+    'phone_computer_help',
+    'internet_setup',
+    'software',
+    'website',
+    'photo_video',
+    'cv_documents'
+  ],
+  'transport': [
+    'car_transport',
+    'airport_ride',
+    'heavy_lifting',
+    'moving_transport',
+    'bike_delivery'
+  ],
   'vehicle': ['bike_repair', 'tire_change', 'jump_start', 'car_maintenance'],
-  'official': ['form_filling', 'letter_reading', 'interpreting', 'appointment_companion', 'application_help'],
-  'crafts': ['sewing', 'clothing_repair', 'knitting', 'woodwork', 'handmade_gifts'],
-  'social': ['walking_buddy', 'running', 'cycling_tour', 'yoga', 'board_games', 'chat_companion'],
+  'official': [
+    'form_filling',
+    'letter_reading',
+    'interpreting',
+    'appointment_companion',
+    'application_help'
+  ],
+  'crafts': [
+    'sewing',
+    'clothing_repair',
+    'knitting',
+    'woodwork',
+    'handmade_gifts'
+  ],
+  'social': [
+    'walking_buddy',
+    'running',
+    'cycling_tour',
+    'yoga',
+    'board_games',
+    'chat_companion'
+  ],
   'other': [],
 };
 

@@ -18,8 +18,7 @@ class InviteScreen extends StatelessWidget {
   Future<void> _copy(BuildContext context, String text, String done) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(done)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(done)));
   }
 
   @override
@@ -56,8 +55,7 @@ class InviteScreen extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(20),
-                        border:
-                            Border.all(color: AppColors.borderOf(context)),
+                        border: Border.all(color: AppColors.borderOf(context)),
                       ),
                       child: QrImageView(
                         data: url,
@@ -107,8 +105,7 @@ class InviteScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
-                    onPressed: () =>
-                        _copy(context, url, l10n.inviteLinkCopied),
+                    onPressed: () => _copy(context, url, l10n.inviteLinkCopied),
                     icon: const Icon(Icons.link_rounded, size: 18),
                     label: Text(l10n.inviteCopyLink),
                     style: OutlinedButton.styleFrom(
@@ -128,7 +125,6 @@ class InviteScreen extends StatelessWidget {
     );
   }
 }
-
 
 /// Printable QR poster for a community pilot: big code, community
 /// name, invite code for people who prefer typing. Screenshot or
@@ -209,12 +205,12 @@ class CommunityPosterScreen extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         '${l10n.inviteCodeLabel}: $inviteCode',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.1,
-                        color: Colors.white,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.1,
+                          color: Colors.white,
                         ),
                       ),
                     ),

@@ -183,8 +183,7 @@ class AuthRepositoryImpl implements AuthRepository {
     final ownIds = ownListings.map((d) => d.id).toSet();
     final joinedIds = <String>{
       for (final app in appsById.values)
-        if (app['applicantId'] == uid)
-          (app['requestId'] ?? '').toString(),
+        if (app['applicantId'] == uid) (app['requestId'] ?? '').toString(),
     }..removeWhere((id) => id.isEmpty || ownIds.contains(id));
     final joined = <DocumentSnapshot<Map<String, dynamic>>>[];
     for (final id in joinedIds) {
@@ -301,7 +300,11 @@ class AuthRepositoryImpl implements AuthRepository {
     await bestEffort(() async {
       final refs = <DocumentReference<Map<String, dynamic>>>[
         for (final appId in appsById.keys)
-          _db.collection('applications').doc(appId).collection('presence').doc(uid),
+          _db
+              .collection('applications')
+              .doc(appId)
+              .collection('presence')
+              .doc(uid),
         for (final listing in [...ownListings, ...joined])
           listing.reference.collection('groupPresence').doc(uid),
       ];

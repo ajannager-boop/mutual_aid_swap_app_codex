@@ -37,8 +37,10 @@ class RatingRepositoryImpl implements RatingRepository {
   @override
   Future<bool> hasRated(String applicationId, String fromUid) async {
     try {
-      final doc =
-          await _db.collection('ratings').doc('${applicationId}_$fromUid').get();
+      final doc = await _db
+          .collection('ratings')
+          .doc('${applicationId}_$fromUid')
+          .get();
       return doc.exists;
     } catch (_) {
       return false;

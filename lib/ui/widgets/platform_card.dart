@@ -63,9 +63,8 @@ class PlatformCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: onDark
-            ? Colors.white.withOpacity(0.08)
-            : AppColors.softOf(context),
+        color:
+            onDark ? Colors.white.withOpacity(0.08) : AppColors.softOf(context),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
             color: onDark
@@ -104,9 +103,7 @@ class PlatformCard extends StatelessWidget {
                     Text(
                       l10n.platformCardSubtitle,
                       style: TextStyle(
-                          fontSize: 12.5,
-                          height: 1.3,
-                          color: subtitleColor),
+                          fontSize: 12.5, height: 1.3, color: subtitleColor),
                     ),
                   ],
                 ),

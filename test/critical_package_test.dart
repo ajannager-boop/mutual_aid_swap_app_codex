@@ -6,7 +6,8 @@ import 'package:mutual_aid_swap_app/core/models/request_model.dart';
 import 'package:mutual_aid_swap_app/core/rate_limiter.dart';
 import 'package:mutual_aid_swap_app/core/repositories/moderation_repository.dart';
 
-RequestModel listing({int capacity = 1, List<String> participants = const ['o']}) =>
+RequestModel listing(
+        {int capacity = 1, List<String> participants = const ['o']}) =>
     RequestModel(
       id: 'r1',
       ownerId: 'o',
@@ -79,8 +80,12 @@ void main() {
     });
     test('application intro roundtrips', () {
       final a = ApplicationModel(
-          id: 'r_a', requestId: 'r', ownerId: 'o', applicantId: 'a',
-          status: 'withdrawn', intro: 'hello');
+          id: 'r_a',
+          requestId: 'r',
+          ownerId: 'o',
+          applicantId: 'a',
+          status: 'withdrawn',
+          intro: 'hello');
       final b = ApplicationModel.fromJson(a.toJson());
       expect(b.status, 'withdrawn');
       expect(b.intro, 'hello');
@@ -112,7 +117,8 @@ void main() {
   group('moderation demo repository', () {
     test('demo admin, ban and unban mirror locally', () async {
       final repo = ModerationRepository(demo: true);
-      expect(await repo.isAdmin('anyone'), isFalse); // demo: no moderation entry
+      expect(
+          await repo.isAdmin('anyone'), isFalse); // demo: no moderation entry
       await repo.banUser('bad-actor', 'Bad');
       expect(await repo.isBanned('bad-actor'), isTrue);
       await repo.unbanUser('bad-actor');
@@ -120,8 +126,8 @@ void main() {
     });
     test('demo withdraw frees participant spot', () {
       final store = DemoStore.instance;
-      store.requests.add(listing(
-          capacity: 4, participants: ['o', DemoStore.demoUid]));
+      store.requests
+          .add(listing(capacity: 4, participants: ['o', DemoStore.demoUid]));
       store.applications.add(ApplicationModel(
           id: 'r1_${DemoStore.demoUid}',
           requestId: 'r1',
@@ -132,8 +138,7 @@ void main() {
       final after = store.requests.firstWhere((r) => r.id == 'r1');
       expect(after.participants, isNot(contains(DemoStore.demoUid)));
       store.requests.removeWhere((r) => r.id == 'r1');
-      store.applications
-          .removeWhere((a) => a.id == 'r1_${DemoStore.demoUid}');
+      store.applications.removeWhere((a) => a.id == 'r1_${DemoStore.demoUid}');
     });
     test('demo re-interest after removal reopens as pending', () {
       final store = DemoStore.instance;
@@ -151,8 +156,7 @@ void main() {
               .firstWhere((a) => a.id == 'r2_${DemoStore.demoUid}')
               .status,
           'pending');
-      store.applications
-          .removeWhere((a) => a.id == 'r2_${DemoStore.demoUid}');
+      store.applications.removeWhere((a) => a.id == 'r2_${DemoStore.demoUid}');
     });
     test('demo lifecycle notice replaces, message notice throttles', () {
       final store = DemoStore.instance;
@@ -169,8 +173,7 @@ void main() {
       store.markNotificationRead('msg-test');
       store.addTypedNotification(
           type: 'message_received', actorId: 'o', dedupeKey: 'msg-test');
-      expect(
-          store.notifications.firstWhere((n) => n.id == 'msg-test').read,
+      expect(store.notifications.firstWhere((n) => n.id == 'msg-test').read,
           isTrue); // throttled: first notice kept
       store.notifications
           .removeWhere((n) => n.id == 'ns-test' || n.id == 'msg-test');

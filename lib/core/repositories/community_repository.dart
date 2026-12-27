@@ -43,6 +43,7 @@ abstract class CommunityRepository {
   /// an approved join request exists (invite-code path). Rules
   /// deny anything else; use [requestJoin] for the full flow.
   Future<void> join(String communityId, String uid);
+
   /// Leaving also detaches the leaver's listings from this
   /// community (see detachListingFromCommunity).
   Future<void> leave(String communityId, String uid);
@@ -153,8 +154,7 @@ class CommunityRepositoryImpl implements CommunityRepository {
   DocumentReference<Map<String, dynamic>> _inviteDoc(String communityId) =>
       _communities.doc(communityId).collection('private').doc('invite');
 
-  CollectionReference<Map<String, dynamic>> _joinRequests(
-          String communityId) =>
+  CollectionReference<Map<String, dynamic>> _joinRequests(String communityId) =>
       _communities.doc(communityId).collection('joinRequests');
 
   Future<void> _notify({
@@ -261,9 +261,8 @@ class CommunityRepositoryImpl implements CommunityRepository {
     try {
       final docs = await pagedDocs(
           _db.collection('requests').where('communityId', isEqualTo: id));
-      final listings = docs
-          .map((d) => RequestModel.fromJson(d.data(), id: d.id))
-          .toList();
+      final listings =
+          docs.map((d) => RequestModel.fromJson(d.data(), id: d.id)).toList();
       for (var i = 0; i < listings.length; i += 400) {
         final batch = _db.batch();
         _detachListings(
@@ -353,8 +352,8 @@ class CommunityRepositoryImpl implements CommunityRepository {
       dedupeKey:
           '${NotificationType.communityOwnershipTransferred}_${community.id}_$ownerId',
     );
-    for (final member in ownershipNoticeRecipients(community,
-        successorId: successor)) {
+    for (final member
+        in ownershipNoticeRecipients(community, successorId: successor)) {
       await _notify(
         recipientId: member,
         type: NotificationType.communityOwnerChanged,
@@ -404,8 +403,7 @@ class CommunityRepositoryImpl implements CommunityRepository {
     }
   }
 
-  void _detachListings(
-      WriteBatch batch, List<RequestModel> listings) {
+  void _detachListings(WriteBatch batch, List<RequestModel> listings) {
     for (final listing in listings) {
       final detached = detachListingFromCommunity(listing);
       batch.update(_db.collection('requests').doc(listing.id), {
@@ -644,8 +642,7 @@ class CommunityRepositoryImpl implements CommunityRepository {
   }
 
   @override
-  Stream<List<CommunityAnnouncement>> watchAnnouncements(
-      String communityId) {
+  Stream<List<CommunityAnnouncement>> watchAnnouncements(String communityId) {
     return _communities
         .doc(communityId)
         .collection('announcements')
@@ -666,8 +663,7 @@ class CommunityRepositoryImpl implements CommunityRepository {
     required String title,
     required String body,
   }) async {
-    final doc =
-        _communities.doc(communityId).collection('announcements').doc();
+    final doc = _communities.doc(communityId).collection('announcements').doc();
     final announcement = CommunityAnnouncement(
       id: doc.id,
       communityId: communityId,
@@ -742,10 +738,8 @@ class _CommunityListings {
     controller = StreamController<List<RequestModel>>.broadcast(
       onListen: () {
         if (_sub != null) return;
-        _sub = _ordered
-            .limit(PageSizes.communityListings)
-            .snapshots()
-            .listen((snap) {
+        _sub = _ordered.limit(PageSizes.communityListings).snapshots().listen(
+            (snap) {
           final next = snap.docs
               .map((d) => RequestModel.fromJson(d.data(), id: d.id))
               .toList();
@@ -796,8 +790,7 @@ class _CommunityListings {
       }
       if (snap.docs.isNotEmpty) _cursor = snap.docs.last;
       if (pageExhausted(
-          fetched: snap.docs.length,
-          pageSize: PageSizes.communityListings)) {
+          fetched: snap.docs.length, pageSize: PageSizes.communityListings)) {
         _exhausted = true;
       }
       _emit();
@@ -860,8 +853,7 @@ class DemoCommunityRepository implements CommunityRepository {
       _store.updateCommunity(community);
 
   @override
-  Future<void> deleteCommunity(String id) async =>
-      _store.deleteCommunity(id);
+  Future<void> deleteCommunity(String id) async => _store.deleteCommunity(id);
 
   @override
   Future<String> handleOwnerAccountDeletion({
@@ -968,18 +960,14 @@ class DemoCommunityRepository implements CommunityRepository {
       _store.setInviteCode(communityId, '');
 
   @override
-  Stream<List<RequestModel>> watchCommunityListings(
-      String communityId) async* {
+  Stream<List<RequestModel>> watchCommunityListings(String communityId) async* {
     List<RequestModel> current() {
       final community = _store.communityById(communityId);
-      final mine = community != null &&
-          community.isMember(DemoStore.demoUid);
+      final mine = community != null && community.isMember(DemoStore.demoUid);
       return _store.requests
           .where((r) =>
               r.communityId == communityId &&
-              (!r.isCommunityOnly ||
-                  mine ||
-                  r.ownerId == DemoStore.demoUid))
+              (!r.isCommunityOnly || mine || r.ownerId == DemoStore.demoUid))
           .toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     }

@@ -54,8 +54,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _favorites =
-        ref.read(personalRepositoryProvider).watchFavorites(_myUid);
+    _favorites = ref.read(personalRepositoryProvider).watchFavorites(_myUid);
     _ratings = RatingRepository.create().watchRatingsFor(request.ownerId);
     // Only the membership gate below needs the community stream.
     // Public listings carry communityId '' and the live Firestore
@@ -107,8 +106,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     Text(l10n.communityListingsMembersOnly,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                            fontSize: 14,
-                            color: AppColors.mutedOf(context))),
+                            fontSize: 14, color: AppColors.mutedOf(context))),
                   ],
                 ),
               ),
@@ -231,23 +229,24 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     children: [
                       Flexible(
                         child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: style.color.withOpacity(0.14),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          localizedCategory(context, request.offerCategory),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.isDark(context)
-                                  ? Color.lerp(style.color, Colors.white, 0.45)
-                                  : style.color),
-                        ),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: style.color.withOpacity(0.14),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            localizedCategory(context, request.offerCategory),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.isDark(context)
+                                    ? Color.lerp(
+                                        style.color, Colors.white, 0.45)
+                                    : style.color),
+                          ),
                         ),
                       ),
                       const Spacer(),
@@ -737,9 +736,8 @@ class _SimilarListingsState extends ConsumerState<_SimilarListings> {
   void initState() {
     super.initState();
     _stream = ref.read(requestRepositoryProvider).watchRequests();
-    final uid = DemoStore.instance.demoMode
-        ? DemoStore.demoUid
-        : currentFirebaseUid();
+    final uid =
+        DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
     _apps = ref.read(applicationRepositoryProvider).watchApplications(uid);
   }
 
@@ -775,28 +773,28 @@ class _SimilarListingsState extends ConsumerState<_SimilarListings> {
                 if (a.applicantId == myUid) a.requestId: a.status,
             };
             return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 30),
-            Text(
-              l10n.similarListings,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textOf(context),
-              ),
-            ),
-            const SizedBox(height: 12),
-              for (final r in similar)
-                RequestCard(
-                  request: r,
-                  isOwn: r.ownerId == myUid,
-                  myStatus: statusByListing[r.id],
-                  showInterestButton: false,
-                  onInterest: () {},
-                  onTap: () => _openSimilar(r),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 30),
+                Text(
+                  l10n.similarListings,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textOf(context),
+                  ),
                 ),
-            ],
+                const SizedBox(height: 12),
+                for (final r in similar)
+                  RequestCard(
+                    request: r,
+                    isOwn: r.ownerId == myUid,
+                    myStatus: statusByListing[r.id],
+                    showInterestButton: false,
+                    onInterest: () {},
+                    onTap: () => _openSimilar(r),
+                  ),
+              ],
             );
           },
         );
@@ -924,8 +922,13 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
         final closed = !request.isOpen || request.isExpired;
         final status = mine?.status;
         final live = status != null &&
-            [ApplicationStatus.pending, ApplicationStatus.chatting, ApplicationStatus.active, ApplicationStatus.waitlisted, 'completed']
-                .contains(status);
+            [
+              ApplicationStatus.pending,
+              ApplicationStatus.chatting,
+              ApplicationStatus.active,
+              ApplicationStatus.waitlisted,
+              'completed'
+            ].contains(status);
         final statusText = switch (status) {
           ApplicationStatus.pending => l10n.ownStatusPending,
           ApplicationStatus.chatting => l10n.ownStatusChatting,

@@ -4,7 +4,8 @@ import 'package:mutual_aid_swap_app/l10n/app_localizations.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/map_view.dart';
 
 void main() {
-  testWidgets('compass always visible, highlighted when rotated, tap resets north',
+  testWidgets(
+      'compass always visible, highlighted when rotated, tap resets north',
       (tester) async {
     tester.view.physicalSize = const Size(800, 600);
     tester.view.devicePixelRatio = 1.0;

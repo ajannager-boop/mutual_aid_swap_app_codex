@@ -34,19 +34,13 @@ void main() {
     test('posting into a community defaults to community-only', () {
       expect(resolveListingVisibility(communityId: 'c1'), 'community');
       expect(resolveListingVisibility(communityId: ''), 'public');
-      expect(
-          resolveListingVisibility(
-              visibility: 'public', communityId: 'c1'),
+      expect(resolveListingVisibility(visibility: 'public', communityId: 'c1'),
           'public');
-      expect(
-          resolveListingVisibility(
-              visibility: 'community', communityId: ''),
+      expect(resolveListingVisibility(visibility: 'community', communityId: ''),
           'public');
       // Fail-closed: unknown values inside a community are
       // community-only, never public.
-      expect(
-          resolveListingVisibility(
-              visibility: 'bogus', communityId: 'c1'),
+      expect(resolveListingVisibility(visibility: 'bogus', communityId: 'c1'),
           'community');
     });
 
@@ -65,8 +59,7 @@ void main() {
       }, id: 'old');
       expect(legacy.visibility, 'community');
       expect(legacy.isCommunityOnly, isTrue);
-      expect(
-          listingVisibleTo(legacy, uid: 'stranger', memberCommunityIds: {}),
+      expect(listingVisibleTo(legacy, uid: 'stranger', memberCommunityIds: {}),
           isFalse);
       // Untagged legacy documents stay public.
       final untagged = RequestModel.fromJson({
@@ -102,12 +95,9 @@ void main() {
 
     test('listingVisibleTo mirrors the read rule', () {
       final gated = _listing(visibility: 'community', communityId: 'c1');
-      expect(
-          listingVisibleTo(gated, uid: 'stranger', memberCommunityIds: {}),
+      expect(listingVisibleTo(gated, uid: 'stranger', memberCommunityIds: {}),
           isFalse);
-      expect(
-          listingVisibleTo(gated,
-              uid: 'member', memberCommunityIds: {'c1'}),
+      expect(listingVisibleTo(gated, uid: 'member', memberCommunityIds: {'c1'}),
           isTrue);
       expect(listingVisibleTo(gated, uid: 'owner', memberCommunityIds: {}),
           isTrue);
@@ -116,8 +106,7 @@ void main() {
               uid: 'stranger', memberCommunityIds: {}, isAdmin: true),
           isTrue);
       final open = _listing(communityId: 'c1');
-      expect(
-          listingVisibleTo(open, uid: 'stranger', memberCommunityIds: {}),
+      expect(listingVisibleTo(open, uid: 'stranger', memberCommunityIds: {}),
           isTrue);
     });
   });
@@ -162,8 +151,8 @@ void main() {
       final code = generateInviteCode(Random(7));
       expect(code, matches(RegExp(r'^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{2}$')));
       expect(code.contains(RegExp(r'[01IOL]')), isFalse);
-      expect(normalizeInviteCode(code.toLowerCase().replaceAll('-', ' ')),
-          code);
+      expect(
+          normalizeInviteCode(code.toLowerCase().replaceAll('-', ' ')), code);
       expect(normalizeInviteCode(''), '');
       expect(normalizeInviteCode('bike-demo-26'), 'BIKE-DEMO-26');
     });
@@ -213,17 +202,20 @@ void main() {
       expect(bikes.isApproval, isTrue);
       expect(bikes.inviteCode, isNotEmpty);
       expect(bikes.isMember(DemoStore.demoUid), isFalse);
-      final strijpListings = store.requests
-          .where((r) => r.communityId == 'demo-community-strijp');
+      final strijpListings =
+          store.requests.where((r) => r.communityId == 'demo-community-strijp');
       expect(strijpListings.every((r) => r.isCommunityOnly), isTrue);
-      expect(store.communityMessagesOf('demo-community-strijp')
-          .any((m) => m.pinned), isTrue);
-      expect(store.joinRequestsOf('demo-community-strijp')
-          .any((r) => r.isPending), isTrue);
+      expect(
+          store
+              .communityMessagesOf('demo-community-strijp')
+              .any((m) => m.pinned),
+          isTrue);
+      expect(
+          store.joinRequestsOf('demo-community-strijp').any((r) => r.isPending),
+          isTrue);
     });
 
-    test('demo feed hides community-only listings of non-members',
-        () async {
+    test('demo feed hides community-only listings of non-members', () async {
       final store = DemoStore.instance;
       final gated = store.addRequest(
         ownerId: 'seed-demo-2',
@@ -340,8 +332,7 @@ void main() {
           senderId: DemoStore.demoUid,
           senderName: 'Demo',
           text: 'Hello neighbours');
-      store.setCommunityMessagePinned(
-          'demo-community-strijp', msg.id, true);
+      store.setCommunityMessagePinned('demo-community-strijp', msg.id, true);
       expect(
           store
               .communityMessagesOf('demo-community-strijp')
@@ -369,8 +360,7 @@ void main() {
           isFalse);
     });
 
-    test('removing a member detaches their listings + notifies owner',
-        () {
+    test('removing a member detaches their listings + notifies owner', () {
       final store = DemoStore.instance;
       // Demo user joins Bike Helpers (not the owner there, so
       // removal is possible) and posts both listing kinds.
@@ -406,8 +396,7 @@ void main() {
       expect(gatedAfter.communityId, '');
       expect(gatedAfter.status, 'closed');
       expect(
-          store.notifications
-              .any((n) => n.type == 'community_listing_removed'),
+          store.notifications.any((n) => n.type == 'community_listing_removed'),
           isTrue);
       // Community feed no longer contains either listing.
       expect(
@@ -427,27 +416,23 @@ void main() {
     });
 
     test('deep link parses community + code (query and hash)', () {
-      final uri = Uri.parse(
-          'https://elver.web.app/?community=c1&code=ABCD-EFGH-JK');
+      final uri =
+          Uri.parse('https://elver.web.app/?community=c1&code=ABCD-EFGH-JK');
       expect(DeepLink.parseCommunityId(uri), 'c1');
       expect(DeepLink.parseCommunityCode(uri), 'ABCD-EFGH-JK');
-      final hash = Uri.parse(
-          'https://elver.web.app/#/?community=c2');
+      final hash = Uri.parse('https://elver.web.app/#/?community=c2');
       expect(DeepLink.parseCommunityId(hash), 'c2');
       expect(DeepLink.parseCommunityCode(hash), '');
-      expect(
-          DeepLink.parseCommunityId(
-              Uri.parse('https://elver.web.app/')),
+      expect(DeepLink.parseCommunityId(Uri.parse('https://elver.web.app/')),
           isNull);
-      final elver = Uri.parse(
-          'https://elver.web.app/?community=c3&code=ABCD-EFGH-JK');
+      final elver =
+          Uri.parse('https://elver.web.app/?community=c3&code=ABCD-EFGH-JK');
       expect(DeepLink.parseCommunityId(elver), 'c3');
       expect(DeepLink.parseCommunityCode(elver), 'ABCD-EFGH-JK');
       expect(communityInviteUrl('c3'), startsWith('https://elver.web.app/'));
     });
 
-    test('community metrics count members/listings/completed/response',
-        () {
+    test('community metrics count members/listings/completed/response', () {
       final listing = _listing(visibility: 'community', communityId: 'c1');
       final metrics = computeCommunityMetrics(
         communities: [(id: 'c1', name: 'Neighbours', members: 12)],
@@ -456,17 +441,20 @@ void main() {
           ApplicationModel(
               id: 'a1',
               requestId: listing.id,
-              ownerId: 'owner', applicantId: 'u1',
+              ownerId: 'owner',
+              applicantId: 'u1',
               status: 'completed'),
           ApplicationModel(
               id: 'a2',
               requestId: listing.id,
-              ownerId: 'owner', applicantId: 'u2',
+              ownerId: 'owner',
+              applicantId: 'u2',
               status: 'pending'),
           ApplicationModel(
               id: 'a3',
               requestId: 'other-listing',
-              ownerId: 'owner', applicantId: 'u3',
+              ownerId: 'owner',
+              applicantId: 'u3',
               status: 'completed'),
         ],
       );

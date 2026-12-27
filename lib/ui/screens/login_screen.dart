@@ -299,7 +299,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   label: Text(AppLocalizations.of(context)!
                                       .continueDemo),
                                   style: OutlinedButton.styleFrom(
-                                    foregroundColor: AppColors.primaryOf(context),
+                                    foregroundColor:
+                                        AppColors.primaryOf(context),
                                     side: BorderSide(
                                         color: AppColors.primaryOf(context)),
                                     shape: RoundedRectangleBorder(

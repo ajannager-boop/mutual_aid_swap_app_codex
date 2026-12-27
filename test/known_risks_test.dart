@@ -51,14 +51,11 @@ void main() {
     test('longest-standing moderator succeeds over older member', () {
       // memberIds order is join order: m1 joined before m2, but
       // m2 is a moderator, so m2 succeeds.
-      expect(
-          communitySuccessor(_community(moderatorIds: const ['m2'])), 'm2');
+      expect(communitySuccessor(_community(moderatorIds: const ['m2'])), 'm2');
     });
 
     test('earliest moderator in join order wins among moderators', () {
-      expect(
-          communitySuccessor(
-              _community(moderatorIds: const ['m3', 'm2'])),
+      expect(communitySuccessor(_community(moderatorIds: const ['m3', 'm2'])),
           'm2');
     });
 
@@ -68,13 +65,12 @@ void main() {
 
     test('stale moderator who is not a member never succeeds', () {
       expect(
-          communitySuccessor(_community(moderatorIds: const ['ghost'])),
-          'm1');
+          communitySuccessor(_community(moderatorIds: const ['ghost'])), 'm1');
     });
 
     test('owner alone: no successor (community is deleted)', () {
-      expect(communitySuccessor(_community(memberIds: const ['owner'])),
-          isNull);
+      expect(
+          communitySuccessor(_community(memberIds: const ['owner'])), isNull);
       // Legacy owner never seeded into memberIds, nobody else.
       expect(communitySuccessor(_community(memberIds: const [])), isNull);
     });
@@ -114,8 +110,7 @@ void main() {
     test('only open, expired, non-recurring listings are sweepable', () {
       expect(isSweepableExpired(_listing(), now), isTrue);
       expect(
-          isSweepableExpired(
-              _listing(expiresAt: DateTime(2026, 12, 28)), now),
+          isSweepableExpired(_listing(expiresAt: DateTime(2026, 12, 28)), now),
           isFalse);
       expect(isSweepableExpired(_listing(status: 'closed'), now), isFalse);
       expect(isSweepableExpired(_listing(status: 'expired'), now), isFalse);
@@ -177,8 +172,7 @@ void main() {
       final nextFull = [_listing(id: 'c'), _listing(id: 'a')];
       expect(
           pushedOutOfLivePage(previous, nextFull,
-                  pageSize: 2, idOf: (r) => r.id)
-              .map((r) => r.id),
+              pageSize: 2, idOf: (r) => r.id).map((r) => r.id),
           ['b']);
       // Non-full page: absence means deletion, retain nothing.
       expect(
@@ -305,8 +299,7 @@ void main() {
           store.sweepExpiredListing(expired,
               actorId: 'seed-demo-1', actorName: 'Sanne'),
           isTrue);
-      expect(
-          store.requests.firstWhere((r) => r.id == expired.id).status,
+      expect(store.requests.firstWhere((r) => r.id == expired.id).status,
           'expired');
       expect(store.notifications.length, before + 1);
       // Second sweep: already expired, no duplicate notice.
@@ -321,14 +314,10 @@ void main() {
     test('expiry closed notice is exactly-once, not refreshed', () {
       final store = DemoStore.instance;
       store.addTypedNotification(
-          type: 'listing_closed',
-          actorId: 'o',
-          dedupeKey: 'closed_app1_123');
+          type: 'listing_closed', actorId: 'o', dedupeKey: 'closed_app1_123');
       store.markNotificationRead('closed_app1_123');
       store.addTypedNotification(
-          type: 'listing_closed',
-          actorId: 'o',
-          dedupeKey: 'closed_app1_123');
+          type: 'listing_closed', actorId: 'o', dedupeKey: 'closed_app1_123');
       final notices =
           store.notifications.where((n) => n.id == 'closed_app1_123');
       expect(notices.length, 1);
@@ -338,7 +327,8 @@ void main() {
   });
 
   group('unlimited capacity offers', () {
-    RequestModel offer({int capacity = 0, List<String> participants = const []}) =>
+    RequestModel offer(
+            {int capacity = 0, List<String> participants = const []}) =>
         RequestModel(
           id: 'u1',
           ownerId: 'owner',
@@ -393,9 +383,8 @@ void main() {
     });
 
     test('demo seed carries an unlimited offer', () {
-      final unlimited = DemoStore.instance.requests
-          .where((r) => r.isUnlimited)
-          .toList();
+      final unlimited =
+          DemoStore.instance.requests.where((r) => r.isUnlimited).toList();
       expect(unlimited, isNotEmpty);
       expect(unlimited.first.isOffer, isTrue);
       expect(unlimited.first.isFull, isFalse);

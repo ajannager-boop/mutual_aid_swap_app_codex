@@ -54,8 +54,8 @@ abstract final class TranslationService {
     }
     final key = '$targetCode\n$trimmed';
     if (_cache.containsKey(key)) {
-      return Future.value(TranslationAttempt(
-          _cache.get(key), TranslationOutcome.translated));
+      return Future.value(
+          TranslationAttempt(_cache.get(key), TranslationOutcome.translated));
     }
     return _inFlight.putIfAbsent(key, () async {
       try {
@@ -74,11 +74,8 @@ abstract final class TranslationService {
         final online = await _online();
         TranslationStatusCenter.set(TranslationStatus(
             online ? TranslationPhase.failed : TranslationPhase.offline));
-        return TranslationAttempt(
-            null,
-            online
-                ? TranslationOutcome.failed
-                : TranslationOutcome.offline);
+        return TranslationAttempt(null,
+            online ? TranslationOutcome.failed : TranslationOutcome.offline);
       } finally {
         _inFlight.remove(key);
       }
@@ -139,8 +136,7 @@ abstract final class TranslationService {
             code,
             switch (availability[code]) {
               'available' || 'readily' => ModelState.available,
-              'downloadable' || 'after-download' =>
-                ModelState.downloadable,
+              'downloadable' || 'after-download' => ModelState.downloadable,
               'downloading' => ModelState.downloading,
               _ => ModelState.unavailable,
             },
@@ -156,10 +152,9 @@ abstract final class TranslationService {
       try {
         downloaded = await manager.isModelDownloaded(code);
       } catch (_) {}
-      final downloading =
-          TranslationStatusCenter.current.phase ==
-                  TranslationPhase.downloading &&
-              TranslationStatusCenter.current.languageCode == code;
+      final downloading = TranslationStatusCenter.current.phase ==
+              TranslationPhase.downloading &&
+          TranslationStatusCenter.current.languageCode == code;
       statuses.add(LanguageModelStatus(
         code,
         downloading
@@ -176,14 +171,12 @@ abstract final class TranslationService {
   static Future<void> _publishSummary(
       List<LanguageModelStatus> statuses, String targetCode) async {
     // Never overwrite an in-progress download status.
-    if (TranslationStatusCenter.current.phase ==
-        TranslationPhase.downloading) {
+    if (TranslationStatusCenter.current.phase == TranslationPhase.downloading) {
       return;
     }
     final targetReady = statuses.any((s) =>
         s.code == targetCode &&
-        (s.state == ModelState.downloaded ||
-            s.state == ModelState.available));
+        (s.state == ModelState.downloaded || s.state == ModelState.available));
     if (targetReady) {
       TranslationStatusCenter.set(
           const TranslationStatus(TranslationPhase.ready));
@@ -227,10 +220,9 @@ abstract final class TranslationService {
       TranslationStatusCenter.set(
           const TranslationStatus(TranslationPhase.ready));
     } else {
-      TranslationStatusCenter.set(TranslationStatus(
-          await _online()
-              ? TranslationPhase.failed
-              : TranslationPhase.offline));
+      TranslationStatusCenter.set(TranslationStatus(await _online()
+          ? TranslationPhase.failed
+          : TranslationPhase.offline));
     }
     return ok;
   }
@@ -276,8 +268,7 @@ abstract final class TranslationService {
         TranslationStatusCenter.downloading(lang.bcpCode);
         var ok = false;
         try {
-          ok = await manager.downloadModel(lang.bcpCode,
-              isWifiRequired: false);
+          ok = await manager.downloadModel(lang.bcpCode, isWifiRequired: false);
         } catch (_) {
           ok = false;
         }
@@ -285,11 +276,8 @@ abstract final class TranslationService {
           final online = await _online();
           TranslationStatusCenter.set(TranslationStatus(
               online ? TranslationPhase.failed : TranslationPhase.offline));
-          return TranslationAttempt(
-              null,
-              online
-                  ? TranslationOutcome.failed
-                  : TranslationOutcome.offline);
+          return TranslationAttempt(null,
+              online ? TranslationOutcome.failed : TranslationOutcome.offline);
         }
       }
     }
@@ -304,8 +292,7 @@ abstract final class TranslationService {
       }
       TranslationStatusCenter.set(
           const TranslationStatus(TranslationPhase.ready));
-      return TranslationAttempt(
-          TranslationResult(translated, sourceCode),
+      return TranslationAttempt(TranslationResult(translated, sourceCode),
           TranslationOutcome.translated);
     } finally {
       await translator.close();

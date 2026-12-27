@@ -65,8 +65,7 @@ class CommunityModel {
   bool isMember(String uid) =>
       uid.isNotEmpty && (uid == ownerId || memberIds.contains(uid));
   bool isOwner(String uid) => uid.isNotEmpty && ownerId == uid;
-  bool isModerator(String uid) =>
-      uid.isNotEmpty && moderatorIds.contains(uid);
+  bool isModerator(String uid) => uid.isNotEmpty && moderatorIds.contains(uid);
 
   /// Owner and moderators may post/delete announcements.
   bool canAnnounce(String uid) => isOwner(uid) || isModerator(uid);
@@ -155,8 +154,7 @@ class CommunityAnnouncement {
     required this.createdAt,
   });
 
-  CommunityAnnouncement copyWith({String? authorName}) =>
-      CommunityAnnouncement(
+  CommunityAnnouncement copyWith({String? authorName}) => CommunityAnnouncement(
         id: id,
         communityId: communityId,
         authorId: authorId,
@@ -217,7 +215,6 @@ List<CommunityModel> sortCommunitiesForDiscovery(
   return list;
 }
 
-
 /// Community join modes stored in Firestore.
 abstract final class CommunityJoinMode {
   static const open = 'open';
@@ -268,7 +265,9 @@ class CommunityJoinRequest {
       // Unknown status fails closed as rejected (requester may
       // retry); only explicit pending/approved can be acted on.
       status: switch (parseString(json['status'], 'pending')) {
-        'pending' || 'approved' || 'rejected' =>
+        'pending' ||
+        'approved' ||
+        'rejected' =>
           parseString(json['status'], 'pending'),
         '' => 'pending',
         _ => 'rejected',

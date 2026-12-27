@@ -229,8 +229,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                           const Spacer(),
                           FilledButton.tonal(
                             onPressed: () async {
-                              final sent = await showWarnDialog(
-                                  context, ref,
+                              final sent = await showWarnDialog(context, ref,
                                   uid: widget.uid, name: user.name);
                               if (sent && mounted) {
                                 setState(() => _warningCount = null);
@@ -368,7 +367,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                                                   : currentFirebaseUid()))
                                         IconButton(
                                           tooltip: l10n.report,
-                                                                                    icon: const Icon(Icons.flag_outlined,
+                                          icon: const Icon(Icons.flag_outlined,
                                               size: 17),
                                           onPressed: () => showReportDialog(
                                             context,

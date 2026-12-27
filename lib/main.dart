@@ -90,13 +90,15 @@ Future<void> _activateAppCheck() async {
   try {
     await FirebaseAppCheck.instance
         .activate(
-          androidProvider:
-              kDebugMode ? AndroidProvider.debug : AndroidProvider.playIntegrity,
+          androidProvider: kDebugMode
+              ? AndroidProvider.debug
+              : AndroidProvider.playIntegrity,
           appleProvider:
               kDebugMode ? AppleProvider.debug : AppleProvider.appAttest,
           webProvider: AppCheckConfig.recaptchaEnterpriseSiteKey.isEmpty
               ? null
-              : ReCaptchaEnterpriseProvider(AppCheckConfig.recaptchaEnterpriseSiteKey),
+              : ReCaptchaEnterpriseProvider(
+                  AppCheckConfig.recaptchaEnterpriseSiteKey),
         )
         .timeout(const Duration(seconds: 8));
     final token = await FirebaseAppCheck.instance

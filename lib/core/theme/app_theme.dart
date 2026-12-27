@@ -90,7 +90,6 @@ class AppRadius {
   static const double pill = 999;
 }
 
-
 class AppTheme {
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(

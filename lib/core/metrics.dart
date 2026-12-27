@@ -37,8 +37,7 @@ class PilotMetrics {
       applications == 0 ? 0 : (chatting + matches) / applications;
 
   /// Share of matches that finished as completed help.
-  double get completionRate =>
-      matches == 0 ? 0 : completedHelps / matches;
+  double get completionRate => matches == 0 ? 0 : completedHelps / matches;
 }
 
 PilotMetrics computePilotMetrics({
@@ -62,8 +61,7 @@ PilotMetrics computePilotMetrics({
     requests: listings.where((r) => !r.isOffer).length,
     applications: applications.length,
     matches: applications.where(isMatch).length,
-    completedHelps:
-        applications.where((a) => a.status == 'completed').length,
+    completedHelps: applications.where((a) => a.status == 'completed').length,
     chatting: applications.where((a) => a.status == 'chatting').length,
     referralCounts: referrals,
   );

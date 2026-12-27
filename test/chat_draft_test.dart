@@ -10,20 +10,16 @@ void main() {
           ChatDayBucket.today);
       expect(chatDayBucket(DateTime(2026, 12, 25, 23, 59), now),
           ChatDayBucket.yesterday);
-      expect(chatDayBucket(DateTime(2026, 12, 24, 12), now),
-          ChatDayBucket.other);
-      expect(chatDayBucket(DateTime(2026, 12, 27, 1), now),
-          ChatDayBucket.other);
+      expect(
+          chatDayBucket(DateTime(2026, 12, 24, 12), now), ChatDayBucket.other);
+      expect(
+          chatDayBucket(DateTime(2026, 12, 27, 1), now), ChatDayBucket.other);
     });
 
     test('yesterday across month and year boundaries', () {
-      expect(
-          chatDayBucket(
-              DateTime(2026, 12, 31, 22), DateTime(2027, 1, 1, 1)),
+      expect(chatDayBucket(DateTime(2026, 12, 31, 22), DateTime(2027, 1, 1, 1)),
           ChatDayBucket.yesterday);
-      expect(
-          chatDayBucket(
-              DateTime(2026, 2, 28, 22), DateTime(2026, 3, 1, 1)),
+      expect(chatDayBucket(DateTime(2026, 2, 28, 22), DateTime(2026, 3, 1, 1)),
           ChatDayBucket.yesterday);
     });
   });
@@ -85,8 +81,7 @@ void main() {
     });
 
     test('https link inside text', () {
-      final spans =
-          extractLinks('bak: https://example.org/a-b doğru mu?');
+      final spans = extractLinks('bak: https://example.org/a-b doğru mu?');
       expect(spans.map((s) => s.text),
           ['bak: ', 'https://example.org/a-b', ' doğru mu?']);
       expect(spans[1].url, 'https://example.org/a-b');
@@ -100,8 +95,7 @@ void main() {
 
     test('unbalanced closing bracket trimmed, balanced kept', () {
       final wrapped = extractLinks('(https://example.org/a)');
-      expect(wrapped.map((s) => s.text),
-          ['(', 'https://example.org/a', ')']);
+      expect(wrapped.map((s) => s.text), ['(', 'https://example.org/a', ')']);
       final wiki = extractLinks('https://example.org/wiki/A_(b) ok');
       expect(wiki.first.url, 'https://example.org/wiki/A_(b)');
     });
@@ -113,8 +107,8 @@ void main() {
     });
 
     test('multiple links', () {
-      final spans = extractLinks(
-          'https://a.example.org ve www.b.example.org/x?y=1');
+      final spans =
+          extractLinks('https://a.example.org ve www.b.example.org/x?y=1');
       expect(spans.where((s) => s.isLink), hasLength(2));
       expect(spans.last.url, 'https://www.b.example.org/x?y=1');
     });
@@ -163,8 +157,7 @@ void main() {
       expect(ListingDraft.decode(''), isNull);
       expect(ListingDraft.decode('not json'), isNull);
       expect(ListingDraft.decode('[1,2]'), isNull);
-      expect(ListingDraft.decode('{"title":"  ","description":""}'),
-          isNull);
+      expect(ListingDraft.decode('{"title":"  ","description":""}'), isNull);
     });
 
     test('partial data gets safe defaults, capacity clamped', () {
@@ -177,8 +170,8 @@ void main() {
     });
 
     test('isEmpty only cares about typed text', () {
-      expect(const ListingDraft(category: 'food', kind: 'offer').isEmpty,
-          isTrue);
+      expect(
+          const ListingDraft(category: 'food', kind: 'offer').isEmpty, isTrue);
       expect(const ListingDraft(rewardNote: 'çay').isEmpty, isFalse);
     });
   });

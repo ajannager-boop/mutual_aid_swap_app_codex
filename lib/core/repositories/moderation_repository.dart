@@ -50,7 +50,8 @@ class ReportEntry {
 /// not exposed in demo Settings: only a real signed-in admin sees it.
 class ModerationRepository {
   final bool _demo;
-  ModerationRepository({bool? demo}) : _demo = demo ?? DemoStore.instance.demoMode;
+  ModerationRepository({bool? demo})
+      : _demo = demo ?? DemoStore.instance.demoMode;
 
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
@@ -83,8 +84,8 @@ class ModerationRepository {
                 scopeId: (r['scopeId'] ?? '').toString(),
               ))
           .toList()
-        ..sort((a, b) => (b.createdAt ?? DateTime(0))
-            .compareTo(a.createdAt ?? DateTime(0)));
+        ..sort((a, b) =>
+            (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
       return Stream.multi((controller) {
         controller.add(current());
         final sub = store.changes.listen((_) => controller.add(current()));
@@ -129,8 +130,7 @@ class ModerationRepository {
 
   /// Bulk resolve: one batched write per 400 reports (Firestore
   /// batch limit is 500). Returns how many were updated.
-  Future<int> setReportStatuses(
-      Iterable<String> ids, String status) async {
+  Future<int> setReportStatuses(Iterable<String> ids, String status) async {
     final unique = ids.toSet().toList();
     if (unique.isEmpty) return 0;
     if (_demo) {
@@ -179,8 +179,8 @@ class ModerationRepository {
           .where((r) => (r[field] ?? '').toString() == value)
           .map((r) => _entryFrom((r['id'] ?? '').toString(), r))
           .toList()
-        ..sort((a, b) => (b.createdAt ?? DateTime(0))
-            .compareTo(a.createdAt ?? DateTime(0)));
+        ..sort((a, b) =>
+            (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
       return list.take(100).toList();
     }
     final snap = await _db
@@ -204,14 +204,12 @@ class ModerationRepository {
         .collection('warnings')
         .limit(100)
         .get();
-    return snap.docs
-        .map((d) {
-          final data = Map<String, dynamic>.of(d.data());
-          final ts = data['createdAt'];
-          if (ts is Timestamp) data['createdAt'] = ts.toDate();
-          return WarningEntry.fromJson(data, id: d.id, userId: uid);
-        })
-        .toList()
+    return snap.docs.map((d) {
+      final data = Map<String, dynamic>.of(d.data());
+      final ts = data['createdAt'];
+      if (ts is Timestamp) data['createdAt'] = ts.toDate();
+      return WarningEntry.fromJson(data, id: d.id, userId: uid);
+    }).toList()
       ..sort((a, b) =>
           (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
   }
@@ -250,20 +248,20 @@ class ModerationRepository {
       'listingId': listingId,
       'createdAt': FieldValue.serverTimestamp(),
     });
-    batch.set(userDoc.collection('notifications').doc('warn_${warningRef.id}'),
-        {
-          'type': NotificationType.adminWarning,
-          'actorId': adminId,
-          'actorName': 'Elver',
-          'listingId': listingId,
-          'listingTitle': '',
-          'applicationId': '',
-          'stars': 0,
-          'warningReason': reason,
-          'warningNote': trimmedNote,
-          'read': false,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
+    batch
+        .set(userDoc.collection('notifications').doc('warn_${warningRef.id}'), {
+      'type': NotificationType.adminWarning,
+      'actorId': adminId,
+      'actorName': 'Elver',
+      'listingId': listingId,
+      'listingTitle': '',
+      'applicationId': '',
+      'stars': 0,
+      'warningReason': reason,
+      'warningNote': trimmedNote,
+      'read': false,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
     await batch.commit();
   }
 
@@ -280,7 +278,9 @@ class ModerationRepository {
     String action = 'view',
   }) async {
     if (_demo || adminUid.isEmpty || targetId.isEmpty) return;
-    final ref = _db.collection('adminAccess').doc('${adminUid}_${targetType}_$targetId');
+    final ref = _db
+        .collection('adminAccess')
+        .doc('${adminUid}_${targetType}_$targetId');
     try {
       await ref.set({
         'adminUid': adminUid,
@@ -479,8 +479,7 @@ class ModerationRepository {
           (
             id: d.id,
             name: CommunityModel.fromJson(d.data(), id: d.id).name,
-            members:
-                CommunityModel.fromJson(d.data(), id: d.id).memberCount,
+            members: CommunityModel.fromJson(d.data(), id: d.id).memberCount,
           ),
       ],
       listings: listingsSnap.docs

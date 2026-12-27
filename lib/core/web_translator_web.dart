@@ -75,12 +75,11 @@ Future<String?> _detectLanguage(String text) async {
     if (availability != 'available' && availability != 'readily') {
       await _waitForActivation();
     }
-    _detector = await _await(
-        (factory as JSObject).callMethod('create'.toJS)) as JSObject?;
+    _detector = await _await((factory as JSObject).callMethod('create'.toJS))
+        as JSObject?;
   }
   if (_detector == null) return null;
-  final results =
-      await _await(_detector!.callMethod('detect'.toJS, text.toJS));
+  final results = await _await(_detector!.callMethod('detect'.toJS, text.toJS));
   if (results is! JSArray || results.length == 0) return null;
   final first = results[0];
   if (first is! JSObject) return null;
@@ -111,8 +110,8 @@ Future<JSObject?> _createTranslator(
   void monitor(JSAny? m) {
     try {
       if (m is JSObject) {
-        m.callMethod('addEventListener'.toJS, 'downloadprogress'.toJS,
-            onProgress.toJS);
+        m.callMethod(
+            'addEventListener'.toJS, 'downloadprogress'.toJS, onProgress.toJS);
       }
     } catch (_) {}
   }
@@ -134,8 +133,7 @@ Future<JSObject?> _createTranslator(
   for (var attempt = 0; attempt < 3; attempt++) {
     try {
       final created =
-          await _await(factory.callMethod('create'.toJS, options))
-              as JSObject?;
+          await _await(factory.callMethod('create'.toJS, options)) as JSObject?;
       if (created != null) {
         TranslationStatusCenter.set(
             const TranslationStatus(TranslationPhase.ready));
@@ -147,9 +145,7 @@ Future<JSObject?> _createTranslator(
     await Future<void>.delayed(const Duration(seconds: 3));
   }
   TranslationStatusCenter.set(TranslationStatus(
-      await isOnline()
-          ? TranslationPhase.failed
-          : TranslationPhase.offline));
+      await isOnline() ? TranslationPhase.failed : TranslationPhase.offline));
   return null;
 }
 
@@ -170,13 +166,9 @@ Future<Map<String, String>?> webTranslationAvailability(
       }
       // Direct pair, or the English pivot the translator falls
       // back to (tr>nl works via tr>en + en>nl).
-      var availability = _string(await _await((factory as JSObject)
-          .callMethod(
-              'availability'.toJS,
-              _options({
-                'sourceLanguage': source,
-                'targetLanguage': targetCode
-              }))));
+      var availability = _string(await _await((factory as JSObject).callMethod(
+          'availability'.toJS,
+          _options({'sourceLanguage': source, 'targetLanguage': targetCode}))));
       if ((availability == null ||
               availability == 'unavailable' ||
               availability == 'no') &&
@@ -188,15 +180,12 @@ Future<Map<String, String>?> webTranslationAvailability(
         final fromEnglish = _string(await _await(factory.callMethod(
             'availability'.toJS,
             _options({'sourceLanguage': 'en', 'targetLanguage': targetCode}))));
-        bool usable(String? a) =>
-            a != null && a != 'unavailable' && a != 'no';
+        bool usable(String? a) => a != null && a != 'unavailable' && a != 'no';
         if (usable(toEnglish) && usable(fromEnglish)) {
-          availability =
-              (toEnglish == 'available' || toEnglish == 'readily') &&
-                      (fromEnglish == 'available' ||
-                          fromEnglish == 'readily')
-                  ? 'available'
-                  : 'downloadable';
+          availability = (toEnglish == 'available' || toEnglish == 'readily') &&
+                  (fromEnglish == 'available' || fromEnglish == 'readily')
+              ? 'available'
+              : 'downloadable';
         }
       }
       result[source] = availability ?? 'unavailable';
@@ -254,13 +243,10 @@ Future<bool> webPrepareTranslation(String targetCode) async {
     return ready;
   } catch (_) {
     TranslationStatusCenter.set(TranslationStatus(
-        await isOnline()
-            ? TranslationPhase.failed
-            : TranslationPhase.offline));
+        await isOnline() ? TranslationPhase.failed : TranslationPhase.offline));
     return false;
   }
 }
-
 
 bool _diagDone = false;
 
@@ -278,20 +264,26 @@ Future<void> _maybeRunDiag() async {
     if (flag is! JSBoolean || !flag.toDart) return;
     final lines = <String>['Translator diag'];
     final factory = globalContext.getProperty('Translator'.toJS);
-    lines.add('Translator: ${factory == null || factory.isUndefinedOrNull ? 'missing' : 'present'}');
+    lines.add(
+        'Translator: ${factory == null || factory.isUndefinedOrNull ? 'missing' : 'present'}');
     if (factory is JSObject) {
       for (final pair in [
-        ('nl', 'en'), ('de', 'en'), ('tr', 'en'),
-        ('en', 'tr'), ('en', 'nl'), ('en', 'de'),
-        ('tr', 'nl'), ('tr', 'de'), ('nl', 'tr'), ('de', 'tr'),
+        ('nl', 'en'),
+        ('de', 'en'),
+        ('tr', 'en'),
+        ('en', 'tr'),
+        ('en', 'nl'),
+        ('en', 'de'),
+        ('tr', 'nl'),
+        ('tr', 'de'),
+        ('nl', 'tr'),
+        ('de', 'tr'),
       ]) {
         try {
           final a = _string(await _await(factory.callMethod(
               'availability'.toJS,
-              _options({
-                'sourceLanguage': pair.$1,
-                'targetLanguage': pair.$2
-              }))));
+              _options(
+                  {'sourceLanguage': pair.$1, 'targetLanguage': pair.$2}))));
           lines.add('${pair.$1}>${pair.$2}: $a');
         } catch (e) {
           lines.add('${pair.$1}>${pair.$2}: ERROR $e');
@@ -375,15 +367,16 @@ Future<((String, String)?, TranslationOutcome)> webTranslateDetailed(
     }
     final direct =
         await _translatePair(factory as JSObject, text, source, targetCode);
-    if (direct != null) return ((direct, source), TranslationOutcome.translated);
+    if (direct != null) {
+      return ((direct, source), TranslationOutcome.translated);
+    }
     // Chrome's pair coverage is English-centric: tr>en and en>nl/de
     // work, but tr>nl and tr>de do not (reported 2026-12-25: Dutch/
     // German UI left Turkish listings untranslated while other
     // languages translated). Pivot through English, like ML Kit
     // does on Android.
     if (source != 'en' && targetCode != 'en') {
-      final viaEnglish =
-          await _translatePair(factory, text, source, 'en');
+      final viaEnglish = await _translatePair(factory, text, source, 'en');
       if (viaEnglish != null) {
         final pivoted =
             await _translatePair(factory, viaEnglish, 'en', targetCode);

@@ -31,8 +31,7 @@ class ChatSeparatorLabel extends StatelessWidget {
     final day = switch (separator.day) {
       ChatDayBucket.today => l10n.chatToday,
       ChatDayBucket.yesterday => l10n.chatYesterday,
-      ChatDayBucket.other =>
-        DateFormat.yMMMd(locale).format(separator.at),
+      ChatDayBucket.other => DateFormat.yMMMd(locale).format(separator.at),
       null => null,
     };
     final time = separator.showTime ? chatTimeLabel(separator.at) : null;
@@ -160,8 +159,8 @@ Future<Uint8List?> pickChatPhoto(BuildContext context) async {
   final bytes = await picked.readAsBytes();
   if (bytes.length > 300000) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(AppLocalizations.of(context)!.photoTooLarge)));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.photoTooLarge)));
     }
     return null;
   }
@@ -200,43 +199,42 @@ class _ChatPhotoBubbleState extends ConsumerState<ChatPhotoBubble> {
           button: true,
           label: AppLocalizations.of(context)!.chatPhotoLabel,
           child: GestureDetector(
-          onTap: () => showDialog<void>(
-            context: context,
-            builder: (ctx) => Dialog.fullscreen(
-              backgroundColor: Colors.black,
-              child: Stack(
-                children: [
-                  Center(
-                    child: InteractiveViewer(
-                      child: Image.memory(bytes, fit: BoxFit.contain),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (ctx) => Dialog.fullscreen(
+                backgroundColor: Colors.black,
+                child: Stack(
+                  children: [
+                    Center(
+                      child: InteractiveViewer(
+                        child: Image.memory(bytes, fit: BoxFit.contain),
+                      ),
                     ),
-                  ),
-                  Positioned(
-                    top: 12,
-                    right: 12,
-                    child: IconButton(
-                      tooltip: AppLocalizations.of(ctx)!.commonClose,
-                      icon: const Icon(Icons.close_rounded,
-                          color: Colors.white),
-                      onPressed: () => Navigator.pop(ctx),
+                    Positioned(
+                      top: 12,
+                      right: 12,
+                      child: IconButton(
+                        tooltip: AppLocalizations.of(ctx)!.commonClose,
+                        icon: const Icon(Icons.close_rounded,
+                            color: Colors.white),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.memory(
-              bytes,
-              width: 220,
-              height: 170,
-              fit: BoxFit.cover,
-              cacheWidth: 440,
-              semanticLabel:
-                  AppLocalizations.of(context)!.chatPhotoLabel,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.memory(
+                bytes,
+                width: 220,
+                height: 170,
+                fit: BoxFit.cover,
+                cacheWidth: 440,
+                semanticLabel: AppLocalizations.of(context)!.chatPhotoLabel,
+              ),
             ),
-          ),
           ),
         );
       },
@@ -247,8 +245,7 @@ class _ChatPhotoBubbleState extends ConsumerState<ChatPhotoBubble> {
 /// Picks a small chat file (<=700 KB, allowlisted types) via the
 /// platform bridge. Returns null on cancel; explains oversize /
 /// disallowed type / unsupported platform with a snackbar.
-Future<PickedChatFile?> pickChatFileWithFeedback(
-    BuildContext context) async {
+Future<PickedChatFile?> pickChatFileWithFeedback(BuildContext context) async {
   final l10n = AppLocalizations.of(context)!;
   try {
     return await pickChatFile();
@@ -309,8 +306,9 @@ class _ChatFileBubbleState extends ConsumerState<ChatFileBubble> {
     final l10n = AppLocalizations.of(context)!;
     setState(() => _busy = true);
     try {
-      final file =
-          await ref.read(messageRepositoryProvider).getChatFile(widget.message.id);
+      final file = await ref
+          .read(messageRepositoryProvider)
+          .getChatFile(widget.message.id);
       if (file == null) throw StateError('missing file');
       await openChatFile(file);
     } catch (_) {
@@ -438,8 +436,7 @@ Future<void> showMessageActions(
               leading: Icon(message.pinned
                   ? Icons.push_pin_outlined
                   : Icons.push_pin_rounded),
-              title:
-                  Text(message.pinned ? l10n.unpinMessage : l10n.pinMessage),
+              title: Text(message.pinned ? l10n.unpinMessage : l10n.pinMessage),
               onTap: () => Navigator.pop(ctx, 'pin'),
             ),
           if (canDelete && onDeleteMessage != null)
@@ -478,14 +475,13 @@ Future<void> showMessageActions(
     await onTogglePin?.call();
   } else if (action == 'delete') {
     // Destructive message actions always ask first.
-    if (await confirm(l10n.deleteMessage, l10n.deleteMessageBody,
-        l10n.commonDelete)) {
+    if (await confirm(
+        l10n.deleteMessage, l10n.deleteMessageBody, l10n.commonDelete)) {
       await onDeleteMessage?.call();
     }
   } else if (action == 'block') {
-    final name = message.senderName.isEmpty
-        ? l10n.userFallback
-        : message.senderName;
+    final name =
+        message.senderName.isEmpty ? l10n.userFallback : message.senderName;
     if (await confirm(
         l10n.blockConfirmTitle(name), l10n.blockConfirmBody, l10n.blockUser)) {
       await onBlockSender?.call();

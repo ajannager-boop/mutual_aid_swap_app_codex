@@ -26,7 +26,7 @@ Widget _wrap(Widget child, {Brightness brightness = Brightness.light}) {
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(body: SingleChildScrollView(child: child)),
-      ));
+  ));
 }
 
 void main() {
@@ -68,7 +68,8 @@ void main() {
   });
 
   group('RequestCard', () {
-    RequestModel listing({int capacity = 1, List<String> participants = const []}) {
+    RequestModel listing(
+        {int capacity = 1, List<String> participants = const []}) {
       return RequestModel(
         id: 'r1',
         ownerId: 'owner',
@@ -95,8 +96,8 @@ void main() {
       )));
       await tester.pump();
       for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(seconds: 30));
-    }
+        await tester.pump(const Duration(seconds: 30));
+      }
       await tester.pump(const Duration(seconds: 10));
       expect(find.textContaining('Sunday walking group'), findsWidgets);
       final fav = find.byTooltip('Remove from favorites');
@@ -115,8 +116,8 @@ void main() {
         MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
           child: RequestCard(
-            request: listing(
-                capacity: 2, participants: const ['owner', 'a', 'b']),
+            request:
+                listing(capacity: 2, participants: const ['owner', 'a', 'b']),
             onInterest: () {},
           ),
         ),
@@ -153,7 +154,12 @@ void main() {
     });
 
     testWidgets('ended interest keeps CTA for re-interest', (tester) async {
-      for (final status in ['withdrawn', 'rejected', 'not_selected', 'removed']) {
+      for (final status in [
+        'withdrawn',
+        'rejected',
+        'not_selected',
+        'removed'
+      ]) {
         var interests = 0;
         await tester.pumpWidget(_wrap(RequestCard(
           request: listing(),
@@ -168,8 +174,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('similar card (no CTA) shows live status chip',
-        (tester) async {
+    testWidgets('similar card (no CTA) shows live status chip', (tester) async {
       await tester.pumpWidget(_wrap(RequestCard(
         request: listing(),
         onInterest: () {},
@@ -250,7 +255,6 @@ void main() {
       expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
       expect(find.byIcon(Icons.phone_iphone_rounded), findsOneWidget);
       tester.takeException(); // pre-existing login row overflow in test font
-
     }
   });
 
@@ -280,8 +284,8 @@ void main() {
     // Listings section is locked for non-members.
     await tester.scrollUntilVisible(
         find.text('Join this community to see its listings.'), 300);
-    expect(find.text('Join this community to see its listings.'),
-        findsOneWidget);
+    expect(
+        find.text('Join this community to see its listings.'), findsOneWidget);
     expect(find.byType(RequestCard), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
@@ -305,4 +309,3 @@ class _FakePhotoRepository implements PhotoRepository {
   @override
   Future<void> deletePhoto(String requestId) async {}
 }
-

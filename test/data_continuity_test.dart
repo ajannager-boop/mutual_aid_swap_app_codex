@@ -148,8 +148,8 @@ void main() {
       expect(u.toJson().containsKey('referralSource'), isFalse);
       final withRef = u.copyWith(referralSource: 'qr');
       expect(withRef.toJson()['referralSource'], 'qr');
-      expect(UserModel.fromJson(withRef.toJson(), uid: 'u9').referralSource,
-          'qr');
+      expect(
+          UserModel.fromJson(withRef.toJson(), uid: 'u9').referralSource, 'qr');
     });
 
     test('free-text legacy notification still parses', () {

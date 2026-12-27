@@ -104,13 +104,11 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                 fillColor: AppColors.surfaceOf(context),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.pill),
-                  borderSide:
-                      BorderSide(color: AppColors.borderOf(context)),
+                  borderSide: BorderSide(color: AppColors.borderOf(context)),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.pill),
-                  borderSide:
-                      BorderSide(color: AppColors.borderOf(context)),
+                  borderSide: BorderSide(color: AppColors.borderOf(context)),
                 ),
               ),
             ),
@@ -144,8 +142,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                   );
                 }
                 final mine = all.where((c) => c.isMember(uid)).toList();
-                final discover =
-                    all.where((c) => !c.isMember(uid)).toList();
+                final discover = all.where((c) => !c.isMember(uid)).toList();
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
                   children: [
@@ -155,8 +152,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                     ],
                     if (discover.isNotEmpty) ...[
                       _sectionTitle(context, l10n.discoverCommunities),
-                      for (final c in discover)
-                        _communityCard(context, c, uid),
+                      for (final c in discover) _communityCard(context, c, uid),
                     ],
                   ],
                 );
@@ -242,8 +238,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                                 c.areaLabel,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style:
-                                    TextStyle(fontSize: 12.5, color: muted),
+                                style: TextStyle(fontSize: 12.5, color: muted),
                               ),
                             ),
                           ],
@@ -264,8 +259,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.check_rounded,
-                              size: 13,
-                              color: AppColors.primaryOf(context)),
+                              size: 13, color: AppColors.primaryOf(context)),
                           const SizedBox(width: 4),
                           Text(
                             l10n.communityJoined,
@@ -330,8 +324,7 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                                 ownerName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style:
-                                    TextStyle(fontSize: 12.5, color: muted),
+                                style: TextStyle(fontSize: 12.5, color: muted),
                               ),
                             ),
                           ]),
@@ -439,8 +432,8 @@ class _CommunityFormDialogState extends ConsumerState<_CommunityFormDialog> {
       Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.communitySaveFailed)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.communitySaveFailed)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -510,15 +503,16 @@ class _CommunityFormDialogState extends ConsumerState<_CommunityFormDialog> {
                 ChoiceChip(
                   label: Text(l10n.joinModeApproval),
                   selected: _joinMode == 'approval',
-                  onSelected: (_) =>
-                      setState(() => _joinMode = 'approval'),
+                  onSelected: (_) => setState(() => _joinMode = 'approval'),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text(l10n.joinModeHint,
                 style: TextStyle(
-                    fontSize: 12, height: 1.4, color: AppColors.mutedOf(context))),
+                    fontSize: 12,
+                    height: 1.4,
+                    color: AppColors.mutedOf(context))),
             const SizedBox(height: 12),
             TextField(
               controller: _description,

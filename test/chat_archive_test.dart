@@ -48,8 +48,7 @@ void main() {
               now: now),
           isTrue);
       expect(
-          canRequestChatReopen(
-              status: 'active', chatReopenState: '', now: now),
+          canRequestChatReopen(status: 'active', chatReopenState: '', now: now),
           isFalse);
     });
 
@@ -76,8 +75,7 @@ void main() {
       expect(store.messagesOf(app.id), isNotEmpty);
 
       store.hideChatArchive(app.id, DemoStore.demoUid);
-      var current =
-          store.applications.firstWhere((a) => a.id == app.id);
+      var current = store.applications.firstWhere((a) => a.id == app.id);
       expect(current.archiveHiddenFor, contains(DemoStore.demoUid));
 
       store.requestChatReopen(app.id, DemoStore.demoUid);

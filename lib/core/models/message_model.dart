@@ -8,6 +8,7 @@ class MessageModel {
   final String text;
   final DateTime createdAt;
   final bool read;
+
   /// 'text', 'photo' or 'file'. Photo bytes live in
   /// chatPhotos/{id} and file bytes in chatFiles/{id}, never in
   /// the message doc, so streams stay light. File messages carry

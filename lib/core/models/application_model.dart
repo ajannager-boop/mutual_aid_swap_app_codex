@@ -87,14 +87,15 @@ class ApplicationModel {
       intro: parseString(json['intro']),
       createdAt: parseDate(json['createdAt']),
       chatReopenState: switch (parseString(json['chatReopenState'])) {
-        'requested' || 'declined' || 'open' =>
+        'requested' ||
+        'declined' ||
+        'open' =>
           parseString(json['chatReopenState']),
         _ => '',
       },
       chatReopenRequestedBy: parseString(json['chatReopenRequestedBy']),
-      chatReopenRequestedAt:
-          parseDateOrNull(json['chatReopenRequestedAtTs']) ??
-              parseDateOrNull(json['chatReopenRequestedAt']),
+      chatReopenRequestedAt: parseDateOrNull(json['chatReopenRequestedAtTs']) ??
+          parseDateOrNull(json['chatReopenRequestedAt']),
       archiveHiddenFor: parseStringList(json['archiveHiddenFor']),
     );
   }

@@ -24,16 +24,15 @@ class Place {
   /// seed/legacy places; derived from [neighborhood] then).
   final String areaKind;
 
-  const Place(this.id, this.city, this.countryCode, this.latitude,
-      this.longitude,
+  const Place(
+      this.id, this.city, this.countryCode, this.latitude, this.longitude,
       {this.neighborhood = '', this.areaKind = ''});
 
   bool get isStreet => areaKind == 'street';
 
   /// "Street/Neighbourhood/District, City" or just "City" —
   /// stored as locationLabel.
-  String get areaLabel =>
-      neighborhood.isEmpty ? city : '$neighborhood, $city';
+  String get areaLabel => neighborhood.isEmpty ? city : '$neighborhood, $city';
 
   String get label => '$areaLabel, $countryCode';
 }

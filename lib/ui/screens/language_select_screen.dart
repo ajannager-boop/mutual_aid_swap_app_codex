@@ -152,14 +152,11 @@ class _LanguageOption extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           decoration: BoxDecoration(
-            color: selected
-                ? Colors.white
-                : Colors.white.withOpacity(0.14),
+            color: selected ? Colors.white : Colors.white.withOpacity(0.14),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: selected
-                  ? AppColors.amber
-                  : Colors.white.withOpacity(0.35),
+              color:
+                  selected ? AppColors.amber : Colors.white.withOpacity(0.35),
               width: selected ? 2 : 1,
             ),
           ),
@@ -176,9 +173,7 @@ class _LanguageOption extends StatelessWidget {
                 ),
               ),
               Icon(
-                selected
-                    ? Icons.check_circle_rounded
-                    : Icons.circle_outlined,
+                selected ? Icons.check_circle_rounded : Icons.circle_outlined,
                 color: selected
                     ? AppColors.primary
                     : Colors.white.withOpacity(0.7),

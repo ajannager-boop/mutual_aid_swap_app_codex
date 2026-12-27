@@ -106,14 +106,22 @@ void main() {
 
   test('subcategory only kept when it belongs to the category', () {
     final ok = RequestModel(
-      id: 'a', ownerId: 'u', title: 't', description: 'd',
-      offerCategory: 'vehicle', subcategory: 'bike_repair',
+      id: 'a',
+      ownerId: 'u',
+      title: 't',
+      description: 'd',
+      offerCategory: 'vehicle',
+      subcategory: 'bike_repair',
       expiresAt: DateTime(2027),
     );
     expect(ok.subcategory, 'bike_repair');
     final bad = RequestModel(
-      id: 'b', ownerId: 'u', title: 't', description: 'd',
-      offerCategory: 'food', subcategory: 'bike_repair',
+      id: 'b',
+      ownerId: 'u',
+      title: 't',
+      description: 'd',
+      offerCategory: 'food',
+      subcategory: 'bike_repair',
       expiresAt: DateTime(2027),
     );
     expect(bad.subcategory, '');

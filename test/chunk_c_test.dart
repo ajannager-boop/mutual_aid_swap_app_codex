@@ -15,13 +15,13 @@ void main() {
 
     test('still parses legacy-host links (installed PWAs, old shares)', () {
       expect(
-        DeepLink.parseListingId(Uri.parse(
-            'https://elver.web.app/?listing=abc123')),
+        DeepLink.parseListingId(
+            Uri.parse('https://elver.web.app/?listing=abc123')),
         'abc123',
       );
       expect(
-        DeepLink.parseListingId(Uri.parse(
-            'https://elver.firebaseapp.com/?listing=abc123')),
+        DeepLink.parseListingId(
+            Uri.parse('https://elver.firebaseapp.com/?listing=abc123')),
         'abc123',
       );
       expect(

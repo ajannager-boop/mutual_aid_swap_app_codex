@@ -15,7 +15,6 @@ class FeedbackScreen extends StatefulWidget {
 }
 
 class _FeedbackScreenState extends State<FeedbackScreen> {
-
   String _category = 'suggestion';
   final _name = TextEditingController();
   final _email = TextEditingController();

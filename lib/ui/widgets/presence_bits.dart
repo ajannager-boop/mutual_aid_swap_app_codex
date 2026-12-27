@@ -84,7 +84,8 @@ class _TypingIndicatorState extends State<TypingIndicator> {
 
   @override
   Widget build(BuildContext context) {
-    final typing = typingOthers(widget.presence, widget.selfUid, DateTime.now());
+    final typing =
+        typingOthers(widget.presence, widget.selfUid, DateTime.now());
     if (typing.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
     final names =

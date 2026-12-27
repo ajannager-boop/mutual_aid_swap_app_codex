@@ -89,10 +89,8 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
       final query = _AppQuery(
           _db.collection('applications').where(field, isEqualTo: _uid));
       _queries[field] = query;
-      query.sub = query._ordered
-          .limit(PageSizes.applications)
-          .snapshots()
-          .listen(
+      query.sub =
+          query._ordered.limit(PageSizes.applications).snapshots().listen(
         (snap) {
           final next = snap.docs
               .map((d) => ApplicationModel.fromJson(d.data(), id: d.id))
@@ -208,7 +206,9 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
           status == ApplicationStatus.notSelected ||
           status == ApplicationStatus.removed) {
         await doc.update({
-          'status': waitlist ? ApplicationStatus.waitlisted : ApplicationStatus.pending,
+          'status': waitlist
+              ? ApplicationStatus.waitlisted
+              : ApplicationStatus.pending,
           'intro': intro.trim(),
           'rsvp': FieldValue.delete(),
           'chatReopenState': FieldValue.delete(),
@@ -227,7 +227,8 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
       requestId: requestId,
       ownerId: ownerId,
       applicantId: applicantId,
-      status: waitlist ? ApplicationStatus.waitlisted : ApplicationStatus.pending,
+      status:
+          waitlist ? ApplicationStatus.waitlisted : ApplicationStatus.pending,
       intro: intro.trim(),
     );
     await doc.set(application.toJson()
@@ -256,7 +257,12 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
   @override
   Future<void> setStatus(String applicationId, String status) async {
     final ref = _db.collection('applications').doc(applicationId);
-    const transactional = {ApplicationStatus.active, ApplicationStatus.removed, ApplicationStatus.withdrawn, 'completed'};
+    const transactional = {
+      ApplicationStatus.active,
+      ApplicationStatus.removed,
+      ApplicationStatus.withdrawn,
+      'completed'
+    };
     if (!transactional.contains(status)) {
       await ref.update({'status': status, 'rsvp': FieldValue.delete()});
       return;
@@ -270,10 +276,10 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
       final listingRef = _db.collection('requests').doc(requestId);
       final listingSnap = await txn.get(listingRef);
       final listing = listingSnap.data();
-      final participants = ((listing?['participants'] as List<dynamic>?) ??
-              const [])
-          .map((e) => e.toString())
-          .toList();
+      final participants =
+          ((listing?['participants'] as List<dynamic>?) ?? const [])
+              .map((e) => e.toString())
+              .toList();
       final ownerId = (listing?['ownerId'] ?? app['ownerId']).toString();
       final capacity = (listing?['capacity'] as num?)?.toInt() ?? 1;
 
@@ -296,14 +302,14 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
       }
       txn.update(ref, {'status': status, 'rsvp': FieldValue.delete()});
       if (listing == null) return;
-      if ((status == ApplicationStatus.removed || status == ApplicationStatus.withdrawn) &&
+      if ((status == ApplicationStatus.removed ||
+              status == ApplicationStatus.withdrawn) &&
           participants.contains(applicantId)) {
         // Only touch the listing when the applicant actually holds
         // a spot: a no-op participants write by a non-participant
         // withdrawer would be denied by rules and fail the txn.
         txn.update(listingRef, {
-          'participants':
-              participants.where((p) => p != applicantId).toList(),
+          'participants': participants.where((p) => p != applicantId).toList(),
         });
       }
       if (status == 'completed' && capacity == 1) {
@@ -314,7 +320,6 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
       }
     });
   }
-
 
   @override
   Future<void> requestChatReopen(String applicationId, String uid) async {

@@ -40,8 +40,7 @@ class CommunityUnreadBadge extends ConsumerWidget {
             return Semantics(
               label: l10n.unreadCount(unread),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: AppColors.badgeRed,
                   borderRadius: BorderRadius.circular(AppRadius.pill),

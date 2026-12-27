@@ -20,6 +20,7 @@ class RequestModel {
   final String rewardNote;
   final DateTime createdAt;
   final DateTime expiresAt;
+
   /// How many people can be selected: 1, more, or 0 = unlimited
   /// (offers only, e.g. lending a ladder: everyone interested
   /// can be selected and chats one-to-one; never full, never
@@ -35,6 +36,7 @@ class RequestModel {
   final bool groupActivity;
   final List<String> participants; // owner + accepted applicants
   final bool hasPhoto;
+
   /// 0-4 listing photos; the first is the card cover. Legacy docs
   /// only carry [hasPhoto], which reads as photoCount 1.
   final int photoCount;
@@ -231,14 +233,16 @@ class RequestModel {
       description: parseString(json['description']),
       offerCategory: parseString(json['offerCategory'], 'other'),
       subcategory: parseString(json['subcategory']),
-      kind: parseString(json['kind'], 'request') == 'offer'
-          ? 'offer'
-          : 'request',
+      kind:
+          parseString(json['kind'], 'request') == 'offer' ? 'offer' : 'request',
       // Missing status is a pre-status legacy listing (open, as
       // before); an unknown status value fails closed as closed
       // instead of lingering in a state no screen bucket shows.
       status: switch (parseString(json['status'], 'open')) {
-        'open' || 'closed' || 'completed' || 'expired' =>
+        'open' ||
+        'closed' ||
+        'completed' ||
+        'expired' =>
           parseString(json['status'], 'open'),
         '' => 'open',
         _ => 'closed',
@@ -262,17 +266,14 @@ class RequestModel {
           : null,
       participants: parseStringList(json['participants']),
       hasPhoto: parseBool(json['hasPhoto']),
-      photoCount: json.containsKey('photoCount')
-          ? parseInt(json['photoCount'])
-          : null,
+      photoCount:
+          json.containsKey('photoCount') ? parseInt(json['photoCount']) : null,
       repeatWeekly: parseBool(json['repeatWeekly']),
       repeatDays: parseInt(json['repeatDays']).clamp(0, 90),
       communityId: parseString(json['communityId']),
       communityName: parseString(json['communityName']),
       visibility: parseString(json['visibility'],
-          parseString(json['communityId']).isEmpty
-              ? 'public'
-              : 'community'),
+          parseString(json['communityId']).isEmpty ? 'public' : 'community'),
     );
   }
 
@@ -281,7 +282,6 @@ class RequestModel {
     if (v == null) return null;
     return (v * 100).round() / 100;
   }
-
 }
 
 /// Listing visibility values stored in Firestore.

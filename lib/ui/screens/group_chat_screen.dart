@@ -554,7 +554,9 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
 
   Future<void> _completeEvent() async {
     final l10n = AppLocalizations.of(context)!;
-    final active = _listingApps.where((a) => a.status == ApplicationStatus.active).toList();
+    final active = _listingApps
+        .where((a) => a.status == ApplicationStatus.active)
+        .toList();
     if (active.isEmpty) return;
     final names = <String, String>{};
     for (final app in active) {
@@ -706,7 +708,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                         for (var i = 1; i <= 5; i++)
                           IconButton(
                             tooltip: '$i/5',
-                                                        icon: Icon(
+                            icon: Icon(
                               (stars[app.id] ?? 0) >= i
                                   ? Icons.star_rounded
                                   : Icons.star_border_rounded,
@@ -784,22 +786,20 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
         // opens the attendance checklist dialog first.
         actions: [
           if (_isOrganizer &&
-              _listingApps
-                  .any((a) => a.status == ApplicationStatus.active))
+              _listingApps.any((a) => a.status == ApplicationStatus.active))
             IconButton(
               icon: const Icon(Icons.celebration_rounded),
               tooltip: l10n.completeEvent,
               onPressed: _completeEvent,
             )
           else if (_isOrganizer &&
-              _listingApps.any((a) =>
-                  a.status == 'completed' && !_ratedApps.contains(a.id)))
+              _listingApps.any(
+                  (a) => a.status == 'completed' && !_ratedApps.contains(a.id)))
             IconButton(
               icon: const Icon(Icons.star_rounded),
               tooltip: l10n.rateParticipants,
-              onPressed: () => _showRatingSheet(_listingApps
-                  .where((a) => a.status == 'completed')
-                  .toList()),
+              onPressed: () => _showRatingSheet(
+                  _listingApps.where((a) => a.status == 'completed').toList()),
             )
           else if (_myApp?.status == 'completed' &&
               !_ratedApps.contains(_myApp!.id))
@@ -824,32 +824,32 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
           button: true,
           label: req.title,
           child: GestureDetector(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => RequestDetailScreen(request: req),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(req.title,
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w700),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis),
-              Text(
-                [
-                  l10n.groupChat,
-                  req.isUnlimited
-                      ? l10n.unlimitedBadge
-                      : l10n.spotsUpTo(req.capacity),
-                ].join(' · '),
-                style: TextStyle(fontSize: 11, color: muted),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => RequestDetailScreen(request: req),
               ),
-            ],
-          ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(req.title,
+                    style: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w700),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+                Text(
+                  [
+                    l10n.groupChat,
+                    req.isUnlimited
+                        ? l10n.unlimitedBadge
+                        : l10n.spotsUpTo(req.capacity),
+                  ].join(' · '),
+                  style: TextStyle(fontSize: 11, color: muted),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -900,77 +900,77 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                           child: Semantics(
                             hint: l10n.messageActionsHint,
                             child: GestureDetector(
-                            onLongPress: () => showMessageActions(
-                              context,
-                              message: m,
-                              listingId: _req.id,
-                              reporterId: _uid,
-                              scope: 'group',
-                              scopeId: _req.id,
-                            ),
-                            child: Container(
-                              margin: const EdgeInsets.only(bottom: 10),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 10),
-                              constraints: BoxConstraints(
-                                  maxWidth:
-                                      MediaQuery.of(context).size.width * 0.78),
-                              decoration: BoxDecoration(
-                                color: mine ? AppColors.primary : surface,
-                                borderRadius: BorderRadius.circular(18),
+                              onLongPress: () => showMessageActions(
+                                context,
+                                message: m,
+                                listingId: _req.id,
+                                reporterId: _uid,
+                                scope: 'group',
+                                scopeId: _req.id,
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (!mine)
-                                    LiveName(
-                                      uid: m.senderId,
-                                      fallback: m.senderName,
-                                      builder: (senderName) =>
-                                          senderName.isEmpty
-                                              ? const SizedBox.shrink()
-                                              : Padding(
-                                                  padding:
-                                                      const EdgeInsets.only(
-                                                          bottom: 3),
-                                                  child: Text(senderName,
-                                                      style: TextStyle(
-                                                          fontSize: 11,
-                                                          fontWeight:
-                                                              FontWeight.w800,
-                                                          color: AppColors
-                                                              .primaryOf(
-                                                                  context))),
-                                                ),
-                                    ),
-                                  if (m.isPhoto)
-                                    ChatPhotoBubble(messageId: m.id)
-                                  else if (m.isFile)
-                                    ChatFileBubble(message: m, mine: mine)
-                                  else if (mine ||
-                                      !DemoStore.instance.translateMessages)
-                                    LinkifiedText(
-                                      text: m.text,
-                                      style: TextStyle(
-                                          color: mine ? Colors.white : text,
-                                          fontSize: 14,
-                                          height: 1.4),
-                                      linkColor: mine
-                                          ? Colors.white
-                                          : AppColors.primaryOf(context),
-                                    )
-                                  else
-                                    TranslatableText(
-                                      original: m.text,
-                                      style: TextStyle(
-                                          color: text,
-                                          fontSize: 14,
-                                          height: 1.4),
-                                      mutedColor: muted,
-                                    ),
-                                ],
+                              child: Container(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 10),
+                                constraints: BoxConstraints(
+                                    maxWidth:
+                                        MediaQuery.of(context).size.width *
+                                            0.78),
+                                decoration: BoxDecoration(
+                                  color: mine ? AppColors.primary : surface,
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (!mine)
+                                      LiveName(
+                                        uid: m.senderId,
+                                        fallback: m.senderName,
+                                        builder: (senderName) => senderName
+                                                .isEmpty
+                                            ? const SizedBox.shrink()
+                                            : Padding(
+                                                padding: const EdgeInsets.only(
+                                                    bottom: 3),
+                                                child: Text(senderName,
+                                                    style: TextStyle(
+                                                        fontSize: 11,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color:
+                                                            AppColors.primaryOf(
+                                                                context))),
+                                              ),
+                                      ),
+                                    if (m.isPhoto)
+                                      ChatPhotoBubble(messageId: m.id)
+                                    else if (m.isFile)
+                                      ChatFileBubble(message: m, mine: mine)
+                                    else if (mine ||
+                                        !DemoStore.instance.translateMessages)
+                                      LinkifiedText(
+                                        text: m.text,
+                                        style: TextStyle(
+                                            color: mine ? Colors.white : text,
+                                            fontSize: 14,
+                                            height: 1.4),
+                                        linkColor: mine
+                                            ? Colors.white
+                                            : AppColors.primaryOf(context),
+                                      )
+                                    else
+                                      TranslatableText(
+                                        original: m.text,
+                                        style: TextStyle(
+                                            color: text,
+                                            fontSize: 14,
+                                            height: 1.4),
+                                        mutedColor: muted,
+                                      ),
+                                  ],
+                                ),
                               ),
-                            ),
                             ),
                           ),
                         ),
@@ -979,8 +979,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                             i == list.length - 1)
                           SeenLine(
                             group: true,
-                            seenBy: seenByCount(
-                                _presence, _uid, m.createdAt),
+                            seenBy: seenByCount(_presence, _uid, m.createdAt),
                           ),
                       ],
                     );

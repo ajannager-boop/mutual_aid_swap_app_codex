@@ -45,9 +45,7 @@ void main() {
       expect(unreadCount(msgs, 'me', null), 2);
     });
     test('only newer than lastRead counts, own never counts', () {
-      expect(
-          unreadCount(
-              msgs, 'me', now.subtract(const Duration(minutes: 30))),
+      expect(unreadCount(msgs, 'me', now.subtract(const Duration(minutes: 30))),
           1);
       expect(unreadCount(msgs, 'me', now), 0);
     });
@@ -62,9 +60,7 @@ void main() {
     });
     test('relative buckets', () {
       expect(relativeBucket(now, now), ('now', 0));
-      expect(
-          relativeBucket(
-              now.subtract(const Duration(minutes: 7)), now),
+      expect(relativeBucket(now.subtract(const Duration(minutes: 7)), now),
           ('minutes', 7));
       expect(relativeBucket(now.subtract(const Duration(hours: 3)), now),
           ('hours', 3));
@@ -125,8 +121,15 @@ void main() {
   });
   group('account deletion cleanup', () {
     test('erases favorites and readState subcollections', () {
-      expect(accountDeletionSubcollections,
-          containsAll(['private', 'blocks', 'notifications', 'favorites', 'readState']));
+      expect(
+          accountDeletionSubcollections,
+          containsAll([
+            'private',
+            'blocks',
+            'notifications',
+            'favorites',
+            'readState'
+          ]));
     });
   });
 }

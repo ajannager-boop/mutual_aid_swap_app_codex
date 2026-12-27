@@ -76,9 +76,8 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     super.initState();
     final repo = ref.read(communityRepositoryProvider);
     // Admin identity is the real Firebase uid, never the demo uid.
-    _isAdmin = ref
-        .read(moderationRepositoryProvider)
-        .isAdmin(currentFirebaseUid());
+    _isAdmin =
+        ref.read(moderationRepositoryProvider).isAdmin(currentFirebaseUid());
     _communityStream = repo.watchCommunity(widget.communityId);
     _joinRequestsStream = repo.watchJoinRequests(widget.communityId);
     _announcementsStream = repo.watchAnnouncements(widget.communityId);
@@ -98,10 +97,9 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     }, onError: (_) {});
     // Encountering expired listings here sweeps them (any member
     // can flip open -> expired; rules verify the instant).
-    _sweepSub = repo.watchCommunityListings(widget.communityId).listen(
-        (list) {
-      for (final r in sweepCandidates(list, DateTime.now(),
-          alreadyTried: _sweepTried)) {
+    _sweepSub = repo.watchCommunityListings(widget.communityId).listen((list) {
+      for (final r
+          in sweepCandidates(list, DateTime.now(), alreadyTried: _sweepTried)) {
         _sweepTried.add(r.id);
         ref.read(requestRepositoryProvider).sweepExpiredListing(r,
             actorId: _uid, actorName: communityActorName());
@@ -146,8 +144,7 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     }
   }
 
-  Future<void> _run(Future<void> Function() action,
-      {String? errorText}) async {
+  Future<void> _run(Future<void> Function() action, {String? errorText}) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
@@ -155,8 +152,8 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(errorText ??
-              AppLocalizations.of(context)!.communityJoinFailed)));
+          content: Text(
+              errorText ?? AppLocalizations.of(context)!.communityJoinFailed)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -206,8 +203,7 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
                     return PopupMenuButton<String>(
                       onSelected: (v) {
                         if (v == 'edit') {
-                          showCommunityForm(context, ref,
-                              existing: community);
+                          showCommunityForm(context, ref, existing: community);
                         } else if (v == 'delete') {
                           _confirmDelete(community);
                         }
@@ -215,11 +211,9 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
                       itemBuilder: (_) => [
                         if (owner)
                           PopupMenuItem(
-                              value: 'edit',
-                              child: Text(l10n.editCommunity)),
+                              value: 'edit', child: Text(l10n.editCommunity)),
                         PopupMenuItem(
-                            value: 'delete',
-                            child: Text(l10n.deleteCommunity)),
+                            value: 'delete', child: Text(l10n.deleteCommunity)),
                       ],
                     );
                   },
@@ -273,9 +267,7 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
               action: 'deleteCommunity',
             );
       }
-      await ref
-          .read(communityRepositoryProvider)
-          .deleteCommunity(community.id);
+      await ref.read(communityRepositoryProvider).deleteCommunity(community.id);
       if (mounted) Navigator.of(context).pop();
     }, errorText: l10n.deleteCommunityFailed);
   }
@@ -525,9 +517,8 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
       );
     }
     return StreamBuilder<CommunityJoinRequest?>(
-      stream: ref
-          .watch(communityRepositoryProvider)
-          .watchMyJoinRequest(c.id, _uid),
+      stream:
+          ref.watch(communityRepositoryProvider).watchMyJoinRequest(c.id, _uid),
       builder: (context, snap) {
         final request = snap.data;
         if (request != null && request.isPending) {
@@ -678,7 +669,6 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     }
   }
 
-
   Future<void> _confirmLeave(CommunityModel c) async {
     final l10n = AppLocalizations.of(context)!;
     final ok = await showDialog<bool>(
@@ -758,8 +748,8 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
                   Divider(height: 1, color: AppColors.borderOf(context)),
                 ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: AppColors.primary.withOpacity(
-                        AppColors.isDark(context) ? 0.25 : 0.12),
+                    backgroundColor: AppColors.primary
+                        .withOpacity(AppColors.isDark(context) ? 0.25 : 0.12),
                     child: LiveName(
                       uid: pending[i].uid,
                       fallback: pending[i].name,
@@ -839,10 +829,7 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     final muted = AppColors.mutedOf(context);
     _inviteCodeCache ??= c.inviteCode.isNotEmpty ? c.inviteCode : null;
     if (_inviteCodeCache == null) {
-      ref
-          .read(communityRepositoryProvider)
-          .getInviteCode(c.id)
-          .then((code) {
+      ref.read(communityRepositoryProvider).getInviteCode(c.id).then((code) {
         if (mounted) setState(() => _inviteCodeCache = code);
       }).catchError((_) {
         if (mounted) setState(() => _inviteCodeCache = '');
@@ -913,8 +900,8 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
             SelectableText(
               url,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 12, color: AppColors.primaryOf(context)),
+              style:
+                  TextStyle(fontSize: 12, color: AppColors.primaryOf(context)),
             ),
             const SizedBox(height: 14),
             FilledButton.icon(
@@ -1001,14 +988,14 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     );
     if (ok != true || !mounted) return;
     await _run(() async {
-      final code =
-          await ref.read(communityRepositoryProvider).regenerateInviteCode(c.id);
+      final code = await ref
+          .read(communityRepositoryProvider)
+          .regenerateInviteCode(c.id);
       if (mounted) setState(() => _inviteCodeCache = code);
     });
   }
 
-  Widget _sectionHeader(BuildContext context, String title,
-      {Widget? action}) {
+  Widget _sectionHeader(BuildContext context, String title, {Widget? action}) {
     return Row(
       children: [
         Expanded(
@@ -1047,11 +1034,11 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(
-                      AppColors.isDark(context) ? 0.16 : 0.08),
+                  color: AppColors.primary
+                      .withOpacity(AppColors.isDark(context) ? 0.16 : 0.08),
                   borderRadius: BorderRadius.circular(AppRadius.lg),
-                  border: Border.all(
-                      color: AppColors.primary.withOpacity(0.30)),
+                  border:
+                      Border.all(color: AppColors.primary.withOpacity(0.30)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1141,8 +1128,7 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
                   maxLength: 2000,
                   maxLines: 5,
                   minLines: 3,
-                  decoration:
-                      InputDecoration(labelText: l10n.announcementBody),
+                  decoration: InputDecoration(labelText: l10n.announcementBody),
                   onChanged: (_) => setLocal(() {}),
                 ),
               ],
@@ -1217,8 +1203,8 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(l10n.noCommunityListings,
-                style: TextStyle(
-                    fontSize: 13, color: AppColors.mutedOf(context))),
+                style:
+                    TextStyle(fontSize: 13, color: AppColors.mutedOf(context))),
           );
         }
         // Cursor pagination: reveal window over loaded listings,
@@ -1237,9 +1223,8 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
           WidgetsBinding.instance
               .addPostFrameCallback((_) => _loadMoreListings());
         }
-        final visible = _visibleListings < items.length
-            ? _visibleListings
-            : items.length;
+        final visible =
+            _visibleListings < items.length ? _visibleListings : items.length;
         final hasMore = visible < items.length ||
             repo.hasMoreCommunityListings(widget.communityId);
         return Column(
@@ -1274,8 +1259,8 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
                       ? null
                       : () {
                           if (visible < items.length) {
-                            setState(() => _visibleListings +=
-                                PageSizes.communityReveal);
+                            setState(() =>
+                                _visibleListings += PageSizes.communityReveal);
                           } else {
                             _loadMoreListings();
                           }
@@ -1321,12 +1306,11 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
             children: [
               for (var i = 0; i < ids.length; i++) ...[
                 if (i > 0)
-                  Divider(
-                      height: 1, color: AppColors.borderOf(context)),
+                  Divider(height: 1, color: AppColors.borderOf(context)),
                 ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: AppColors.primary.withOpacity(
-                        AppColors.isDark(context) ? 0.25 : 0.12),
+                    backgroundColor: AppColors.primary
+                        .withOpacity(AppColors.isDark(context) ? 0.25 : 0.12),
                     child: Text(
                       (names[ids[i]] ?? '?').substring(0, 1).toUpperCase(),
                       style: TextStyle(

@@ -15,8 +15,7 @@ class MessageRepositoryImpl implements MessageRepository {
       _db.collection('applications').doc(applicationId).collection('messages');
 
   @override
-  Stream<List<MessageModel>> watchMessages(String applicationId,
-      {int? limit}) {
+  Stream<List<MessageModel>> watchMessages(String applicationId, {int? limit}) {
     var query = _messages(applicationId).orderBy('createdAt', descending: true);
     if (limit != null) query = query.limit(limit);
     return query.snapshots().map((snap) => snap.docs
@@ -129,8 +128,7 @@ class MessageRepositoryImpl implements MessageRepository {
   Future<Uint8List?> getChatPhoto(String messageId) async {
     if (_photoCache.containsKey(messageId)) return _photoCache.get(messageId);
     try {
-      final snap =
-          await _db.collection('chatPhotos').doc(messageId).get();
+      final snap = await _db.collection('chatPhotos').doc(messageId).get();
       final data = snap.data()?['data'] as String?;
       final bytes = data == null ? null : base64Decode(data);
       _photoCache.put(messageId, bytes);
@@ -247,8 +245,7 @@ class MessageRepositoryImpl implements MessageRepository {
     }
   }
 
-  CollectionReference<Map<String, dynamic>> _groupMessages(
-          String requestId) =>
+  CollectionReference<Map<String, dynamic>> _groupMessages(String requestId) =>
       _db.collection('requests').doc(requestId).collection('groupMessages');
 
   CollectionReference<Map<String, dynamic>> _communityMessages(

@@ -36,8 +36,7 @@ List<MapCluster<T>> clusterPins<T>(
   for (final item in items) {
     final point = pointOf(item);
     if (point == null) continue;
-    final key =
-        '${(point.lat / cell).floor()}:${(point.lng / cell).floor()}';
+    final key = '${(point.lat / cell).floor()}:${(point.lng / cell).floor()}';
     cells.putIfAbsent(key, () => []).add((item, point.lat, point.lng));
   }
   return [

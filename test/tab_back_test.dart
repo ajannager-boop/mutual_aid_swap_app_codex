@@ -17,8 +17,7 @@ void main() {
       (tester) async {
     int? selected;
     await tester.pumpWidget(harness(tab: 1, onSelect: (i) => selected = i));
-    final popped =
-        await tester.binding.handlePopRoute();
+    final popped = await tester.binding.handlePopRoute();
     await tester.pump();
     expect(popped, isTrue); // handled by the scope, app not exited
     expect(selected, 0);
@@ -32,8 +31,7 @@ void main() {
     expect(selected, isNull);
   });
 
-  testWidgets('nested pushed route pops before tab handling',
-      (tester) async {
+  testWidgets('nested pushed route pops before tab handling', (tester) async {
     int? selected;
     await tester.pumpWidget(
       MaterialApp(
@@ -45,8 +43,7 @@ void main() {
               body: TextButton(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) =>
-                        const Scaffold(body: Text('nested')),
+                    builder: (_) => const Scaffold(body: Text('nested')),
                   ),
                 ),
                 child: const Text('open'),

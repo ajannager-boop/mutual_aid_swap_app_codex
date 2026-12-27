@@ -130,8 +130,7 @@ class _TranslatableTextState extends State<TranslatableText> {
   }
 
   bool get _downloading =>
-      TranslationStatusCenter.current.phase ==
-      TranslationPhase.downloading;
+      TranslationStatusCenter.current.phase == TranslationPhase.downloading;
 
   double? get _downloadProgress =>
       _downloading ? TranslationStatusCenter.current.progress : null;
@@ -149,8 +148,7 @@ class _TranslatableTextState extends State<TranslatableText> {
     if (status.phase == TranslationPhase.downloading) {
       final progress = status.progress;
       if (progress != null) {
-        return l10n.translationDownloadingProgress(
-            (progress * 100).round());
+        return l10n.translationDownloadingProgress((progress * 100).round());
       }
       final name = languageNativeNames[status.languageCode];
       if (name != null) return l10n.translationDownloadingModel(name);
@@ -221,8 +219,7 @@ class _TranslatableTextState extends State<TranslatableText> {
                         : _outcome == TranslationOutcome.failed
                             ? l10n.translationFailed
                             : l10n.translationUnavailable,
-                    style:
-                        TextStyle(fontSize: 10.5, color: widget.mutedColor),
+                    style: TextStyle(fontSize: 10.5, color: widget.mutedColor),
                   ),
                 ),
                 if (_outcome == TranslationOutcome.offline ||
@@ -256,35 +253,33 @@ class _TranslatableTextState extends State<TranslatableText> {
         else if (translated != null)
           Semantics(
             button: true,
-            label: showingTranslated
-                ? l10n.showOriginal
-                : l10n.showTranslation,
+            label: showingTranslated ? l10n.showOriginal : l10n.showTranslation,
             child: InkWell(
-            onTap: () => setState(() => _showOriginal = !_showOriginal),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.translate_rounded,
-                      size: 12, color: widget.mutedColor),
-                  const SizedBox(width: 4),
-                  Text(
-                    showingTranslated
-                        ? l10n.showOriginal
-                        : l10n.showTranslation,
-                    style: const TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
+              onTap: () => setState(() => _showOriginal = !_showOriginal),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.translate_rounded,
+                          size: 12, color: widget.mutedColor),
+                      const SizedBox(width: 4),
+                      Text(
+                        showingTranslated
+                            ? l10n.showOriginal
+                            : l10n.showTranslation,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-              ),
-            ),
             ),
           ),
       ],

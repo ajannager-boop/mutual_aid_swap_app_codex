@@ -80,13 +80,14 @@ bool shouldAutoRepublish(RequestModel r, String uid, DateTime now) =>
 DateTime republishedExpiry(RequestModel r, DateTime now) =>
     now.add(Duration(days: r.repeatDays > 0 ? r.repeatDays : 30));
 
-
 /// Connections filter buckets: Active (chatting/selected),
 /// Waiting (interest pending or waitlisted), Finished (done or
 /// ended). Unknown statuses count as finished so they never hide
 /// in a bucket the user cannot reach.
 String connectionBucket(String status) => switch (status) {
-      ApplicationStatus.chatting || ApplicationStatus.active => ApplicationStatus.active,
+      ApplicationStatus.chatting ||
+      ApplicationStatus.active =>
+        ApplicationStatus.active,
       ApplicationStatus.pending || ApplicationStatus.waitlisted => 'waiting',
       _ => 'finished',
     };
@@ -133,7 +134,13 @@ Map<String, int> statusCounts<T>(
   required String Function(T) statusOf,
   int storedHelpGiven = 0,
 }) {
-  const live = {ApplicationStatus.pending, ApplicationStatus.chatting, ApplicationStatus.waitlisted, ApplicationStatus.active, 'completed'};
+  const live = {
+    ApplicationStatus.pending,
+    ApplicationStatus.chatting,
+    ApplicationStatus.waitlisted,
+    ApplicationStatus.active,
+    'completed'
+  };
   var interests = 0;
   var helps = 0;
   var sawAny = false;

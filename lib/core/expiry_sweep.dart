@@ -21,9 +21,7 @@ import 'models/request_model.dart';
 /// the field existed) can only be swept by their owner until the
 /// owner's client backfills the field on feed load.
 bool isSweepableExpired(RequestModel listing, DateTime now) =>
-    listing.isOpen &&
-    !listing.repeatWeekly &&
-    listing.expiresAt.isBefore(now);
+    listing.isOpen && !listing.repeatWeekly && listing.expiresAt.isBefore(now);
 
 /// Expired listings in [listings] worth a sweep attempt, oldest
 /// expiry first, capped so one feed emission cannot fan out an
@@ -38,8 +36,7 @@ List<RequestModel> sweepCandidates(
   int cap = 20,
 }) {
   final out = listings
-      .where((r) =>
-          isSweepableExpired(r, now) && !alreadyTried.contains(r.id))
+      .where((r) => isSweepableExpired(r, now) && !alreadyTried.contains(r.id))
       .toList()
     ..sort((a, b) => a.expiresAt.compareTo(b.expiresAt));
   return out.length <= cap ? out : out.sublist(0, cap);

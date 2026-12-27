@@ -46,10 +46,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _busy = true);
     try {
-      await ref
-          .read(authRepositoryProvider)
-          .signUp(_email.text.trim(), _password.text, _name.text.trim(),
-              referralSource: _referral);
+      await ref.read(authRepositoryProvider).signUp(
+          _email.text.trim(), _password.text, _name.text.trim(),
+          referralSource: _referral);
       DemoStore.instance.setDemoMode(false);
       ref.read(demoModeProvider.notifier).state = false;
       if (!mounted) return;
@@ -175,8 +174,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       DropdownButtonFormField<String>(
                         value: _referral,
                         decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)!
-                              .referralQuestion,
+                          labelText:
+                              AppLocalizations.of(context)!.referralQuestion,
                           prefixIcon: Icon(Icons.campaign_outlined,
                               color: AppColors.mutedOf(context)),
                         ),
@@ -191,23 +190,21 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                               value: code,
                               child: Text(switch (code) {
                                 'friend' =>
-                                  AppLocalizations.of(context)!
-                                      .referralFriend,
+                                  AppLocalizations.of(context)!.referralFriend,
                                 'qr' =>
                                   AppLocalizations.of(context)!.referralQr,
-                                'poster' => AppLocalizations.of(context)!
-                                    .referralPoster,
-                                'social' => AppLocalizations.of(context)!
-                                    .referralSocial,
-                                'invite' => AppLocalizations.of(context)!
-                                    .referralInvite,
+                                'poster' =>
+                                  AppLocalizations.of(context)!.referralPoster,
+                                'social' =>
+                                  AppLocalizations.of(context)!.referralSocial,
+                                'invite' =>
+                                  AppLocalizations.of(context)!.referralInvite,
                                 _ =>
                                   AppLocalizations.of(context)!.referralOther,
                               }),
                             ),
                         ],
-                        onChanged: (v) =>
-                            setState(() => _referral = v ?? ''),
+                        onChanged: (v) => setState(() => _referral = v ?? ''),
                       ),
                       const SizedBox(height: 22),
                       SizedBox(

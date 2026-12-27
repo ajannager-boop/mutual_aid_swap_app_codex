@@ -22,11 +22,9 @@ void main() {
         expect(t.kind, isIn(['request', 'offer']), reason: t.id);
         expect(kCategoryCodes, contains(t.category), reason: t.id);
         if (t.subcategory.isNotEmpty) {
-          expect(kSubSkills[t.category], contains(t.subcategory),
-              reason: t.id);
+          expect(kSubSkills[t.category], contains(t.subcategory), reason: t.id);
         }
-        expect(validDayOptionsFor(t.kind), contains(t.validDays),
-            reason: t.id);
+        expect(validDayOptionsFor(t.kind), contains(t.validDays), reason: t.id);
         expect(t.capacity, inInclusiveRange(1, 20), reason: t.id);
       }
       // Both sides of the marketplace are covered.
@@ -178,8 +176,8 @@ void main() {
         'status': 'open',
         'createdAt': DateTime.now().toIso8601String(),
       });
-      addTearDown(() =>
-          store.reports.removeWhere((r) => r['id'] == 'widget-report-1'));
+      addTearDown(
+          () => store.reports.removeWhere((r) => r['id'] == 'widget-report-1'));
       await tester.pumpWidget(wrap(const ModerationScreen()));
       await tester.pumpAndSettle();
       expect(find.byType(Checkbox), findsWidgets);

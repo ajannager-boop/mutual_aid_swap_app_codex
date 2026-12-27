@@ -38,9 +38,11 @@ class RewardModel {
       fromUid: (json['fromUid'] ?? '').toString(),
       toUid: (json['toUid'] ?? '').toString(),
       // Missing/invalid stars read as 0, never an invented 5.
-      stars: ((json['stars'] is num) ? (json['stars'] as num).toInt() : 0).clamp(0, 5),
+      stars: ((json['stars'] is num) ? (json['stars'] as num).toInt() : 0)
+          .clamp(0, 5),
       comment: (json['comment'] ?? '').toString(),
-      createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()) ?? DateTime.now(),
+      createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()) ??
+          DateTime.now(),
     );
   }
 }

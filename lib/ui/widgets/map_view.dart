@@ -108,8 +108,8 @@ class _ListingMapState extends State<ListingMap> {
       isScrollControlled: true,
       builder: (ctx) => SafeArea(
         child: ConstrainedBox(
-          constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(ctx).height * 0.7),
+          constraints:
+              BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.7),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -265,12 +265,12 @@ class _ListingMapState extends State<ListingMap> {
                                 decoration: BoxDecoration(
                                   color: AppColors.primary,
                                   shape: BoxShape.circle,
-                                  border: Border.all(
-                                      color: Colors.white, width: 3),
+                                  border:
+                                      Border.all(color: Colors.white, width: 3),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: AppColors.primary
-                                          .withOpacity(0.45),
+                                      color:
+                                          AppColors.primary.withOpacity(0.45),
                                       blurRadius: 10,
                                       offset: const Offset(0, 4),
                                     ),
@@ -299,15 +299,13 @@ class _ListingMapState extends State<ListingMap> {
                                 ? cluster.items.single.city
                                 : cluster.items.single.locationLabel,
                           ),
-                          selected:
-                              selected?.id == cluster.items.single.id,
+                          selected: selected?.id == cluster.items.single.id,
                           child: GestureDetector(
                             onTap: () => setState(
                                 () => _selected = cluster.items.single),
                             child: _Pin(
                               request: cluster.items.single,
-                              selected:
-                                  selected?.id == cluster.items.single.id,
+                              selected: selected?.id == cluster.items.single.id,
                             ),
                           ),
                         ),
@@ -602,33 +600,33 @@ class _KindChip extends StatelessWidget {
       selected: selected,
       label: label,
       child: GestureDetector(
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected
-              ? AppColors.primary
-              : AppColors.surfaceOf(context).withOpacity(0.95),
-          borderRadius: BorderRadius.circular(999),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.10),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.primary
+                : AppColors.surfaceOf(context).withOpacity(0.95),
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.10),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: selected ? Colors.white : AppColors.textOf(context),
             ),
-          ],
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : AppColors.textOf(context),
           ),
         ),
-      ),
       ),
     );
   }

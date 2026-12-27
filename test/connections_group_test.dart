@@ -8,7 +8,13 @@ void main() {
       expect(connectionBucket('active'), 'active');
       expect(connectionBucket('pending'), 'waiting');
       expect(connectionBucket('waitlisted'), 'waiting');
-      for (final s in ['completed', 'rejected', 'not_selected', 'removed', 'withdrawn']) {
+      for (final s in [
+        'completed',
+        'rejected',
+        'not_selected',
+        'removed',
+        'withdrawn'
+      ]) {
         expect(connectionBucket(s), 'finished', reason: s);
       }
     });

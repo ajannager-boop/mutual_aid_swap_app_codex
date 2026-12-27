@@ -165,8 +165,7 @@ bool listingMatchesQuery(
 }) {
   final q = foldForSearch(query.trim());
   if (q.isEmpty) return true;
-  bool hit(String? value) =>
-      value != null && foldForSearch(value).contains(q);
+  bool hit(String? value) => value != null && foldForSearch(value).contains(q);
   return hit(request.title) ||
       hit(request.description) ||
       hit(translatedTitle) ||

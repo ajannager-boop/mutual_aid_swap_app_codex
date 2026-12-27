@@ -51,9 +51,8 @@ Future<void> showReportDialog(
       reason: selected,
       // A photo-reason report on a listing targets the photo doc
       // so moderation can remove just the photo.
-      targetType: selected == 'photo' && targetType == 'listing'
-          ? 'photo'
-          : targetType,
+      targetType:
+          selected == 'photo' && targetType == 'listing' ? 'photo' : targetType,
       targetId: targetId,
       scope: scope,
       scopeId: scopeId,

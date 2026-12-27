@@ -19,6 +19,7 @@ class UserModel {
   final int helpReceived;
   final bool emailVerified;
   final DateTime createdAt;
+
   /// Optional "how did you hear about Elver" tag captured at signup
   /// (friend | qr | poster | social | invite | other | ''). Set
   /// once, never edited afterwards; absent on older profiles.

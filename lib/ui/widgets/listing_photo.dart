@@ -147,8 +147,7 @@ class _ListingPhotoGalleryState extends ConsumerState<ListingPhotoGallery> {
                         fit: BoxFit.contain,
                         width: double.infinity,
                         semanticLabel: request.title,
-                        errorBuilder: (_, __, ___) =>
-                            const SizedBox.shrink(),
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                       ),
                     ),
                   ),

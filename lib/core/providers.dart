@@ -46,14 +46,12 @@ final ratingRepositoryProvider = Provider<RatingRepository>((ref) {
   return RatingRepository.create();
 });
 
-final notificationRepositoryProvider =
-    Provider<NotificationRepository>((ref) {
+final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
   ref.watch(demoModeProvider);
   return NotificationRepository.create();
 });
 
-final moderationRepositoryProvider =
-    Provider<ModerationRepository>((ref) {
+final moderationRepositoryProvider = Provider<ModerationRepository>((ref) {
   ref.watch(demoModeProvider);
   return ModerationRepository();
 });

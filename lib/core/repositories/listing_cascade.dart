@@ -42,8 +42,8 @@ Future<void> deleteListingCascade(
       // Moderators read the whole thread; the owner reads it too
       // (party/participant) but may only delete their own messages.
       final docs = await pagedDocs(messages);
-      final mine = docs.where((d) =>
-          isModerator || d.data()['senderId'] == deleterUid);
+      final mine =
+          docs.where((d) => isModerator || d.data()['senderId'] == deleterUid);
       await deleteRefs(mine
           .where((d) => d.data()['kind'] == 'photo')
           .map((d) => db.collection('chatPhotos').doc(d.id)));
@@ -62,9 +62,8 @@ Future<void> deleteListingCascade(
   // rules can prove for a non-moderator; moderators query by
   // listing alone.
   try {
-    var query = db
-        .collection('applications')
-        .where('requestId', isEqualTo: listingId);
+    var query =
+        db.collection('applications').where('requestId', isEqualTo: listingId);
     if (!isModerator) {
       query = query.where('ownerId', isEqualTo: deleterUid);
     }

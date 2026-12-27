@@ -75,8 +75,7 @@ class SafetyRepository {
     required String blockedName,
   }) async {
     // Mirror belongs to the blocker account, nobody else's.
-    DemoStore.instance
-        .setBlockOwner(_demo ? DemoStore.demoUid : blockerId);
+    DemoStore.instance.setBlockOwner(_demo ? DemoStore.demoUid : blockerId);
     DemoStore.instance.blockUser(blockedId, blockedName);
     if (_demo || blockerId.isEmpty) return;
     try {
@@ -128,8 +127,7 @@ class SafetyRepository {
     required String blockerId,
     required String blockedId,
   }) async {
-    DemoStore.instance
-        .setBlockOwner(_demo ? DemoStore.demoUid : blockerId);
+    DemoStore.instance.setBlockOwner(_demo ? DemoStore.demoUid : blockerId);
     DemoStore.instance.unblockUser(blockedId);
     if (_demo || blockerId.isEmpty) return;
     try {

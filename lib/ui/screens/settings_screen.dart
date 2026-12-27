@@ -391,8 +391,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             AppLocalizations.of(context)!.savedSearches,
             AppLocalizations.of(context)!.savedSearchAlertsHint,
             () => Navigator.of(context).push(
-              MaterialPageRoute(
-                  builder: (_) => const SavedSearchesScreen()),
+              MaterialPageRoute(builder: (_) => const SavedSearchesScreen()),
             ),
           ),
           _tile(

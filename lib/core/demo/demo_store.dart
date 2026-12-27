@@ -137,8 +137,7 @@ class DemoStore {
     }
     languageChosen = _prefs!.getBool(kLanguageChosenKey) ?? false;
     presenceEnabled = _prefs!.getBool(kPresenceEnabledKey) ?? true;
-    installHintDismissed =
-        _prefs!.getBool(kInstallHintDismissedKey) ?? false;
+    installHintDismissed = _prefs!.getBool(kInstallHintDismissedKey) ?? false;
     pendingReferral = _prefs!.getString(kPendingReferralKey) ?? '';
     onboardingSeen = _prefs!.getBool('onboarding_seen') ?? false;
     demoMode = _prefs!.getBool('demo_mode') ?? false;
@@ -236,8 +235,7 @@ class DemoStore {
         (jsonDecode(photosRaw) as Map<String, dynamic>).forEach((k, v) {
           // Legacy: one base64 string. Current: list of up to 4.
           if (v is List) {
-            listingPhotos[k] =
-                v.map((e) => e.toString()).take(4).toList();
+            listingPhotos[k] = v.map((e) => e.toString()).take(4).toList();
           } else if (v.toString().isNotEmpty) {
             listingPhotos[k] = [v.toString()];
           }
@@ -270,8 +268,7 @@ class DemoStore {
             .forEach((k, v) => bannedUsers[k] = v.toString());
       } catch (_) {}
     }
-    _loadList('demo_warnings', (m, {id}) => WarningEntry.fromJson(m),
-        warnings);
+    _loadList('demo_warnings', (m, {id}) => WarningEntry.fromJson(m), warnings);
     final reportsRaw = _prefs!.getString('demo_reports');
     if (reportsRaw != null) {
       try {
@@ -285,8 +282,7 @@ class DemoStore {
       try {
         savedSearches.addAll((jsonDecode(savedRaw) as List<dynamic>)
             .whereType<Map>()
-            .map((e) =>
-                SavedSearch.fromJson(Map<String, dynamic>.from(e))));
+            .map((e) => SavedSearch.fromJson(Map<String, dynamic>.from(e))));
       } catch (_) {}
     }
     favorites.addAll(_prefs!.getStringList('demo_favorites') ?? const []);
@@ -309,8 +305,8 @@ class DemoStore {
           if (v is List) {
             joinRequests[k] = v
                 .whereType<Map>()
-                .map((e) => CommunityJoinRequest.fromJson(
-                    Map<String, dynamic>.from(e)))
+                .map((e) =>
+                    CommunityJoinRequest.fromJson(Map<String, dynamic>.from(e)))
                 .toList();
           }
         });
@@ -354,8 +350,7 @@ class DemoStore {
   /// be verified on a device. A normal build (define absent)
   /// removes any bulk listings a perf build persisted, so they
   /// never leak into the real demo.
-  static const int _bulkListings =
-      int.fromEnvironment('DEMO_BULK_LISTINGS');
+  static const int _bulkListings = int.fromEnvironment('DEMO_BULK_LISTINGS');
 
   void _seedBulkListings() {
     final existing =
@@ -381,12 +376,28 @@ class DemoStore {
       'Bike tyre repair help',
     ];
     const categories = [
-      'home_repair', 'other', 'education', 'transport', 'food',
-      'home_repair', 'education', 'care', 'home_repair', 'vehicle',
+      'home_repair',
+      'other',
+      'education',
+      'transport',
+      'food',
+      'home_repair',
+      'education',
+      'care',
+      'home_repair',
+      'vehicle',
     ];
     const names = [
-      'Sanne V.', 'Emre K.', 'Jonas B.', 'Ayşe K.', 'Pieter D.',
-      'Elif D.', 'Marta L.', 'Tom H.', 'Fatma S.', 'Bram J.',
+      'Sanne V.',
+      'Emre K.',
+      'Jonas B.',
+      'Ayşe K.',
+      'Pieter D.',
+      'Elif D.',
+      'Marta L.',
+      'Tom H.',
+      'Fatma S.',
+      'Bram J.',
     ];
     final place = placeById('nl-eindhoven')!;
     final now = DateTime.now();
@@ -981,8 +992,7 @@ class DemoStore {
         id: 'demo-community-bikes',
         name: 'Eindhoven Bike Helpers',
         areaLabel: 'Eindhoven',
-        description:
-            'Flat tyres, loose brakes, borrowed pumps: bike help from '
+        description: 'Flat tyres, loose brakes, borrowed pumps: bike help from '
             'people nearby. Bring your own parts, labour is neighbourly.',
         ownerId: 'seed-demo-2',
         ownerName: 'Emre K.',
@@ -1019,8 +1029,7 @@ class DemoStore {
           .where((id) => !c.memberIds.contains(id))
           .toList();
       if (missing.isNotEmpty) {
-        communities[i] =
-            c.copyWith(memberIds: [...c.memberIds, ...missing]);
+        communities[i] = c.copyWith(memberIds: [...c.memberIds, ...missing]);
         toppedUp = true;
       }
     }
@@ -1041,8 +1050,7 @@ class DemoStore {
         authorId: 'seed-demo-2',
         authorName: 'Emre K.',
         title: 'Saturday tool swap at the community centre',
-        body:
-            'Bring tools you can lend and a list of what you need. '
+        body: 'Bring tools you can lend and a list of what you need. '
             'Coffee from 10:00, swap table until noon.',
         createdAt: now.subtract(const Duration(days: 2)),
       ),
@@ -1055,8 +1063,7 @@ class DemoStore {
         authorId: 'seed-demo-2',
         authorName: 'Emre K.',
         title: 'Winter check evenings',
-        body:
-            'Every Thursday evening we check lights and brakes together. '
+        body: 'Every Thursday evening we check lights and brakes together. '
             'Join the community to see the details and post your bike.',
         createdAt: now.subtract(const Duration(days: 1)),
       ),
@@ -1168,8 +1175,7 @@ class DemoStore {
     } catch (_) {}
   }
 
-  void _loadMessageMap(
-      String key, Map<String, List<MessageModel>> target) {
+  void _loadMessageMap(String key, Map<String, List<MessageModel>> target) {
     final raw = _prefs!.getString(key);
     if (raw == null) return;
     try {
@@ -1244,8 +1250,9 @@ class DemoStore {
   String _blockOwnerUid = '';
   String get blockOwnerUid => _blockOwnerUid;
 
-  String get _blockedPrefsKey =>
-      _blockOwnerUid.isEmpty ? 'blocked_users' : 'blocked_users_$_blockOwnerUid';
+  String get _blockedPrefsKey => _blockOwnerUid.isEmpty
+      ? 'blocked_users'
+      : 'blocked_users_$_blockOwnerUid';
 
   bool isBlocked(String userId) => blockedUsers.containsKey(userId);
 
@@ -1342,13 +1349,13 @@ class DemoStore {
     _notify();
   }
 
-  void _persistWarnings() => _saveString('demo_warnings',
-      jsonEncode(warnings.map((w) => w.toJson()).toList()));
+  void _persistWarnings() => _saveString(
+      'demo_warnings', jsonEncode(warnings.map((w) => w.toJson()).toList()));
 
   List<WarningEntry> warningsFor(String userId) =>
       warnings.where((w) => w.userId == userId).toList()
-        ..sort((a, b) => (b.createdAt ?? DateTime(0))
-            .compareTo(a.createdAt ?? DateTime(0)));
+        ..sort((a, b) =>
+            (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
 
   /// Admin warning (demo mirror): stored, and delivered to the
   /// demo inbox when the warned user is the demo user.
@@ -1600,8 +1607,7 @@ class DemoStore {
   void _propagateProfileName(String name) {
     if (name.isEmpty) return;
     for (var i = 0; i < requests.length; i++) {
-      if (requests[i].ownerId == demoUid &&
-          requests[i].ownerName != name) {
+      if (requests[i].ownerId == demoUid && requests[i].ownerName != name) {
         requests[i] = requests[i].copyWith(ownerName: name);
       }
     }
@@ -1621,8 +1627,7 @@ class DemoStore {
     for (final map in [messages, groupMessages, communityMessages]) {
       for (final list in map.values) {
         for (var i = 0; i < list.length; i++) {
-          if (list[i].senderId == demoUid &&
-              list[i].senderName != name) {
+          if (list[i].senderId == demoUid && list[i].senderName != name) {
             list[i] = list[i].copyWith(senderName: name);
           }
         }
@@ -1951,7 +1956,6 @@ class DemoStore {
     ]);
   }
 
-
   // ---- Communities ----
   CommunityModel addCommunity({
     required String ownerId,
@@ -2111,8 +2115,8 @@ class DemoStore {
     // Approval communities join via requestJoinCommunity/approve,
     // mirroring the rules (direct join is denied there).
     if (communities[i].isApproval) return;
-    communities[i] = communities[i]
-        .copyWith(memberIds: [...communities[i].memberIds, uid]);
+    communities[i] =
+        communities[i].copyWith(memberIds: [...communities[i].memberIds, uid]);
     _persistCommunities();
     _notify();
   }
@@ -2181,8 +2185,8 @@ class DemoStore {
     final existing = list.indexWhere((r) => r.uid == uid);
     if (existing != -1 && list[existing].isPending) return false;
     if (existing != -1) list.removeAt(existing);
-    list.add(CommunityJoinRequest(
-        uid: uid, name: name, createdAt: DateTime.now()));
+    list.add(
+        CommunityJoinRequest(uid: uid, name: name, createdAt: DateTime.now()));
     _persistJoinRequests();
     for (final leader in {community.ownerId, ...community.moderatorIds}) {
       _notifyCommunity(
@@ -2203,8 +2207,8 @@ class DemoStore {
     if (i == -1) return;
     final community = communities[i];
     if (!community.isMember(requesterId)) {
-      communities[i] = community
-          .copyWith(memberIds: [...community.memberIds, requesterId]);
+      communities[i] =
+          community.copyWith(memberIds: [...community.memberIds, requesterId]);
     }
     joinRequests[communityId]?.removeWhere((r) => r.uid == requesterId);
     _persistCommunities();
@@ -2322,8 +2326,8 @@ class DemoStore {
   }
 
   List<CommunityAnnouncement> announcementsOf(String communityId) {
-    final list =
-        List<CommunityAnnouncement>.from(announcements[communityId] ?? const []);
+    final list = List<CommunityAnnouncement>.from(
+        announcements[communityId] ?? const []);
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
   }
@@ -2378,7 +2382,10 @@ class DemoStore {
         (a) => a.requestId == requestId && a.applicantId == applicantId);
     if (existingIdx != -1) {
       final s = applications[existingIdx].status;
-      if (s == 'withdrawn' || s == 'rejected' || s == 'not_selected' || s == 'removed') {
+      if (s == 'withdrawn' ||
+          s == 'rejected' ||
+          s == 'not_selected' ||
+          s == 'removed') {
         applications[existingIdx] = applications[existingIdx]
             .copyWith(status: waitlist ? 'waitlisted' : 'pending');
         _persistApplications();
@@ -2492,10 +2499,9 @@ class DemoStore {
     _notify();
   }
 
-
   // ---- Completed-chat archive / reopen ----
-  void _updateApplication(String id,
-      ApplicationModel Function(ApplicationModel) update) {
+  void _updateApplication(
+      String id, ApplicationModel Function(ApplicationModel) update) {
     final i = applications.indexWhere((a) => a.id == id);
     if (i == -1) return;
     applications[i] = update(applications[i]);
@@ -2518,9 +2524,12 @@ class DemoStore {
     Timer(const Duration(seconds: 3), () {
       final i = applications.indexWhere((a) => a.id == id);
       if (i == -1 || applications[i].chatReopenState != 'requested') return;
-      respondChatReopen(id, applications[i].ownerId == uid
-          ? applications[i].applicantId
-          : applications[i].ownerId, accept: true);
+      respondChatReopen(
+          id,
+          applications[i].ownerId == uid
+              ? applications[i].applicantId
+              : applications[i].ownerId,
+          accept: true);
     });
   }
 
@@ -2697,8 +2706,7 @@ class DemoStore {
         'community_join_approved',
         'community_join_rejected',
       };
-      if (!freshTypes.contains(type) &&
-          !dedupeKey.startsWith('demo_')) {
+      if (!freshTypes.contains(type) && !dedupeKey.startsWith('demo_')) {
         return;
       }
       notifications.removeWhere((n) => n.id == dedupeKey);

@@ -58,16 +58,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           !_resolvingActors.add(n.actorId)) {
         continue;
       }
-      ref
-          .read(userRepositoryProvider)
-          .getDisplayName(n.actorId)
-          .then((name) {
+      ref.read(userRepositoryProvider).getDisplayName(n.actorId).then((name) {
         if (mounted && name.isNotEmpty) {
           setState(() => _actorNames[n.actorId] = name);
         }
       }).catchError((_) {});
     }
   }
+
   final Set<String> _translating = {};
 
   /// Listing titles inside notification bodies are other people's
@@ -336,7 +334,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               (n.type == NotificationType.groupMessage ||
                   n.type == NotificationType.eventCompleted ||
                   (app != null &&
-                      (app.status == ApplicationStatus.active || app.status == 'completed')));
+                      (app.status == ApplicationStatus.active ||
+                          app.status == 'completed')));
           if (groupThread) {
             Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => GroupChatScreen(request: listing)));
@@ -457,104 +456,106 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     color: const Color(0xFFC62828),
                     borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
-                  child: const Icon(Icons.delete_rounded,
-                      color: Colors.white),
+                  child: const Icon(Icons.delete_rounded, color: Colors.white),
                 ),
                 onDismissed: (_) => ref
                     .read(notificationRepositoryProvider)
                     .deleteNotification(_uid, n.id),
                 child: Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Material(
-                  color: surface,
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  child: InkWell(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Material(
+                    color: surface,
                     borderRadius: BorderRadius.circular(AppRadius.lg),
-                    onTap: () => _open(n),
-                    onLongPress: () async {
-                      final l10n = AppLocalizations.of(context)!;
-                      final choice = await showModalBottomSheet<String>(
-                        context: context,
-                        builder: (ctx) => SafeArea(
-                          child: ListTile(
-                            leading: const Icon(Icons.delete_rounded,
-                                color: Color(0xFFC62828)),
-                            title: Text(l10n.deleteNotification),
-                            onTap: () => Navigator.pop(ctx, 'delete'),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      onTap: () => _open(n),
+                      onLongPress: () async {
+                        final l10n = AppLocalizations.of(context)!;
+                        final choice = await showModalBottomSheet<String>(
+                          context: context,
+                          builder: (ctx) => SafeArea(
+                            child: ListTile(
+                              leading: const Icon(Icons.delete_rounded,
+                                  color: Color(0xFFC62828)),
+                              title: Text(l10n.deleteNotification),
+                              onTap: () => Navigator.pop(ctx, 'delete'),
+                            ),
                           ),
+                        );
+                        if (choice == 'delete') {
+                          await ref
+                              .read(notificationRepositoryProvider)
+                              .deleteNotification(_uid, n.id);
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                rendered.icon,
+                                color: AppColors.primaryOf(context),
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          rendered.title,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                            color: text,
+                                          ),
+                                        ),
+                                      ),
+                                      if (!n.read)
+                                        Container(
+                                          width: 8,
+                                          height: 8,
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.badgeRed,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    rendered.body,
+                                    style: TextStyle(
+                                        fontSize: 13,
+                                        color: muted,
+                                        height: 1.3),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _time(n.createdAt),
+                                    style:
+                                        TextStyle(fontSize: 11, color: muted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                      );
-                      if (choice == 'delete') {
-                        await ref
-                            .read(notificationRepositoryProvider)
-                            .deleteNotification(_uid, n.id);
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(
-                              rendered.icon,
-                              color: AppColors.primaryOf(context),
-                              size: 20,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        rendered.title,
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w700,
-                                          color: text,
-                                        ),
-                                      ),
-                                    ),
-                                    if (!n.read)
-                                      Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: const BoxDecoration(
-                                          color: AppColors.badgeRed,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  rendered.body,
-                                  style: TextStyle(
-                                      fontSize: 13, color: muted, height: 1.3),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _time(n.createdAt),
-                                  style: TextStyle(fontSize: 11, color: muted),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
                       ),
                     ),
                   ),
-                ),
                 ),
               );
             },

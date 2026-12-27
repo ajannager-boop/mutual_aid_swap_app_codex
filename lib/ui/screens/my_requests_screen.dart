@@ -198,7 +198,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       final recipients = <String>{
         ...r.participants,
         ..._apps
-            .where((a) => a.requestId == r.id && a.status == ApplicationStatus.active)
+            .where((a) =>
+                a.requestId == r.id && a.status == ApplicationStatus.active)
             .map((a) => a.applicantId),
       }..remove(_uid);
       for (final uid in recipients) {
@@ -228,8 +229,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
         // retain group-chat access. Their active connections end
         // as completed first (completing a 1:1 also closes the
         // listing, so this must precede reopening it).
-        for (final app in _apps.where(
-            (a) => a.requestId == r.id && a.status == ApplicationStatus.active)) {
+        for (final app in _apps.where((a) =>
+            a.requestId == r.id && a.status == ApplicationStatus.active)) {
           await ref
               .read(applicationRepositoryProvider)
               .setStatus(app.id, 'completed');
@@ -299,7 +300,9 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   Future<void> _startChat(ApplicationModel a) async {
     final l10n = AppLocalizations.of(context)!;
     final chatting = _apps
-        .where((x) => x.requestId == a.requestId && x.status == ApplicationStatus.chatting)
+        .where((x) =>
+            x.requestId == a.requestId &&
+            x.status == ApplicationStatus.chatting)
         .length;
     final listing0 = _listingOf(a);
     if (chatting >= 5 && !(listing0?.isUnlimited ?? false)) {
@@ -307,7 +310,9 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       return;
     }
     final done = await _guard(() async {
-      await ref.read(applicationRepositoryProvider).setStatus(a.id, ApplicationStatus.chatting);
+      await ref
+          .read(applicationRepositoryProvider)
+          .setStatus(a.id, ApplicationStatus.chatting);
       await _notifyApp(a, NotificationType.chatStarted);
     });
     if (!done) return;
@@ -315,7 +320,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     if (!mounted || listing == null) return;
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => ChatScreen(
-          request: listing, application: a.copyWith(status: ApplicationStatus.chatting)),
+          request: listing,
+          application: a.copyWith(status: ApplicationStatus.chatting)),
     ));
   }
 
@@ -339,14 +345,17 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     final listing = _listingOf(a);
     if (listing == null) return;
     final active = _apps
-        .where((x) => x.requestId == listing.id && x.status == ApplicationStatus.active)
+        .where((x) =>
+            x.requestId == listing.id && x.status == ApplicationStatus.active)
         .length;
     if (listing.capacity > 0 && active >= listing.capacity) {
       _snack(l10n.groupFull);
       return;
     }
     final selected = await _guard(() async {
-      await ref.read(applicationRepositoryProvider).setStatus(a.id, ApplicationStatus.active);
+      await ref
+          .read(applicationRepositoryProvider)
+          .setStatus(a.id, ApplicationStatus.active);
       await _notifyApp(a, NotificationType.applicationAccepted);
     });
     if (!selected) return;
@@ -354,7 +363,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       final others = _apps.where((x) =>
           x.requestId == listing.id &&
           x.id != a.id &&
-          (x.status == ApplicationStatus.pending || x.status == ApplicationStatus.chatting));
+          (x.status == ApplicationStatus.pending ||
+              x.status == ApplicationStatus.chatting));
       for (final other in others) {
         await _guard(() async {
           await ref
@@ -373,7 +383,9 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   Future<void> _reject(ApplicationModel a) async {
     final l10n = AppLocalizations.of(context)!;
     await _guard(() async {
-      await ref.read(applicationRepositoryProvider).setStatus(a.id, ApplicationStatus.rejected);
+      await ref
+          .read(applicationRepositoryProvider)
+          .setStatus(a.id, ApplicationStatus.rejected);
       await _notifyApp(a, NotificationType.applicationRejected);
     }, success: l10n.connectionRejectedTitle);
   }
@@ -382,10 +394,13 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   /// get a heads-up so the owner can pick from them.
   Future<void> _removeSelected(ApplicationModel a) async {
     await _guard(() async {
-      await ref.read(applicationRepositoryProvider).setStatus(a.id, ApplicationStatus.removed);
+      await ref
+          .read(applicationRepositoryProvider)
+          .setStatus(a.id, ApplicationStatus.removed);
       await _notifyApp(a, NotificationType.participantRemoved);
-      final waitlisted = _apps
-          .where((x) => x.requestId == a.requestId && x.status == ApplicationStatus.waitlisted);
+      final waitlisted = _apps.where((x) =>
+          x.requestId == a.requestId &&
+          x.status == ApplicationStatus.waitlisted);
       for (final w in waitlisted) {
         await _notifyApp(w, NotificationType.spotOpened);
       }
@@ -432,7 +447,9 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       final kindOk = _kind == 'all' || r.kind == _kind;
       final bucketOk = switch (_bucket) {
         ApplicationStatus.active => r.isOpen && !r.isExpired,
-        'expired' => _isExpiredListing(r) || r.status == 'closed' || r.status == 'completed',
+        'expired' => _isExpiredListing(r) ||
+            r.status == 'closed' ||
+            r.status == 'completed',
         _ => true,
       };
       // A focused listing (from a notification) is always visible
@@ -456,7 +473,10 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
               runSpacing: 8,
               children: [
                 for (final o in [
-                  (ApplicationStatus.active, AppLocalizations.of(context)!.activeTab),
+                  (
+                    ApplicationStatus.active,
+                    AppLocalizations.of(context)!.activeTab
+                  ),
                   ('expired', AppLocalizations.of(context)!.expired),
                   ('all', AppLocalizations.of(context)!.categoryAll),
                 ])
@@ -532,7 +552,10 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                               : b.createdAt.compareTo(a.createdAt);
                         });
                       final listingFull = r.capacity > 0 &&
-                          incoming.where((a) => a.status == ApplicationStatus.active).length >=
+                          incoming
+                                  .where((a) =>
+                                      a.status == ApplicationStatus.active)
+                                  .length >=
                               r.capacity;
                       final effectiveStatus =
                           _isExpiredListing(r) ? 'expired' : r.status;
@@ -649,14 +672,20 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                               ...incoming.map((a) {
                                 final l10n = AppLocalizations.of(context)!;
                                 final statusText = switch (a.status) {
-                                  ApplicationStatus.pending => l10n.statusPending,
-                                  ApplicationStatus.chatting => l10n.statusChatting,
-                                  ApplicationStatus.waitlisted => l10n.waitlisted,
+                                  ApplicationStatus.pending =>
+                                    l10n.statusPending,
+                                  ApplicationStatus.chatting =>
+                                    l10n.statusChatting,
+                                  ApplicationStatus.waitlisted =>
+                                    l10n.waitlisted,
                                   ApplicationStatus.active => l10n.statusActive,
                                   'completed' => l10n.completed,
-                                  ApplicationStatus.notSelected => l10n.statusNotSelected,
-                                  ApplicationStatus.rejected => l10n.statusRejected,
-                                  ApplicationStatus.withdrawn => l10n.statusWithdrawn,
+                                  ApplicationStatus.notSelected =>
+                                    l10n.statusNotSelected,
+                                  ApplicationStatus.rejected =>
+                                    l10n.statusRejected,
+                                  ApplicationStatus.withdrawn =>
+                                    l10n.statusWithdrawn,
                                   ApplicationStatus.removed =>
                                     l10n.notifParticipantRemovedTitle,
                                   _ => a.status,
@@ -693,8 +722,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                                     const EdgeInsets.symmetric(
                                                         vertical: 4),
                                                 child: FutureBuilder<String>(
-                                                  future:
-                                                      _nameFutureOf(a.applicantId),
+                                                  future: _nameFutureOf(
+                                                      a.applicantId),
                                                   builder: (ctx, snap) => Text(
                                                     snap.data ?? '…',
                                                     style: TextStyle(
@@ -751,8 +780,10 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                       Wrap(
                                         spacing: 4,
                                         children: [
-                                          if (a.status == ApplicationStatus.pending ||
-                                              a.status == ApplicationStatus.waitlisted)
+                                          if (a.status ==
+                                                  ApplicationStatus.pending ||
+                                              a.status ==
+                                                  ApplicationStatus.waitlisted)
                                             TextButton.icon(
                                               onPressed: () => _startChat(a),
                                               icon: const Icon(
@@ -761,8 +792,10 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                                   size: 16),
                                               label: Text(l10n.startChat),
                                             ),
-                                          if (a.status == ApplicationStatus.chatting ||
-                                              a.status == ApplicationStatus.active ||
+                                          if (a.status ==
+                                                  ApplicationStatus.chatting ||
+                                              a.status ==
+                                                  ApplicationStatus.active ||
                                               a.status == 'completed')
                                             TextButton.icon(
                                               onPressed: () => _openAppChat(a),
@@ -783,9 +816,12 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                                   ? l10n.chatArchiveOpen
                                                   : l10n.chat),
                                             ),
-                                          if (a.status == ApplicationStatus.pending ||
-                                              a.status == ApplicationStatus.chatting ||
-                                              a.status == ApplicationStatus.waitlisted)
+                                          if (a.status ==
+                                                  ApplicationStatus.pending ||
+                                              a.status ==
+                                                  ApplicationStatus.chatting ||
+                                              a.status ==
+                                                  ApplicationStatus.waitlisted)
                                             FilledButton(
                                               style: FilledButton.styleFrom(
                                                 minimumSize: const Size(0, 44),
@@ -804,14 +840,18 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                                   ? l10n.groupFull
                                                   : l10n.selectPerson),
                                             ),
-                                          if (a.status == ApplicationStatus.pending ||
-                                              a.status == ApplicationStatus.chatting ||
-                                              a.status == ApplicationStatus.waitlisted)
+                                          if (a.status ==
+                                                  ApplicationStatus.pending ||
+                                              a.status ==
+                                                  ApplicationStatus.chatting ||
+                                              a.status ==
+                                                  ApplicationStatus.waitlisted)
                                             TextButton(
                                               onPressed: () => _reject(a),
                                               child: Text(l10n.commonReject),
                                             ),
-                                          if (a.status == ApplicationStatus.active)
+                                          if (a.status ==
+                                              ApplicationStatus.active)
                                             TextButton(
                                               onPressed: () =>
                                                   _removeSelected(a),

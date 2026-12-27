@@ -149,10 +149,7 @@ class _TranslationStatusCardState extends State<TranslationStatusCard> {
         targetReady || status.phase == TranslationPhase.ready
             ? (Icons.check_circle_rounded, l10n.translationReady)
             : browserUnavailable
-                ? (
-                    Icons.block_rounded,
-                    l10n.translationUnavailableBrowser
-                  )
+                ? (Icons.block_rounded, l10n.translationUnavailableBrowser)
                 : (Icons.translate_rounded, l10n.translationPreparing),
     };
 

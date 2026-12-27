@@ -43,8 +43,7 @@ class SavedSearch {
     if (!r.isOpen || r.isExpired) return false;
     if (kind != 'all' && r.kind != kind) return false;
     if (category != 'all' && r.offerCategory != category) return false;
-    if (radiusKm != null &&
-        (distanceKm == null || distanceKm > radiusKm!)) {
+    if (radiusKm != null && (distanceKm == null || distanceKm > radiusKm!)) {
       return false;
     }
     return listingMatchesQuery(r, query.trim().toLowerCase());

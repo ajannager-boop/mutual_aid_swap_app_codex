@@ -202,8 +202,7 @@ void main() {
       expect(place.longitude, 5.4);
     });
 
-    test('stored neighbourhood label round-trips through placeFromStored',
-        () {
+    test('stored neighbourhood label round-trips through placeFromStored', () {
       final place = placeFromStored(
         city: 'Eindhoven',
         countryCode: 'NL',

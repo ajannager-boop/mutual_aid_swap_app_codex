@@ -383,9 +383,7 @@ class DemoMessageRepository implements MessageRepository {
           name: name.isNotEmpty ? name : (existing?.name ?? ''),
           typingUntil: typing == null
               ? existing?.typingUntil
-              : (typing
-                  ? DateTime.now().add(kTypingWindow)
-                  : DateTime.now()),
+              : (typing ? DateTime.now().add(kTypingWindow) : DateTime.now()),
           lastReadAt: read ? DateTime.now() : existing?.lastReadAt,
         ));
   }
@@ -414,8 +412,7 @@ class DemoMessageRepository implements MessageRepository {
     bool pinned = false,
   }) async {
     _store.addCommunityMessage(communityId,
-        senderId: senderId, senderName: senderName, text: text,
-        pinned: pinned);
+        senderId: senderId, senderName: senderName, text: text, pinned: pinned);
   }
 
   @override

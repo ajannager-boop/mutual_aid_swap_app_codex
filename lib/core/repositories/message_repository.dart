@@ -62,8 +62,7 @@ abstract class MessageRepository {
       String requestId, String uid, String name, bool typing);
   Future<void> markChatReadPresence(
       String applicationId, String uid, String name);
-  Future<void> markGroupReadPresence(
-      String requestId, String uid, String name);
+  Future<void> markGroupReadPresence(String requestId, String uid, String name);
   Future<void> sendGroupMessage({
     required String requestId,
     required String senderId,

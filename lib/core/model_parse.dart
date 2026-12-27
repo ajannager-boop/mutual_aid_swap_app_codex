@@ -53,8 +53,7 @@ List<String> parseStringList(dynamic value) {
     final seen = <String>{};
     return [
       for (final e in value)
-        if (e is String && e.trim().isNotEmpty && seen.add(e.trim()))
-          e.trim(),
+        if (e is String && e.trim().isNotEmpty && seen.add(e.trim())) e.trim(),
     ];
   }
   if (value is String && value.trim().isNotEmpty) return [value.trim()];

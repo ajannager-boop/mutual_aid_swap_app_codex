@@ -56,8 +56,7 @@ void main() {
       expect(find.text('Old Name'), findsNothing);
     });
 
-    testWidgets('LiveName falls back when profile is unknown',
-        (tester) async {
+    testWidgets('LiveName falls back when profile is unknown', (tester) async {
       await tester.pumpWidget(_wrap(
         const LiveNameText(uid: 'gone', fallback: 'Snapshot Name'),
         const {},
@@ -114,14 +113,12 @@ void main() {
       final ownListings =
           store.requests.where((r) => r.ownerId == DemoStore.demoUid);
       expect(ownListings, isNotEmpty);
-      expect(ownListings.every((r) => r.ownerName == 'Renamed Person'),
-          isTrue);
+      expect(ownListings.every((r) => r.ownerName == 'Renamed Person'), isTrue);
       final ownCommunities =
           store.communities.where((c) => c.ownerId == DemoStore.demoUid);
       expect(ownCommunities, isNotEmpty);
       expect(
-          ownCommunities.every((c) => c.ownerName == 'Renamed Person'),
-          isTrue);
+          ownCommunities.every((c) => c.ownerName == 'Renamed Person'), isTrue);
       // Other people's listings keep their names.
       expect(
           store.requests
