@@ -1,4 +1,4 @@
-package com.nagerlabs.mutualaid
+package com.nagerlabs.elver
 
 import android.app.AlarmManager
 import android.app.NotificationChannel

@@ -9,7 +9,7 @@ kurallar (`firestore.rules`), indeksler (`firestore.indexes.json`),
 
 | Alan | Değer |
 |---|---|
-| Android package | `com.nagerlabs.mutualaid` |
+| Android package | `com.nagerlabs.elver` (2026-12-27; eski `com.nagerlabs.mutualaid` terk edildi) |
 | Android app nickname | Elver Android (konsolda eski ad kalabilir) |
 | Web app nickname | Elver Web (PWA) |
 | Firestore konumu | `europe-west4` (Netherlands) — seçildi, sonradan değişmez |
@@ -27,7 +27,7 @@ kurallar (`firestore.rules`), indeksler (`firestore.indexes.json`),
    - Location: **Netherlands (`europe-west4`)** — seçildi
    - Mode: **Production mode** (kuralları biz deploy edeceğiz)
 4. Proje ana sayfası → **Add app → Android**
-   - Package: `com.nagerlabs.mutualaid`, nickname: Paylaş Android
+   - Package: `com.nagerlabs.elver`, nickname: Elver Android (com.nagerlabs.elver) — 2026-12-27 CLI ile kayıt edildi, `google-services.json` yenilendi
    - SHA-1 (debug, bu PC): `22:C7:79:DF:96:D4:A2:80:D7:65:1C:FF:79:74:9B:01:CF:A2:2B:A3`
    - SHA-256 (debug): `75:20:6A:47:20:DA:70:A5:5F:07:86:E7:5B:D0:BA:E0:5C:B4:84:02:0C:78:A7:FD:B5:69:21:64:BA:A6:A0:A6`
    - Release keystore oluşunca parmak izleri ayrıca eklenecek;
@@ -75,7 +75,7 @@ kurallar (`firestore.rules`), indeksler (`firestore.indexes.json`),
   web anahtarı (sonu `ci38`) elver referer'larına açık
   (`https://elver.web.app/*`, `https://elver.firebaseapp.com/*`;
   eski host satırları konsoldan daha sonra kaldırılabilir);
-  Android anahtarı (sonu `d2eQ`) yalnızca `com.nagerlabs.mutualaid`
+  Android anahtarı (sonu `d2eQ`) yalnızca eski `com.nagerlabs.mutualaid`
   paketi + debug SHA-1 `22:C7:79:DF:96:D4:A2:80:D7:65:1C:FF:79:74:9B:01:CF:A2:2B:A3`
   ile çalışıyor. İki anahtar da yalnızca Cloud Firestore API,
   Identity Toolkit API, Token Service API ve Firebase Installations API
@@ -165,9 +165,17 @@ Apple girişi iOS ile birlikte gelecek; Facebook/Instagram yok.
 ## Release / Play öncesi kontrol listesi
 
 - [x] Google sağlayıcısı etkin + web client ID kodda
-- [ ] Release keystore oluştur (Ercan'ın makinesinde, şifre onda),
-      `android/app/build.gradle.kts` release signing debug yerine
-      keystore'a bağlanacak
+- [ ] Release (upload) keystore oluştur (Ercan'ın makinesinde, şifre
+      onda): `keytool -genkeypair -v -keystore C:\Users\ajann\elver-signing\elver-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias elver-upload`
+      sonra `mutual-aid-src\android\key.properties` (gitignore'da):
+      storeFile/storePassword/keyAlias/keyPassword satırları.
+      `build.gradle.kts` key.properties varsa release'i onunla imzalar,
+      yoksa debug anahtarına düşer (debug imzalı AAB Play'e yüklenmez).
+- [ ] Android API key kısıtına `com.nagerlabs.elver` + debug/upload/
+      Play App Signing SHA-1 ekle (Google Cloud Console → Credentials
+      → Android anahtarı); Firebase Console → Project settings →
+      yeni Android app → SHA sertifika parmak izlerini ekle
+      (Google girişi + App Check Play Integrity için şart)
 - [ ] Release + Play App Signing SHA-1/SHA-256: Firebase Android
       app, API key kısıtı ve App Check Play Integrity'ye ekle
 - [ ] App Check metriklerinde verified Android/web istekleri gör,
