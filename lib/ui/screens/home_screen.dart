@@ -988,7 +988,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           // compact logo + bell + avatar bar while browsing.
           SliverAppBar(
             pinned: true,
-            expandedHeight: 204,
+            // Grow with the system font scale: at 1.3 the fixed
+            // 204 hero overflowed by 20px (stats row clipped).
+            expandedHeight: 204 +
+                ((MediaQuery.textScalerOf(context).scale(1) - 1) * 90)
+                    .clamp(0.0, 40.0),
             toolbarHeight: 64,
             automaticallyImplyLeading: false,
             backgroundColor: Colors.transparent,
@@ -1000,6 +1004,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           SliverPersistentHeader(
             pinned: true,
             delegate: _StickySearchDelegate(
+              extent: 132 +
+                  ((MediaQuery.textScalerOf(context).scale(1) - 1) * 44)
+                      .clamp(0.0, 26.0)
+                      .ceilToDouble(),
               background: AppColors.isDark(context)
                   ? AppColors.darkBackground
                   : AppColors.background,
@@ -1170,7 +1178,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildHeader() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        const expanded = 204.0;
+        final expanded = 204.0 +
+            ((MediaQuery.textScalerOf(context).scale(1) - 1) * 90)
+                .clamp(0.0, 40.0);
         const collapsed = 64.0;
         final t = ((expanded - constraints.maxHeight) /
                 (expanded - collapsed))
@@ -1190,7 +1200,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 OverflowBox(
                   alignment: Alignment.topCenter,
                   minHeight: 0,
-                  maxHeight: 204,
+                  maxHeight: expanded,
                   child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                   child: Column(
@@ -1929,26 +1939,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.primary.withOpacity(0.35)),
       ),
-      child: Row(
-        children: [
-          Icon(Icons.explore_rounded,
-              color: AppColors.primaryOf(context), size: 22),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(l10n.demoBannerBody,
-                style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.35,
-                    color: AppColors.textOf(context))),
-          ),
-          const SizedBox(width: 10),
-          FilledButton(
-            onPressed: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const SignupScreen())),
-            child: Text(l10n.demoSignUpCta),
-          ),
-        ],
-      ),
+      child: LayoutBuilder(builder: (context, constraints) {
+        final body = Text(l10n.demoBannerBody,
+            style: TextStyle(
+                fontSize: 12.5,
+                height: 1.35,
+                color: AppColors.textOf(context)));
+        final cta = FilledButton(
+          onPressed: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const SignupScreen())),
+          child: Text(l10n.demoSignUpCta),
+        );
+        // Large font scales squeeze the text into a column of
+        // single words beside the button; stack instead.
+        if (MediaQuery.textScalerOf(context).scale(1) > 1.15) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [body, const SizedBox(height: 10), cta],
+          );
+        }
+        return Row(
+          children: [
+            Icon(Icons.explore_rounded,
+                color: AppColors.primaryOf(context), size: 22),
+            const SizedBox(width: 10),
+            Expanded(child: body),
+            const SizedBox(width: 10),
+            cta,
+          ],
+        );
+      }),
     );
   }
 
@@ -3056,17 +3076,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 class _StickySearchDelegate extends SliverPersistentHeaderDelegate {
   final Widget child;
   final Color background;
-  const _StickySearchDelegate({required this.child, required this.background});
+  final double extent;
+  const _StickySearchDelegate(
+      {required this.child, required this.background, this.extent = 132});
 
   @override
-  double get minExtent => 132;
+  double get minExtent => extent;
   @override
-  double get maxExtent => 132;
+  double get maxExtent => extent;
 
   @override
   Widget build(
       BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return Container(color: background, child: child);
+    return Container(
+        color: background, height: extent, child: child);
   }
 
   @override
