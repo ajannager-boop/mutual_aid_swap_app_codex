@@ -1754,6 +1754,16 @@ class DemoStore {
   }
 
   void deleteCommunity(String id) {
+    // Detach tagged listings like the Firestore path: public
+    // untag, community-only close.
+    var detached = false;
+    for (var i = 0; i < requests.length; i++) {
+      if (requests[i].communityId == id) {
+        requests[i] = detachListingFromCommunity(requests[i]);
+        detached = true;
+      }
+    }
+    if (detached) _persistRequests();
     communities.removeWhere((c) => c.id == id);
     announcements.remove(id);
     final msgs = communityMessages.remove(id) ?? const <MessageModel>[];

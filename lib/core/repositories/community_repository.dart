@@ -218,6 +218,25 @@ class CommunityRepositoryImpl implements CommunityRepository {
 
   @override
   Future<void> deleteCommunity(String id) async {
+    // Detach tagged listings first, while membership still
+    // holds: public ones untag, community-only ones close --
+    // otherwise they would point at a deleted community and
+    // become unreadable to everyone but their owner.
+    try {
+      final snap = await _db
+          .collection('requests')
+          .where('communityId', isEqualTo: id)
+          .limit(300)
+          .get();
+      final listings = snap.docs
+          .map((d) => RequestModel.fromJson(d.data(), id: d.id))
+          .toList();
+      if (listings.isNotEmpty) {
+        final batch = _db.batch();
+        _detachListings(batch, listings);
+        await batch.commit();
+      }
+    } catch (_) {}
     // Best-effort subcollection cleanup first (owner/mod delete
     // rights cover it while the community still exists); the
     // community delete itself must not be blocked by leftovers.
@@ -334,7 +353,10 @@ class CommunityRepositoryImpl implements CommunityRepository {
     final community = CommunityModel.fromJson(snap.data() ?? {}, id: snap.id);
     if (community.isMember(uid)) return true;
     final code = normalizeInviteCode(inviteCode);
-    if (!community.isApproval && code.isEmpty) {
+    if (!community.isApproval) {
+      // Open community: join directly even when a stale invite
+      // link carried a code (the code may since have been
+      // rotated/disabled; verifying it would fail the join).
       await join(communityId, uid);
       return true;
     }

@@ -226,8 +226,7 @@ class ModerationRepository {
     String reportId = '',
     String listingId = '',
   }) async {
-    final trimmedNote =
-        note.trim().length > 500 ? note.trim().substring(0, 500) : note.trim();
+    final trimmedNote = String.fromCharCodes(note.trim().runes.take(500));
     if (_demo) {
       DemoStore.instance.addWarning(
         userId: uid,

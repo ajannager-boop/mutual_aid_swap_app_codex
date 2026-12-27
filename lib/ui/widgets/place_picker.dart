@@ -272,6 +272,7 @@ class _PlacePickerState extends State<PlacePicker> {
                   child: Text(l10n.useDetectedArea),
                 ),
                 IconButton(
+                  tooltip: l10n.commonClose,
                   icon: const Icon(Icons.close_rounded, size: 18),
                   onPressed: () => setState(() => _detected = null),
                 ),
