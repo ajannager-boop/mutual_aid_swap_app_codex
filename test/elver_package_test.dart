@@ -15,7 +15,6 @@ RequestModel listing({
   bool repeat = false,
   int repeatDays = 30,
   DateTime? expiresAt,
-  DateTime? eventAt,
   String owner = 'me',
   String status = 'open',
 }) =>
@@ -28,7 +27,6 @@ RequestModel listing({
       kind: 'offer',
       status: status,
       expiresAt: expiresAt ?? DateTime(2026, 1, 1),
-      eventAt: eventAt,
       capacity: 5,
       repeatWeekly: repeat,
       repeatDays: repeatDays,
@@ -117,15 +115,6 @@ void main() {
           now.add(const Duration(days: 7)));
       expect(republishedExpiry(listing(repeatDays: 0), now),
           now.add(const Duration(days: 30)));
-    });
-    test('weekly event advances past now', () {
-      final past = now.subtract(const Duration(days: 15));
-      final next = nextWeeklyEvent(past, now)!;
-      expect(next.isAfter(now), isTrue);
-      expect(next.difference(past).inDays % 7, 0);
-      expect(nextWeeklyEvent(null, now), isNull);
-      final future = now.add(const Duration(days: 2));
-      expect(nextWeeklyEvent(future, now), future);
     });
     test('model roundtrip keeps repeat fields', () {
       final r = listing(repeat: true, repeatDays: 90);

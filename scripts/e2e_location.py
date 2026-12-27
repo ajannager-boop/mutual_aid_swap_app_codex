@@ -139,7 +139,7 @@ try:
             'kind': 'request', 'status': 'open', 'locationLabel': label,
             'countryCode': 'NL', 'city': 'Eindhoven', 'latitude': lat,
             'longitude': lng, 'rewardNote': '', 'createdAt': now_iso(),
-            'expiresAt': now_iso(14), 'capacity': 1, 'eventAt': None,
+            'expiresAt': now_iso(14), 'capacity': 1, 
             'participants': [uid]}, track=True)
 
     st = listing('grid', 51.445, 5.46, 'Strijp, Eindhoven')

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/demo/demo_store.dart';
 import '../../core/status.dart';
@@ -18,7 +17,6 @@ import '../../l10n/app_localizations.dart';
 import '../../core/chat_format.dart';
 import '../widgets/translatable_text.dart';
 import '../widgets/chat_bits.dart';
-import '../widgets/calendar_button.dart';
 import '../widgets/presence_bits.dart';
 import '../../core/chat_presence.dart';
 import '../widgets/empty_state.dart';
@@ -257,11 +255,9 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                       title: Text(name),
                       subtitle: Text(uid == _req.ownerId
                           ? l10n.organizer
-                          : app?.rsvp == 'yes'
-                              ? l10n.rsvpComing
-                              : app?.rsvp == 'no'
-                                  ? l10n.rsvpNotComing
-                                  : ''),
+                          : app?.status == ApplicationStatus.active
+                              ? l10n.statusActive
+                              : ''),
                       trailing: (_uid == _req.ownerId && uid != _req.ownerId)
                           ? IconButton(
                               icon: const Icon(Icons.person_remove_rounded),
@@ -473,28 +469,6 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     final l10n = AppLocalizations.of(context)!;
     final active = _listingApps.where((a) => a.status == ApplicationStatus.active).toList();
     if (active.isEmpty) return;
-    // Guardrail: completing before the event time is almost always
-    // a mistake (it closes the group and asks who came), so it
-    // needs an explicit confirmation.
-    final eventAt = _req.eventAt;
-    if (eventAt != null && eventAt.isAfter(DateTime.now())) {
-      final proceed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(l10n.completeEventEarlyTitle),
-          content: Text(l10n.completeEventEarlyBody),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text(l10n.commonCancel)),
-            FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text(l10n.completeEvent)),
-          ],
-        ),
-      );
-      if (proceed != true || !mounted) return;
-    }
     final names = <String, String>{};
     for (final app in active) {
       names[app.id] = await _nameOf(app.applicantId);
@@ -752,12 +726,6 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          if (req.eventAt != null && req.eventAt!.isAfter(DateTime.now()))
-            IconButton(
-              icon: const Icon(Icons.event_available_rounded),
-              tooltip: l10n.addToCalendar,
-              onPressed: () => addEventToCalendar(context, req),
-            ),
           IconButton(
             icon: const Icon(Icons.groups_rounded),
             tooltip: l10n.members,
@@ -785,11 +753,6 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                 [
                   l10n.groupChat,
                   l10n.spotsUpTo(req.capacity),
-                  if (req.eventAt != null)
-                    DateFormat.MMMEd(
-                            Localizations.localeOf(context).languageCode)
-                        .add_Hm()
-                        .format(req.eventAt!),
                 ].join(' · '),
                 style: TextStyle(fontSize: 11, color: muted),
                 maxLines: 1,
@@ -928,43 +891,6 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
           if (DemoStore.instance.presenceEnabled)
             TypingIndicator(presence: _presence, selfUid: _uid),
           _eventActionBanner(),
-          if (_myApp?.status == ApplicationStatus.active && req.eventAt != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.event_available_rounded,
-                          size: 18, color: muted),
-                      const SizedBox(width: 8),
-                      ChoiceChip(
-                        label: Text(l10n.rsvpComing),
-                        selected: _myApp!.rsvp == 'yes',
-                        onSelected: (_) => ref
-                            .read(applicationRepositoryProvider)
-                            .setRsvp(_myApp!.id, 'yes'),
-                      ),
-                      const SizedBox(width: 8),
-                      ChoiceChip(
-                        label: Text(l10n.rsvpNotComing),
-                        selected: _myApp!.rsvp == 'no',
-                        onSelected: (_) => ref
-                            .read(applicationRepositoryProvider)
-                            .setRsvp(_myApp!.id, 'no'),
-                      ),
-                    ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(l10n.rsvpHint,
-                        style: TextStyle(
-                            fontSize: 11.5, height: 1.35, color: muted)),
-                  ),
-                ],
-              ),
-            ),
           if (!_canWrite)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

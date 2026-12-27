@@ -139,7 +139,7 @@ def listing(owner, name, title, capacity=1, participants=None, kind='request'):
         'locationLabel': 'Eindhoven', 'countryCode': 'NL', 'city': 'Eindhoven',
         'latitude': 51.44, 'longitude': 5.48, 'rewardNote': '',
         'createdAt': now_iso(), 'expiresAt': now_iso(14), 'capacity': capacity,
-        'eventAt': now_iso(2) if capacity > 1 else None,
+        
         'participants': participants or [owner], 'hasPhoto': False}
 
 def setup():
@@ -174,7 +174,7 @@ def setup():
     ids['appBA'] = f"{ids['reqA']}_{B}"
     create_doc('B', f"applications/{ids['appBA']}", {
         'requestId': ids['reqA'], 'ownerId': A, 'applicantId': B,
-        'status': 'pending', 'rsvp': '', 'createdAt': now_iso()})
+        'status': 'pending', 'createdAt': now_iso()})
     update_doc('A', f"applications/{ids['appBA']}", {'status': 'active'})
     update_doc('A', f"requests/{ids['reqA']}", {'participants': [A, B]})
     for actor, mid, text in [('A', 'm1', 'from A'), ('B', 'm2', 'from B')]:
@@ -193,7 +193,7 @@ def setup():
     ids['appAB'] = f"{ids['reqB']}_{A}"
     create_doc('A', f"applications/{ids['appAB']}", {
         'requestId': ids['reqB'], 'ownerId': B, 'applicantId': A,
-        'status': 'pending', 'rsvp': '', 'createdAt': now_iso()})
+        'status': 'pending', 'createdAt': now_iso()})
     update_doc('B', f"applications/{ids['appAB']}", {'status': 'active'})
     update_doc('B', f"requests/{ids['reqB']}", {'participants': [B, A]})
     create_doc('A', f"applications/{ids['appAB']}/messages/m1",
@@ -218,7 +218,7 @@ def setup():
     ids['appGrpBA'] = f"{ids['grpA']}_{B}"
     create_doc('B', f"applications/{ids['appGrpBA']}", {
         'requestId': ids['grpA'], 'ownerId': A, 'applicantId': B,
-        'status': 'pending', 'rsvp': '', 'createdAt': now_iso()})
+        'status': 'pending', 'createdAt': now_iso()})
     update_doc('A', f"applications/{ids['appGrpBA']}", {'status': 'active'})
     update_doc('A', f"requests/{ids['grpA']}", {'participants': [A, B]})
     for actor, mid in [('A', 'g1'), ('B', 'g2')]:
@@ -237,7 +237,7 @@ def setup():
     ids['appGrpAB'] = f"{ids['grpB']}_{A}"
     create_doc('A', f"applications/{ids['appGrpAB']}", {
         'requestId': ids['grpB'], 'ownerId': B, 'applicantId': A,
-        'status': 'pending', 'rsvp': '', 'createdAt': now_iso()})
+        'status': 'pending', 'createdAt': now_iso()})
     update_doc('B', f"applications/{ids['appGrpAB']}", {'status': 'active'})
     update_doc('B', f"requests/{ids['grpB']}", {'participants': [B, A]})
     for actor, mid in [('A', 'g1'), ('B', 'g2')]:

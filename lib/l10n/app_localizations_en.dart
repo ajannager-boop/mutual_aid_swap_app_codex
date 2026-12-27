@@ -1156,30 +1156,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventCancelledSnack => 'Event cancelled, participants notified.';
 
   @override
-  String get rsvpComing => 'I am coming';
-
-  @override
-  String get rsvpNotComing => 'Can not make it';
-
-  @override
-  String comingCount(int count) {
-    return '$count coming';
-  }
-
-  @override
   String get notifGroupMessageTitle => 'New group message';
 
   @override
   String notifGroupMessageBody(String actor, String title) {
     return '$actor wrote in $title.';
-  }
-
-  @override
-  String get notifEventReminderTitle => 'Event coming up';
-
-  @override
-  String notifEventReminderBody(String title) {
-    return '$title starts within 24 hours.';
   }
 
   @override
@@ -1573,7 +1554,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingNotifBody =>
-      'Get a gentle reminder before your listing expires and before group events you joined — no spam, only your own activity.';
+      'Get a gentle reminder before your listing expires — no spam, only your own activity.';
 
   @override
   String get onboardingNotifEnable => 'Enable notifications';
@@ -1701,23 +1682,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only selected participants can write in this group chat.';
 
   @override
-  String get completeEventEarlyTitle => 'Complete before the event?';
-
-  @override
-  String get completeEventEarlyBody =>
-      'The event has not happened yet. Completing now closes the group and asks who came. Continue only if it already took place or will not happen.';
-
-  @override
   String get notifEventNoShowTitle => 'Marked as not attended';
 
   @override
   String notifEventNoShowBody(String title) {
     return 'The organizer marked you as not having attended “$title”, so that spot ended. If this is a mistake, contact the organizer.';
   }
-
-  @override
-  String get rsvpHint =>
-      'RSVP tells the organizer whether you plan to come. It does not give up or claim a spot — use Withdraw for that.';
 
   @override
   String get markAllRead => 'Mark all read';
@@ -1735,11 +1705,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
-  String get notifReminders => 'Expiry & event reminders';
+  String get notifReminders => 'Expiry reminders';
 
   @override
   String get notifRemindersSubtitle =>
-      'On-device reminders before your listing expires and before group events. In-app notifications always stay in your inbox.';
+      'On-device reminders before your listing expires. In-app notifications always stay in your inbox.';
 
   @override
   String get changePassword => 'Change password';
@@ -1939,17 +1909,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String notifCommunityJoinRejectedBody(String title) {
     return 'Your request to join \"$title\" was declined.';
   }
-
-  @override
-  String get addToCalendar => 'Add to calendar';
-
-  @override
-  String get calendarDownloaded =>
-      'Calendar file downloaded — open it to add the event.';
-
-  @override
-  String get calendarCopied =>
-      'Calendar event copied — paste it into a .ics file or share it.';
 
   @override
   String get inviteFriends => 'Invite friends';

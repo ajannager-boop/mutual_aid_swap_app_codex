@@ -121,11 +121,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           body: l10n.notifGroupMessageBody(actor, _titleOf(n)),
           icon: Icons.groups_rounded,
         ),
-      NotificationType.eventReminder => (
-          title: l10n.notifEventReminderTitle,
-          body: l10n.notifEventReminderBody(_titleOf(n)),
-          icon: Icons.event_rounded,
-        ),
       NotificationType.eventCancelled => (
           title: l10n.notifEventCancelledTitle,
           body: l10n.notifEventCancelledBody(_titleOf(n)),
@@ -260,7 +255,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       NotificationType.applicationAccepted,
       NotificationType.helpCompleted,
       NotificationType.groupMessage,
-      NotificationType.eventReminder,
       NotificationType.eventCompleted,
     };
     if (threadTypes.contains(n.type) && n.listingId.isNotEmpty) {
@@ -282,7 +276,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           if (!mounted) return;
           final groupThread = listing.isGroup &&
               (n.type == NotificationType.groupMessage ||
-                  n.type == NotificationType.eventReminder ||
                   n.type == NotificationType.eventCompleted ||
                   (app != null &&
                       (app.status == ApplicationStatus.active || app.status == 'completed')));
@@ -308,7 +301,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         n.type == NotificationType.applicationRejected ||
         n.type == NotificationType.messageReceived ||
         n.type == NotificationType.groupMessage ||
-        n.type == NotificationType.eventReminder ||
         n.type == NotificationType.eventCancelled ||
         n.type == NotificationType.participantRemoved ||
         n.type == NotificationType.eventNoShow ||

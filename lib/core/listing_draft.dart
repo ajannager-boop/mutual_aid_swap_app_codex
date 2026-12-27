@@ -31,7 +31,6 @@ class ListingDraft {
   final String countryCode;
   final double? latitude;
   final double? longitude;
-  final DateTime? eventAt;
 
   const ListingDraft({
     this.title = '',
@@ -47,7 +46,6 @@ class ListingDraft {
     this.countryCode = '',
     this.latitude,
     this.longitude,
-    this.eventAt,
   });
 
   /// Nothing worth restoring: no typed text at all. Chip-only
@@ -71,7 +69,6 @@ class ListingDraft {
         'countryCode': countryCode,
         'latitude': latitude,
         'longitude': longitude,
-        'eventAt': eventAt?.toIso8601String(),
       });
 
   /// Tolerant decode: corrupt or partial data yields null
@@ -102,7 +99,6 @@ class ListingDraft {
         countryCode: str('countryCode'),
         latitude: dbl('latitude'),
         longitude: dbl('longitude'),
-        eventAt: DateTime.tryParse(str('eventAt')),
       );
       return draft.isEmpty ? null : draft;
     } catch (_) {

@@ -74,7 +74,7 @@ void main() {
     expect(back.participants, ['owner', 'a']);
   });
 
-  test('application rsvp and waitlist status roundtrip', () {
+  test('application waitlist status roundtrip', () {
     final a = ApplicationModel(
       id: 'a1',
       requestId: 'g1',
@@ -84,13 +84,10 @@ void main() {
     );
     expect(ApplicationModel.fromJson(a.toJson(), id: 'a1').status,
         'waitlisted');
-    final yes = a.copyWith(status: 'active', rsvp: 'yes');
-    expect(ApplicationModel.fromJson(yes.toJson(), id: 'a1').rsvp, 'yes');
-    // Legacy docs without rsvp load as empty.
     final legacy = ApplicationModel.fromJson(
         {'requestId': 'g1', 'ownerId': 'o', 'applicantId': 'u'},
         id: 'a2');
-    expect(legacy.rsvp, '');
+    expect(legacy.status, 'pending');
   });
 }
 

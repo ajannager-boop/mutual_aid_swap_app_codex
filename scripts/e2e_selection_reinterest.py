@@ -102,14 +102,14 @@ def listing(lid, title):
         'status': 'open', 'locationLabel': 'Eindhoven', 'countryCode': 'NL',
         'city': 'Eindhoven', 'latitude': 51.44, 'longitude': 5.48,
         'rewardNote': '', 'createdAt': now_iso(), 'expiresAt': now_iso(14),
-        'capacity': 1, 'eventAt': None, 'participants': [users['A']['uid']],
+        'capacity': 1, 'participants': [users['A']['uid']],
         'communityId': '', 'communityName': ''})
 
 def apply_(k, lid, intro='hi'):
     app = f"{lid}_{users[k]['uid']}"
     return app, create(k, f'applications/{app}', {
         'requestId': lid, 'ownerId': users['A']['uid'], 'applicantId': users[k]['uid'],
-        'status': 'pending', 'rsvp': '', 'intro': intro, 'createdAt': now_iso()})
+        'status': 'pending', 'intro': intro, 'createdAt': now_iso()})
 
 def notify(actor, recipient, typ, lid, app, dedupe=None, fresh=True):
     """Client notify(): lifecycle events delete the old deterministic

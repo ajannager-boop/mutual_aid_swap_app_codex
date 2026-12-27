@@ -149,7 +149,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _consumeDeepLink(list);
       _checkSavedSearches(list);
       _notifyExpiredOwnListings(list);
-      _notifyUpcomingEvents(list);
       if (mounted) {
         final l10n = AppLocalizations.of(context);
         if (l10n != null) {
@@ -158,8 +157,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             uid: _uid,
             expiryTitle: l10n.notifListingExpiredTitle,
             expiryBody: l10n.notifListingExpiredBody,
-            reminderTitle: l10n.notifEventReminderTitle,
-            reminderBody: l10n.notifEventReminderBody,
           );
         }
       }
@@ -443,8 +440,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         if (!_expiryNotified.add(key)) continue;
         ref.read(requestRepositoryProvider).updateRequest(r.copyWith(
               expiresAt: republishedExpiry(r, now),
-              eventAt: nextWeeklyEvent(r.eventAt, now),
-              clearEventAt: r.eventAt == null,
             ));
         ref.read(notificationRepositoryProvider).notify(
               recipientId: _uid,
@@ -486,30 +481,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   'closed_${app.id}_${r.expiresAt.millisecondsSinceEpoch}',
             );
       }
-    }
-  }
-
-  /// Same client-side pattern as expiry: when the app opens within
-  /// 24h before a group event the user organizes or joined, drop a
-  /// deduped in-app reminder into their own inbox.
-  void _notifyUpcomingEvents(List<RequestModel> list) {
-    final now = DateTime.now();
-    for (final r in list) {
-      final eventAt = r.eventAt;
-      if (!r.isGroup || !r.isOpen || eventAt == null) continue;
-      if (r.ownerId != _uid && !r.participants.contains(_uid)) continue;
-      final until = eventAt.difference(now);
-      if (until.isNegative || until > const Duration(hours: 24)) continue;
-      final key = 'rem_${r.id}_${eventAt.millisecondsSinceEpoch}';
-      if (!_expiryNotified.add(key)) continue;
-      ref.read(notificationRepositoryProvider).notify(
-            recipientId: _uid,
-            type: NotificationType.eventReminder,
-            actorId: _uid,
-            listingId: r.id,
-            listingTitle: r.title,
-            dedupeKey: key,
-          );
     }
   }
 

@@ -1167,30 +1167,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Veranstaltung abgesagt, Teilnehmer benachrichtigt.';
 
   @override
-  String get rsvpComing => 'Ich komme';
-
-  @override
-  String get rsvpNotComing => 'Ich kann nicht';
-
-  @override
-  String comingCount(int count) {
-    return '$count kommen';
-  }
-
-  @override
   String get notifGroupMessageTitle => 'Neue Gruppennachricht';
 
   @override
   String notifGroupMessageBody(String actor, String title) {
     return '$actor schrieb in $title.';
-  }
-
-  @override
-  String get notifEventReminderTitle => 'Veranstaltung steht bevor';
-
-  @override
-  String notifEventReminderBody(String title) {
-    return '$title beginnt innerhalb von 24 Stunden.';
   }
 
   @override
@@ -1592,7 +1573,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get onboardingNotifBody =>
-      'Erhalte eine freundliche Erinnerung, bevor dein Inserat abläuft und vor Gruppenveranstaltungen, an denen du teilnimmst — kein Spam, nur deine eigene Aktivität.';
+      'Erhalte eine freundliche Erinnerung, bevor dein Inserat abläuft — kein Spam, nur deine eigene Aktivität.';
 
   @override
   String get onboardingNotifEnable => 'Benachrichtigungen aktivieren';
@@ -1724,23 +1705,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nur ausgewählte Teilnehmende können in diesem Gruppenchat schreiben.';
 
   @override
-  String get completeEventEarlyTitle => 'Vor der Veranstaltung abschließen?';
-
-  @override
-  String get completeEventEarlyBody =>
-      'Die Veranstaltung hat noch nicht stattgefunden. Jetzt abzuschließen schließt die Gruppe und fragt, wer da war. Fahre nur fort, wenn sie schon stattfand oder ausfällt.';
-
-  @override
   String get notifEventNoShowTitle => 'Als nicht teilgenommen markiert';
 
   @override
   String notifEventNoShowBody(String title) {
     return 'Die Organisatorin/der Organisator hat dich als nicht teilgenommen bei „$title“ markiert, daher endete dieser Platz. Melde dich bei einem Fehler bei der Organisation.';
   }
-
-  @override
-  String get rsvpHint =>
-      'Die Rückmeldung sagt der Organisation, ob du kommen willst. Sie gibt keinen Platz auf und sichert keinen — nutze dafür Zurückziehen.';
 
   @override
   String get markAllRead => 'Alle als gelesen markieren';
@@ -1758,11 +1728,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get themeDark => 'Dunkel';
 
   @override
-  String get notifReminders => 'Ablauf- & Veranstaltungs-Erinnerungen';
+  String get notifReminders => 'Ablauf-Erinnerungen';
 
   @override
   String get notifRemindersSubtitle =>
-      'Erinnerungen auf dem Gerät, bevor dein Angebot abläuft und vor Gruppenveranstaltungen. In-App-Benachrichtigungen bleiben immer in deinem Postfach.';
+      'Erinnerungen auf dem Gerät, bevor dein Angebot abläuft. In-App-Benachrichtigungen bleiben immer in deinem Postfach.';
 
   @override
   String get changePassword => 'Passwort ändern';
@@ -1963,17 +1933,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String notifCommunityJoinRejectedBody(String title) {
     return 'Deine Anfrage, „$title“ beizutreten, wurde abgelehnt.';
   }
-
-  @override
-  String get addToCalendar => 'Zum Kalender hinzufügen';
-
-  @override
-  String get calendarDownloaded =>
-      'Kalenderdatei heruntergeladen — öffne sie, um den Termin hinzuzufügen.';
-
-  @override
-  String get calendarCopied =>
-      'Kalendertermin kopiert — füge ihn in eine .ics-Datei ein oder teile ihn.';
 
   @override
   String get inviteFriends => 'Freunde einladen';

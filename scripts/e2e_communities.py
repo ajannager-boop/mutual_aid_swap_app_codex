@@ -148,7 +148,7 @@ def listing(actor, suffix, community_id, community_name):
         'status': 'open', 'locationLabel': 'Strijp, Eindhoven',
         'countryCode': 'NL', 'city': 'Eindhoven', 'latitude': 51.445,
         'longitude': 5.46, 'rewardNote': '', 'createdAt': now_iso(),
-        'expiresAt': now_iso(14), 'capacity': 1, 'eventAt': None,
+        'expiresAt': now_iso(14), 'capacity': 1, 
         'participants': [uid], 'communityId': community_id,
         'communityName': community_name})
 
@@ -302,7 +302,7 @@ try:
             'status': 'open', 'locationLabel': 'Strijp, Eindhoven',
             'countryCode': 'NL', 'city': 'Eindhoven', 'latitude': 51.445,
             'longitude': 5.46, 'rewardNote': '', 'createdAt': now_iso(),
-            'expiresAt': now_iso(14), 'capacity': 2, 'eventAt': None,
+            'expiresAt': now_iso(14), 'capacity': 2, 
             'participants': [uid], 'communityId': community_id,
             'communityName': community_name}
         if visibility is not None:
@@ -328,6 +328,17 @@ try:
     gated = f'e2epilot{ts}gated'
     st = listing2('A', 'gated', comm2, 'E2E Pilot Neighbours', 'community')
     check('member posts community-only listing', st == 200, f'http {st}')
+    # Owner sees their OWN community-only listing in the
+    # community page query (regression 2026-12-27).
+    st, _ = get('A', f'requests/{gated}')
+    check('owner reads own community-only listing', st == 200,
+          f'http {st}')
+    st, ids = run_query('A', 'communityId', comm2)
+    check('owner community feed query includes own gated listing',
+          st == 200 and gated in ids, f'http {st} ids={len(ids)}')
+    st, ids = run_query('A', 'ownerId', a)
+    check('owner own-listings query includes gated listing',
+          st == 200 and gated in ids, f'http {st}')
     st = create('A', f'listingPhotos/{gated}',
                 {'ownerId': a, 'data': 'aGVsbG8='},
                 ts_fields=('updatedAt',))
@@ -349,7 +360,7 @@ try:
           gated not in ids, f'http {st} ids={len(ids)}')
     st = create('C', f'applications/{gated}_{c}', {
         'requestId': gated, 'ownerId': a, 'applicantId': c,
-        'status': 'pending', 'rsvp': '', 'intro': 'hi',
+        'status': 'pending', 'intro': 'hi',
         'createdAt': now_iso()}, track=False)
     check('non-member cannot apply to community-only listing', st == 403,
           f'http {st}')
@@ -520,7 +531,7 @@ try:
     # Member application + group chat gate after leaving community.
     st = create('C', f'applications/{gated}_{c}', {
         'requestId': gated, 'ownerId': a, 'applicantId': c,
-        'status': 'pending', 'rsvp': '', 'intro': 'hi',
+        'status': 'pending', 'intro': 'hi',
         'createdAt': now_iso()})
     check('member applies to community-only listing', st == 200,
           f'http {st}')

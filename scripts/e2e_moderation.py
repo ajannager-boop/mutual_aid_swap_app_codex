@@ -149,7 +149,7 @@ try:
         'status': 'open', 'locationLabel': 'Eindhoven', 'countryCode': 'NL',
         'city': 'Eindhoven', 'latitude': 51.44, 'longitude': 5.48,
         'rewardNote': '', 'createdAt': now_iso(), 'expiresAt': now_iso(14),
-        'capacity': 1, 'eventAt': None, 'participants': [users['A']['uid']]})
+        'capacity': 1, 'participants': [users['A']['uid']]})
     check('A creates listing', st == 200, f'http {st}')
 
     reps = []

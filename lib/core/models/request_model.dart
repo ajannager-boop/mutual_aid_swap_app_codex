@@ -21,7 +21,6 @@ class RequestModel {
   final DateTime createdAt;
   final DateTime expiresAt;
   final int capacity; // 1 = one-to-one, >1 = group activity
-  final DateTime? eventAt;
   final List<String> participants; // owner + accepted applicants
   final bool hasPhoto;
   /// 0-4 listing photos; the first is the card cover. Legacy docs
@@ -66,7 +65,6 @@ class RequestModel {
     DateTime? createdAt,
     required this.expiresAt,
     this.capacity = 1,
-    this.eventAt,
     List<String>? participants,
     bool hasPhoto = false,
     int? photoCount,
@@ -118,8 +116,6 @@ class RequestModel {
     DateTime? createdAt,
     DateTime? expiresAt,
     int? capacity,
-    DateTime? eventAt,
-    bool clearEventAt = false,
     List<String>? participants,
     bool? hasPhoto,
     int? photoCount,
@@ -149,7 +145,6 @@ class RequestModel {
       createdAt: createdAt ?? this.createdAt,
       expiresAt: expiresAt ?? this.expiresAt,
       capacity: capacity ?? this.capacity,
-      eventAt: clearEventAt ? null : (eventAt ?? this.eventAt),
       participants: participants ?? this.participants,
       hasPhoto: hasPhoto ?? this.hasPhoto,
       photoCount: photoCount ??
@@ -184,7 +179,6 @@ class RequestModel {
         'createdAt': createdAt.toIso8601String(),
         'expiresAt': expiresAt.toIso8601String(),
         'capacity': capacity,
-        'eventAt': eventAt?.toIso8601String(),
         'participants': participants,
         'hasPhoto': hasPhoto,
         'photoCount': photoCount,
@@ -231,7 +225,6 @@ class RequestModel {
       createdAt: parseDate(json['createdAt']),
       expiresAt: parseDate(json['expiresAt']),
       capacity: parseInt(json['capacity'], 1).clamp(1, 50),
-      eventAt: parseDateOrNull(json['eventAt']),
       participants: parseStringList(json['participants']),
       hasPhoto: parseBool(json['hasPhoto']),
       photoCount: json.containsKey('photoCount')

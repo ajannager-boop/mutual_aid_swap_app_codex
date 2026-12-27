@@ -18,7 +18,6 @@ import '../../l10n/app_localizations.dart';
 import '../widgets/category_style.dart';
 import '../widgets/decorative_pattern.dart';
 import '../widgets/listing_photo.dart';
-import '../widgets/calendar_button.dart';
 import '../widgets/safety_menu.dart';
 import '../widgets/translatable_text.dart';
 import '../widgets/map_view.dart';
@@ -411,9 +410,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                           _infoRow(
                             Icons.groups_rounded,
                             l10n.groupActivity,
-                            request.eventAt == null
-                                ? l10n.spotsUpTo(request.capacity)
-                                : '${l10n.spotsUpTo(request.capacity)} · ${DateFormat.MMMEd(Localizations.localeOf(context).languageCode).add_Hm().format(request.eventAt!)}',
+                            l10n.spotsUpTo(request.capacity),
                             text,
                             muted,
                           ),
@@ -498,14 +495,6 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                       ],
                     ),
                   ),
-                  if (request.eventAt != null &&
-                      request.eventAt!.isAfter(DateTime.now())) ...[
-                    const SizedBox(height: 14),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: AddToCalendarButton(request: request),
-                    ),
-                  ],
                   const SizedBox(height: 28),
                   _DetailCta(request: request, myUid: myUid, style: style),
                   _SimilarListings(current: request),

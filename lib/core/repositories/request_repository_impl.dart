@@ -239,7 +239,6 @@ class RequestRepositoryImpl implements RequestRepository {
     String rewardNote = '',
     bool ownerVerified = false,
     int capacity = 1,
-    DateTime? eventAt,
     bool repeatWeekly = false,
     String communityId = '',
     String communityName = '',
@@ -266,7 +265,6 @@ class RequestRepositoryImpl implements RequestRepository {
       createdAt: now,
       expiresAt: now.add(Duration(days: validDays)),
       capacity: capacity,
-      eventAt: eventAt,
       repeatWeekly: repeatWeekly,
       repeatDays: validDays,
       communityId: communityId,
@@ -291,6 +289,9 @@ class RequestRepositoryImpl implements RequestRepository {
     final data = request.toJson()
       ..remove('id')
       ..remove('participants');
+    // Drop the removed event-date field from pre-removal docs so
+    // strict rules (hasOnly) accept the edit.
+    data['eventAt'] = FieldValue.delete();
     data['latitude'] = approximateCoordinateOrNull(request.latitude);
     data['longitude'] = approximateCoordinateOrNull(request.longitude);
     await _db
@@ -313,11 +314,13 @@ class RequestRepositoryImpl implements RequestRepository {
 
   @override
   Future<void> setStatus(String id, String status) async {
-    await _db.collection('requests').doc(id).update({'status': status});
+    await _db.collection('requests').doc(id).update(
+        {'status': status, 'eventAt': FieldValue.delete()});
   }
 
   @override
   Future<void> setParticipants(String id, List<String> participants) async {
-    await _db.collection('requests').doc(id).update({'participants': participants});
+    await _db.collection('requests').doc(id).update(
+        {'participants': participants, 'eventAt': FieldValue.delete()});
   }
 }

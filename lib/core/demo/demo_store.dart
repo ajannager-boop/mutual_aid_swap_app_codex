@@ -428,7 +428,6 @@ class DemoStore {
         createdAt: now.subtract(const Duration(hours: 10)),
         expiresAt: now.add(const Duration(days: 6)),
         capacity: 8,
-        eventAt: now.add(const Duration(days: 2, hours: 3)),
         participants: const ['seed-demo-group', demoUid, 'seed-demo-5'],
       ));
       _persistRequests();
@@ -587,7 +586,6 @@ class DemoStore {
         createdAt: now.subtract(const Duration(days: 3)),
         expiresAt: now.add(const Duration(days: 4)),
         capacity: 6,
-        eventAt: now.subtract(const Duration(days: 1)),
         participants: const ['seed-demo-8', demoUid, 'seed-demo-5'],
       ));
       _persistRequests();
@@ -599,7 +597,6 @@ class DemoStore {
         ownerId: 'seed-demo-8',
         applicantId: demoUid,
         status: 'completed',
-        rsvp: 'yes',
         createdAt: now.subtract(const Duration(days: 2)),
       ));
     }
@@ -636,7 +633,6 @@ class DemoStore {
         createdAt: now.subtract(const Duration(days: 1)),
         expiresAt: now.add(const Duration(days: 5)),
         capacity: 6,
-        eventAt: now.subtract(const Duration(hours: 3)),
         repeatWeekly: true,
         participants: const [demoUid, 'seed-demo-5'],
       ));
@@ -649,7 +645,6 @@ class DemoStore {
         ownerId: demoUid,
         applicantId: 'seed-demo-5',
         status: 'active',
-        rsvp: 'yes',
         createdAt: now.subtract(const Duration(hours: 20)),
       ));
     }
@@ -1438,7 +1433,6 @@ class DemoStore {
     String rewardNote = '',
     bool ownerVerified = false,
     int capacity = 1,
-    DateTime? eventAt,
     bool repeatWeekly = false,
     String communityId = '',
     String communityName = '',
@@ -1464,7 +1458,6 @@ class DemoStore {
       createdAt: now,
       expiresAt: now.add(Duration(days: validDays)),
       capacity: capacity,
-      eventAt: eventAt,
       repeatWeekly: repeatWeekly,
       repeatDays: validDays,
       communityId: communityId,
@@ -2175,13 +2168,6 @@ class DemoStore {
     _notify();
   }
 
-  void setApplicationRsvp(String id, String rsvp) {
-    final i = applications.indexWhere((a) => a.id == id);
-    if (i == -1) return;
-    applications[i] = applications[i].copyWith(rsvp: rsvp);
-    _persistApplications();
-    _notify();
-  }
 
   // ---- Messages ----
   /// Messages are keyed by application id (one thread per connection).

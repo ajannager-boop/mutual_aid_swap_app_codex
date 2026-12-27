@@ -103,7 +103,6 @@ abstract final class NotificationType {
   static const helpCompleted = 'help_completed';
   static const listingExpired = 'listing_expired';
   static const groupMessage = 'group_message';
-  static const eventReminder = 'event_reminder';
   static const eventCancelled = 'event_cancelled';
   static const participantRemoved = 'participant_removed';
   static const eventCompleted = 'event_completed';

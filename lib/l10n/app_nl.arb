@@ -426,16 +426,6 @@
   "cancelEvent": "Evenement annuleren",
   "cancelEventBody": "Dit evenement annuleren? Alle deelnemers krijgen bericht.",
   "eventCancelledSnack": "Evenement geannuleerd, deelnemers ingelicht.",
-  "rsvpComing": "Ik kom",
-  "rsvpNotComing": "Ik kan niet",
-  "comingCount": "{count} komen",
-  "@comingCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "notifGroupMessageTitle": "Nieuw groepsbericht",
   "notifGroupMessageBody": "{actor} schreef in {title}.",
   "@notifGroupMessageBody": {
@@ -443,15 +433,6 @@
       "actor": {
         "type": "String"
       },
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "notifEventReminderTitle": "Evenement binnenkort",
-  "notifEventReminderBody": "{title} begint binnen 24 uur.",
-  "@notifEventReminderBody": {
-    "placeholders": {
       "title": {
         "type": "String"
       }
@@ -690,7 +671,7 @@
   },
   "onboardingExploreDemo": "Ontdek eerst de demo",
   "onboardingNotifTitle": "Blijf op de hoogte",
-  "onboardingNotifBody": "Krijg een vriendelijke herinnering voordat je advertentie verloopt en voor groepsevenementen waaraan je meedoet — geen spam, alleen je eigen activiteit.",
+  "onboardingNotifBody": "Krijg een vriendelijke herinnering voordat je advertentie verloopt — geen spam, alleen je eigen activiteit.",
   "onboardingNotifEnable": "Meldingen inschakelen",
   "onboardingNotifLater": "Niet nu",
   "feedShowMore": "Nog {count} tonen",
@@ -744,8 +725,6 @@
     }
   },
   "groupComposerClosed": "Alleen geselecteerde deelnemers kunnen in deze groepschat schrijven.",
-  "completeEventEarlyTitle": "Afronden vóór het evenement?",
-  "completeEventEarlyBody": "Het evenement heeft nog niet plaatsgevonden. Nu afronden sluit de groep en vraagt wie er kwam. Ga alleen door als het al plaatsvond of niet doorgaat.",
   "notifEventNoShowTitle": "Gemarkeerd als niet aanwezig",
   "notifEventNoShowBody": "De organisator heeft je gemarkeerd als niet aanwezig bij “{title}”, dus die plek is beëindigd. Neem bij een vergissing contact op met de organisator.",
   "@notifEventNoShowBody": {
@@ -755,14 +734,13 @@
       }
     }
   },
-  "rsvpHint": "RSVP vertelt de organisator of je van plan bent te komen. Het geeft geen plek op of claimt er geen — gebruik daarvoor Intrekken.",
   "markAllRead": "Alles als gelezen markeren",
   "themeLabel": "Thema",
   "themeSystem": "Systeem",
   "themeLight": "Licht",
   "themeDark": "Donker",
-  "notifReminders": "Herinneringen voor vervaldatum & evenementen",
-  "notifRemindersSubtitle": "Herinneringen op je apparaat vóór je vermelding verloopt en vóór groepsevenementen. In-app meldingen blijven altijd in je inbox.",
+  "notifReminders": "Herinneringen voor vervaldatum",
+  "notifRemindersSubtitle": "Herinneringen op je apparaat vóór je vermelding verloopt. In-app meldingen blijven altijd in je inbox.",
   "changePassword": "Wachtwoord wijzigen",
   "currentPassword": "Huidig wachtwoord",
   "newPassword": "Nieuw wachtwoord",
@@ -870,9 +848,6 @@
       }
     }
   },
-  "addToCalendar": "Aan agenda toevoegen",
-  "calendarDownloaded": "Agendabestand gedownload — open het om het evenement toe te voegen.",
-  "calendarCopied": "Agenda-evenement gekopieerd — plak het in een .ics-bestand of deel het.",
   "inviteFriends": "Vrienden uitnodigen",
   "inviteSubtitle": "Elver werkt het best met buren die je kent",
   "inviteMessage": "Doe mee met Elver — steek een handje toe, in de buurt. Vraag hulp, bied aan wat je kunt, leer je buren kennen.",

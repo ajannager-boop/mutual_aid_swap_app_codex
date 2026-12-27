@@ -118,7 +118,6 @@ void main() {
         'createdAt': '2026-12-20T10:00:00.000Z',
       }, id: 'r1_b');
       expect(a.status, 'active');
-      expect(a.rsvp, '');
       expect(a.intro, '');
     });
 

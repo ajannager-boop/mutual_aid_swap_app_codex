@@ -74,7 +74,6 @@ class DemoRequestRepository implements RequestRepository {
     String rewardNote = '',
     bool ownerVerified = false,
     int capacity = 1,
-    DateTime? eventAt,
     bool repeatWeekly = false,
     String communityId = '',
     String communityName = '',
@@ -97,7 +96,6 @@ class DemoRequestRepository implements RequestRepository {
       rewardNote: rewardNote,
       ownerVerified: ownerVerified,
       capacity: capacity,
-      eventAt: eventAt,
       repeatWeekly: repeatWeekly,
       communityId: communityId,
       communityName: communityName,
@@ -157,10 +155,6 @@ class DemoApplicationRepository implements ApplicationRepository {
     _store.setApplicationStatus(applicationId, status);
   }
 
-  @override
-  Future<void> setRsvp(String applicationId, String rsvp) async {
-    _store.setApplicationRsvp(applicationId, rsvp);
-  }
 }
 
 class DemoMessageRepository implements MessageRepository {

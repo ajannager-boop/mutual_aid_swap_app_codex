@@ -109,6 +109,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
         await doc.update({
           'status': waitlist ? ApplicationStatus.waitlisted : ApplicationStatus.pending,
           'intro': intro.trim(),
+          'rsvp': FieldValue.delete(),
         });
         return true;
       }
@@ -146,7 +147,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
     final ref = _db.collection('applications').doc(applicationId);
     const transactional = {ApplicationStatus.active, ApplicationStatus.removed, ApplicationStatus.withdrawn, 'completed'};
     if (!transactional.contains(status)) {
-      await ref.update({'status': status});
+      await ref.update({'status': status, 'rsvp': FieldValue.delete()});
       return;
     }
     await _db.runTransaction((txn) async {
@@ -174,7 +175,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
         )) {
           throw const CapacityFullException();
         }
-        txn.update(ref, {'status': status});
+        txn.update(ref, {'status': status, 'rsvp': FieldValue.delete()});
         if (listing != null && !participants.contains(applicantId)) {
           txn.update(listingRef, {
             'participants': [...participants, applicantId],
@@ -182,7 +183,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
         }
         return;
       }
-      txn.update(ref, {'status': status});
+      txn.update(ref, {'status': status, 'rsvp': FieldValue.delete()});
       if (listing == null) return;
       if ((status == ApplicationStatus.removed || status == ApplicationStatus.withdrawn) &&
           participants.contains(applicantId)) {
@@ -203,8 +204,4 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
     });
   }
 
-  @override
-  Future<void> setRsvp(String applicationId, String rsvp) async {
-    await _db.collection('applications').doc(applicationId).update({'rsvp': rsvp});
-  }
 }

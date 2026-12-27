@@ -2193,24 +2193,6 @@ abstract class AppLocalizations {
   /// **'Event cancelled, participants notified.'**
   String get eventCancelledSnack;
 
-  /// No description provided for @rsvpComing.
-  ///
-  /// In en, this message translates to:
-  /// **'I am coming'**
-  String get rsvpComing;
-
-  /// No description provided for @rsvpNotComing.
-  ///
-  /// In en, this message translates to:
-  /// **'Can not make it'**
-  String get rsvpNotComing;
-
-  /// No description provided for @comingCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} coming'**
-  String comingCount(int count);
-
   /// No description provided for @notifGroupMessageTitle.
   ///
   /// In en, this message translates to:
@@ -2222,18 +2204,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actor} wrote in {title}.'**
   String notifGroupMessageBody(String actor, String title);
-
-  /// No description provided for @notifEventReminderTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Event coming up'**
-  String get notifEventReminderTitle;
-
-  /// No description provided for @notifEventReminderBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{title} starts within 24 hours.'**
-  String notifEventReminderBody(String title);
 
   /// No description provided for @notifEventCancelledTitle.
   ///
@@ -2922,7 +2892,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingNotifBody.
   ///
   /// In en, this message translates to:
-  /// **'Get a gentle reminder before your listing expires and before group events you joined — no spam, only your own activity.'**
+  /// **'Get a gentle reminder before your listing expires — no spam, only your own activity.'**
   String get onboardingNotifBody;
 
   /// No description provided for @onboardingNotifEnable.
@@ -3141,18 +3111,6 @@ abstract class AppLocalizations {
   /// **'Only selected participants can write in this group chat.'**
   String get groupComposerClosed;
 
-  /// No description provided for @completeEventEarlyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Complete before the event?'**
-  String get completeEventEarlyTitle;
-
-  /// No description provided for @completeEventEarlyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The event has not happened yet. Completing now closes the group and asks who came. Continue only if it already took place or will not happen.'**
-  String get completeEventEarlyBody;
-
   /// No description provided for @notifEventNoShowTitle.
   ///
   /// In en, this message translates to:
@@ -3164,12 +3122,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The organizer marked you as not having attended “{title}”, so that spot ended. If this is a mistake, contact the organizer.'**
   String notifEventNoShowBody(String title);
-
-  /// No description provided for @rsvpHint.
-  ///
-  /// In en, this message translates to:
-  /// **'RSVP tells the organizer whether you plan to come. It does not give up or claim a spot — use Withdraw for that.'**
-  String get rsvpHint;
 
   /// No description provided for @markAllRead.
   ///
@@ -3204,13 +3156,13 @@ abstract class AppLocalizations {
   /// No description provided for @notifReminders.
   ///
   /// In en, this message translates to:
-  /// **'Expiry & event reminders'**
+  /// **'Expiry reminders'**
   String get notifReminders;
 
   /// No description provided for @notifRemindersSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'On-device reminders before your listing expires and before group events. In-app notifications always stay in your inbox.'**
+  /// **'On-device reminders before your listing expires. In-app notifications always stay in your inbox.'**
   String get notifRemindersSubtitle;
 
   /// No description provided for @changePassword.
@@ -3542,24 +3494,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your request to join \"{title}\" was declined.'**
   String notifCommunityJoinRejectedBody(String title);
-
-  /// No description provided for @addToCalendar.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to calendar'**
-  String get addToCalendar;
-
-  /// No description provided for @calendarDownloaded.
-  ///
-  /// In en, this message translates to:
-  /// **'Calendar file downloaded — open it to add the event.'**
-  String get calendarDownloaded;
-
-  /// No description provided for @calendarCopied.
-  ///
-  /// In en, this message translates to:
-  /// **'Calendar event copied — paste it into a .ics file or share it.'**
-  String get calendarCopied;
 
   /// No description provided for @inviteFriends.
   ///

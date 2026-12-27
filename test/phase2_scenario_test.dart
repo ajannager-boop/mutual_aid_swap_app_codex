@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mutual_aid_swap_app/core/listing_discovery.dart';
 import 'package:mutual_aid_swap_app/core/model_parse.dart';
-import 'package:mutual_aid_swap_app/core/models/application_model.dart';
 import 'package:mutual_aid_swap_app/core/models/community_model.dart';
 import 'package:mutual_aid_swap_app/core/models/request_model.dart';
 import 'package:mutual_aid_swap_app/core/models/reward_model.dart';
@@ -119,18 +118,10 @@ void main() {
       expect(r2.stars, 5);
     });
 
-    test('notification stars and application rsvp normalize', () {
+    test('notification stars clamp', () {
       final n = AppNotification.fromJson({'type': 'help_completed', 'stars': 9},
           id: 'n');
       expect(n.stars, 5);
-      final a = ApplicationModel.fromJson({
-        'requestId': 'r',
-        'ownerId': 'o',
-        'applicantId': 'b',
-        'status': 'active',
-        'rsvp': 'maybe',
-      }, id: 'r_b');
-      expect(a.rsvp, '');
     });
   });
 

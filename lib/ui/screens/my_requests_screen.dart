@@ -591,18 +591,12 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                       size: 16, color: muted),
                                   const SizedBox(width: 6),
                                   Text(
-                                    '${AppLocalizations.of(context)!.participantsOf(
+                                    AppLocalizations.of(context)!.participantsOf(
                                       incoming
                                           .where((a) => a.status == ApplicationStatus.active)
                                           .length,
                                       r.capacity,
-                                    )} · ${AppLocalizations.of(context)!.comingCount(
-                                      incoming
-                                          .where((a) =>
-                                              a.status == ApplicationStatus.active &&
-                                              a.rsvp == 'yes')
-                                          .length,
-                                    )}',
+                                    ),
                                     style:
                                         TextStyle(fontSize: 12, color: muted),
                                   ),

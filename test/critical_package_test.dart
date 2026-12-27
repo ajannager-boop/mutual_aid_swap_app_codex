@@ -32,13 +32,6 @@ void main() {
       expect(listing(capacity: 3, participants: ['o', 'a', 'b', 'c']).isFull,
           isTrue);
     });
-    test('event date can be cleared via copyWith', () {
-      final r = listing(capacity: 4)
-          .copyWith(eventAt: DateTime(2026, 1, 10, 18));
-      expect(r.eventAt, isNotNull);
-      expect(r.copyWith(clearEventAt: true).eventAt, isNull);
-      expect(r.copyWith().eventAt, r.eventAt);
-    });
     test('legacy precise coordinates round on read', () {
       final r = RequestModel.fromJson({
         'id': 'x',

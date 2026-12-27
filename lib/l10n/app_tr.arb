@@ -426,16 +426,6 @@
   "cancelEvent": "Etkinliği iptal et",
   "cancelEventBody": "Etkinlik iptal edilsin mi? Tüm katılımcılara bildirim gider.",
   "eventCancelledSnack": "Etkinlik iptal edildi, katılımcılara bildirildi.",
-  "rsvpComing": "Geliyorum",
-  "rsvpNotComing": "Gelemiyorum",
-  "comingCount": "{count} kişi geliyor",
-  "@comingCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "notifGroupMessageTitle": "Yeni grup mesajı",
   "notifGroupMessageBody": "{actor}, {title} grubuna yazdı.",
   "@notifGroupMessageBody": {
@@ -443,15 +433,6 @@
       "actor": {
         "type": "String"
       },
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "notifEventReminderTitle": "Etkinlik yaklaşıyor",
-  "notifEventReminderBody": "{title} 24 saat içinde başlıyor.",
-  "@notifEventReminderBody": {
-    "placeholders": {
       "title": {
         "type": "String"
       }
@@ -690,7 +671,7 @@
   },
   "onboardingExploreDemo": "Önce demoyu keşfet",
   "onboardingNotifTitle": "Haberdar ol",
-  "onboardingNotifBody": "İlanının süresi dolmadan ve katıldığın grup etkinliklerinden önce nazik bir hatırlatma al — spam yok, sadece kendi hareketlerin.",
+  "onboardingNotifBody": "İlanının süresi dolmadan nazik bir hatırlatma al — spam yok, sadece kendi hareketlerin.",
   "onboardingNotifEnable": "Bildirimleri aç",
   "onboardingNotifLater": "Şimdi değil",
   "feedShowMore": "{count} tane daha göster",
@@ -744,8 +725,6 @@
     }
   },
   "groupComposerClosed": "Bu grup sohbetinde yalnızca seçilen katılımcılar yazabilir.",
-  "completeEventEarlyTitle": "Etkinlikten önce tamamlansın mı?",
-  "completeEventEarlyBody": "Etkinlik henüz gerçekleşmedi. Şimdi tamamlamak grubu kapatır ve kimlerin geldiğini sorar. Yalnızca etkinlik olduysa ya da olmayacaksa devam et.",
   "notifEventNoShowTitle": "Katılmadın olarak işaretlendi",
   "notifEventNoShowBody": "Düzenleyen, “{title}” etkinliğine katılmadığını işaretledi; bu yüzden yerin sona erdi. Yanlışsa düzenleyenle iletişime geç.",
   "@notifEventNoShowBody": {
@@ -755,14 +734,13 @@
       }
     }
   },
-  "rsvpHint": "Katılım yanıtı, düzenleyene gelmeyi planlayıp planlamadığını söyler. Yerini bırakmaz ya da yer kazandırmaz; bunun için Geri Çekil'i kullan.",
   "markAllRead": "Tümünü okundu işaretle",
   "themeLabel": "Tema",
   "themeSystem": "Sistem",
   "themeLight": "Açık",
   "themeDark": "Koyu",
-  "notifReminders": "Süre ve etkinlik hatırlatmaları",
-  "notifRemindersSubtitle": "İlanının süresi dolmadan ve grup etkinliklerinden önce cihaz içi hatırlatmalar. Uygulama içi bildirimler her zaman gelen kutunda kalır.",
+  "notifReminders": "Süre hatırlatmaları",
+  "notifRemindersSubtitle": "İlanının süresi dolmadan cihaz içi hatırlatmalar. Uygulama içi bildirimler her zaman gelen kutunda kalır.",
   "changePassword": "Şifreyi değiştir",
   "currentPassword": "Mevcut şifre",
   "newPassword": "Yeni şifre",
@@ -870,9 +848,6 @@
       }
     }
   },
-  "addToCalendar": "Takvime ekle",
-  "calendarDownloaded": "Takvim dosyası indirildi — etkinliği eklemek için açın.",
-  "calendarCopied": "Takvim etkinliği kopyalandı — bir .ics dosyasına yapıştırın veya paylaşın.",
   "inviteFriends": "Arkadaşlarını davet et",
   "inviteSubtitle": "Elver, tanıdığınız komşularla en iyi çalışır",
   "inviteMessage": "Elver'e katıl — bir el de sen ver. Yardım iste, yapabildiğini sun, komşularınla tanış.",

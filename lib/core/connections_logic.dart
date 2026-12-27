@@ -80,16 +80,6 @@ bool shouldAutoRepublish(RequestModel r, String uid, DateTime now) =>
 DateTime republishedExpiry(RequestModel r, DateTime now) =>
     now.add(Duration(days: r.repeatDays > 0 ? r.repeatDays : 30));
 
-/// Next weekly occurrence of a group event strictly after [now],
-/// or null when the listing has no event date.
-DateTime? nextWeeklyEvent(DateTime? eventAt, DateTime now) {
-  if (eventAt == null) return null;
-  var next = eventAt;
-  while (!next.isAfter(now)) {
-    next = next.add(const Duration(days: 7));
-  }
-  return next;
-}
 
 /// Connections filter buckets: Active (chatting/selected),
 /// Waiting (interest pending or waitlisted), Finished (done or

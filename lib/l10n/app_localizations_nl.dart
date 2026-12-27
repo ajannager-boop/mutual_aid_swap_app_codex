@@ -1163,30 +1163,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'Evenement geannuleerd, deelnemers ingelicht.';
 
   @override
-  String get rsvpComing => 'Ik kom';
-
-  @override
-  String get rsvpNotComing => 'Ik kan niet';
-
-  @override
-  String comingCount(int count) {
-    return '$count komen';
-  }
-
-  @override
   String get notifGroupMessageTitle => 'Nieuw groepsbericht';
 
   @override
   String notifGroupMessageBody(String actor, String title) {
     return '$actor schreef in $title.';
-  }
-
-  @override
-  String get notifEventReminderTitle => 'Evenement binnenkort';
-
-  @override
-  String notifEventReminderBody(String title) {
-    return '$title begint binnen 24 uur.';
   }
 
   @override
@@ -1587,7 +1568,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get onboardingNotifBody =>
-      'Krijg een vriendelijke herinnering voordat je advertentie verloopt en voor groepsevenementen waaraan je meedoet — geen spam, alleen je eigen activiteit.';
+      'Krijg een vriendelijke herinnering voordat je advertentie verloopt — geen spam, alleen je eigen activiteit.';
 
   @override
   String get onboardingNotifEnable => 'Meldingen inschakelen';
@@ -1717,23 +1698,12 @@ class AppLocalizationsNl extends AppLocalizations {
       'Alleen geselecteerde deelnemers kunnen in deze groepschat schrijven.';
 
   @override
-  String get completeEventEarlyTitle => 'Afronden vóór het evenement?';
-
-  @override
-  String get completeEventEarlyBody =>
-      'Het evenement heeft nog niet plaatsgevonden. Nu afronden sluit de groep en vraagt wie er kwam. Ga alleen door als het al plaatsvond of niet doorgaat.';
-
-  @override
   String get notifEventNoShowTitle => 'Gemarkeerd als niet aanwezig';
 
   @override
   String notifEventNoShowBody(String title) {
     return 'De organisator heeft je gemarkeerd als niet aanwezig bij “$title”, dus die plek is beëindigd. Neem bij een vergissing contact op met de organisator.';
   }
-
-  @override
-  String get rsvpHint =>
-      'RSVP vertelt de organisator of je van plan bent te komen. Het geeft geen plek op of claimt er geen — gebruik daarvoor Intrekken.';
 
   @override
   String get markAllRead => 'Alles als gelezen markeren';
@@ -1751,11 +1721,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get themeDark => 'Donker';
 
   @override
-  String get notifReminders => 'Herinneringen voor vervaldatum & evenementen';
+  String get notifReminders => 'Herinneringen voor vervaldatum';
 
   @override
   String get notifRemindersSubtitle =>
-      'Herinneringen op je apparaat vóór je vermelding verloopt en vóór groepsevenementen. In-app meldingen blijven altijd in je inbox.';
+      'Herinneringen op je apparaat vóór je vermelding verloopt. In-app meldingen blijven altijd in je inbox.';
 
   @override
   String get changePassword => 'Wachtwoord wijzigen';
@@ -1956,17 +1926,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String notifCommunityJoinRejectedBody(String title) {
     return 'Je verzoek om lid te worden van \"$title\" is afgewezen.';
   }
-
-  @override
-  String get addToCalendar => 'Aan agenda toevoegen';
-
-  @override
-  String get calendarDownloaded =>
-      'Agendabestand gedownload — open het om het evenement toe te voegen.';
-
-  @override
-  String get calendarCopied =>
-      'Agenda-evenement gekopieerd — plak het in een .ics-bestand of deel het.';
 
   @override
   String get inviteFriends => 'Vrienden uitnodigen';

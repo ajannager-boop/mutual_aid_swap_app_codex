@@ -141,7 +141,6 @@ void main() {
         countryCode: 'NL',
         latitude: 51.44,
         longitude: 5.47,
-        eventAt: DateTime(2027, 1, 3, 10, 30),
       );
       final back = ListingDraft.decode(draft.encode())!;
       expect(back.title, draft.title);
@@ -157,7 +156,6 @@ void main() {
       expect(back.countryCode, 'NL');
       expect(back.latitude, 51.44);
       expect(back.longitude, 5.47);
-      expect(back.eventAt, draft.eventAt);
     });
 
     test('empty or corrupt data decodes to null', () {
@@ -176,7 +174,6 @@ void main() {
       expect(back.capacity, 20);
       expect(back.kind, 'request');
       expect(back.validDays, 14);
-      expect(back.eventAt, isNull);
     });
 
     test('isEmpty only cares about typed text', () {

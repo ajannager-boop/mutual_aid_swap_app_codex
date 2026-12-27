@@ -55,7 +55,6 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
   /// community: those listings are always public.
   String _visibility = 'community';
   List<CommunityModel> _joinedCommunities = const [];
-  DateTime? _eventAt;
   bool _repeatWeekly = false;
 
   // Draft autosave (new listings only) + inline validation.
@@ -95,7 +94,6 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     _subcategory = e?.subcategory ?? '';
     _capacity = e?.capacity ?? 1;
     _repeatWeekly = e?.repeatWeekly ?? false;
-    _eventAt = e?.eventAt;
     _kind = e?.kind ?? 'request';
     _communityId = e?.communityId ?? '';
     _communityName = e?.communityName ?? '';
@@ -214,9 +212,6 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
       _validDays = validDayOptionsFor(_kind).contains(draft.validDays)
           ? draft.validDays
           : defaultValidDaysFor(_kind);
-      // No date picker in the form (date goes in the text);
-      // a legacy draft's eventAt is not resurrected invisibly.
-      _eventAt = null;
       if (draft.city.isNotEmpty) {
         _place = placeFromStored(
           city: draft.city,
@@ -244,7 +239,6 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
         countryCode: _place?.countryCode ?? '',
         latitude: _place?.latitude,
         longitude: _place?.longitude,
-        eventAt: _eventAt,
       );
 
   void _scheduleDraftSave() {
@@ -283,7 +277,6 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
       _category = kCategories.first;
       _subcategory = '';
       _capacity = 1;
-      _eventAt = null;
       _repeatWeekly = false;
       _validDays = defaultValidDaysFor(_kind);
       _photos = [];
@@ -517,8 +510,6 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
           capacity: _capacity,
           repeatWeekly: _repeatWeekly && (_kind == 'offer' || _capacity > 1),
           repeatDays: _validDays,
-          eventAt: _capacity > 1 ? _eventAt : null,
-          clearEventAt: _capacity <= 1 || _eventAt == null,
           locationLabel: place.areaLabel,
           countryCode: place.countryCode,
           city: place.city,
@@ -557,7 +548,6 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
               subcategory: _subcategory,
               kind: _kind,
               capacity: _capacity,
-              eventAt: _capacity > 1 ? _eventAt : null,
               repeatWeekly:
                   _repeatWeekly && (_kind == 'offer' || _capacity > 1),
               validDays: _validDays,

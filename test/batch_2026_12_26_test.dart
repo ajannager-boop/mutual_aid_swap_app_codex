@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mutual_aid_swap_app/core/calendar_ics.dart';
 import 'package:mutual_aid_swap_app/core/chat_presence.dart';
 import 'package:mutual_aid_swap_app/core/invite.dart';
 import 'package:mutual_aid_swap_app/core/listing_discovery.dart';
@@ -107,33 +106,6 @@ void main() {
                   now)
               .length,
           1);
-    });
-  });
-
-  group('calendar ics', () {
-    test('builds a valid single event with escaping and CRLF', () {
-      final ics = buildEventIcs(
-        uid: 'elver-r1',
-        title: 'Cleanup, park; bring gloves',
-        start: DateTime.utc(2026, 12, 27, 10),
-        description: 'Line one\nLine two',
-        location: 'Eindhoven, NL',
-        url: 'https://paylas-yardimlasma.web.app/get?listing=r1',
-        dtstamp: DateTime.utc(2026, 12, 26, 12),
-      );
-      expect(ics, contains('BEGIN:VCALENDAR\r\n'));
-      expect(ics, contains('UID:elver-r1@paylas-yardimlasma.web.app'));
-      expect(ics, contains('DTSTART:20261227T100000Z'));
-      expect(ics, contains('DTEND:20261227T120000Z'));
-      expect(ics, contains(r'SUMMARY:Cleanup\, park\; bring gloves'));
-      expect(ics, contains(r'DESCRIPTION:Line one\nLine two'));
-      expect(ics, contains('TRIGGER:-PT60M'));
-      expect(ics.endsWith('END:VCALENDAR\r\n'), isTrue);
-    });
-
-    test('file name slug', () {
-      expect(icsFileName('Park Cleanup!'), 'elver-park-cleanup.ics');
-      expect(icsFileName(''), 'elver-event.ics');
     });
   });
 

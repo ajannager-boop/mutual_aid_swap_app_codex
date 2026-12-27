@@ -49,16 +49,13 @@ abstract final class LocalNotifications {
   static int _idFor(String key) => key.hashCode & 0x7fffffff;
 
   /// Reconciles scheduled alarms with the current listing list:
-  /// own open listings get an expiry alarm; group events the user
-  /// organizes or joined get a reminder 24h before start. Alarms
-  /// for listings that closed/expired/were deleted are cancelled.
+  /// own open listings get an expiry alarm. Alarms for listings
+  /// that closed/expired/were deleted are cancelled.
   static Future<void> sync({
     required List<RequestModel> requests,
     required String uid,
     required String expiryTitle,
     required String Function(String listingTitle) expiryBody,
-    required String reminderTitle,
-    required String Function(String listingTitle) reminderBody,
   }) async {
     if (!_supported || uid.isEmpty) return;
     // Settings toggle: when reminders are off, cancel everything
@@ -85,20 +82,6 @@ abstract final class LocalNotifications {
             body: expiryBody(r.title),
             at: r.expiresAt,
           );
-        }
-        final eventAt = r.eventAt;
-        if (r.isGroup &&
-            r.isOpen &&
-            eventAt != null &&
-            (r.ownerId == uid || r.participants.contains(uid))) {
-          final remindAt = eventAt.subtract(const Duration(hours: 24));
-          if (remindAt.isAfter(now)) {
-            desired[_idFor('rem_${r.id}')] = (
-              title: reminderTitle,
-              body: reminderBody(r.title),
-              at: remindAt,
-            );
-          }
         }
       }
       final prefs = await SharedPreferences.getInstance();

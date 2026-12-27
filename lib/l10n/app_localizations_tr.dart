@@ -1156,30 +1156,11 @@ class AppLocalizationsTr extends AppLocalizations {
       'Etkinlik iptal edildi, katılımcılara bildirildi.';
 
   @override
-  String get rsvpComing => 'Geliyorum';
-
-  @override
-  String get rsvpNotComing => 'Gelemiyorum';
-
-  @override
-  String comingCount(int count) {
-    return '$count kişi geliyor';
-  }
-
-  @override
   String get notifGroupMessageTitle => 'Yeni grup mesajı';
 
   @override
   String notifGroupMessageBody(String actor, String title) {
     return '$actor, $title grubuna yazdı.';
-  }
-
-  @override
-  String get notifEventReminderTitle => 'Etkinlik yaklaşıyor';
-
-  @override
-  String notifEventReminderBody(String title) {
-    return '$title 24 saat içinde başlıyor.';
   }
 
   @override
@@ -1577,7 +1558,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get onboardingNotifBody =>
-      'İlanının süresi dolmadan ve katıldığın grup etkinliklerinden önce nazik bir hatırlatma al — spam yok, sadece kendi hareketlerin.';
+      'İlanının süresi dolmadan nazik bir hatırlatma al — spam yok, sadece kendi hareketlerin.';
 
   @override
   String get onboardingNotifEnable => 'Bildirimleri aç';
@@ -1704,23 +1685,12 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu grup sohbetinde yalnızca seçilen katılımcılar yazabilir.';
 
   @override
-  String get completeEventEarlyTitle => 'Etkinlikten önce tamamlansın mı?';
-
-  @override
-  String get completeEventEarlyBody =>
-      'Etkinlik henüz gerçekleşmedi. Şimdi tamamlamak grubu kapatır ve kimlerin geldiğini sorar. Yalnızca etkinlik olduysa ya da olmayacaksa devam et.';
-
-  @override
   String get notifEventNoShowTitle => 'Katılmadın olarak işaretlendi';
 
   @override
   String notifEventNoShowBody(String title) {
     return 'Düzenleyen, “$title” etkinliğine katılmadığını işaretledi; bu yüzden yerin sona erdi. Yanlışsa düzenleyenle iletişime geç.';
   }
-
-  @override
-  String get rsvpHint =>
-      'Katılım yanıtı, düzenleyene gelmeyi planlayıp planlamadığını söyler. Yerini bırakmaz ya da yer kazandırmaz; bunun için Geri Çekil\'i kullan.';
 
   @override
   String get markAllRead => 'Tümünü okundu işaretle';
@@ -1738,11 +1708,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get themeDark => 'Koyu';
 
   @override
-  String get notifReminders => 'Süre ve etkinlik hatırlatmaları';
+  String get notifReminders => 'Süre hatırlatmaları';
 
   @override
   String get notifRemindersSubtitle =>
-      'İlanının süresi dolmadan ve grup etkinliklerinden önce cihaz içi hatırlatmalar. Uygulama içi bildirimler her zaman gelen kutunda kalır.';
+      'İlanının süresi dolmadan cihaz içi hatırlatmalar. Uygulama içi bildirimler her zaman gelen kutunda kalır.';
 
   @override
   String get changePassword => 'Şifreyi değiştir';
@@ -1942,17 +1912,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String notifCommunityJoinRejectedBody(String title) {
     return '\"$title\" topluluğuna katılım isteğiniz reddedildi.';
   }
-
-  @override
-  String get addToCalendar => 'Takvime ekle';
-
-  @override
-  String get calendarDownloaded =>
-      'Takvim dosyası indirildi — etkinliği eklemek için açın.';
-
-  @override
-  String get calendarCopied =>
-      'Takvim etkinliği kopyalandı — bir .ics dosyasına yapıştırın veya paylaşın.';
 
   @override
   String get inviteFriends => 'Arkadaşlarını davet et';

@@ -542,16 +542,6 @@
   "cancelEvent": "Cancel event",
   "cancelEventBody": "Cancel this event? All participants will be notified.",
   "eventCancelledSnack": "Event cancelled, participants notified.",
-  "rsvpComing": "I am coming",
-  "rsvpNotComing": "Can not make it",
-  "comingCount": "{count} coming",
-  "@comingCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "notifGroupMessageTitle": "New group message",
   "notifGroupMessageBody": "{actor} wrote in {title}.",
   "@notifGroupMessageBody": {
@@ -559,15 +549,6 @@
       "actor": {
         "type": "String"
       },
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "notifEventReminderTitle": "Event coming up",
-  "notifEventReminderBody": "{title} starts within 24 hours.",
-  "@notifEventReminderBody": {
-    "placeholders": {
       "title": {
         "type": "String"
       }
@@ -806,7 +787,7 @@
   },
   "onboardingExploreDemo": "Explore demo first",
   "onboardingNotifTitle": "Stay in the loop",
-  "onboardingNotifBody": "Get a gentle reminder before your listing expires and before group events you joined — no spam, only your own activity.",
+  "onboardingNotifBody": "Get a gentle reminder before your listing expires — no spam, only your own activity.",
   "onboardingNotifEnable": "Enable notifications",
   "onboardingNotifLater": "Not now",
   "feedShowMore": "Show {count} more",
@@ -867,8 +848,6 @@
     }
   },
   "groupComposerClosed": "Only selected participants can write in this group chat.",
-  "completeEventEarlyTitle": "Complete before the event?",
-  "completeEventEarlyBody": "The event has not happened yet. Completing now closes the group and asks who came. Continue only if it already took place or will not happen.",
   "notifEventNoShowTitle": "Marked as not attended",
   "notifEventNoShowBody": "The organizer marked you as not having attended “{title}”, so that spot ended. If this is a mistake, contact the organizer.",
   "@notifEventNoShowBody": {
@@ -878,14 +857,13 @@
       }
     }
   },
-  "rsvpHint": "RSVP tells the organizer whether you plan to come. It does not give up or claim a spot — use Withdraw for that.",
   "markAllRead": "Mark all read",
   "themeLabel": "Theme",
   "themeSystem": "System",
   "themeLight": "Light",
   "themeDark": "Dark",
-  "notifReminders": "Expiry & event reminders",
-  "notifRemindersSubtitle": "On-device reminders before your listing expires and before group events. In-app notifications always stay in your inbox.",
+  "notifReminders": "Expiry reminders",
+  "notifRemindersSubtitle": "On-device reminders before your listing expires. In-app notifications always stay in your inbox.",
   "changePassword": "Change password",
   "currentPassword": "Current password",
   "newPassword": "New password",
@@ -1017,9 +995,6 @@
       }
     }
   },
-  "addToCalendar": "Add to calendar",
-  "calendarDownloaded": "Calendar file downloaded — open it to add the event.",
-  "calendarCopied": "Calendar event copied — paste it into a .ics file or share it.",
   "inviteFriends": "Invite friends",
   "inviteSubtitle": "Elver works best with neighbours you know",
   "inviteMessage": "Join me on Elver — lend a hand, nearby. Ask for help, offer what you can, meet your neighbours.",

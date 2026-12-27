@@ -407,13 +407,10 @@ service cloud.firestore {
               && d.warningReason in ['spam', 'inappropriate', 'safety',
                    'misleading', 'no_show', 'other'])
             // Self-generated notices: own listing expiry/republish
-            // and own upcoming-event reminder (no server scheduler).
+            // (no server scheduler).
             || (userId == actor
               && ((d.type in ['listing_expired', 'listing_republished']
                     && listingData().ownerId == actor)
-                  || (d.type == 'event_reminder'
-                    && (listingData().ownerId == actor
-                        || actor in listingData().get('participants', [])))
                   // Saved-search alert: generated on app open for
                   // a real listing that is not the user's own.
                   || (d.type == 'saved_search_match'
@@ -548,7 +545,7 @@ service cloud.firestore {
                  'description', 'offerCategory', 'subcategory', 'kind',
                  'status', 'locationLabel', 'countryCode', 'city',
                  'latitude', 'longitude', 'rewardNote', 'createdAt',
-                 'createdAtTs', 'expiresAt', 'capacity', 'eventAt',
+                 'createdAtTs', 'expiresAt', 'capacity',
                  'participants', 'hasPhoto', 'photoCount',
                  'repeatWeekly', 'repeatDays',
                  'communityId', 'communityName', 'visibility'])
@@ -574,8 +571,6 @@ service cloud.firestore {
           && isBoundedString(data.get('rewardNote', ''), 200)
           && isIsoDateString(data.get('createdAt', ''))
           && isIsoDateString(data.get('expiresAt', ''))
-          && (data.get('eventAt', null) == null
-              || isIsoDateString(data.get('eventAt', '')))
           && data.get('hasPhoto', false) is bool
           && data.get('photoCount', 0) is int
           && data.get('photoCount', 0) >= 0
@@ -887,13 +882,12 @@ service cloud.firestore {
       allow list: if isParty() || isAdmin();
       allow create: if isSignedIn() && !isBanned()
         && request.resource.data.keys().hasOnly([
-             'requestId', 'ownerId', 'applicantId', 'status', 'rsvp',
+             'requestId', 'ownerId', 'applicantId', 'status',
              'intro', 'createdAt', 'createdAtTs'])
         && applicationId == request.resource.data.requestId + '_' + request.auth.uid
         && request.resource.data.applicantId == request.auth.uid
         && request.resource.data.ownerId != request.auth.uid
         && request.resource.data.status in ['pending', 'waitlisted']
-        && request.resource.data.get('rsvp', '') in ['', 'yes', 'no']
         && isBoundedString(request.resource.data.get('intro', ''), 280)
         && isIsoDateString(request.resource.data.get('createdAt', ''))
         && request.resource.data.createdAtTs == request.time
@@ -905,11 +899,11 @@ service cloud.firestore {
       // Only the listing owner can accept/reject a pending application;
       // either party can complete an active connection. This prevents an
       // applicant from self-accepting through a direct API call.
-      // Banned users cannot select/reject/complete/rsvp; withdrawing
+      // Banned users cannot select/reject/complete; withdrawing
       // (leaving) stays allowed.
       allow update: if isParty()
         && request.resource.data.keys().hasOnly([
-             'requestId', 'ownerId', 'applicantId', 'status', 'rsvp',
+             'requestId', 'ownerId', 'applicantId', 'status',
              'intro', 'createdAt', 'createdAtTs'])
         && request.resource.data.get('createdAtTs', null)
              == resource.data.get('createdAtTs', null)
@@ -954,12 +948,6 @@ service cloud.firestore {
                 && request.resource.data.status
                      in ['pending', 'waitlisted'])
             ))
-          // RSVP: only the applicant, only the rsvp field.
-          || (resource.data.applicantId == request.auth.uid && !isBanned()
-            && resource.data.status == 'active'
-            && request.resource.data.diff(resource.data)
-                 .affectedKeys().hasOnly(['rsvp'])
-            && request.resource.data.rsvp in ['', 'yes', 'no'])
         );
       allow delete: if isParty() || isAdmin() || resource == null;
     }

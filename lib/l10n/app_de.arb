@@ -426,16 +426,6 @@
   "cancelEvent": "Veranstaltung absagen",
   "cancelEventBody": "Diese Veranstaltung absagen? Alle Teilnehmer werden benachrichtigt.",
   "eventCancelledSnack": "Veranstaltung abgesagt, Teilnehmer benachrichtigt.",
-  "rsvpComing": "Ich komme",
-  "rsvpNotComing": "Ich kann nicht",
-  "comingCount": "{count} kommen",
-  "@comingCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "notifGroupMessageTitle": "Neue Gruppennachricht",
   "notifGroupMessageBody": "{actor} schrieb in {title}.",
   "@notifGroupMessageBody": {
@@ -443,15 +433,6 @@
       "actor": {
         "type": "String"
       },
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "notifEventReminderTitle": "Veranstaltung steht bevor",
-  "notifEventReminderBody": "{title} beginnt innerhalb von 24 Stunden.",
-  "@notifEventReminderBody": {
-    "placeholders": {
       "title": {
         "type": "String"
       }
@@ -690,7 +671,7 @@
   },
   "onboardingExploreDemo": "Zuerst die Demo entdecken",
   "onboardingNotifTitle": "Bleib auf dem Laufenden",
-  "onboardingNotifBody": "Erhalte eine freundliche Erinnerung, bevor dein Inserat abläuft und vor Gruppenveranstaltungen, an denen du teilnimmst — kein Spam, nur deine eigene Aktivität.",
+  "onboardingNotifBody": "Erhalte eine freundliche Erinnerung, bevor dein Inserat abläuft — kein Spam, nur deine eigene Aktivität.",
   "onboardingNotifEnable": "Benachrichtigungen aktivieren",
   "onboardingNotifLater": "Nicht jetzt",
   "feedShowMore": "{count} weitere anzeigen",
@@ -744,8 +725,6 @@
     }
   },
   "groupComposerClosed": "Nur ausgewählte Teilnehmende können in diesem Gruppenchat schreiben.",
-  "completeEventEarlyTitle": "Vor der Veranstaltung abschließen?",
-  "completeEventEarlyBody": "Die Veranstaltung hat noch nicht stattgefunden. Jetzt abzuschließen schließt die Gruppe und fragt, wer da war. Fahre nur fort, wenn sie schon stattfand oder ausfällt.",
   "notifEventNoShowTitle": "Als nicht teilgenommen markiert",
   "notifEventNoShowBody": "Die Organisatorin/der Organisator hat dich als nicht teilgenommen bei „{title}“ markiert, daher endete dieser Platz. Melde dich bei einem Fehler bei der Organisation.",
   "@notifEventNoShowBody": {
@@ -755,14 +734,13 @@
       }
     }
   },
-  "rsvpHint": "Die Rückmeldung sagt der Organisation, ob du kommen willst. Sie gibt keinen Platz auf und sichert keinen — nutze dafür Zurückziehen.",
   "markAllRead": "Alle als gelesen markieren",
   "themeLabel": "Design",
   "themeSystem": "System",
   "themeLight": "Hell",
   "themeDark": "Dunkel",
-  "notifReminders": "Ablauf- & Veranstaltungs-Erinnerungen",
-  "notifRemindersSubtitle": "Erinnerungen auf dem Gerät, bevor dein Angebot abläuft und vor Gruppenveranstaltungen. In-App-Benachrichtigungen bleiben immer in deinem Postfach.",
+  "notifReminders": "Ablauf-Erinnerungen",
+  "notifRemindersSubtitle": "Erinnerungen auf dem Gerät, bevor dein Angebot abläuft. In-App-Benachrichtigungen bleiben immer in deinem Postfach.",
   "changePassword": "Passwort ändern",
   "currentPassword": "Aktuelles Passwort",
   "newPassword": "Neues Passwort",
@@ -870,9 +848,6 @@
       }
     }
   },
-  "addToCalendar": "Zum Kalender hinzufügen",
-  "calendarDownloaded": "Kalenderdatei heruntergeladen — öffne sie, um den Termin hinzuzufügen.",
-  "calendarCopied": "Kalendertermin kopiert — füge ihn in eine .ics-Datei ein oder teile ihn.",
   "inviteFriends": "Freunde einladen",
   "inviteSubtitle": "Elver funktioniert am besten mit Nachbarn, die du kennst",
   "inviteMessage": "Mach mit bei Elver — hilf gleich in der Nähe. Bitte um Hilfe, biete an, was du kannst, lerne deine Nachbarn kennen.",

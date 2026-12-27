@@ -165,7 +165,7 @@ try:
         'offerCategory': 'food', 'subcategory': 'grocery_shopping', 'kind': 'request',
         'status': 'open', 'locationLabel': 'Eindhoven', 'countryCode': 'NL', 'city': 'Eindhoven',
         'latitude': 51.44, 'longitude': 5.48, 'rewardNote': 'coffee', 'createdAt': now_iso(),
-        'expiresAt': now_iso(14), 'capacity': 1, 'eventAt': None,
+        'expiresAt': now_iso(14), 'capacity': 1, 
         'participants': [users['A']['uid']]})
     check('A creates request listing', st == 200, f'http {st}')
 
@@ -240,7 +240,7 @@ try:
         'subcategory': 'walking_buddy', 'kind': 'offer', 'status': 'open',
         'locationLabel': 'Eindhoven', 'countryCode': 'NL', 'city': 'Eindhoven',
         'latitude': 51.44, 'longitude': 5.48, 'rewardNote': '', 'createdAt': now_iso(),
-        'expiresAt': now_iso(30), 'capacity': 1, 'eventAt': now_iso(2),
+        'expiresAt': now_iso(30), 'capacity': 1, 
         'participants': [users['A']['uid']]})
     # capacity 1 = one-to-one in model; use capacity 2 semantics check separately below
     check('A creates group listing (capacity field)', st == 200, f'http {st}')
@@ -312,7 +312,7 @@ try:
         'locationLabel': 'Eindhoven', 'countryCode': 'NL', 'city': 'Eindhoven',
         'latitude': 51.4416, 'longitude': 5.4697, 'rewardNote': '',
         'createdAt': now_iso(), 'expiresAt': now_iso(7), 'capacity': 1,
-        'eventAt': None, 'participants': [users['A']['uid']]}, track=False)
+        'participants': [users['A']['uid']]}, track=False)
     check('precise coordinates denied', st == 403, f'http {st}')
     st = update_doc('A', f"users/{users['A']['uid']}", {'latitude': 51.4416})
     check('precise profile coordinates denied', st == 403, f'http {st}')
@@ -338,7 +338,7 @@ try:
     st = delete_doc('A', f'listingPhotos/{req1}')
     check('owner deletes photo', st == 200, f'http {st}')
 
-    # --- group phase 2: waitlist, rsvp, removal, new notification types ---
+    # --- group phase 2: waitlist, removal, new notification types ---
     # Group is full (capacity 2, B+C accepted). A second group with
     # capacity 1: B accepted, C waitlists, B removed, C promoted.
     req3 = f'e2e{ts}grp2'
@@ -348,24 +348,25 @@ try:
         'subcategory': 'walking_buddy', 'kind': 'offer', 'status': 'open',
         'locationLabel': 'Eindhoven', 'countryCode': 'NL', 'city': 'Eindhoven',
         'latitude': 51.44, 'longitude': 5.48, 'rewardNote': '', 'createdAt': now_iso(),
-        'expiresAt': now_iso(30), 'capacity': 2, 'eventAt': now_iso(1),
+        'expiresAt': now_iso(30), 'capacity': 2, 
         'participants': [users['A']['uid']]})
     check('A creates small group', st == 200, f'http {st}')
     appB = f"{req3}_{users['B']['uid']}"
     create_doc('B', f'applications/{appB}', {
         'requestId': req3, 'ownerId': users['A']['uid'], 'applicantId': users['B']['uid'],
-        'status': 'pending', 'rsvp': '', 'createdAt': now_iso()})
+        'status': 'pending', 'createdAt': now_iso()})
     st = update_doc('A', f'applications/{appB}', {'status': 'active'})
     check('A accepts B into small group', st == 200, f'http {st}')
     update_doc('A', f'requests/{req3}', {'participants': [users['A']['uid'], users['B']['uid']]})
+    # Event-date feature removed entirely: rsvp/eventAt writes deny.
     st = update_doc('B', f'applications/{appB}', {'rsvp': 'yes'})
-    check('B RSVPs yes', st == 200, f'http {st}')
-    st = update_doc('A', f'applications/{appB}', {'rsvp': 'no'})
-    check('owner cannot change B RSVP', st == 403, f'http {st}')
+    check('rsvp write denied (feature removed)', st == 403, f'http {st}')
+    st = update_doc('A', f'requests/{req3}', {'eventAt': now_iso(1)})
+    check('eventAt write denied (feature removed)', st == 403, f'http {st}')
     appC = f"{req3}_{users['C']['uid']}"
     st = create_doc('C', f'applications/{appC}', {
         'requestId': req3, 'ownerId': users['A']['uid'], 'applicantId': users['C']['uid'],
-        'status': 'waitlisted', 'rsvp': '', 'createdAt': now_iso()})
+        'status': 'waitlisted', 'createdAt': now_iso()})
     check('C joins waitlist', st == 200, f'http {st}')
     st = update_doc('C', f'applications/{appC}', {'status': 'active'})
     check('waitlisted C cannot self-promote', st == 403, f'http {st}')
@@ -392,7 +393,7 @@ try:
         'listingId': req3, 'listingTitle': 'E2E small group', 'applicationId': '',
         'stars': 0, 'read': False})
     if st == 200: created.append(('A', f"users/{users['A']['uid']}/notifications/rem_{req3}_1"))
-    check('event_reminder self-notification', st == 200, f'http {st}')
+    check('event_reminder denied (feature removed)', st == 403, f'http {st}')
     st = update_doc('A', f'requests/{req3}', {'status': 'closed'})
     check('A cancels event (close listing)', st == 200, f'http {st}')
     st = notify('A', users['C']['uid'], f'e2e{ts}ncancel', {
@@ -418,7 +419,7 @@ try:
         'offerCategory': 'food', 'subcategory': 'home_cooking', 'kind': 'offer',
         'status': 'open', 'locationLabel': 'Eindhoven', 'countryCode': 'NL', 'city': 'Eindhoven',
         'latitude': 51.44, 'longitude': 5.48, 'rewardNote': '', 'createdAt': now_iso(),
-        'expiresAt': now_iso(14), 'capacity': 1, 'eventAt': None,
+        'expiresAt': now_iso(14), 'capacity': 1, 
         'participants': [users['A']['uid']]})
     check('A creates selection listing', st == 200, f'http {st}')
     appB4 = f"{req4}_{users['B']['uid']}"
@@ -639,7 +640,7 @@ try:
         'status': 'open', 'locationLabel': 'Eindhoven', 'countryCode': 'NL',
         'city': 'Eindhoven', 'latitude': 51.44, 'longitude': 5.48,
         'rewardNote': '', 'createdAt': now_iso(), 'expiresAt': now_iso(7),
-        'capacity': 1, 'eventAt': None, 'participants': [users['A']['uid']],
+        'capacity': 1, 'participants': [users['A']['uid']],
         'evil': 'extra'}, track=False)
     check('listing with extra field denied (hasOnly)', st == 403, f'http {st}')
     st = set_doc('A', f'requests/{bad_req}', {
@@ -649,7 +650,7 @@ try:
         'status': 'open', 'locationLabel': 'Eindhoven', 'countryCode': 'NL',
         'city': 'Eindhoven', 'latitude': 51.44, 'longitude': 5.48,
         'rewardNote': '', 'createdAt': now_iso(), 'expiresAt': now_iso(7),
-        'capacity': 1, 'eventAt': None, 'participants': [users['A']['uid']]},
+        'capacity': 1, 'participants': [users['A']['uid']]},
         track=False)
     check('listing without createdAtTs denied', st == 403, f'http {st}')
     st = create_doc('A', f'requests/{bad_req}', {
@@ -659,7 +660,7 @@ try:
         'status': 'open', 'locationLabel': 'Eindhoven', 'countryCode': 'NL',
         'city': 'Eindhoven', 'latitude': 51.44, 'longitude': 5.48,
         'rewardNote': '', 'createdAt': now_iso(), 'expiresAt': now_iso(7),
-        'capacity': 1, 'eventAt': None, 'participants': [users['A']['uid']],
+        'capacity': 1, 'participants': [users['A']['uid']],
         'createdAtTs': {'_ts': '2020-01-01T00:00:00Z'}}, ts_fields=(),
         track=False)
     check('listing with forged createdAtTs denied', st == 403, f'http {st}')
@@ -675,7 +676,7 @@ try:
         'status': 'open', 'locationLabel': 'Eindhoven', 'countryCode': 'NL',
         'city': 'Eindhoven', 'latitude': 51.44, 'longitude': 5.48,
         'rewardNote': '', 'createdAt': now_iso(), 'expiresAt': now_iso(7),
-        'capacity': 1, 'eventAt': None, 'participants': [users['A']['uid']]})
+        'capacity': 1, 'participants': [users['A']['uid']]})
     check('A creates capacity-1 listing', st == 200, f'http {st}')
     appB5 = f"{req5}_{users['B']['uid']}"
     appC5 = f"{req5}_{users['C']['uid']}"
@@ -683,7 +684,7 @@ try:
         create_doc(actor, f'applications/{app}', {
             'requestId': req5, 'ownerId': users['A']['uid'],
             'applicantId': users[actor]['uid'], 'status': 'pending',
-            'rsvp': '', 'intro': '', 'createdAt': now_iso()})
+            'intro': '', 'createdAt': now_iso()})
     # Participants: fake uid within capacity denied; real
     # (pending) applicant may be added, then removed again.
     st = update_doc('A', f'requests/{req5}',
@@ -905,7 +906,7 @@ try:
         'status': 'open', 'locationLabel': 'Eindhoven', 'countryCode': 'NL',
         'city': 'Eindhoven', 'latitude': 51.44, 'longitude': 5.48,
         'rewardNote': '', 'createdAt': now_iso(), 'expiresAt': now_iso(14),
-        'capacity': 1, 'eventAt': None, 'participants': [users['A']['uid']]})
+        'capacity': 1, 'participants': [users['A']['uid']]})
     check('A creates five-chats listing (capacity 1)', st == 200, f'http {st}')
     applicants = list('BCDEFG')
     apps5 = {}

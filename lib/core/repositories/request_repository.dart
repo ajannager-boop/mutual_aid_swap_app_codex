@@ -26,7 +26,6 @@ abstract class RequestRepository {
     String rewardNote = '',
     bool ownerVerified = false,
     int capacity = 1,
-    DateTime? eventAt,
     bool repeatWeekly = false,
     String communityId = '',
     String communityName = '',

@@ -15,5 +15,4 @@ abstract class ApplicationRepository {
     String intro = '',
   });
   Future<void> setStatus(String applicationId, String status);
-  Future<void> setRsvp(String applicationId, String rsvp);
 }
