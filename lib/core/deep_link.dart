@@ -7,7 +7,7 @@ import 'invite.dart';
 /// Deep links to a single listing.
 ///
 /// Share links look like
-/// `https://paylas-yardimlasma.web.app/?listing=<id>` (see
+/// `https://elver.web.app/?listing=<id>` (see
 /// listingShareUrl). On web the id arrives in [Uri.base]; on Android
 /// the VIEW intent for that host is handed over by MainActivity via
 /// the `paylas/deep_link` channel. The id is parked here until the
@@ -15,6 +15,26 @@ import 'invite.dart';
 /// Unknown ids are ignored gracefully by the consumer.
 abstract final class DeepLink {
   static const _channel = MethodChannel('paylas/deep_link');
+
+  /// Hosts whose links the parser accepts: the primary elver
+  /// hosts plus the legacy paylas-yardimlasma hosts, which serve
+  /// the identical build and stay live for installed PWAs and
+  /// already-shared links. Empty/localhost hosts are accepted so
+  /// local web development keeps working; foreign hosts are not.
+  static const Set<String> kAcceptedHosts = {
+    'elver.web.app',
+    'elver.firebaseapp.com',
+    'paylas-yardimlasma.web.app',
+    'paylas-yardimlasma.firebaseapp.com',
+  };
+
+  static bool isAcceptedHost(Uri uri) {
+    final host = uri.host.toLowerCase();
+    return host.isEmpty ||
+        host == 'localhost' ||
+        host == '127.0.0.1' ||
+        kAcceptedHosts.contains(host);
+  }
 
   /// Listing id waiting to be opened by the home screen, if any.
   static String? pendingListingId;
@@ -27,6 +47,7 @@ abstract final class DeepLink {
   static String pendingCommunityCode = '';
 
   static String? _param(Uri uri, String key) {
+    if (!isAcceptedHost(uri)) return null;
     var raw = uri.queryParameters[key];
     if ((raw == null || raw.trim().isEmpty) && uri.fragment.contains('?')) {
       raw = Uri.tryParse(uri.fragment)?.queryParameters[key];
@@ -42,11 +63,7 @@ abstract final class DeepLink {
   /// Extracts a referral tag (`?ref=`) from [uri], normalized;
   /// null when absent or not a safe tag.
   static String? parseReferral(Uri uri) {
-    var raw = uri.queryParameters['ref'];
-    if ((raw == null || raw.trim().isEmpty) && uri.fragment.contains('?')) {
-      raw = Uri.tryParse(uri.fragment)?.queryParameters['ref'];
-    }
-    final tag = normalizeReferralTag(raw);
+    final tag = normalizeReferralTag(_param(uri, 'ref'));
     return tag.isEmpty ? null : tag;
   }
 
@@ -55,15 +72,7 @@ abstract final class DeepLink {
   /// Accepts the canonical `?listing=<id>` query parameter and, for
   /// hash-routed copies of the link, `#/?listing=<id>`. Blank or
   /// absurdly long values are rejected.
-  static String? parseListingId(Uri uri) {
-    var raw = uri.queryParameters['listing'];
-    if ((raw == null || raw.trim().isEmpty) && uri.fragment.contains('?')) {
-      raw = Uri.tryParse(uri.fragment)?.queryParameters['listing'];
-    }
-    final id = raw?.trim() ?? '';
-    if (id.isEmpty || id.length > 200) return null;
-    return id;
-  }
+  static String? parseListingId(Uri uri) => _param(uri, 'listing');
 
   /// Captures the initial link at startup. Never throws: a missing
   /// channel (iOS, tests) or malformed URL just means no deep link.

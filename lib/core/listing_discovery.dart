@@ -1,3 +1,4 @@
+import 'invite.dart';
 import 'models/request_model.dart';
 
 /// Pure discovery helpers for the home feed and listing detail:
@@ -131,8 +132,7 @@ List<RequestModel> similarListings(
 /// reads the `listing` query parameter. The id is percent-encoded
 /// so ids containing reserved characters cannot break the URL.
 String listingShareUrl(String listingId) =>
-    'https://paylas-yardimlasma.web.app/get?listing='
-    '${Uri.encodeQueryComponent(listingId)}';
+    '$kLandingUrl?listing=${Uri.encodeQueryComponent(listingId)}';
 
 /// Plain-text share payload copied to the clipboard: title,
 /// location when known, and the public link.

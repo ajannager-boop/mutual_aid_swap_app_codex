@@ -52,6 +52,12 @@ kurallar (`firestore.rules`), indeksler (`firestore.indexes.json`),
 - Firestore kuralları ve 3 bileşik indeks deploy edildi; indeksler CLI ile doğrulandı
 - PWA Firebase Hosting'e deploy edildi: https://paylas-yardimlasma.web.app
   (canlı sayfa HTTP 200 döndü; Flutter canvas olduğu için metin çıkarımı yok)
+- Hosting göçü (2026-12-27): `elver` sitesi aynı projede oluşturuldu,
+  birincil adres https://elver.web.app; aynı build iki siteye de
+  deploy edilir (`firebase.json` hosting targets: `elver` +
+  `paylas`, `.firebaserc` targets). Eski host kurulu PWA'lar için
+  redirect'siz canlı kalır; yeni davet/QR/paylaşım linkleri elver'e
+  gider, deep link parser'ı iki hostu da kabul eder.
 - Canlı E2E doğrulama tamamlandı (2026-12-25): 3 geçici gerçek hesapla
   kayıt/giriş, profil gizliliği, ilan, başvuru, kabul öncesi sohbet engeli,
   başvuranın kendini kabul edememesi, kabul sonrası iki yönlü sohbet,
@@ -167,10 +173,28 @@ Apple girişi iOS ile birlikte gelecek; Facebook/Instagram yok.
 - [ ] App Check metriklerinde verified Android/web istekleri gör,
       sonra enforcement aç
 - [ ] Gizlilik politikası URL'si hazır:
-      https://paylas-yardimlasma.web.app/privacy.html
+      https://elver.web.app/privacy.html (eski hostta da aynı sayfa)
 - [ ] Data Safety formu: hesap (ad/e-posta), kullanıcı içeriği
       (ilan/mesaj), yaklaşık konum (şehir), cihaz içi çeviri
       (veri cihazdan çıkmaz), hesap silme uygulama içinde var
 - [ ] Mağaza metinleri TR/EN/NL/DE + ekran görüntüleri
 - [ ] Demo modu üretimde kalacak mı kararı
 - [x] Nihai marka adı: **Elver** (2026-12-25 kararı; Firebase proje id `paylas-yardimlasma` değişmedi)
+
+## elver.web.app göçü — konsol adımları (Ercan, 2026-12-27)
+
+Kod + iki siteye deploy tamam; veri katmanının yeni hosttan tam
+çalışması için konsolda üç ekleme gerekir (eski host etkilenmez):
+
+1. **API key referrer'ları:** Google Cloud Console → APIs & Services
+   → Credentials → web API key → Application restrictions (HTTP
+   referrers) → ADD: `elver.web.app/*` ve `elver.firebaseapp.com/*`
+   → Save. (Mevcut paylas-yardimlasma satırları silinmez.)
+2. **Auth authorized domains:** Firebase Console → Authentication →
+   Settings → Authorized domains → Add domain: `elver.web.app`,
+   tekrar `elver.firebaseapp.com`.
+3. **App Check / reCAPTCHA:** Firebase Console → App Check → web
+   uygulaması → reCAPTCHA v3 site key'in domain listesine
+   `elver.web.app` ve `elver.firebaseapp.com` ekle (Google reCAPTCHA
+   admin konsolunda aynı site key → Domains). Enforcement kapalı
+   kaldığı sürece bu adım acil değildir ama enforcement öncesi şart.

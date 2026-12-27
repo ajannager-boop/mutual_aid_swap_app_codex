@@ -171,9 +171,9 @@ void main() {
   group('share text', () {
     test('url carries the encoded listing id', () {
       expect(listingShareUrl('demo-4'),
-          'https://paylas-yardimlasma.web.app/get?listing=demo-4');
+          'https://elver.web.app/get?listing=demo-4');
       expect(listingShareUrl('a b&c'),
-          'https://paylas-yardimlasma.web.app/get?listing=a+b%26c');
+          'https://elver.web.app/get?listing=a+b%26c');
     });
 
     test('text includes title, location and link', () {
@@ -186,7 +186,7 @@ void main() {
       expect(
         text,
         'Home-cooked meals\nEindhoven, NL\n'
-        'https://paylas-yardimlasma.web.app/get?listing=demo-4',
+        'https://elver.web.app/get?listing=demo-4',
       );
     });
 

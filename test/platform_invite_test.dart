@@ -15,7 +15,7 @@ Widget _app(Widget home) => MaterialApp(
 void main() {
   test('Play Store URL is empty until the listing is published', () {
     expect(kPlayStoreUrl, isEmpty);
-    expect(inviteUrl(), 'https://paylas-yardimlasma.web.app/get?ref=invite');
+    expect(inviteUrl(), 'https://elver.web.app/get?ref=invite');
   });
 
   testWidgets('InviteScreen QR encodes the /get invite link and shows '
@@ -31,7 +31,7 @@ void main() {
     final qr = tester.widget<QrImageView>(find.byType(QrImageView));
     expect(qr.semanticsLabel, inviteUrl());
     expect(qr.semanticsLabel,
-        'https://paylas-yardimlasma.web.app/get?ref=invite');
+        'https://elver.web.app/get?ref=invite');
 
     // Platform buttons under the QR: Play coming soon (disabled)
     // and iPhone/Web.

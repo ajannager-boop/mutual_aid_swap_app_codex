@@ -439,6 +439,11 @@ void main() {
           DeepLink.parseCommunityId(
               Uri.parse('https://paylas-yardimlasma.web.app/')),
           isNull);
+      final elver = Uri.parse(
+          'https://elver.web.app/?community=c3&code=ABCD-EFGH-JK');
+      expect(DeepLink.parseCommunityId(elver), 'c3');
+      expect(DeepLink.parseCommunityCode(elver), 'ABCD-EFGH-JK');
+      expect(communityInviteUrl('c3'), startsWith('https://elver.web.app/'));
     });
 
     test('community metrics count members/listings/completed/response',

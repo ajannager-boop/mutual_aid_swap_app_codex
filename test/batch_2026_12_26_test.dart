@@ -112,8 +112,8 @@ void main() {
   group('invite + share links', () {
     test('share links point at the landing page', () {
       expect(listingShareUrl('abc 123'),
-          'https://paylas-yardimlasma.web.app/get?listing=abc+123');
-      expect(inviteUrl(), 'https://paylas-yardimlasma.web.app/get?ref=invite');
+          'https://elver.web.app/get?listing=abc+123');
+      expect(inviteUrl(), 'https://elver.web.app/get?ref=invite');
       expect(inviteShareText('Join'), contains('ref=invite'));
     });
 

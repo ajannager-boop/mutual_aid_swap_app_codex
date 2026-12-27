@@ -8,8 +8,39 @@ void main() {
     test('parses the canonical share link', () {
       expect(
         DeepLink.parseListingId(
-            Uri.parse('https://paylas-yardimlasma.web.app/?listing=abc123')),
+            Uri.parse('https://elver.web.app/?listing=abc123')),
         'abc123',
+      );
+    });
+
+    test('still parses legacy-host links (installed PWAs, old shares)', () {
+      expect(
+        DeepLink.parseListingId(Uri.parse(
+            'https://paylas-yardimlasma.web.app/?listing=abc123')),
+        'abc123',
+      );
+      expect(
+        DeepLink.parseListingId(Uri.parse(
+            'https://paylas-yardimlasma.firebaseapp.com/?listing=abc123')),
+        'abc123',
+      );
+      expect(
+        DeepLink.parseListingId(
+            Uri.parse('https://elver.firebaseapp.com/?listing=abc123')),
+        'abc123',
+      );
+    });
+
+    test('rejects foreign hosts', () {
+      expect(
+        DeepLink.parseListingId(
+            Uri.parse('https://evil.example/?listing=abc123')),
+        isNull,
+      );
+      expect(
+        DeepLink.parseCommunityId(
+            Uri.parse('https://evil.example/?community=c1')),
+        isNull,
       );
     });
 

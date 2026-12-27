@@ -1,5 +1,18 @@
 {
   "projects": {
     "default": "paylas-yardimlasma"
-  }
+  },
+  "targets": {
+    "paylas-yardimlasma": {
+      "hosting": {
+        "elver": [
+          "elver"
+        ],
+        "paylas": [
+          "paylas-yardimlasma"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }

@@ -32,9 +32,20 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Share links: https://paylas-yardimlasma.web.app/?listing=<id>
-                 No autoVerify until assetlinks.json is published on the
-                 hosting domain, so Android may show an app chooser. -->
+            <!-- Share links: https://elver.web.app/?listing=<id>
+                 (primary) and the legacy
+                 https://paylas-yardimlasma.web.app/?listing=<id>,
+                 which serves the identical build. Both hosts are
+                 accepted. No autoVerify until assetlinks.json is
+                 published on the hosting domains, so Android may
+                 show an app chooser. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"
+                      android:host="elver.web.app"/>
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>

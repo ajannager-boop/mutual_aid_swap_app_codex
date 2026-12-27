@@ -8,8 +8,8 @@ listing's capacity, meet, and rate completed help. Android-first
 Flutter app with a PWA build from the same codebase, backed by
 Firebase (Auth + Firestore + Hosting) on the free Spark plan.
 
-Live PWA: https://paylas-yardimlasma.web.app ·
-Privacy: https://paylas-yardimlasma.web.app/privacy.html
+Live PWA: https://elver.web.app (legacy host https://paylas-yardimlasma.web.app serves the identical build for installed PWAs) ·
+Privacy: https://elver.web.app/privacy.html
 
 ## Features
 
