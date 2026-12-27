@@ -1177,5 +1177,24 @@
         "type": "String"
       }
     }
-  }
+  },
+  "feedbackTitle": "Geri bildirim gönder",
+  "feedbackSubtitle": "Neyin çalıştığını, neyin çalışmadığını ve ne görmek istediğini yaz. Her mesaj okunur.",
+  "feedbackPrivacyNote": "Sadece buraya yazdıkların, uygulama sürümü, platform ve dil gönderilir. Hesabın ve ilanların eklenmez.",
+  "feedbackCategorySuggestion": "Öneri",
+  "feedbackCategoryBug": "Hata",
+  "feedbackCategoryOther": "Diğer",
+  "feedbackNameHint": "Adın (isteğe bağlı)",
+  "feedbackEmailHint": "Cevap için e-posta (isteğe bağlı)",
+  "feedbackMessageHint": "Geri bildirimin",
+  "feedbackMessageRequired": "Önce birkaç kelime yaz lütfen.",
+  "feedbackSend": "Gönder",
+  "feedbackSending": "Gönderiliyor…",
+  "feedbackSentTitle": "Teşekkürler!",
+  "feedbackSentSub": "Geri bildirimin gönderildi. Elver'in mahalle için daha iyi olmasına yardım ediyor.",
+  "feedbackError": "Gönderilemedi. Bağlantını kontrol edip tekrar dene ya da e-posta için kopyala.",
+  "feedbackRetry": "Tekrar dene",
+  "feedbackSendViaEmail": "E-posta için kopyala",
+  "feedbackCopied": "Geri bildirim kopyalandı — e-posta uygulamana yapıştır.",
+  "feedbackSettingsSubtitle": "Hata, öneri veya fikir — bize yaz"
 }

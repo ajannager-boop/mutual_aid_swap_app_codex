@@ -1177,5 +1177,24 @@
         "type": "String"
       }
     }
-  }
+  },
+  "feedbackTitle": "Feedback senden",
+  "feedbackSubtitle": "Sag uns, was funktioniert, was nicht, und was du dir wünschst. Jede Nachricht wird gelesen.",
+  "feedbackPrivacyNote": "Gesendet wird nur, was du hier schreibst, plus App-Version, Plattform und Sprache. Dein Konto und deine Anzeigen werden nicht angehängt.",
+  "feedbackCategorySuggestion": "Vorschlag",
+  "feedbackCategoryBug": "Fehler",
+  "feedbackCategoryOther": "Sonstiges",
+  "feedbackNameHint": "Dein Name (optional)",
+  "feedbackEmailHint": "E-Mail für Antwort (optional)",
+  "feedbackMessageHint": "Dein Feedback",
+  "feedbackMessageRequired": "Bitte schreib zuerst ein paar Worte.",
+  "feedbackSend": "Senden",
+  "feedbackSending": "Senden…",
+  "feedbackSentTitle": "Danke!",
+  "feedbackSentSub": "Dein Feedback wurde gesendet. Es hilft, Elver für die Nachbarschaft besser zu machen.",
+  "feedbackError": "Senden fehlgeschlagen. Verbindung prüfen und erneut versuchen oder für E-Mail kopieren.",
+  "feedbackRetry": "Erneut versuchen",
+  "feedbackSendViaEmail": "Für E-Mail kopieren",
+  "feedbackCopied": "Feedback kopiert — füge es in deine E-Mail-App ein.",
+  "feedbackSettingsSubtitle": "Fehler, Vorschlag oder Idee — schreib uns"
 }

@@ -11,6 +11,7 @@ import '../../core/theme/theme_provider.dart';
 import '../../core/repositories/safety_repository.dart';
 import '../../l10n/app_localizations.dart';
 import 'login_screen.dart';
+import 'feedback_screen.dart';
 import 'invite_screen.dart';
 import 'moderation_screen.dart';
 import 'saved_searches_screen.dart';
@@ -471,6 +472,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               context,
               AppLocalizations.of(context)!.helpFaq,
               AppLocalizations.of(context)!.helpFaqBody,
+            );
+          }),
+          _tile(
+              context,
+              Icons.feedback_outlined,
+              AppLocalizations.of(context)!.feedbackTitle,
+              AppLocalizations.of(context)!.feedbackSettingsSubtitle, () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const FeedbackScreen()),
             );
           }),
           _tile(

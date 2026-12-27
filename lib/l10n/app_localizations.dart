@@ -4892,6 +4892,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The owner of \"{title}\" deleted their account. Ownership passed to the longest-standing moderator or member; the community keeps working as before.'**
   String notifCommunityOwnerChangedBody(String title);
+
+  /// No description provided for @feedbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send feedback'**
+  String get feedbackTitle;
+
+  /// No description provided for @feedbackSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what works, what doesn\'t, and what you\'d like to see. Every message is read.'**
+  String get feedbackSubtitle;
+
+  /// No description provided for @feedbackPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only what you write here is sent, plus the app version, platform and language. Your account and listings are not attached.'**
+  String get feedbackPrivacyNote;
+
+  /// No description provided for @feedbackCategorySuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestion'**
+  String get feedbackCategorySuggestion;
+
+  /// No description provided for @feedbackCategoryBug.
+  ///
+  /// In en, this message translates to:
+  /// **'Bug'**
+  String get feedbackCategoryBug;
+
+  /// No description provided for @feedbackCategoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get feedbackCategoryOther;
+
+  /// No description provided for @feedbackNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name (optional)'**
+  String get feedbackNameHint;
+
+  /// No description provided for @feedbackEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Email for a reply (optional)'**
+  String get feedbackEmailHint;
+
+  /// No description provided for @feedbackMessageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your feedback'**
+  String get feedbackMessageHint;
+
+  /// No description provided for @feedbackMessageRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please write a few words first.'**
+  String get feedbackMessageRequired;
+
+  /// No description provided for @feedbackSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get feedbackSend;
+
+  /// No description provided for @feedbackSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get feedbackSending;
+
+  /// No description provided for @feedbackSentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you!'**
+  String get feedbackSentTitle;
+
+  /// No description provided for @feedbackSentSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Your feedback was sent. It helps make Elver better for the neighbourhood.'**
+  String get feedbackSentSub;
+
+  /// No description provided for @feedbackError.
+  ///
+  /// In en, this message translates to:
+  /// **'It couldn\'t be sent. Check your connection and try again, or copy it for email.'**
+  String get feedbackError;
+
+  /// No description provided for @feedbackRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get feedbackRetry;
+
+  /// No description provided for @feedbackSendViaEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy for email'**
+  String get feedbackSendViaEmail;
+
+  /// No description provided for @feedbackCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback copied — paste it into your email app.'**
+  String get feedbackCopied;
+
+  /// No description provided for @feedbackSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bug, suggestion or idea — write to us'**
+  String get feedbackSettingsSubtitle;
 }
 
 class _AppLocalizationsDelegate

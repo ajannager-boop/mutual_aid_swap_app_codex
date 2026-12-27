@@ -2730,4 +2730,67 @@ class AppLocalizationsNl extends AppLocalizations {
   String notifCommunityOwnerChangedBody(String title) {
     return 'De eigenaar van \"$title\" heeft hun account verwijderd. Het eigenaarschap is overgegaan naar de langstzittende moderator of het langstzittende lid; de gemeenschap blijft werken zoals voorheen.';
   }
+
+  @override
+  String get feedbackTitle => 'Feedback sturen';
+
+  @override
+  String get feedbackSubtitle =>
+      'Vertel wat werkt, wat niet, en wat je graag zou zien. Elk bericht wordt gelezen.';
+
+  @override
+  String get feedbackPrivacyNote =>
+      'Alleen wat je hier schrijft wordt verstuurd, plus appversie, platform en taal. Je account en advertenties worden niet meegestuurd.';
+
+  @override
+  String get feedbackCategorySuggestion => 'Suggestie';
+
+  @override
+  String get feedbackCategoryBug => 'Fout';
+
+  @override
+  String get feedbackCategoryOther => 'Anders';
+
+  @override
+  String get feedbackNameHint => 'Je naam (optioneel)';
+
+  @override
+  String get feedbackEmailHint => 'E-mail voor antwoord (optioneel)';
+
+  @override
+  String get feedbackMessageHint => 'Je feedback';
+
+  @override
+  String get feedbackMessageRequired => 'Schrijf eerst een paar woorden.';
+
+  @override
+  String get feedbackSend => 'Versturen';
+
+  @override
+  String get feedbackSending => 'Versturen…';
+
+  @override
+  String get feedbackSentTitle => 'Bedankt!';
+
+  @override
+  String get feedbackSentSub =>
+      'Je feedback is verstuurd. Het helpt Elver beter te maken voor de buurt.';
+
+  @override
+  String get feedbackError =>
+      'Versturen lukte niet. Controleer je verbinding en probeer opnieuw, of kopieer voor e-mail.';
+
+  @override
+  String get feedbackRetry => 'Opnieuw proberen';
+
+  @override
+  String get feedbackSendViaEmail => 'Kopiëren voor e-mail';
+
+  @override
+  String get feedbackCopied =>
+      'Feedback gekopieerd — plak het in je e-mailapp.';
+
+  @override
+  String get feedbackSettingsSubtitle =>
+      'Fout, suggestie of idee — schrijf ons';
 }

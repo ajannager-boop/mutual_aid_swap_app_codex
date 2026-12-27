@@ -1375,5 +1375,24 @@
         "type": "String"
       }
     }
-  }
+  },
+  "feedbackTitle": "Send feedback",
+  "feedbackSubtitle": "Tell us what works, what doesn't, and what you'd like to see. Every message is read.",
+  "feedbackPrivacyNote": "Only what you write here is sent, plus the app version, platform and language. Your account and listings are not attached.",
+  "feedbackCategorySuggestion": "Suggestion",
+  "feedbackCategoryBug": "Bug",
+  "feedbackCategoryOther": "Other",
+  "feedbackNameHint": "Your name (optional)",
+  "feedbackEmailHint": "Email for a reply (optional)",
+  "feedbackMessageHint": "Your feedback",
+  "feedbackMessageRequired": "Please write a few words first.",
+  "feedbackSend": "Send",
+  "feedbackSending": "Sending…",
+  "feedbackSentTitle": "Thank you!",
+  "feedbackSentSub": "Your feedback was sent. It helps make Elver better for the neighbourhood.",
+  "feedbackError": "It couldn't be sent. Check your connection and try again, or copy it for email.",
+  "feedbackRetry": "Try again",
+  "feedbackSendViaEmail": "Copy for email",
+  "feedbackCopied": "Feedback copied — paste it into your email app.",
+  "feedbackSettingsSubtitle": "Bug, suggestion or idea — write to us"
 }

@@ -2710,4 +2710,67 @@ class AppLocalizationsEn extends AppLocalizations {
   String notifCommunityOwnerChangedBody(String title) {
     return 'The owner of \"$title\" deleted their account. Ownership passed to the longest-standing moderator or member; the community keeps working as before.';
   }
+
+  @override
+  String get feedbackTitle => 'Send feedback';
+
+  @override
+  String get feedbackSubtitle =>
+      'Tell us what works, what doesn\'t, and what you\'d like to see. Every message is read.';
+
+  @override
+  String get feedbackPrivacyNote =>
+      'Only what you write here is sent, plus the app version, platform and language. Your account and listings are not attached.';
+
+  @override
+  String get feedbackCategorySuggestion => 'Suggestion';
+
+  @override
+  String get feedbackCategoryBug => 'Bug';
+
+  @override
+  String get feedbackCategoryOther => 'Other';
+
+  @override
+  String get feedbackNameHint => 'Your name (optional)';
+
+  @override
+  String get feedbackEmailHint => 'Email for a reply (optional)';
+
+  @override
+  String get feedbackMessageHint => 'Your feedback';
+
+  @override
+  String get feedbackMessageRequired => 'Please write a few words first.';
+
+  @override
+  String get feedbackSend => 'Send';
+
+  @override
+  String get feedbackSending => 'Sending…';
+
+  @override
+  String get feedbackSentTitle => 'Thank you!';
+
+  @override
+  String get feedbackSentSub =>
+      'Your feedback was sent. It helps make Elver better for the neighbourhood.';
+
+  @override
+  String get feedbackError =>
+      'It couldn\'t be sent. Check your connection and try again, or copy it for email.';
+
+  @override
+  String get feedbackRetry => 'Try again';
+
+  @override
+  String get feedbackSendViaEmail => 'Copy for email';
+
+  @override
+  String get feedbackCopied =>
+      'Feedback copied — paste it into your email app.';
+
+  @override
+  String get feedbackSettingsSubtitle =>
+      'Bug, suggestion or idea — write to us';
 }

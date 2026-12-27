@@ -2712,4 +2712,66 @@ class AppLocalizationsTr extends AppLocalizations {
   String notifCommunityOwnerChangedBody(String title) {
     return '\"$title\" topluluğunun sahibi hesabını sildi. Sahiplik en eski moderatöre/üyeye geçti; topluluk eskisi gibi çalışmaya devam ediyor.';
   }
+
+  @override
+  String get feedbackTitle => 'Geri bildirim gönder';
+
+  @override
+  String get feedbackSubtitle =>
+      'Neyin çalıştığını, neyin çalışmadığını ve ne görmek istediğini yaz. Her mesaj okunur.';
+
+  @override
+  String get feedbackPrivacyNote =>
+      'Sadece buraya yazdıkların, uygulama sürümü, platform ve dil gönderilir. Hesabın ve ilanların eklenmez.';
+
+  @override
+  String get feedbackCategorySuggestion => 'Öneri';
+
+  @override
+  String get feedbackCategoryBug => 'Hata';
+
+  @override
+  String get feedbackCategoryOther => 'Diğer';
+
+  @override
+  String get feedbackNameHint => 'Adın (isteğe bağlı)';
+
+  @override
+  String get feedbackEmailHint => 'Cevap için e-posta (isteğe bağlı)';
+
+  @override
+  String get feedbackMessageHint => 'Geri bildirimin';
+
+  @override
+  String get feedbackMessageRequired => 'Önce birkaç kelime yaz lütfen.';
+
+  @override
+  String get feedbackSend => 'Gönder';
+
+  @override
+  String get feedbackSending => 'Gönderiliyor…';
+
+  @override
+  String get feedbackSentTitle => 'Teşekkürler!';
+
+  @override
+  String get feedbackSentSub =>
+      'Geri bildirimin gönderildi. Elver\'in mahalle için daha iyi olmasına yardım ediyor.';
+
+  @override
+  String get feedbackError =>
+      'Gönderilemedi. Bağlantını kontrol edip tekrar dene ya da e-posta için kopyala.';
+
+  @override
+  String get feedbackRetry => 'Tekrar dene';
+
+  @override
+  String get feedbackSendViaEmail => 'E-posta için kopyala';
+
+  @override
+  String get feedbackCopied =>
+      'Geri bildirim kopyalandı — e-posta uygulamana yapıştır.';
+
+  @override
+  String get feedbackSettingsSubtitle => 'Hata, öneri veya fikir — bize yaz';
 }

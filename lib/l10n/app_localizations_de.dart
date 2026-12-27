@@ -2740,4 +2740,67 @@ class AppLocalizationsDe extends AppLocalizations {
   String notifCommunityOwnerChangedBody(String title) {
     return 'Der Eigentümer von \"$title\" hat sein Konto gelöscht. Das Eigentum ist an den am längsten dienenden Moderator oder das am längsten dienende Mitglied übergegangen; die Gemeinschaft funktioniert wie bisher weiter.';
   }
+
+  @override
+  String get feedbackTitle => 'Feedback senden';
+
+  @override
+  String get feedbackSubtitle =>
+      'Sag uns, was funktioniert, was nicht, und was du dir wünschst. Jede Nachricht wird gelesen.';
+
+  @override
+  String get feedbackPrivacyNote =>
+      'Gesendet wird nur, was du hier schreibst, plus App-Version, Plattform und Sprache. Dein Konto und deine Anzeigen werden nicht angehängt.';
+
+  @override
+  String get feedbackCategorySuggestion => 'Vorschlag';
+
+  @override
+  String get feedbackCategoryBug => 'Fehler';
+
+  @override
+  String get feedbackCategoryOther => 'Sonstiges';
+
+  @override
+  String get feedbackNameHint => 'Dein Name (optional)';
+
+  @override
+  String get feedbackEmailHint => 'E-Mail für Antwort (optional)';
+
+  @override
+  String get feedbackMessageHint => 'Dein Feedback';
+
+  @override
+  String get feedbackMessageRequired => 'Bitte schreib zuerst ein paar Worte.';
+
+  @override
+  String get feedbackSend => 'Senden';
+
+  @override
+  String get feedbackSending => 'Senden…';
+
+  @override
+  String get feedbackSentTitle => 'Danke!';
+
+  @override
+  String get feedbackSentSub =>
+      'Dein Feedback wurde gesendet. Es hilft, Elver für die Nachbarschaft besser zu machen.';
+
+  @override
+  String get feedbackError =>
+      'Senden fehlgeschlagen. Verbindung prüfen und erneut versuchen oder für E-Mail kopieren.';
+
+  @override
+  String get feedbackRetry => 'Erneut versuchen';
+
+  @override
+  String get feedbackSendViaEmail => 'Für E-Mail kopieren';
+
+  @override
+  String get feedbackCopied =>
+      'Feedback kopiert — füge es in deine E-Mail-App ein.';
+
+  @override
+  String get feedbackSettingsSubtitle =>
+      'Fehler, Vorschlag oder Idee — schreib uns';
 }
