@@ -289,10 +289,22 @@ try:
           f'http {st} (200 = rules do not enforce capacity)')
 
     # --- expiry self-notification ---
-    exp_id = f'exp_{req1}_123'
+    # Rules require the listing to really be expired (viewer sweep
+    # hardening); use a dedicated expired listing.
+    req_exp = f'e2e{ts}reqexp'
+    st = create_doc('A', f'requests/{req_exp}', {
+        'ownerId': users['A']['uid'], 'ownerName': 'E2E Owner', 'ownerVerified': False,
+        'title': 'E2E expired listing', 'description': 'expiry notice test',
+        'offerCategory': 'food', 'subcategory': 'grocery_shopping', 'kind': 'request',
+        'status': 'expired', 'locationLabel': 'Eindhoven', 'countryCode': 'NL',
+        'city': 'Eindhoven', 'latitude': 51.44, 'longitude': 5.48,
+        'rewardNote': '', 'createdAt': now_iso(-20), 'expiresAt': now_iso(-6),
+        'capacity': 1, 'participants': [users['A']['uid']]})
+    check('A creates expired listing', st == 200, f'http {st}')
+    exp_id = f'exp_{req_exp}_123'
     st = notify('A', users['A']['uid'], exp_id, {
         'type': 'listing_expired', 'actorId': users['A']['uid'], 'actorName': 'E2E Owner',
-        'listingId': req1, 'listingTitle': 'E2E groceries help', 'applicationId': '',
+        'listingId': req_exp, 'listingTitle': 'E2E expired listing', 'applicationId': '',
         'stars': 0, 'read': False})
     if st == 200: created.append(('A', f"users/{users['A']['uid']}/notifications/{exp_id}"))
     check('owner listing_expired self-notification', st == 200, f'http {st}')

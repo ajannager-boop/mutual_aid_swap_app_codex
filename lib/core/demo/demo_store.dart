@@ -2748,7 +2748,7 @@ class DemoStore {
     groupMessages.clear();
     _blockOwnerUid = '';
     profileName = 'Demo Kullanıcı';
-    profileEmail = 'demo@paylas.app';
+    profileEmail = 'demo@elver.app';
     profileLocation = 'Eindhoven';
     profileCountryCode = 'NL';
     profileCity = 'Eindhoven';

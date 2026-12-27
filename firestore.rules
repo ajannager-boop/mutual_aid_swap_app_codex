@@ -950,7 +950,7 @@ service cloud.firestore {
             || listing().ownerId == request.auth.uid
             || isCommunityMemberOf(listing().get('communityId', ''));
         }
-        allow read: if (isParticipant() && communityGate()) || isAdmin();
+        allow read: if isParticipant() && communityGate();
         allow create, update: if isParticipant() && communityGate()
           && listing().status in ['open', 'closed']
           && listingIsGroup(listing())
@@ -1029,10 +1029,12 @@ service cloud.firestore {
       // "could not save" (live bug 2026-12-26). Only the would-be
       // applicant (id suffix is their uid) may probe absence;
       // outsiders still get 403 and learn nothing.
-      allow get: if isParty() || isAdmin()
+      allow get: if isParty()
+        || (resource != null
+            && hasAdminGrant('listing_' + resource.data.requestId))
         || (isSignedIn() && resource == null
             && applicationId.matches('.*_' + request.auth.uid));
-      allow list: if isParty() || isAdmin();
+      allow list: if isParty();
       allow create: if isSignedIn() && !isBanned()
         && request.resource.data.keys().hasOnly([
              'requestId', 'ownerId', 'applicantId', 'status',
@@ -1246,7 +1248,8 @@ service cloud.firestore {
             || parentApplication().applicantId == request.auth.uid
           );
       }
-      allow read: if isChatReader() || isAdmin();
+      allow read: if isChatReader()
+        || hasAdminGrant('listing_' + parentApplication().requestId);
       allow create: if isChatParty() && !isBanned()
         && !blockedEither(parentApplication().ownerId,
              parentApplication().applicantId)
@@ -1290,7 +1293,7 @@ service cloud.firestore {
           && (parentApplication().ownerId == request.auth.uid
               || parentApplication().applicantId == request.auth.uid);
       }
-      allow read: if isParty() || isAdmin();
+      allow read: if isParty();
       allow create, update: if isParty() && !isBanned()
         && uid == request.auth.uid
         && request.resource.data.keys()
@@ -1801,8 +1804,8 @@ service cloud.firestore {
       // reused after removal (removal/leave also delete it).
       match /joinRequests/{requesterId} {
         allow get: if isOwner(requesterId)
-          || isCommunityLeaderOf(communityId) || isAdmin();
-        allow list: if isCommunityLeaderOf(communityId) || isAdmin()
+          || isCommunityLeaderOf(communityId);
+        allow list: if isCommunityLeaderOf(communityId)
           || (isSignedIn() && resource.data.uid == request.auth.uid);
         allow create: if isSignedIn() && !isBanned()
           && requesterId == request.auth.uid
@@ -1841,7 +1844,7 @@ service cloud.firestore {
       // community document (readable by every signed-in user).
       match /private/{docId} {
         allow get: if docId == 'invite'
-          && (isCommunityLeaderOf(communityId) || isAdmin());
+          && isCommunityLeaderOf(communityId);
         allow list: if false;
         allow create, update: if docId == 'invite'
           && isCommunityLeaderOf(communityId) && !isBanned()

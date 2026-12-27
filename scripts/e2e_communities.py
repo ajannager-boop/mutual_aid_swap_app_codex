@@ -546,6 +546,8 @@ try:
         'createdAt': now_iso()})
     check('member applies to community-only listing', st == 200,
           f'http {st}')
+    st = update('A', f'applications/{gated}_{c}', {'status': 'active'})
+    check('owner activates member application', st == 200, f'http {st}')
     st = update('A', f'requests/{gated}', {'participants': [a, c]})
     check('owner selects member into group', st == 200, f'http {st}')
     st = create('C', f'requests/{gated}/groupMessages/gm1', {
