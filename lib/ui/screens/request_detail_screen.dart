@@ -11,6 +11,7 @@ import '../../core/models/application_model.dart';
 import '../../core/models/user_model.dart';
 import '../../core/repositories/rating_repository.dart';
 import '../../core/models/request_model.dart';
+import '../../core/models/community_model.dart';
 import '../../core/models/reward_model.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -44,6 +45,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
   // Streams created once, not per build.
   late final Stream<Set<String>> _favorites;
   late final Stream<List<RewardModel>> _ratings;
+  // Membership gate for community-only listings (see build).
+  late final Stream<CommunityModel?> _community;
 
   String get _myUid =>
       DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
@@ -54,10 +57,60 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     _favorites =
         ref.read(personalRepositoryProvider).watchFavorites(_myUid);
     _ratings = RatingRepository.create().watchRatingsFor(request.ownerId);
+    _community = ref
+        .read(communityRepositoryProvider)
+        .watchCommunity(request.communityId);
   }
 
   @override
   Widget build(BuildContext context) {
+    // Community-only detail gate: the listing object can arrive
+    // stale (opened before leaving/being removed, or handed in
+    // from another surface), so re-verify membership live
+    // instead of trusting the object. Owner always passes;
+    // non-members get a locked placeholder, never the content.
+    if (request.isCommunityOnly && request.ownerId != _myUid) {
+      return StreamBuilder<CommunityModel?>(
+        stream: _community,
+        builder: (context, snap) {
+          final community = snap.data;
+          if (community == null &&
+              snap.connectionState == ConnectionState.waiting) {
+            return const Scaffold(
+                body: Center(child: CircularProgressIndicator()));
+          }
+          if (community != null && community.isMember(_myUid)) {
+            return _buildDetail(context);
+          }
+          final l10n = AppLocalizations.of(context)!;
+          return Scaffold(
+            appBar: AppBar(),
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.lock_outline_rounded,
+                        size: 40, color: AppColors.mutedOf(context)),
+                    const SizedBox(height: 12),
+                    Text(l10n.communityListingsMembersOnly,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.mutedOf(context))),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    }
+    return _buildDetail(context);
+  }
+
+  Widget _buildDetail(BuildContext context) {
     final style = categoryStyle(request.offerCategory);
     final daysLeft = request.expiresAt.difference(DateTime.now()).inDays;
     final l10n = AppLocalizations.of(context)!;

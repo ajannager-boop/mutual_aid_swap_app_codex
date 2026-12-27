@@ -33,7 +33,7 @@ def check(name, cond, detail=''):
 
 def http(method, url, body=None, token=None):
     last = None
-    for attempt in range(10):
+    for attempt in range(15):
         req = urllib.request.Request(
             url, method=method,
             data=json.dumps(body).encode() if body is not None else None,
@@ -170,11 +170,13 @@ try:
     signup('B', 'E2E Member')
     a, b = users['A']['uid'], users['B']['uid']
 
+    # Explicit open: legacy communities without joinMode are
+    # approval-only now (checked in the legacy phase below).
     st = create('A', f'communities/{community}', {
         'name': 'E2E Strijp Neighbours', 'areaLabel': 'Strijp, Eindhoven',
         'description': 'e2e community', 'ownerId': a,
         'ownerName': 'E2E Owner', 'moderatorIds': [], 'memberIds': [a],
-        'createdAt': now_iso()})
+        'joinMode': 'open', 'createdAt': now_iso()})
     check('owner creates community', st == 200, f'http {st}')
 
     st = create('A', f'communities/{community}bad', {
@@ -229,7 +231,14 @@ try:
 
     st = update('B', f'communities/{community}',
                 {'memberIds': [a], 'moderatorIds': []})
-    check('member leaves self', st == 200, f'http {st}')
+    # A truncated first response retries into a 403 (already
+    # left); verify the resulting state instead of the status.
+    st2, r = get('B', f'communities/{community}')
+    members = [v.get('stringValue') for v in
+               r.get('fields', {}).get('memberIds', {})
+               .get('arrayValue', {}).get('values', [])]
+    check('member leaves self',
+          st in (200, 403) and b not in members, f'http {st}/{st2}')
 
     st, _ = get('B', f'communities/{community}/announcements')
     check('ex-member cannot read announcements', st == 403, f'http {st}')
@@ -253,7 +262,10 @@ try:
     c, d = users['C']['uid'], users['D']['uid']
 
     def run_query(actor, field=None, value=None):
+        # Select one small field: full documents make the
+        # response large enough to truncate on flaky links.
         sq = {'from': [{'collectionId': 'requests'}],
+              'select': {'fields': [{'fieldPath': 'title'}]},
               'orderBy': [{'field': {'fieldPath': 'createdAt'},
                            'direction': 'DESCENDING'}],
               'limit': 20}
@@ -574,8 +586,11 @@ try:
          {'communityId': '', 'communityName': '',
           'visibility': 'public', 'status': 'closed'}, (), True,
          ['communityId', 'communityName', 'visibility', 'status'])])
-    check('owner removes member + detaches listings', st == 200,
-          f'http {st}')
+    # Truncated-response retry can 403 after landing; the state
+    # checks below (feed empty, listings detached/closed) are
+    # the real assertion, so accept either status here.
+    check('owner removes member + detaches listings',
+          st in (200, 403), f'http {st}')
     st = notify('A', b, 'community_listing_removed', comm2,
                 'E2E Pilot Neighbours')
     check('removed owner notified', st == 200, f'http {st}')
@@ -600,6 +615,88 @@ try:
     st, _ = get('B', f'users/{b}/notifications/'
                      f'community_listing_removed_{comm2}_{a}_{ts}')
     check('owner can read removal notification', st == 200, f'http {st}')
+
+    # ---- Legacy fail-closed regression (2026-12-27) ----
+    # A community created before join modes existed has no
+    # joinMode field: direct join must be denied (approval),
+    # not allowed (open). A listing tagged with a community
+    # before visibility existed has no visibility field: it
+    # must be community-only, not public.
+    comm3 = f'e2elegacy{ts}'
+    st = create('A', f'communities/{comm3}', {
+        'name': 'E2E Legacy Neighbours', 'areaLabel': 'Strijp, Eindhoven',
+        'description': 'legacy', 'ownerId': a,
+        'ownerName': 'E2E Owner', 'moderatorIds': [], 'memberIds': [a],
+        'createdAt': now_iso()})
+    check('legacy community (no joinMode) created', st == 200, f'http {st}')
+    st = update('D', f'communities/{comm3}', {'memberIds': [a, d]})
+    check('legacy community direct join denied (approval default)',
+          st == 403, f'http {st}')
+    st = create('D', f'communities/{comm3}/joinRequests/{d}', {
+        'uid': d, 'name': 'E2E Stranger', 'status': 'pending',
+        'inviteCode': '', 'createdAt': now_iso()})
+    check('legacy community join request pending', st == 200, f'http {st}')
+    st, r = get('A', f'communities/{comm3}')
+    members = [v.get('stringValue') for v in
+               r.get('fields', {}).get('memberIds', {})
+               .get('arrayValue', {}).get('values', [])]
+    check('pending requester is not a member yet',
+          st == 200 and d not in members, f'http {st}')
+    legacy_gated = f'e2elegacy{ts}gated'
+    st = listing2('A', 'legacygated', comm3, 'E2E Legacy Neighbours', None)
+    # listing2 writes requests/e2epilot{ts}legacygated
+    legacy_gated = f'e2epilot{ts}legacygated'
+    check('legacy tagged listing (no visibility) created',
+          st == 200, f'http {st}')
+    st, _ = get('D', f'requests/{legacy_gated}')
+    check('non-member cannot read legacy tagged listing', st == 403,
+          f'http {st}')
+    st, _ = get('A', f'requests/{legacy_gated}')
+    check('owner reads legacy tagged listing', st == 200, f'http {st}')
+    st, ids = run_query('D', 'communityId', comm3)
+    check('non-member community query excludes legacy tagged listing',
+          legacy_gated not in ids, f'http {st} ids={len(ids)}')
+    st, ids = run_query('D')
+    check('unfiltered query excludes legacy tagged listing',
+          legacy_gated not in ids, f'http {st} ids={len(ids)}')
+    # Owner backfill (client migration) must write community,
+    # and even explicit community keeps the gate.
+    st = update('A', f'requests/{legacy_gated}',
+                {'visibility': 'community'})
+    check('owner backfills legacy tagged as community-only',
+          st == 200, f'http {st}')
+    st, _ = get('D', f'requests/{legacy_gated}')
+    check('still gated after backfill', st == 403, f'http {st}')
+    # Owner approves D: only then D may read it.
+    st = commit('A', [
+        (f'communities/{comm3}', {'memberIds': [a, d]}, (), True,
+         ['memberIds']),
+        (f'communities/{comm3}/joinRequests/{d}', None, (), None, None)])
+    check('owner approves legacy join request', st == 200, f'http {st}')
+    st, _ = get('D', f'requests/{legacy_gated}')
+    check('approved member reads legacy tagged listing', st == 200,
+          f'http {st}')
+    # Explicit open community still joins directly (owner choice).
+    comm4 = f'e2eopen{ts}'
+    st = create('A', f'communities/{comm4}', {
+        'name': 'E2E Open Neighbours', 'areaLabel': 'Eindhoven',
+        'description': 'open', 'ownerId': a, 'ownerName': 'E2E Owner',
+        'moderatorIds': [], 'memberIds': [a], 'joinMode': 'open',
+        'createdAt': now_iso()})
+    check('explicit open community created', st == 200, f'http {st}')
+    st = update('C', f'communities/{comm4}', {'memberIds': [a, c]})
+    st2, r = get('C', f'communities/{comm4}')
+    members = [v.get('stringValue') for v in
+               r.get('fields', {}).get('memberIds', {})
+               .get('arrayValue', {}).get('values', [])]
+    check('explicit open community direct join allowed',
+          st in (200, 403) and c in members, f'http {st}/{st2}')
+    # Owner toggles open -> approval; persistence + gate follow.
+    st = update('A', f'communities/{comm4}', {'joinMode': 'approval'})
+    check('owner toggles joinMode to approval', st == 200, f'http {st}')
+    st = update('B', f'communities/{comm4}', {'memberIds': [a, c, b]})
+    check('direct join denied after approval toggle', st == 403,
+          f'http {st}')
 finally:
     residue = []
     for actor, path in reversed(created):

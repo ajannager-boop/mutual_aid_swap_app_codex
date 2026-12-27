@@ -4329,6 +4329,12 @@ abstract class AppLocalizations {
   /// **'Join this community to read its announcements.'**
   String get announcementsMembersOnly;
 
+  /// No description provided for @communityListingsMembersOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Join this community to see its listings.'**
+  String get communityListingsMembersOnly;
+
   /// No description provided for @communityListings.
   ///
   /// In en, this message translates to:
@@ -4398,7 +4404,7 @@ abstract class AppLocalizations {
   /// No description provided for @listingCommunityHint.
   ///
   /// In en, this message translates to:
-  /// **'Only communities you joined. The listing also stays in the general feed.'**
+  /// **'Only communities you joined. Choose below who can see the listing.'**
   String get listingCommunityHint;
 
   /// No description provided for @myCommunitiesFilter.
@@ -4538,6 +4544,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select {name}? This fills the last of the {capacity} spot(s). Everyone else who showed interest moves to the waitlist and is notified; if a spot opens again they can be picked from there.'**
   String selectConfirmLastSpot(String name, int capacity);
+
   /// No description provided for @listingVisibility.
   ///
   /// In en, this message translates to:
@@ -4733,7 +4740,7 @@ abstract class AppLocalizations {
   /// No description provided for @communityInviteMessage.
   ///
   /// In en, this message translates to:
-  /// **'Join our Elver community "{name}" — neighbours helping neighbours nearby. {url} (invite code: {code})'**
+  /// **'Join our Elver community \"{name}\" — neighbours helping neighbours nearby. {url} (invite code: {code})'**
   String communityInviteMessage(String name, String url, String code);
 
   /// No description provided for @communityChat.
@@ -4829,7 +4836,7 @@ abstract class AppLocalizations {
   /// No description provided for @posterSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Scan to join "{name}" on Elver — lend a hand, nearby.'**
+  /// **'Scan to join \"{name}\" on Elver — lend a hand, nearby.'**
   String posterSubtitle(String name);
 
   /// No description provided for @posterScanHint.
@@ -4877,7 +4884,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifCommunityListingRemovedBody.
   ///
   /// In en, this message translates to:
-  /// **'You were removed from "{title}". Your public listings stay in the general feed without the community tag; community-only listings were closed. Nothing was deleted.'**
+  /// **'You were removed from \"{title}\". Your public listings stay in the general feed without the community tag; community-only listings were closed. Nothing was deleted.'**
   String notifCommunityListingRemovedBody(String title);
 
   /// No description provided for @leaveCommunityConfirm.
@@ -4891,7 +4898,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove this member? Their listings leave the community too: public ones stay in the general feed without the tag, community-only ones are closed, and the owner is notified.'**
   String get removeMemberConfirm;
-
 }
 
 class _AppLocalizationsDelegate

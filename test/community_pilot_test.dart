@@ -42,13 +42,18 @@ void main() {
           resolveListingVisibility(
               visibility: 'community', communityId: ''),
           'public');
+      // Fail-closed: unknown values inside a community are
+      // community-only, never public.
       expect(
           resolveListingVisibility(
               visibility: 'bogus', communityId: 'c1'),
-          'public');
+          'community');
     });
 
-    test('legacy documents without visibility read as public', () {
+    test('legacy tagged listing without visibility is gated', () {
+      // Regression (2026-12-27): a listing posted into a
+      // community before visibility existed must not become
+      // public just because the field is missing.
       final legacy = RequestModel.fromJson({
         'ownerId': 'o',
         'title': 'Old',
@@ -58,8 +63,32 @@ void main() {
         'communityId': 'c1',
         'communityName': 'Neighbours',
       }, id: 'old');
-      expect(legacy.visibility, 'public');
-      expect(legacy.isCommunityOnly, isFalse);
+      expect(legacy.visibility, 'community');
+      expect(legacy.isCommunityOnly, isTrue);
+      expect(
+          listingVisibleTo(legacy, uid: 'stranger', memberCommunityIds: {}),
+          isFalse);
+      // Untagged legacy documents stay public.
+      final untagged = RequestModel.fromJson({
+        'ownerId': 'o',
+        'title': 'Old',
+        'description': 'd',
+        'offerCategory': 'food',
+        'expiresAt': DateTime.now().toIso8601String(),
+      }, id: 'old2');
+      expect(untagged.visibility, 'public');
+      // Explicit public inside a community stays public (the
+      // poster's deliberate choice).
+      final explicit = RequestModel.fromJson({
+        'ownerId': 'o',
+        'title': 'Old',
+        'description': 'd',
+        'offerCategory': 'food',
+        'expiresAt': DateTime.now().toIso8601String(),
+        'communityId': 'c1',
+        'visibility': 'public',
+      }, id: 'old3');
+      expect(explicit.visibility, 'public');
     });
 
     test('community-only needs a community and round-trips', () {
@@ -94,10 +123,23 @@ void main() {
   });
 
   group('community join mode + invite code', () {
-    test('legacy community is open; toJson never carries the code', () {
+    test('legacy community needs approval; toJson hides the code', () {
+      // Regression (2026-12-27): a community created before
+      // join modes existed must not let anyone join directly
+      // just because joinMode is missing.
       final legacy = CommunityModel.fromJson({'name': 'Old'}, id: 'x');
-      expect(legacy.joinMode, 'open');
-      expect(legacy.isApproval, isFalse);
+      expect(legacy.joinMode, 'approval');
+      expect(legacy.isApproval, isTrue);
+      // Only an explicit stored 'open' opens joining; unknown
+      // values fail closed too.
+      expect(
+          CommunityModel.fromJson({'name': 'O', 'joinMode': 'open'}, id: 'y')
+              .isApproval,
+          isFalse);
+      expect(
+          CommunityModel.fromJson({'name': 'O', 'joinMode': 'bogus'}, id: 'z')
+              .isApproval,
+          isTrue);
       final c = CommunityModel(
         id: 'c1',
         name: 'Neighbours',

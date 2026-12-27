@@ -368,13 +368,14 @@ class _CommunityFormDialogState extends ConsumerState<_CommunityFormDialog> {
   late final TextEditingController _description;
   bool _busy = false;
   bool _submitted = false;
-  String _joinMode = 'open';
+  String _joinMode = 'approval';
 
   @override
   void initState() {
     super.initState();
-    _joinMode = widget.existing?.joinMode ??
-        (widget.pilotTemplate ? 'approval' : 'open');
+    // New communities default to approval-only joining; the
+    // owner can switch to open explicitly in the form.
+    _joinMode = widget.existing?.joinMode ?? 'approval';
     _name = TextEditingController(text: widget.existing?.name ?? '');
     _area = TextEditingController(text: widget.existing?.areaLabel ?? '');
     _description =

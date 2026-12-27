@@ -1050,6 +1050,7 @@
   "announcementBody": "Duyuru",
   "noAnnouncements": "Henüz duyuru yok.",
   "announcementsMembersOnly": "Duyuruları okumak için bu topluluğa katıl.",
+  "communityListingsMembersOnly": "Bu topluluğun ilanlarını görmek için topluluğa katıl.",
   "communityListings": "Bu topluluktaki ilanlar",
   "noCommunityListings": "Henüz ilan yok. İlk ilanı sen yayınla!",
   "communitySearchHint": "Topluluk veya bölge ara…",

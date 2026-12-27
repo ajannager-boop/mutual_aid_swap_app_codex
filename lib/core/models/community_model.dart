@@ -27,7 +27,10 @@ class CommunityModel {
 
   /// 'open' (anyone signed in may join) or 'approval' (owner/
   /// moderator approves join requests; a valid invite code joins
-  /// immediately). Legacy documents without the field are open.
+  /// immediately). Fail-closed: legacy documents without the
+  /// field (created before join modes existed) and any unknown
+  /// value read as approval, never open -- only an explicit
+  /// 'open' stored by the owner allows direct joining.
   final String joinMode;
 
   /// Invite code, owner/moderator eyes only. In Firestore it lives
@@ -47,9 +50,9 @@ class CommunityModel {
     this.moderatorIds = const [],
     this.memberIds = const [],
     required this.createdAt,
-    String joinMode = 'open',
+    String joinMode = 'approval',
     this.inviteCode = '',
-  }) : joinMode = joinMode == 'approval' ? 'approval' : 'open';
+  }) : joinMode = joinMode == 'open' ? 'open' : 'approval';
 
   int get memberCount => memberIds.length;
   bool isMember(String uid) => uid.isNotEmpty && memberIds.contains(uid);
@@ -116,7 +119,7 @@ class CommunityModel {
       moderatorIds: parseStringList(json['moderatorIds']),
       memberIds: parseStringList(json['memberIds']),
       createdAt: parseDate(json['createdAt']),
-      joinMode: parseString(json['joinMode'], 'open'),
+      joinMode: parseString(json['joinMode'], 'approval'),
       inviteCode: parseString(json['inviteCode']),
     );
   }

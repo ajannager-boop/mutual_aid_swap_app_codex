@@ -40,7 +40,10 @@ class RequestModel {
   /// 'public' (general feed) or 'community' (only members of
   /// [communityId], the owner and moderators can read it; rules
   /// enforce, the feed queries are split so list rules hold).
-  /// Legacy documents without the field read as public.
+  /// Fail-closed: a legacy document tagged with a community but
+  /// without the field (posted before visibility existed) reads
+  /// as community-only; only an explicit 'public' is public.
+  /// Untagged legacy documents are public.
   final String visibility;
 
   RequestModel({
@@ -230,7 +233,10 @@ class RequestModel {
       repeatDays: parseInt(json['repeatDays']),
       communityId: parseString(json['communityId']),
       communityName: parseString(json['communityName']),
-      visibility: parseString(json['visibility'], 'public'),
+      visibility: parseString(json['visibility'],
+          parseString(json['communityId']).isEmpty
+              ? 'public'
+              : 'community'),
     );
   }
 
@@ -249,16 +255,15 @@ abstract final class ListingVisibility {
 }
 
 /// Normalizes a visibility choice: community-only needs a
-/// community; anything unknown (including legacy missing fields)
-/// is public. When [visibility] is null (caller did not choose),
-/// posting into a community defaults to community-only and the
-/// general feed defaults to public.
+/// community. Fail-closed inside a community: only an explicit
+/// 'public' choice is public; null (caller did not choose) and
+/// any unknown value are community-only. The general feed
+/// (no community) is always public.
 String resolveListingVisibility({String? visibility, String communityId = ''}) {
   if (communityId.isEmpty) return ListingVisibility.public;
-  if (visibility == null) return ListingVisibility.community;
-  return visibility == ListingVisibility.community
-      ? ListingVisibility.community
-      : ListingVisibility.public;
+  return visibility == ListingVisibility.public
+      ? ListingVisibility.public
+      : ListingVisibility.community;
 }
 
 /// Client-side mirror of the listing read rule, used to filter

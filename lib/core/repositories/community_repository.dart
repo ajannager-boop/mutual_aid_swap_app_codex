@@ -22,7 +22,7 @@ abstract class CommunityRepository {
     required String name,
     required String areaLabel,
     required String description,
-    String joinMode = 'open',
+    String joinMode = 'approval',
   });
 
   /// Owner edit: name / area label / description / moderators /
@@ -172,7 +172,7 @@ class CommunityRepositoryImpl implements CommunityRepository {
     required String name,
     required String areaLabel,
     required String description,
-    String joinMode = 'open',
+    String joinMode = 'approval',
   }) async {
     final doc = _communities.doc();
     var community = CommunityModel(
@@ -565,7 +565,7 @@ class DemoCommunityRepository implements CommunityRepository {
     required String name,
     required String areaLabel,
     required String description,
-    String joinMode = 'open',
+    String joinMode = 'approval',
   }) async {
     return _store.addCommunity(
       ownerId: ownerId,

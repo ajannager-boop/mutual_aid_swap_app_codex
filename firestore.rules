@@ -52,18 +52,26 @@ service cloud.firestore {
              in communityDoc(communityId).get('moderatorIds', []));
     }
 
+    // Fail-closed listing visibility: only an explicit
+    // visibility == 'public' (or an untagged legacy document
+    // with no community) is readable by everyone. A legacy
+    // listing tagged with a community but written before the
+    // visibility field existed is community-only, exactly like
+    // an explicit 'community' one -- defaulting it to public
+    // leaked community listings to non-members.
+    function listingIsCommunityOnly(data) {
+      return data.get('communityId', '') != ''
+        && data.get('visibility', '') != 'public';
+    }
+
     // Single-document listing visibility check (applications,
     // photos, notifications). The requests match itself uses
     // split allow statements instead, so list queries can prove
     // readability from their where-clauses (rules are not
-    // filters). Legacy documents without visibility are public;
-    // a community-only listing always carries a communityId
-    // (enforced on write), so the empty-community branch only
-    // ever matches legacy/public documents.
+    // filters).
     function canReadListingData(data) {
       return isSignedIn() && (
-        data.get('visibility', 'public') != 'community'
-        || data.get('communityId', '') == ''
+        !listingIsCommunityOnly(data)
         || data.ownerId == request.auth.uid
         || isAdmin()
         || isCommunityMemberOf(data.get('communityId', '')));
@@ -594,8 +602,9 @@ service cloud.firestore {
         return request.resource.data.get('participants', [])
           .removeAll(resource.data.get('participants', []));
       }
-      // Get: single-document visibility (legacy docs without a
-      // visibility field are public).
+      // Get: single-document visibility (fail-closed: a legacy
+      // tagged doc without a visibility field is community-only;
+      // only explicit public / untagged docs are public).
       allow get: if canReadListingData(resource.data);
       // List: split allows so each feed query can prove
       // readability from its constraints (rules are not
@@ -703,10 +712,9 @@ service cloud.firestore {
           && request.resource.data.get('communityName', '') == ''
           && request.resource.data.get('visibility', 'public')
                == 'public'
-          && ((resource.data.get('visibility', 'public') == 'community'
+          && ((listingIsCommunityOnly(resource.data)
                 && request.resource.data.status == 'closed')
-              || (resource.data.get('visibility', 'public')
-                    != 'community'
+              || (!listingIsCommunityOnly(resource.data)
                   && request.resource.data.status
                        == resource.data.status)))
         // Moderation photo removal also clears the photo flags.
@@ -745,7 +753,7 @@ service cloud.firestore {
         // Community-only listing: participants who left (or were
         // removed from) the community lose the group thread too.
         function communityGate() {
-          return listing().get('visibility', 'public') != 'community'
+          return !listingIsCommunityOnly(listing())
             || listing().ownerId == request.auth.uid
             || isCommunityMemberOf(listing().get('communityId', ''));
         }
@@ -789,7 +797,7 @@ service cloud.firestore {
         // Community-only listing: participants who left (or were
         // removed from) the community lose the group thread too.
         function communityGate() {
-          return listing().get('visibility', 'public') != 'community'
+          return !listingIsCommunityOnly(listing())
             || listing().ownerId == request.auth.uid
             || isCommunityMemberOf(listing().get('communityId', ''));
         }
@@ -1058,8 +1066,7 @@ service cloud.firestore {
             && request.auth.uid in
                get(/databases/$(database)/documents/requests/$(data.scopeId))
                  .data.get('participants', [])
-            && (get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('visibility', 'public')
-                  != 'community'
+            && (!listingIsCommunityOnly(get(/databases/$(database)/documents/requests/$(data.scopeId)).data)
                 || get(/databases/$(database)/documents/requests/$(data.scopeId)).data.ownerId
                      == request.auth.uid
                 || isCommunityMemberOf(get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('communityId', ''))))
@@ -1097,8 +1104,7 @@ service cloud.firestore {
             && request.auth.uid in
                get(/databases/$(database)/documents/requests/$(data.scopeId))
                  .data.get('participants', [])
-            && (get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('visibility', 'public')
-                  != 'community'
+            && (!listingIsCommunityOnly(get(/databases/$(database)/documents/requests/$(data.scopeId)).data)
                 || get(/databases/$(database)/documents/requests/$(data.scopeId)).data.ownerId
                      == request.auth.uid
                 || isCommunityMemberOf(get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('communityId', ''))))
@@ -1144,8 +1150,7 @@ service cloud.firestore {
             && request.auth.uid in
                get(/databases/$(database)/documents/requests/$(data.scopeId))
                  .data.get('participants', [])
-            && (get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('visibility', 'public')
-                  != 'community'
+            && (!listingIsCommunityOnly(get(/databases/$(database)/documents/requests/$(data.scopeId)).data)
                 || get(/databases/$(database)/documents/requests/$(data.scopeId)).data.ownerId
                      == request.auth.uid
                 || isCommunityMemberOf(get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('communityId', ''))))
@@ -1179,8 +1184,7 @@ service cloud.firestore {
             && request.auth.uid in
                get(/databases/$(database)/documents/requests/$(data.scopeId))
                  .data.get('participants', [])
-            && (get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('visibility', 'public')
-                  != 'community'
+            && (!listingIsCommunityOnly(get(/databases/$(database)/documents/requests/$(data.scopeId)).data)
                 || get(/databases/$(database)/documents/requests/$(data.scopeId)).data.ownerId
                      == request.auth.uid
                 || isCommunityMemberOf(get(/databases/$(database)/documents/requests/$(data.scopeId)).data.get('communityId', ''))))
@@ -1358,7 +1362,7 @@ service cloud.firestore {
           && data.get('memberIds', []) is list
           && data.get('memberIds', []).size() >= 1
           && data.get('memberIds', []).size() <= 2000
-          && data.get('joinMode', 'open') in ['open', 'approval']
+          && data.get('joinMode', 'approval') in ['open', 'approval']
           && isIsoDateString(data.get('createdAt', ''));
       }
       function addedMembers() {
@@ -1425,7 +1429,7 @@ service cloud.firestore {
               && request.resource.data.get('memberIds', []).size()
                    == resource.data.get('memberIds', []).size() + 1
               && removedMembers().size() == 0
-              && (resource.data.get('joinMode', 'open') == 'open'
+              && (resource.data.get('joinMode', 'approval') == 'open'
                   || hasJoinRequest(request.auth.uid, ['approved'])))
           // Leave: only memberIds changes, removing exactly the
           // caller; the owner cannot leave (delete instead).

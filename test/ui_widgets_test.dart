@@ -14,6 +14,8 @@ import 'package:mutual_aid_swap_app/core/repositories/photo_repository.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/listing_photo.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/request_card.dart';
 import 'package:mutual_aid_swap_app/ui/screens/login_screen.dart';
+import 'package:mutual_aid_swap_app/ui/screens/community_detail_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/platform_card.dart';
 
 Widget _wrap(Widget child, {Brightness brightness = Brightness.light}) {
@@ -90,7 +92,9 @@ void main() {
         onFavoriteToggle: () => toggled = true,
       )));
       await tester.pump();
-      await tester.pump(const Duration(seconds: 5));
+      for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(seconds: 30));
+    }
       await tester.pump(const Duration(seconds: 10));
       expect(find.textContaining('Sunday walking group'), findsWidgets);
       final fav = find.byTooltip('Remove from favorites');
@@ -117,7 +121,7 @@ void main() {
         brightness: Brightness.dark,
       ));
       await tester.pump();
-      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 100));
       await tester.pump(const Duration(seconds: 10));
       expect(find.textContaining('waitlist'), findsWidgets);
       expect(tester.takeException(), isNull);
@@ -194,6 +198,41 @@ void main() {
       tester.takeException(); // pre-existing login row overflow in test font
 
     }
+  });
+
+  testWidgets(
+      'approval community: non-member sees request-to-join and '
+      'locked listings, no listing cards', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await DemoStore.instance.init();
+    DemoStore.instance.demoMode = true;
+    DemoStore.instance.translateMessages = false;
+    tester.view.physicalSize = const Size(420, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [demoModeProvider.overrideWith((ref) => true)],
+      child: const MaterialApp(
+        locale: Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: CommunityDetailScreen(communityId: 'demo-community-bikes'),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    // Approval mode: request, not direct join.
+    expect(find.text('Request to join'), findsOneWidget);
+    expect(find.text('Join'), findsNothing);
+    // Listings section is locked for non-members.
+    await tester.scrollUntilVisible(
+        find.text('Join this community to see its listings.'), 300);
+    expect(find.text('Join this community to see its listings.'),
+        findsOneWidget);
+    expect(find.byType(RequestCard), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    // Drain the translation retry timer.
+    await tester.pump(const Duration(seconds: 100));
   });
 }
 

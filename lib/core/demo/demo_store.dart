@@ -797,6 +797,7 @@ class DemoStore {
           'seed-demo-7'
         ],
         createdAt: now.subtract(const Duration(days: 21)),
+        joinMode: 'open',
         inviteCode: 'STRP-DEMO-26',
       ));
       _persistCommunities();
@@ -1720,7 +1721,7 @@ class DemoStore {
     required String name,
     required String areaLabel,
     required String description,
-    String joinMode = 'open',
+    String joinMode = 'approval',
   }) {
     final community = CommunityModel(
       id: 'c-${DateTime.now().millisecondsSinceEpoch}',

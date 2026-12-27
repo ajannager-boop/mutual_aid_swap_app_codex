@@ -1046,6 +1046,27 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
 
   Widget _buildListings(BuildContext context, CommunityModel c) {
     final l10n = AppLocalizations.of(context)!;
+    // Members-only section, like announcements/chat: a
+    // non-member never sees listing cards here (community-only
+    // listings are already filtered by the feed/rules; locking
+    // the whole section also keeps public-tagged listings from
+    // looking like a leak on the community page).
+    if (!c.isMember(_uid)) {
+      final muted = AppColors.mutedOf(context);
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Icon(Icons.lock_outline_rounded, size: 18, color: muted),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(l10n.communityListingsMembersOnly,
+                  style: TextStyle(fontSize: 13, color: muted)),
+            ),
+          ],
+        ),
+      );
+    }
     return StreamBuilder<List<RequestModel>>(
       stream: ref.watch(requestRepositoryProvider).watchRequests(),
       builder: (context, snap) {

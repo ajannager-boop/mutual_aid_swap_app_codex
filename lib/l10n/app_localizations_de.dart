@@ -2408,6 +2408,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Tritt dieser Gemeinschaft bei, um ihre Ankündigungen zu lesen.';
 
   @override
+  String get communityListingsMembersOnly =>
+      'Tritt dieser Gemeinschaft bei, um ihre Angebote zu sehen.';
+
+  @override
   String get communityListings => 'Angebote in dieser Gemeinschaft';
 
   @override
@@ -2544,10 +2548,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get visibilityPublic => 'Alle';
 
   @override
-  String get visibilityCommunityHint => 'Nur Mitglieder dieser Gemeinschaft sehen sie. Sie erscheint nicht im allgemeinen Feed, auf der Karte oder in der Suche.';
+  String get visibilityCommunityHint =>
+      'Nur Mitglieder dieser Gemeinschaft sehen sie. Sie erscheint nicht im allgemeinen Feed, auf der Karte oder in der Suche.';
 
   @override
-  String get visibilityPublicHint => 'Alle sehen sie im allgemeinen Feed, mit dieser Gemeinschaft als Kennzeichnung.';
+  String get visibilityPublicHint =>
+      'Alle sehen sie im allgemeinen Feed, mit dieser Gemeinschaft als Kennzeichnung.';
 
   @override
   String get communityOnlyBadge => 'Nur Gemeinschaft';
@@ -2562,7 +2568,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get joinModeApproval => 'Freigabe — du gibst Anfragen frei';
 
   @override
-  String get joinModeHint => 'Mit Freigabe stellen Nachbarn eine Anfrage und du (oder ein Moderator) gibst sie frei. Ein Einladungscode oder QR-Link tritt sofort bei.';
+  String get joinModeHint =>
+      'Mit Freigabe stellen Nachbarn eine Anfrage und du (oder ein Moderator) gibst sie frei. Ein Einladungscode oder QR-Link tritt sofort bei.';
 
   @override
   String get approvalBadge => 'Beitritt mit Freigabe';
@@ -2574,7 +2581,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get joinPending => 'Anfrage ausstehend';
 
   @override
-  String get joinPendingHint => 'Der Eigentümer oder ein Moderator prüft deine Anfrage. Du erhältst eine Benachrichtigung.';
+  String get joinPendingHint =>
+      'Der Eigentümer oder ein Moderator prüft deine Anfrage. Du erhältst eine Benachrichtigung.';
 
   @override
   String get cancelJoinRequest => 'Anfrage zurückziehen';
@@ -2583,7 +2591,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get joinRejected => 'Anfrage abgelehnt';
 
   @override
-  String get joinRejectedHint => 'Deine Anfrage wurde abgelehnt. Du kannst es erneut versuchen oder mit einem Einladungscode beitreten.';
+  String get joinRejectedHint =>
+      'Deine Anfrage wurde abgelehnt. Du kannst es erneut versuchen oder mit einem Einladungscode beitreten.';
 
   @override
   String get haveInviteCode => 'Ich habe einen Einladungscode';
@@ -2595,10 +2604,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get joinWithCode => 'Mit Code beitreten';
 
   @override
-  String get inviteCodeInvalid => 'Dieser Einladungscode ist für diese Gemeinschaft nicht gültig.';
+  String get inviteCodeInvalid =>
+      'Dieser Einladungscode ist für diese Gemeinschaft nicht gültig.';
 
   @override
-  String get joinRequestSent => 'Anfrage gesendet. Du wirst benachrichtigt, sobald sie geprüft wurde.';
+  String get joinRequestSent =>
+      'Anfrage gesendet. Du wirst benachrichtigt, sobald sie geprüft wurde.';
 
   @override
   String get joinRequestsTitle => 'Beitrittsanfragen';
@@ -2613,33 +2624,37 @@ class AppLocalizationsDe extends AppLocalizations {
   String get communityInviteTitle => 'Nachbarn einladen';
 
   @override
-  String get communityInviteHint => 'Alle mit diesem Link oder Code treten sofort bei, auch bei aktiver Freigabe. Erneuere den Code, um alte Links ungültig zu machen.';
+  String get communityInviteHint =>
+      'Alle mit diesem Link oder Code treten sofort bei, auch bei aktiver Freigabe. Erneuere den Code, um alte Links ungültig zu machen.';
 
   @override
   String get regenerateCode => 'Code erneuern';
 
   @override
-  String get regenerateCodeConfirm => 'Der alte Code und alte Links funktionieren dann nicht mehr. Fortfahren?';
+  String get regenerateCodeConfirm =>
+      'Der alte Code und alte Links funktionieren dann nicht mehr. Fortfahren?';
 
   @override
   String get disableCode => 'Code deaktivieren';
 
   @override
-  String get codeDisabled => 'Der Einladungscode ist aus. Erneuere ihn, um ihn wieder zu aktivieren.';
+  String get codeDisabled =>
+      'Der Einladungscode ist aus. Erneuere ihn, um ihn wieder zu aktivieren.';
 
   @override
   String get copyInviteText => 'Einladungstext kopieren';
 
   @override
   String communityInviteMessage(String name, String url, String code) {
-    return 'Tritt unserer Elver-Gemeinschaft "$name" bei — Nachbarn helfen Nachbarn in der Nähe. $url (Einladungscode: $code)';
+    return 'Tritt unserer Elver-Gemeinschaft \"$name\" bei — Nachbarn helfen Nachbarn in der Nähe. $url (Einladungscode: $code)';
   }
 
   @override
   String get communityChat => 'Gemeinschafts-Chat';
 
   @override
-  String get communityChatHint => 'Nur für Mitglieder. Genaue Adressen teilst du hier nur, wenn du möchtest.';
+  String get communityChatHint =>
+      'Nur für Mitglieder. Genaue Adressen teilst du hier nur, wenn du möchtest.';
 
   @override
   String get pinnedAnnouncement => 'Angeheftete Ankündigung';
@@ -2654,7 +2669,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deleteMessage => 'Nachricht löschen';
 
   @override
-  String get chatMembersOnly => 'Tritt dieser Gemeinschaft bei, um im Chat zu lesen und zu schreiben.';
+  String get chatMembersOnly =>
+      'Tritt dieser Gemeinschaft bei, um im Chat zu lesen und zu schreiben.';
 
   @override
   String unreadCount(int count) {
@@ -2665,7 +2681,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pilotTemplateTitle => 'Eindhovener Nachbarschafts-Pilot starten';
 
   @override
-  String get pilotTemplateHint => 'Eine fertige Gemeinschaft mit Freigabe für deine Straße oder Nachbarschaft. Name und Gebiet anpassen, dann Nachbarn mit dem QR-Plakat einladen.';
+  String get pilotTemplateHint =>
+      'Eine fertige Gemeinschaft mit Freigabe für deine Straße oder Nachbarschaft. Name und Gebiet anpassen, dann Nachbarn mit dem QR-Plakat einladen.';
 
   @override
   String get pilotTemplateName => 'Unsere Straße in Eindhoven';
@@ -2674,7 +2691,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pilotTemplateArea => 'Eindhoven';
 
   @override
-  String get pilotTemplateDescription => 'Nachbarn in unserem Teil von Eindhoven helfen einander: Werkzeug leihen, Fähigkeiten teilen, Hilfe in der Nähe anfragen. Nur unser ungefähres Gebiet ist sichtbar — genaue Adressen bleiben im Chat, nur wenn du möchtest.';
+  String get pilotTemplateDescription =>
+      'Nachbarn in unserem Teil von Eindhoven helfen einander: Werkzeug leihen, Fähigkeiten teilen, Hilfe in der Nähe anfragen. Nur unser ungefähres Gebiet ist sichtbar — genaue Adressen bleiben im Chat, nur wenn du möchtest.';
 
   @override
   String get posterTitle => 'QR-Plakat';
@@ -2684,11 +2702,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String posterSubtitle(String name) {
-    return 'Scanne, um "$name" auf Elver beizutreten — hilf in der Nähe mit.';
+    return 'Scanne, um \"$name\" auf Elver beizutreten — hilf in der Nähe mit.';
   }
 
   @override
-  String get posterScanHint => 'Richte deine Kamera auf den Code. Deine genaue Adresse wird nie öffentlich gezeigt.';
+  String get posterScanHint =>
+      'Richte deine Kamera auf den Code. Deine genaue Adresse wird nie öffentlich gezeigt.';
 
   @override
   String get communityMetricsTitle => 'Gemeinschaften (Pilot)';
@@ -2700,22 +2719,26 @@ class AppLocalizationsDe extends AppLocalizations {
   String get metricsPendingJoins => 'Offene Beitritte';
 
   @override
-  String get communityLinkUnavailable => 'Dieser Gemeinschafts-Link ist nicht mehr verfügbar.';
+  String get communityLinkUnavailable =>
+      'Dieser Gemeinschafts-Link ist nicht mehr verfügbar.';
 
   @override
   String get openPoster => 'QR-Plakat';
 
   @override
-  String get notifCommunityListingRemovedTitle => 'Deine Anzeigen wurden aus der Gemeinschaft entfernt';
+  String get notifCommunityListingRemovedTitle =>
+      'Deine Anzeigen wurden aus der Gemeinschaft entfernt';
 
   @override
   String notifCommunityListingRemovedBody(String title) {
-    return 'Du wurdest aus "$title" entfernt. Deine öffentlichen Anzeigen bleiben ohne Gemeinschafts-Kennzeichnung im allgemeinen Feed; Anzeigen nur für die Gemeinschaft wurden geschlossen. Nichts wurde gelöscht.';
+    return 'Du wurdest aus \"$title\" entfernt. Deine öffentlichen Anzeigen bleiben ohne Gemeinschafts-Kennzeichnung im allgemeinen Feed; Anzeigen nur für die Gemeinschaft wurden geschlossen. Nichts wurde gelöscht.';
   }
 
   @override
-  String get leaveCommunityConfirm => 'Diese Gemeinschaft verlassen? Deine Anzeigen hier verlassen die Gemeinschaft ebenfalls: öffentliche bleiben ohne Kennzeichnung im allgemeinen Feed, Anzeigen nur für die Gemeinschaft werden geschlossen.';
+  String get leaveCommunityConfirm =>
+      'Diese Gemeinschaft verlassen? Deine Anzeigen hier verlassen die Gemeinschaft ebenfalls: öffentliche bleiben ohne Kennzeichnung im allgemeinen Feed, Anzeigen nur für die Gemeinschaft werden geschlossen.';
 
   @override
-  String get removeMemberConfirm => 'Dieses Mitglied entfernen? Seine Anzeigen verlassen die Gemeinschaft ebenfalls: öffentliche bleiben ohne Kennzeichnung im allgemeinen Feed, Anzeigen nur für die Gemeinschaft werden geschlossen und der Eigentümer wird benachrichtigt.';
+  String get removeMemberConfirm =>
+      'Dieses Mitglied entfernen? Seine Anzeigen verlassen die Gemeinschaft ebenfalls: öffentliche bleiben ohne Kennzeichnung im allgemeinen Feed, Anzeigen nur für die Gemeinschaft werden geschlossen und der Eigentümer wird benachrichtigt.';
 }

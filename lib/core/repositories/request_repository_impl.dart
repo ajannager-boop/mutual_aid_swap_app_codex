@@ -134,9 +134,11 @@ class RequestRepositoryImpl implements RequestRepository {
   }
 
   /// Backfills visibility/community fields on my own pre-visibility
-  /// listings so they join the public query (legacy tagged listings
-  /// otherwise only surface for community members until edited).
-  /// Best effort, once per listing per session.
+  /// listings. Fail-closed: a legacy listing tagged with a
+  /// community backfills as community-only (it was posted into
+  /// that community before visibility existed, so publishing it
+  /// to everyone would leak it); only untagged listings backfill
+  /// as public. Best effort, once per listing per session.
   void _migrateOwnLegacy(
       List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) {
     final batch = _db.batch();
@@ -145,8 +147,9 @@ class RequestRepositoryImpl implements RequestRepository {
       final data = doc.data();
       if (data.containsKey('visibility')) continue;
       if (!_migratedIds.add(doc.id)) continue;
+      final tagged = (data['communityId'] ?? '').toString().isNotEmpty;
       batch.update(doc.reference, {
-        'visibility': 'public',
+        'visibility': tagged ? 'community' : 'public',
         if (!data.containsKey('communityId')) 'communityId': '',
         if (!data.containsKey('communityName')) 'communityName': '',
       });

@@ -1204,6 +1204,7 @@
   "announcementBody": "Announcement",
   "noAnnouncements": "No announcements yet.",
   "announcementsMembersOnly": "Join this community to read its announcements.",
+  "communityListingsMembersOnly": "Join this community to see its listings.",
   "communityListings": "Listings in this community",
   "noCommunityListings": "No listings here yet. Post the first one!",
   "communitySearchHint": "Search communities or areas…",
