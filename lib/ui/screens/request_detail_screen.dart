@@ -713,11 +713,16 @@ class _SimilarListings extends ConsumerStatefulWidget {
 
 class _SimilarListingsState extends ConsumerState<_SimilarListings> {
   late final Stream<List<RequestModel>> _stream;
+  late final Stream<List<ApplicationModel>> _apps;
 
   @override
   void initState() {
     super.initState();
     _stream = ref.read(requestRepositoryProvider).watchRequests();
+    final uid = DemoStore.instance.demoMode
+        ? DemoStore.demoUid
+        : currentFirebaseUid();
+    _apps = ref.read(applicationRepositoryProvider).watchApplications(uid);
   }
 
   Future<void> _openSimilar(RequestModel similar) async {
@@ -741,7 +746,17 @@ class _SimilarListingsState extends ConsumerState<_SimilarListings> {
           isBlockedOwner: DemoStore.instance.isBlocked,
         );
         if (similar.isEmpty) return const SizedBox.shrink();
-        return Column(
+        return StreamBuilder<List<ApplicationModel>>(
+          stream: _apps,
+          builder: (context, appSnap) {
+            final myUid = DemoStore.instance.demoMode
+                ? DemoStore.demoUid
+                : currentFirebaseUid();
+            final statusByListing = {
+              for (final a in appSnap.data ?? const <ApplicationModel>[])
+                if (a.applicantId == myUid) a.requestId: a.status,
+            };
+            return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 30),
@@ -754,18 +769,18 @@ class _SimilarListingsState extends ConsumerState<_SimilarListings> {
               ),
             ),
             const SizedBox(height: 12),
-            for (final r in similar)
-              RequestCard(
-                request: r,
-                isOwn: r.ownerId ==
-                    (DemoStore.instance.demoMode
-                        ? DemoStore.demoUid
-                        : currentFirebaseUid()),
-                showInterestButton: false,
-                onInterest: () {},
-                onTap: () => _openSimilar(r),
-              ),
-          ],
+              for (final r in similar)
+                RequestCard(
+                  request: r,
+                  isOwn: r.ownerId == myUid,
+                  myStatus: statusByListing[r.id],
+                  showInterestButton: false,
+                  onInterest: () {},
+                  onTap: () => _openSimilar(r),
+                ),
+            ],
+            );
+          },
         );
       },
     );

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'listing_photo.dart';
 import '../../core/demo/demo_store.dart';
+import '../../core/application_flow.dart';
 import '../../core/models/request_model.dart';
+import '../../core/status.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import 'category_style.dart';
@@ -20,6 +22,17 @@ class RequestCard extends StatelessWidget {
   /// Marks the viewer's own listing in the feed.
   final bool isOwn;
 
+  /// Viewer's own application status for this listing, if any.
+  /// Live statuses (pending/chatting/active/waitlisted/completed)
+  /// replace the interest CTA with a status label so the card
+  /// never invites a duplicate interest; ended statuses
+  /// (withdrawn/rejected/...) keep the CTA for re-interest.
+  final String? myStatus;
+
+  /// Tap action for the status label (open chat / detail).
+  /// Null renders the status label disabled.
+  final VoidCallback? onStatusTap;
+
   const RequestCard({
     super.key,
     required this.request,
@@ -31,6 +44,8 @@ class RequestCard extends StatelessWidget {
     this.isFavorite = false,
     this.onFavoriteToggle,
     this.isOwn = false,
+    this.myStatus,
+    this.onStatusTap,
   });
 
   Widget _chip(
@@ -61,6 +76,24 @@ class RequestCard extends StatelessWidget {
       ]),
     );
   }
+
+  bool get _liveStatus => myStatus != null && !canReapply(myStatus!);
+
+  IconData get _statusIcon => switch (myStatus) {
+        ApplicationStatus.pending => Icons.hourglass_top_rounded,
+        ApplicationStatus.waitlisted => Icons.hourglass_bottom_rounded,
+        ApplicationStatus.completed => Icons.check_circle_rounded,
+        _ => Icons.chat_bubble_rounded,
+      };
+
+  String _statusLabel(AppLocalizations l10n) => switch (myStatus) {
+        ApplicationStatus.pending => l10n.waitingForAcceptance,
+        ApplicationStatus.waitlisted => l10n.waitlisted,
+        ApplicationStatus.chatting => l10n.chat,
+        ApplicationStatus.active => l10n.chat,
+        ApplicationStatus.completed => l10n.completed,
+        _ => l10n.waitingForAcceptance,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -157,7 +190,7 @@ class RequestCard extends StatelessWidget {
                       IconButton(
                         tooltip:
                             isFavorite ? l10n.favoriteRemove : l10n.favoriteAdd,
-                                                icon: Icon(
+                        icon: Icon(
                           isFavorite
                               ? Icons.favorite_rounded
                               : Icons.favorite_border_rounded,
@@ -263,13 +296,16 @@ class RequestCard extends StatelessWidget {
                     if (isOwn)
                       _chip(context, Icons.person_rounded, l10n.yourListing,
                           AppColors.primary),
+                    if (!showInterestButton && _liveStatus)
+                      _chip(context, _statusIcon, _statusLabel(l10n),
+                          AppColors.primary),
                     if (matchLabel != null)
                       _chip(context, Icons.auto_awesome_rounded, matchLabel!,
                           AppColors.primary),
                   ]);
                   if (!showInterestButton) return chips;
                   final button = FilledButton.tonalIcon(
-                    onPressed: onInterest,
+                    onPressed: _liveStatus ? onStatusTap : onInterest,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 44),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -277,16 +313,20 @@ class RequestCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(AppRadius.pill)),
                     ),
                     icon: Icon(
-                      request.isOffer
-                          ? Icons.chat_bubble_outline_rounded
-                          : Icons.favorite_rounded,
+                      _liveStatus
+                          ? _statusIcon
+                          : request.isOffer
+                              ? Icons.chat_bubble_outline_rounded
+                              : Icons.favorite_rounded,
                       size: 17,
                     ),
-                    label: Text(request.isFull
-                        ? l10n.joinWaitlist
-                        : request.isOffer
-                            ? l10n.iAmInterested
-                            : l10n.iCanHelp),
+                    label: Text(_liveStatus
+                        ? _statusLabel(l10n)
+                        : request.isFull
+                            ? l10n.joinWaitlist
+                            : request.isOffer
+                                ? l10n.iAmInterested
+                                : l10n.iCanHelp),
                   );
                   // Narrow card / large text: stack instead of squeezing
                   // the chips into a sliver next to the CTA.

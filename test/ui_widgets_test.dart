@@ -126,6 +126,58 @@ void main() {
       expect(find.textContaining('waitlist'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
+    testWidgets('live interest status replaces CTA on card', (tester) async {
+      for (final (status, label) in [
+        ('pending', 'Waiting'),
+        ('waitlisted', 'Waitlisted'),
+        ('chatting', 'Chat'),
+        ('active', 'Chat'),
+        ('completed', 'Completed'),
+      ]) {
+        var statusTaps = 0;
+        await tester.pumpWidget(_wrap(RequestCard(
+          request: listing(),
+          onInterest: () => fail('interest must not fire for $status'),
+          myStatus: status,
+          onStatusTap: () => statusTaps++,
+        )));
+        await tester.pump();
+        expect(find.text(label), findsOneWidget, reason: status);
+        expect(find.text("I'm interested"), findsNothing, reason: status);
+        await tester.tap(find.text(label));
+        expect(statusTaps, 1, reason: status);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('ended interest keeps CTA for re-interest', (tester) async {
+      for (final status in ['withdrawn', 'rejected', 'not_selected', 'removed']) {
+        var interests = 0;
+        await tester.pumpWidget(_wrap(RequestCard(
+          request: listing(),
+          onInterest: () => interests++,
+          myStatus: status,
+        )));
+        await tester.pump();
+        expect(find.text("I'm interested"), findsOneWidget, reason: status);
+        await tester.tap(find.text("I'm interested"));
+        expect(interests, 1, reason: status);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('similar card (no CTA) shows live status chip',
+        (tester) async {
+      await tester.pumpWidget(_wrap(RequestCard(
+        request: listing(),
+        onInterest: () {},
+        showInterestButton: false,
+        myStatus: 'pending',
+      )));
+      await tester.pump();
+      expect(find.text('Waiting'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('ListingPhoto renders at infinite size (detail header)',

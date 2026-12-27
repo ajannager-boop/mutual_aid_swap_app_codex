@@ -10,6 +10,7 @@ import '../../core/invite.dart';
 import '../../core/expiry_sweep.dart';
 import '../../core/models/community_model.dart';
 import '../../core/pagination.dart';
+import '../../core/models/application_model.dart';
 import '../../core/models/request_model.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
@@ -62,6 +63,8 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
   int _autoLoadsUsed = 0;
   final Set<String> _sweepTried = {};
   StreamSubscription<List<RequestModel>>? _sweepSub;
+  StreamSubscription<List<ApplicationModel>>? _appsSub;
+  final Map<String, String> _myStatusByListing = {};
   // Admins may delete any community (rules allow it; needed to
   // clean up orphaned test communities whose owner account is
   // gone). Edit stays owner-only.
@@ -79,6 +82,19 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     _joinRequestsStream = repo.watchJoinRequests(widget.communityId);
     _announcementsStream = repo.watchAnnouncements(widget.communityId);
     _listingsStream = repo.watchCommunityListings(widget.communityId);
+    _appsSub = ref
+        .read(applicationRepositoryProvider)
+        .watchApplications(_uid)
+        .listen((apps) {
+      if (!mounted) return;
+      setState(() {
+        _myStatusByListing
+          ..clear()
+          ..addEntries(apps
+              .where((a) => a.applicantId == _uid)
+              .map((a) => MapEntry(a.requestId, a.status)));
+      });
+    }, onError: (_) {});
     // Encountering expired listings here sweeps them (any member
     // can flip open -> expired; rules verify the instant).
     _sweepSub = repo.watchCommunityListings(widget.communityId).listen(
@@ -108,6 +124,7 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
   @override
   void dispose() {
     _sweepSub?.cancel();
+    _appsSub?.cancel();
     super.dispose();
   }
 
@@ -1210,6 +1227,11 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
               RequestCard(
                 request: r,
                 isOwn: r.ownerId == _uid,
+                myStatus: _myStatusByListing[r.id],
+                onStatusTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                      builder: (_) => RequestDetailScreen(request: r)),
+                ),
                 showInterestButton: r.ownerId != _uid,
                 onInterest: () => showInterestFlow(
                   context,

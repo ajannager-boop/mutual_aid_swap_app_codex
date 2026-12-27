@@ -786,6 +786,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   List<ApplicationModel> get _myApplications =>
       _applications.where((a) => a.applicantId == _uid).toList();
 
+  ApplicationModel? _myApplicationFor(String requestId) {
+    for (final a in _applications) {
+      if (a.requestId == requestId && a.applicantId == _uid) return a;
+    }
+    return null;
+  }
+
+  String? _myStatusFor(String requestId) =>
+      _myApplicationFor(requestId)?.status;
+
   RequestModel? _requestById(String id) {
     for (final r in _allRequests) {
       if (r.id == id) return r;
@@ -2251,6 +2261,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     : _distanceKm(r)!.round().toString()),
         showInterestButton: r.ownerId != _uid,
         isOwn: r.ownerId == _uid,
+        myStatus: _myStatusFor(r.id),
+        onStatusTap: () {
+          final app = _myApplicationFor(r.id);
+          if (app == null) return;
+          if (app.status == ApplicationStatus.chatting ||
+              app.status == ApplicationStatus.active ||
+              app.status == ApplicationStatus.completed) {
+            if (r.isGroup && app.status != ApplicationStatus.chatting) {
+              Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => GroupChatScreen(request: r)));
+            } else {
+              _openChat(app);
+            }
+          } else {
+            _openDetail(r);
+          }
+        },
         isFavorite: _favorites.contains(r.id),
         onFavoriteToggle: r.ownerId == _uid
             ? null
