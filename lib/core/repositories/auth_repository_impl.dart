@@ -164,9 +164,6 @@ class AuthRepositoryImpl implements AuthRepository {
     // notification cleanup after the source docs are gone.
     final ownListings = await pagedDocs(
         _db.collection('requests').where('ownerId', isEqualTo: uid));
-    final joined = await pagedDocs(_db
-        .collection('requests')
-        .where('participants', arrayContains: uid));
     final appsById = <String, Map<String, dynamic>>{};
     for (final field in ['applicantId', 'ownerId']) {
       final apps = await pagedDocs(
@@ -174,6 +171,28 @@ class AuthRepositoryImpl implements AuthRepository {
       for (final app in apps) {
         appsById[app.id] = app.data();
       }
+    }
+    // Joined listings via own applications, fetched one by one.
+    // A participants arrayContains query is not provable under
+    // the split list rules (public / legacy / own / community),
+    // so it is denied wholesale and used to abort the entire
+    // deletion before anything was erased (live catch
+    // 2026-12-27). A doc that is no longer readable (e.g.
+    // community-only after leaving) is skipped best-effort.
+    final ownIds = ownListings.map((d) => d.id).toSet();
+    final joinedIds = <String>{
+      for (final app in appsById.values)
+        if (app['applicantId'] == uid)
+          (app['requestId'] ?? '').toString(),
+    }..removeWhere((id) => id.isEmpty || ownIds.contains(id));
+    final joined = <DocumentSnapshot<Map<String, dynamic>>>[];
+    for (final id in joinedIds) {
+      try {
+        final doc = await _db.collection('requests').doc(id).get();
+        if (doc.exists) {
+          joined.add(doc);
+        }
+      } catch (_) {}
     }
 
     // Own group messages everywhere: own groups and joined groups.
@@ -188,7 +207,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
     // Leave other people's groups (participants self-removal).
     for (final listing in joined) {
-      if (listing.data()['ownerId'] == uid) continue;
+      if (listing.data()?['ownerId'] == uid) continue;
       await bestEffort(() => listing.reference.update({
             'participants': FieldValue.arrayRemove([uid]),
           }));
@@ -243,7 +262,7 @@ class AuthRepositoryImpl implements AuthRepository {
       }
       for (final listing in [...ownListings, ...joined]) {
         final participants =
-            ((listing.data()['participants'] as List<dynamic>?) ?? const [])
+            ((listing.data()?['participants'] as List<dynamic>?) ?? const [])
                 .map((e) => e.toString())
                 .where((p) => p != uid);
         for (final participant in participants) {
