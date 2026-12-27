@@ -62,11 +62,17 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
   int _autoLoadsUsed = 0;
   final Set<String> _sweepTried = {};
   StreamSubscription<List<RequestModel>>? _sweepSub;
+  // Admins may delete any community (rules allow it; needed to
+  // clean up orphaned test communities whose owner account is
+  // gone). Edit stays owner-only.
+  late final Future<bool> _isAdmin;
 
   @override
   void initState() {
     super.initState();
     final repo = ref.read(communityRepositoryProvider);
+    _isAdmin =
+        ref.read(moderationRepositoryProvider).isAdmin(communityUid());
     _communityStream = repo.watchCommunity(widget.communityId);
     _joinRequestsStream = repo.watchJoinRequests(widget.communityId);
     _announcementsStream = repo.watchAnnouncements(widget.communityId);
@@ -164,21 +170,34 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
           appBar: AppBar(
             title: Text(community?.name ?? l10n.communitiesTitle),
             actions: [
-              if (community != null && community.isOwner(_uid))
-                PopupMenuButton<String>(
-                  onSelected: (v) {
-                    if (v == 'edit') {
-                      showCommunityForm(context, ref, existing: community);
-                    } else if (v == 'delete') {
-                      _confirmDelete(community);
+              if (community != null)
+                FutureBuilder<bool>(
+                  future: _isAdmin,
+                  builder: (context, adminSnap) {
+                    final owner = community.isOwner(_uid);
+                    if (!owner && adminSnap.data != true) {
+                      return const SizedBox.shrink();
                     }
+                    return PopupMenuButton<String>(
+                      onSelected: (v) {
+                        if (v == 'edit') {
+                          showCommunityForm(context, ref,
+                              existing: community);
+                        } else if (v == 'delete') {
+                          _confirmDelete(community);
+                        }
+                      },
+                      itemBuilder: (_) => [
+                        if (owner)
+                          PopupMenuItem(
+                              value: 'edit',
+                              child: Text(l10n.editCommunity)),
+                        PopupMenuItem(
+                            value: 'delete',
+                            child: Text(l10n.deleteCommunity)),
+                      ],
+                    );
                   },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                        value: 'edit', child: Text(l10n.editCommunity)),
-                    PopupMenuItem(
-                        value: 'delete', child: Text(l10n.deleteCommunity)),
-                  ],
                 ),
             ],
           ),
