@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../community_succession.dart';
+import '../deleted_listings.dart';
 import '../demo/demo_store.dart';
 import '../firestore_paging.dart';
 import '../pagination.dart';
@@ -718,11 +719,12 @@ class _CommunityListings {
   void _emit() {
     final controller = _controller;
     if (controller == null || controller.isClosed || !_answered) return;
+    _retained.removeWhere((id, _) => DeletedListings.contains(id));
     _lastEmitted = mergePaged(
       [_retained.values, _live],
       idOf: (r) => r.id,
       createdAtOf: (r) => r.createdAt,
-    );
+    ).where((r) => !DeletedListings.contains(r.id)).toList();
     controller.add(_lastEmitted);
   }
 

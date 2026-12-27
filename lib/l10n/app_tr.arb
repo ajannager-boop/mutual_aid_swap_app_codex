@@ -1121,6 +1121,7 @@
   "pinMessage": "Duyuru olarak sabitle",
   "unpinMessage": "Sabitlemeyi kaldır",
   "deleteMessage": "Mesajı sil",
+  "deleteMessageBody": "Bu mesaj bu sohbetteki herkes için silinecek.",
   "chatMembersOnly": "Sohbeti okumak ve yazmak için bu topluluğa katıl.",
   "unreadCount": "{count} okunmamış",
   "@unreadCount": {

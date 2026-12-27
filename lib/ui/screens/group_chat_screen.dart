@@ -20,6 +20,7 @@ import '../widgets/chat_bits.dart';
 import '../widgets/presence_bits.dart';
 import '../../core/chat_presence.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/live_name.dart';
 import '../widgets/error_state.dart';
 import 'request_detail_screen.dart';
 import 'chat_screen.dart';
@@ -229,8 +230,19 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
   }
 
   Future<String> _nameOf(String uid) async {
-    if (uid == _req.ownerId) return _req.ownerName;
     if (uid == _uid) return _myName;
+    if (uid == _req.ownerId) {
+      // Live profile name first; ownerName is a creation-time
+      // snapshot that goes stale when the owner renames.
+      if (!DemoStore.instance.demoMode) {
+        try {
+          final live =
+              await ref.read(userRepositoryProvider).getDisplayName(uid);
+          if (live.isNotEmpty) return live;
+        } catch (_) {}
+      }
+      return _req.ownerName;
+    }
     final cached = _names[uid];
     if (cached != null) return cached;
     var name = '';
@@ -757,40 +769,6 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     );
   }
 
-  Widget _eventActionBanner() {
-    final l10n = AppLocalizations.of(context)!;
-    final active = _listingApps.where((a) => a.status == ApplicationStatus.active).length;
-    final completed =
-        _listingApps.where((a) => a.status == 'completed').toList();
-    Widget? action;
-    if (_isOrganizer && active > 0) {
-      action = FilledButton.icon(
-        onPressed: _completeEvent,
-        icon: const Icon(Icons.celebration_rounded, size: 18),
-        label: Text(l10n.completeEvent),
-      );
-    } else if (_isOrganizer &&
-        completed.any((a) => !_ratedApps.contains(a.id))) {
-      action = FilledButton.icon(
-        onPressed: () => _showRatingSheet(completed),
-        icon: const Icon(Icons.star_rounded, size: 18),
-        label: Text(l10n.rateParticipants),
-      );
-    } else if (_myApp?.status == 'completed' &&
-        !_ratedApps.contains(_myApp!.id)) {
-      action = FilledButton.icon(
-        onPressed: () => _showRatingSheet([_myApp!]),
-        icon: const Icon(Icons.star_rounded, size: 18),
-        label: Text(l10n.rateOrganizer),
-      );
-    }
-    if (action == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: SizedBox(width: double.infinity, child: action),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -800,7 +778,42 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     final req = _req;
     return Scaffold(
       appBar: AppBar(
+        // Event actions live in the app bar, never above the
+        // composer where a stray tap while typing could complete
+        // the activity (same rule as 1:1 select). Completing
+        // opens the attendance checklist dialog first.
         actions: [
+          if (_isOrganizer &&
+              _listingApps
+                  .any((a) => a.status == ApplicationStatus.active))
+            IconButton(
+              icon: const Icon(Icons.celebration_rounded),
+              tooltip: l10n.completeEvent,
+              onPressed: _completeEvent,
+            )
+          else if (_isOrganizer &&
+              _listingApps.any((a) =>
+                  a.status == 'completed' && !_ratedApps.contains(a.id)))
+            IconButton(
+              icon: const Icon(Icons.star_rounded),
+              tooltip: l10n.rateParticipants,
+              onPressed: () => _showRatingSheet(_listingApps
+                  .where((a) => a.status == 'completed')
+                  .toList()),
+            )
+          else if (_myApp?.status == 'completed' &&
+              !_ratedApps.contains(_myApp!.id))
+            IconButton(
+              icon: const Icon(Icons.star_rounded),
+              tooltip: l10n.rateOrganizer,
+              onPressed: () => _showRatingSheet([_myApp!]),
+            ),
+          if (_isArchive)
+            IconButton(
+              icon: const Icon(Icons.chat_bubble_outline_rounded),
+              tooltip: l10n.chatMessageAgain,
+              onPressed: _messageAgain,
+            ),
           IconButton(
             icon: const Icon(Icons.groups_rounded),
             tooltip: l10n.members,
@@ -827,7 +840,9 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
               Text(
                 [
                   l10n.groupChat,
-                  l10n.spotsUpTo(req.capacity),
+                  req.isUnlimited
+                      ? l10n.unlimitedBadge
+                      : l10n.spotsUpTo(req.capacity),
                 ].join(' · '),
                 style: TextStyle(fontSize: 11, color: muted),
                 maxLines: 1,
@@ -907,15 +922,26 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  if (!mine && m.senderName.isNotEmpty)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 3),
-                                      child: Text(m.senderName,
-                                          style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w800,
-                                              color: AppColors.primaryOf(
-                                                  context))),
+                                  if (!mine)
+                                    LiveName(
+                                      uid: m.senderId,
+                                      fallback: m.senderName,
+                                      builder: (senderName) =>
+                                          senderName.isEmpty
+                                              ? const SizedBox.shrink()
+                                              : Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                          bottom: 3),
+                                                  child: Text(senderName,
+                                                      style: TextStyle(
+                                                          fontSize: 11,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: AppColors
+                                                              .primaryOf(
+                                                                  context))),
+                                                ),
                                     ),
                                   if (m.isPhoto)
                                     ChatPhotoBubble(messageId: m.id)
@@ -965,7 +991,6 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
           ),
           if (DemoStore.instance.presenceEnabled)
             TypingIndicator(presence: _presence, selfUid: _uid),
-          _eventActionBanner(),
           if (_isArchive)
             Container(
               width: double.infinity,
@@ -995,13 +1020,6 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                   Text(l10n.groupChatArchiveNote,
                       style: TextStyle(
                           fontSize: 12.5, height: 1.35, color: muted)),
-                  const SizedBox(height: 8),
-                  FilledButton.icon(
-                    onPressed: _messageAgain,
-                    icon: const Icon(Icons.chat_bubble_outline_rounded,
-                        size: 17),
-                    label: Text(l10n.chatMessageAgain),
-                  ),
                 ],
               ),
             )

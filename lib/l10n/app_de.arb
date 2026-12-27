@@ -1121,6 +1121,7 @@
   "pinMessage": "Als Ankündigung anheften",
   "unpinMessage": "Anheftung lösen",
   "deleteMessage": "Nachricht löschen",
+  "deleteMessageBody": "Diese Nachricht wird für alle in diesem Chat gelöscht.",
   "chatMembersOnly": "Tritt dieser Gemeinschaft bei, um im Chat zu lesen und zu schreiben.",
   "unreadCount": "{count} ungelesen",
   "@unreadCount": {

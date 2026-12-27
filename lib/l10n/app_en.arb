@@ -1319,6 +1319,7 @@
   "pinMessage": "Pin as announcement",
   "unpinMessage": "Unpin",
   "deleteMessage": "Delete message",
+  "deleteMessageBody": "This message will be deleted for everyone in this chat.",
   "chatMembersOnly": "Join this community to read and write in its chat.",
   "unreadCount": "{count} unread",
   "@unreadCount": {

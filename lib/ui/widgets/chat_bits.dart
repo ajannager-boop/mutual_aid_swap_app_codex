@@ -453,14 +453,43 @@ Future<void> showMessageActions(
     ),
   );
   if (!context.mounted) return;
+  Future<bool> confirm(String title, String body, String actionLabel) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.commonCancel)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(actionLabel)),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
   if (action == 'copy') {
     await copyChatText(context, message.text);
   } else if (action == 'pin') {
     await onTogglePin?.call();
   } else if (action == 'delete') {
-    await onDeleteMessage?.call();
+    // Destructive message actions always ask first.
+    if (await confirm(l10n.deleteMessage, l10n.deleteMessageBody,
+        l10n.commonDelete)) {
+      await onDeleteMessage?.call();
+    }
   } else if (action == 'block') {
-    await onBlockSender?.call();
+    final name = message.senderName.isEmpty
+        ? l10n.userFallback
+        : message.senderName;
+    if (await confirm(
+        l10n.blockConfirmTitle(name), l10n.blockConfirmBody, l10n.blockUser)) {
+      await onBlockSender?.call();
+    }
   } else if (action == 'report') {
     await showReportDialog(
       context,

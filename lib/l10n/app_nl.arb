@@ -1121,6 +1121,7 @@
   "pinMessage": "Vastzetten als aankondiging",
   "unpinMessage": "Losmaken",
   "deleteMessage": "Bericht verwijderen",
+  "deleteMessageBody": "Dit bericht wordt voor iedereen in deze chat verwijderd.",
   "chatMembersOnly": "Word lid van deze gemeenschap om de chat te lezen en te schrijven.",
   "unreadCount": "{count} ongelezen",
   "@unreadCount": {

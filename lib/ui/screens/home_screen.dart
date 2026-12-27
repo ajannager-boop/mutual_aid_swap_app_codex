@@ -38,6 +38,7 @@ import '../widgets/interest_flow.dart';
 import '../widgets/error_state.dart';
 import '../widgets/translatable_text.dart';
 import '../widgets/shimmer_card.dart';
+import '../widgets/live_name.dart';
 import '../widgets/tab_back_scope.dart';
 import 'chat_screen.dart';
 import 'communities_screen.dart';
@@ -2912,8 +2913,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (grouped)
-                      Text(
-                        app.applicantId == _uid
+                      LiveNameText(
+                        uid: app.applicantId == _uid
+                            ? (req?.ownerId ?? '')
+                            : app.applicantId,
+                        fallback: app.applicantId == _uid
                             ? (req?.ownerName ?? '')
                             : (_nameCache[app.applicantId] ?? ''),
                         style: TextStyle(
@@ -2982,8 +2986,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            app.applicantId == _uid
+                          child: LiveNameText(
+                            uid: app.applicantId == _uid
+                                ? (req?.ownerId ?? '')
+                                : app.applicantId,
+                            fallback: app.applicantId == _uid
                                 ? (req?.ownerName ?? '')
                                 : (_nameCache[app.applicantId] ?? ''),
                             style: TextStyle(fontSize: 12, color: muted),

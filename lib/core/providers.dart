@@ -78,6 +78,20 @@ final userRepositoryProvider = Provider<UserRepository>((ref) {
   return demo ? DemoUserRepository() : UserRepositoryImpl();
 });
 
+/// Live profile display name by uid ('' when unknown). List
+/// surfaces resolve names through this instead of trusting the
+/// denormalized snapshot stored on listings/messages, so a
+/// profile rename shows up everywhere, including old listings.
+final displayNameProvider =
+    FutureProvider.autoDispose.family<String, String>((ref, uid) async {
+  if (uid.isEmpty) return '';
+  try {
+    return await ref.watch(userRepositoryProvider).getDisplayName(uid);
+  } catch (_) {
+    return '';
+  }
+});
+
 /// Synchronous current Firebase user for actions (create listing, send
 /// message, save profile). Reading the StreamProvider below with
 /// valueOrNull at action time can still be loading if nothing has

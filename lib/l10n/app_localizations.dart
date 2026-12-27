@@ -4761,6 +4761,12 @@ abstract class AppLocalizations {
   /// **'Delete message'**
   String get deleteMessage;
 
+  /// No description provided for @deleteMessageBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This message will be deleted for everyone in this chat.'**
+  String get deleteMessageBody;
+
   /// No description provided for @chatMembersOnly.
   ///
   /// In en, this message translates to:

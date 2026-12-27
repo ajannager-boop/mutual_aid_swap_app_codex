@@ -558,6 +558,12 @@ class DemoUserRepository implements UserRepository {
   }
 
   @override
+  Future<String> getDisplayName(String uid) async {
+    if (uid == DemoStore.demoUid) return _store.profileName;
+    return (await getUser(uid))?.name ?? '';
+  }
+
+  @override
   Future<void> saveUser(UserModel user) async {
     _store.saveProfile(
       name: user.name,

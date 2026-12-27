@@ -531,6 +531,42 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         .showSnackBar(SnackBar(content: Text(l10n.chatReopenSentSnack)));
   }
 
+  /// Archive actions (accept/decline/message again) live in the
+  /// app-bar menu and ask first; nothing actionable sits near
+  /// the composer.
+  Future<void> _confirmArchiveAction(String action) async {
+    final l10n = AppLocalizations.of(context)!;
+    final (title, body) = switch (action) {
+      'accept' => (l10n.chatReopenAccept, l10n.chatArchiveNote),
+      'decline' => (l10n.chatReopenDecline, l10n.chatReopenDeclinedNote),
+      _ => (l10n.chatMessageAgain, l10n.chatArchiveNote),
+    };
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.commonCancel)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(title)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    switch (action) {
+      case 'accept':
+        await _respondReopen(true);
+      case 'decline':
+        await _respondReopen(false);
+      default:
+        await _requestReopen();
+    }
+  }
+
   Future<void> _respondReopen(bool accept) async {
     final l10n = AppLocalizations.of(context)!;
     try {
@@ -643,37 +679,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         : l10n.chatArchiveNote,
             style: TextStyle(fontSize: 12.5, height: 1.35, color: muted),
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              if (state == ChatReopenState.requested && !requestedByMe) ...[
-                FilledButton.icon(
-                  onPressed: _otherBlocked
-                      ? null
-                      : () => _respondReopen(true),
-                  icon: const Icon(Icons.mark_chat_read_outlined, size: 17),
-                  label: Text(l10n.chatReopenAccept),
-                ),
-                OutlinedButton(
-                  onPressed: () => _respondReopen(false),
-                  child: Text(l10n.chatReopenDecline),
-                ),
-              ] else if (canAsk && state != ChatReopenState.requested)
-                FilledButton.icon(
-                  onPressed: _otherBlocked ? null : _requestReopen,
-                  icon: const Icon(Icons.chat_bubble_outline_rounded,
-                      size: 17),
-                  label: Text(l10n.chatMessageAgain),
-                ),
-              TextButton.icon(
-                onPressed: _deleteArchive,
-                icon: const Icon(Icons.delete_outline_rounded, size: 17),
-                label: Text(l10n.chatArchiveDelete),
-              ),
-            ],
-          ),
+          // Actions are in the app-bar archive menu (with
+          // confirmations), not in this banner.
         ],
       ),
     );
@@ -817,6 +824,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final surface = AppColors.surfaceOf(context);
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
@@ -897,6 +905,68 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               tooltip: AppLocalizations.of(context)!.completeAndRateTooltip,
               onPressed: _complete,
               icon: const Icon(Icons.task_alt_rounded),
+            ),
+          if (_isArchive)
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.inventory_2_outlined),
+              tooltip: l10n.chatArchiveTitle,
+              onSelected: (action) {
+                if (action == 'delete') {
+                  _deleteArchive();
+                } else {
+                  _confirmArchiveAction(action);
+                }
+              },
+              itemBuilder: (ctx) {
+                final state = _app.chatReopenState;
+                final requestedByMe = _app.chatReopenRequestedBy == _uid;
+                final canAsk = canRequestChatReopen(
+                  status: _status,
+                  chatReopenState: state,
+                  requestedAt: _app.chatReopenRequestedAt,
+                );
+                return [
+                  if (state == ChatReopenState.requested &&
+                      !requestedByMe) ...[
+                    PopupMenuItem(
+                      value: 'accept',
+                      enabled: !_otherBlocked,
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.mark_chat_read_outlined),
+                        title: Text(l10n.chatReopenAccept),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'decline',
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.mark_chat_unread_outlined),
+                        title: Text(l10n.chatReopenDecline),
+                      ),
+                    ),
+                  ] else if (canAsk &&
+                      state != ChatReopenState.requested)
+                    PopupMenuItem(
+                      value: 'request',
+                      enabled: !_otherBlocked,
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading:
+                            const Icon(Icons.chat_bubble_outline_rounded),
+                        title: Text(l10n.chatMessageAgain),
+                      ),
+                    ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.delete_outline_rounded),
+                      title: Text(l10n.chatArchiveDelete),
+                    ),
+                  ),
+                ];
+              },
             ),
           SafetyMenu(
             listingId: widget.request.id,

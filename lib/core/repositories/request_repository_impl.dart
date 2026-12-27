@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../deleted_listings.dart';
 import '../expiry_sweep.dart';
 import '../geo.dart';
 import '../models/notification_model.dart';
@@ -72,10 +73,12 @@ class RequestRepositoryImpl implements RequestRepository {
       _queries.values.map((q) => q.docs),
       idOf: (r) => r.id,
       createdAtOf: (r) => r.createdAt,
-    ).where((r) => listingVisibleTo(r,
-        uid: _feedUid,
-        memberCommunityIds: _memberCommunityIds,
-        isAdmin: _isAdmin));
+    ).where((r) =>
+        !DeletedListings.contains(r.id) &&
+        listingVisibleTo(r,
+            uid: _feedUid,
+            memberCommunityIds: _memberCommunityIds,
+            isAdmin: _isAdmin));
     _lastEmitted = merged.toList();
     controller.add(_lastEmitted);
   }
@@ -458,6 +461,14 @@ class RequestRepositoryImpl implements RequestRepository {
 
   @override
   Future<void> deleteRequest(String id) async {
+    // Tombstone first + re-emit: the card leaves every feed
+    // surface immediately, even if a full live page would
+    // otherwise retain the deleted doc as "pushed out".
+    DeletedListings.mark(id);
+    for (final q in _queries.values) {
+      q.retained.remove(id);
+    }
+    _emit();
     // Cascade applications/chats/photo best-effort so deleting a
     // listing does not orphan them (see listing_cascade.dart).
     await deleteListingCascade(

@@ -39,11 +39,11 @@ class MessageModel {
     this.pinned = false,
   }) : createdAt = createdAt ?? DateTime.now();
 
-  MessageModel copyWith({bool? pinned}) => MessageModel(
+  MessageModel copyWith({bool? pinned, String? senderName}) => MessageModel(
         id: id,
         applicationId: applicationId,
         senderId: senderId,
-        senderName: senderName,
+        senderName: senderName ?? this.senderName,
         text: text,
         createdAt: createdAt,
         read: read,

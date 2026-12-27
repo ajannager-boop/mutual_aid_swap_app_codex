@@ -19,12 +19,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/platform_card.dart';
 
 Widget _wrap(Widget child, {Brightness brightness = Brightness.light}) {
-  return MaterialApp(
+  // ProviderScope: cards resolve live owner names (LiveName).
+  return ProviderScope(
+      child: MaterialApp(
     theme: ThemeData(brightness: brightness),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(body: SingleChildScrollView(child: child)),
-  );
+      ));
 }
 
 void main() {

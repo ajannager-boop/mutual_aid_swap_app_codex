@@ -6,6 +6,7 @@ import 'demo_photo.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../application_flow.dart';
+import '../deleted_listings.dart';
 import '../categories.dart';
 import '../geo.dart';
 import '../models/application_model.dart';
@@ -1586,8 +1587,66 @@ class DemoStore {
     profileSkills = skills.map(skillCode).toSet().toList();
     profileBio = bio;
     profileLanguages = List<String>.from(languages);
+    _propagateProfileName(name);
     _persistProfile();
     _notify();
+  }
+
+  /// A rename must reach the denormalized name copies on
+  /// everything the demo user already created (listings,
+  /// communities, announcements, messages, notifications,
+  /// join requests), mirroring the real-mode propagation in
+  /// UserRepositoryImpl.saveUser.
+  void _propagateProfileName(String name) {
+    if (name.isEmpty) return;
+    for (var i = 0; i < requests.length; i++) {
+      if (requests[i].ownerId == demoUid &&
+          requests[i].ownerName != name) {
+        requests[i] = requests[i].copyWith(ownerName: name);
+      }
+    }
+    for (var i = 0; i < communities.length; i++) {
+      if (communities[i].ownerId == demoUid &&
+          communities[i].ownerName != name) {
+        communities[i] = communities[i].copyWith(ownerName: name);
+      }
+    }
+    for (final list in announcements.values) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].authorId == demoUid && list[i].authorName != name) {
+          list[i] = list[i].copyWith(authorName: name);
+        }
+      }
+    }
+    for (final map in [messages, groupMessages, communityMessages]) {
+      for (final list in map.values) {
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].senderId == demoUid &&
+              list[i].senderName != name) {
+            list[i] = list[i].copyWith(senderName: name);
+          }
+        }
+      }
+    }
+    for (var i = 0; i < notifications.length; i++) {
+      if (notifications[i].actorId == demoUid &&
+          notifications[i].actorName != name) {
+        notifications[i] = notifications[i].copyWith(actorName: name);
+      }
+    }
+    for (final list in joinRequests.values) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].uid == demoUid && list[i].name != name) {
+          list[i] = list[i].copyWith(name: name);
+        }
+      }
+    }
+    _persistRequests();
+    _persistCommunities();
+    _persistAnnouncements();
+    _persistMessages();
+    _persistNotifications();
+    _persistJoinRequests();
   }
 
   // ---- Requests ----
@@ -1661,6 +1720,7 @@ class DemoStore {
   }
 
   void deleteRequest(String id) {
+    DeletedListings.mark(id);
     requests.removeWhere((r) => r.id == id);
     if (listingPhotos.remove(id) != null) {
       _prefs?.setString('demo_listing_photos', jsonEncode(listingPhotos));

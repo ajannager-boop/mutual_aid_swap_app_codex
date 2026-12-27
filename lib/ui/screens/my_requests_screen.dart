@@ -8,6 +8,7 @@ import '../../core/models/application_model.dart';
 import '../../core/models/request_model.dart';
 import '../../core/application_flow.dart';
 import '../../core/constants.dart';
+import '../../core/deleted_listings.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -59,7 +60,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
         setState(() {
           _all
             ..clear()
-            ..addAll(list);
+            ..addAll(list.where((r) => !DeletedListings.contains(r.id)));
         });
       }
     }, onError: (_) {
@@ -106,10 +107,22 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       ),
     );
     if (ok != true || !mounted) return;
-    await _guard(
+    // Optimistic removal: the card disappears on confirm, not
+    // whenever the feed stream next emits (a full live page can
+    // retain the deleted doc and resurrect it until refresh).
+    // Restored if the delete actually fails.
+    DeletedListings.mark(r.id);
+    setState(() => _all.removeWhere((x) => x.id == r.id));
+    final done = await _guard(
       () => ref.read(requestRepositoryProvider).deleteRequest(r.id),
       success: AppLocalizations.of(context)!.listingDeletedSnack,
     );
+    if (!done && mounted) {
+      DeletedListings.unmark(r.id);
+      setState(() {
+        if (!_all.any((x) => x.id == r.id)) _all.add(r);
+      });
+    }
   }
 
   Future<void> _close(RequestModel r) async {
@@ -594,12 +607,17 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                       size: 16, color: muted),
                                   const SizedBox(width: 6),
                                   Text(
-                                    AppLocalizations.of(context)!.participantsOf(
-                                      incoming
-                                          .where((a) => a.status == ApplicationStatus.active)
-                                          .length,
-                                      r.capacity,
-                                    ),
+                                    r.isUnlimited
+                                        ? '${incoming.where((a) => a.status == ApplicationStatus.active).length}/∞ · ${AppLocalizations.of(context)!.capacityUnlimited}'
+                                        : AppLocalizations.of(context)!
+                                            .participantsOf(
+                                            incoming
+                                                .where((a) =>
+                                                    a.status ==
+                                                    ApplicationStatus.active)
+                                                .length,
+                                            r.capacity,
+                                          ),
                                     style:
                                         TextStyle(fontSize: 12, color: muted),
                                   ),

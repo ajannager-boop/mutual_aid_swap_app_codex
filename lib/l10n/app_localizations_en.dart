@@ -2628,6 +2628,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteMessage => 'Delete message';
 
   @override
+  String get deleteMessageBody =>
+      'This message will be deleted for everyone in this chat.';
+
+  @override
   String get chatMembersOnly =>
       'Join this community to read and write in its chat.';
 

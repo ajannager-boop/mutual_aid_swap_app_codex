@@ -23,6 +23,7 @@ import '../widgets/translatable_text.dart';
 import '../widgets/map_view.dart';
 import '../widgets/request_card.dart';
 import '../widgets/interest_flow.dart';
+import '../widgets/live_name.dart';
 import 'chat_screen.dart';
 import 'group_chat_screen.dart';
 import 'my_requests_screen.dart';
@@ -358,17 +359,21 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                             child: Row(
                               children: [
                                 Expanded(
-                                  child: _infoRow(
-                                      Icons.person_rounded,
-                                      request.isOffer
-                                          ? l10n.offeredBy
-                                          : l10n.requestedBy,
-                                      (request.ownerVerified &&
-                                              !DemoStore.instance.demoMode)
-                                          ? '${request.ownerName} · ${l10n.verifiedBadge}'
-                                          : request.ownerName,
-                                      text,
-                                      muted),
+                                  child: LiveName(
+                                    uid: request.ownerId,
+                                    fallback: request.ownerName,
+                                    builder: (ownerName) => _infoRow(
+                                        Icons.person_rounded,
+                                        request.isOffer
+                                            ? l10n.offeredBy
+                                            : l10n.requestedBy,
+                                        (request.ownerVerified &&
+                                                !DemoStore.instance.demoMode)
+                                            ? '$ownerName · ${l10n.verifiedBadge}'
+                                            : ownerName,
+                                        text,
+                                        muted),
+                                  ),
                                 ),
                                 Icon(Icons.chevron_right_rounded,
                                     size: 18, color: muted),
@@ -424,7 +429,9 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                           _infoRow(
                             Icons.groups_rounded,
                             l10n.groupActivity,
-                            l10n.spotsUpTo(request.capacity),
+                            request.isUnlimited
+                                ? l10n.unlimitedBadge
+                                : l10n.spotsUpTo(request.capacity),
                             text,
                             muted,
                           ),
@@ -440,7 +447,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                             muted,
                           ),
                         ],
-                        if (request.isUnlimited) ...[
+                        if (request.isUnlimited && !request.isGroup) ...[
                           Divider(
                               height: 26, color: AppColors.borderOf(context)),
                           _infoRow(

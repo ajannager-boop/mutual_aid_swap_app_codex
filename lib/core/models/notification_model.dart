@@ -40,11 +40,11 @@ class AppNotification {
     this.read = false,
   }) : createdAt = createdAt ?? DateTime.now();
 
-  AppNotification copyWith({bool? read}) => AppNotification(
+  AppNotification copyWith({bool? read, String? actorName}) => AppNotification(
         id: id,
         type: type,
         actorId: actorId,
-        actorName: actorName,
+        actorName: actorName ?? this.actorName,
         listingId: listingId,
         listingTitle: listingTitle,
         applicationId: applicationId,

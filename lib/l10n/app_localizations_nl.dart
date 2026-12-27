@@ -2647,6 +2647,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get deleteMessage => 'Bericht verwijderen';
 
   @override
+  String get deleteMessageBody =>
+      'Dit bericht wordt voor iedereen in deze chat verwijderd.';
+
+  @override
   String get chatMembersOnly =>
       'Word lid van deze gemeenschap om de chat te lezen en te schrijven.';
 

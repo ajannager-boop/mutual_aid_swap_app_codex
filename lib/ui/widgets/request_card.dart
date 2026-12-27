@@ -7,6 +7,7 @@ import '../../core/status.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import 'category_style.dart';
+import 'live_name.dart';
 import 'translatable_text.dart';
 
 class RequestCard extends StatelessWidget {
@@ -211,7 +212,9 @@ class RequestCard extends StatelessWidget {
                       Icon(Icons.person_outline_rounded,
                           size: 14, color: muted),
                       const SizedBox(width: 4),
-                      Text(request.ownerName,
+                      LiveNameText(
+                          uid: request.ownerId,
+                          fallback: request.ownerName,
                           style: TextStyle(fontSize: 12, color: muted)),
                       if (request.ownerVerified &&
                           !DemoStore.instance.demoMode) ...[
@@ -277,7 +280,7 @@ class RequestCard extends StatelessWidget {
                         Icons.groups_rounded,
                         request.isFull
                             ? l10n.fullBadge
-                            : '${request.acceptedCount}/${request.capacity}',
+                            : request.capacityCountLabel,
                         AppColors.primary,
                       )
                     else if (request.capacity > 1)
@@ -286,10 +289,10 @@ class RequestCard extends StatelessWidget {
                         Icons.people_outline_rounded,
                         request.isFull
                             ? l10n.fullBadge
-                            : '${request.acceptedCount}/${request.capacity}',
+                            : request.capacityCountLabel,
                         AppColors.primary,
                       ),
-                    if (request.isUnlimited)
+                    if (request.isUnlimited && !request.isGroup)
                       _chip(
                         context,
                         Icons.all_inclusive_rounded,

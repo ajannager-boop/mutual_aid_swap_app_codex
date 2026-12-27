@@ -44,6 +44,30 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 
   final Map<String, String> _translatedTitles = {};
+
+  /// Live actor names by uid: the actorName snapshot on a
+  /// notification goes stale when that person renames, so the
+  /// current profile name replaces it once resolved.
+  final Map<String, String> _actorNames = {};
+  final Set<String> _resolvingActors = {};
+
+  void _ensureActorNames(List<AppNotification> list) {
+    for (final n in list) {
+      if (n.actorId.isEmpty ||
+          _actorNames.containsKey(n.actorId) ||
+          !_resolvingActors.add(n.actorId)) {
+        continue;
+      }
+      ref
+          .read(userRepositoryProvider)
+          .getDisplayName(n.actorId)
+          .then((name) {
+        if (mounted && name.isNotEmpty) {
+          setState(() => _actorNames[n.actorId] = name);
+        }
+      }).catchError((_) {});
+    }
+  }
   final Set<String> _translating = {};
 
   /// Listing titles inside notification bodies are other people's
@@ -82,7 +106,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   ({String title, String body, IconData icon}) _render(AppNotification n) {
     final l10n = AppLocalizations.of(context)!;
-    final actor = n.actorName.isNotEmpty ? n.actorName : l10n.userFallback;
+    final liveActor = _actorNames[n.actorId] ?? '';
+    final actor = liveActor.isNotEmpty
+        ? liveActor
+        : (n.actorName.isNotEmpty ? n.actorName : l10n.userFallback);
     return switch (n.type) {
       NotificationType.applicationReceived => (
           title: l10n.notifApplicationReceivedTitle,
@@ -391,7 +418,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           final list = snap.data ?? const <AppNotification>[];
           if (snap.hasData) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _ensureTitlesTranslated(list);
+              if (mounted) {
+                _ensureTitlesTranslated(list);
+                _ensureActorNames(list);
+              }
             });
           }
           if (snap.hasError && list.isEmpty) {

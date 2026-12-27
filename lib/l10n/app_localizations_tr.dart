@@ -2630,6 +2630,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get deleteMessage => 'Mesajı sil';
 
   @override
+  String get deleteMessageBody =>
+      'Bu mesaj bu sohbetteki herkes için silinecek.';
+
+  @override
   String get chatMembersOnly =>
       'Sohbeti okumak ve yazmak için bu topluluğa katıl.';
 

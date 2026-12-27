@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/community_unread_badge.dart';
 import '../widgets/error_state.dart';
+import '../widgets/live_name.dart';
 import 'community_detail_screen.dart';
 
 /// Signed-in uid (or the demo uid) for community actions.
@@ -314,20 +315,27 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                     const SizedBox(width: 10),
                     CommunityUnreadBadge(communityId: c.id, uid: uid),
                   ],
-                  if (c.ownerName.isNotEmpty) ...[
-                    const SizedBox(width: 12),
-                    Icon(Icons.person_outline_rounded,
-                        size: 16, color: muted),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        c.ownerName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, color: muted),
-                      ),
-                    ),
-                  ],
+                  LiveName(
+                    uid: c.ownerId,
+                    fallback: c.ownerName,
+                    builder: (ownerName) => ownerName.isEmpty
+                        ? const SizedBox.shrink()
+                        : Row(mainAxisSize: MainAxisSize.min, children: [
+                            const SizedBox(width: 12),
+                            Icon(Icons.person_outline_rounded,
+                                size: 16, color: muted),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                ownerName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style:
+                                    TextStyle(fontSize: 12.5, color: muted),
+                              ),
+                            ),
+                          ]),
+                  ),
                 ],
               ),
             ],

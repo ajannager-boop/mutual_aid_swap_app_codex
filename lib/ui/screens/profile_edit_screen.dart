@@ -110,6 +110,11 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
               languages: _languages.toList(),
             ));
       }
+      // Drop any cached live-name resolution for this user so
+      // surfaces behind this screen re-resolve the new name.
+      ref.invalidate(displayNameProvider(DemoStore.instance.demoMode
+          ? DemoStore.demoUid
+          : currentFirebaseUid()));
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (_) {

@@ -13,6 +13,7 @@ import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/chat_bits.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/live_name.dart';
 import '../widgets/error_state.dart';
 import '../widgets/translatable_text.dart';
 import 'communities_screen.dart';
@@ -381,20 +382,31 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                                                       ],
                                                     ),
                                                   ),
-                                                if (!mine &&
-                                                    m.senderName.isNotEmpty)
-                                                  Padding(
-                                                    padding:
-                                                        const EdgeInsets.only(
-                                                            bottom: 3),
-                                                    child: Text(m.senderName,
-                                                        style: TextStyle(
-                                                            fontSize: 11,
-                                                            fontWeight:
-                                                                FontWeight.w800,
-                                                            color: AppColors
-                                                                .primaryOf(
-                                                                    context))),
+                                                if (!mine)
+                                                  LiveName(
+                                                    uid: m.senderId,
+                                                    fallback: m.senderName,
+                                                    builder: (senderName) =>
+                                                        senderName.isEmpty
+                                                            ? const SizedBox
+                                                                .shrink()
+                                                            : Padding(
+                                                                padding:
+                                                                    const EdgeInsets
+                                                                        .only(
+                                                                        bottom:
+                                                                            3),
+                                                                child: Text(
+                                                                    senderName,
+                                                                    style: TextStyle(
+                                                                        fontSize:
+                                                                            11,
+                                                                        fontWeight:
+                                                                            FontWeight
+                                                                                .w800,
+                                                                        color: AppColors.primaryOf(
+                                                                            context))),
+                                                              ),
                                                   ),
                                                 if (m.isPhoto)
                                                   ChatPhotoBubble(
@@ -541,9 +553,14 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                         color: AppColors.textOf(context)),
                     mutedColor: muted,
                   ),
-                if (m.senderName.isNotEmpty)
-                  Text(m.senderName,
-                      style: TextStyle(fontSize: 11.5, color: muted)),
+                LiveName(
+                  uid: m.senderId,
+                  fallback: m.senderName,
+                  builder: (senderName) => senderName.isEmpty
+                      ? const SizedBox.shrink()
+                      : Text(senderName,
+                          style: TextStyle(fontSize: 11.5, color: muted)),
+                ),
               ],
             ),
           ),

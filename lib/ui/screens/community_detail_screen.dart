@@ -20,6 +20,7 @@ import '../widgets/interest_flow.dart';
 import '../widgets/request_card.dart';
 import '../widgets/community_unread_badge.dart';
 import '../widgets/translatable_text.dart';
+import '../widgets/live_name.dart';
 import 'communities_screen.dart';
 import 'community_chat_screen.dart';
 import 'invite_screen.dart';
@@ -175,7 +176,11 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
         if (user != null && user.name.isNotEmpty) names[id] = user.name;
       } catch (_) {}
     }));
-    if (c.ownerName.isNotEmpty) names[c.ownerId] = c.ownerName;
+    // Live profile name wins; the denormalized ownerName is only
+    // a fallback (it goes stale when the owner renames).
+    if (c.ownerName.isNotEmpty) {
+      names.putIfAbsent(c.ownerId, () => c.ownerName);
+    }
     return names;
   }
 
@@ -359,18 +364,24 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
                         fontWeight: FontWeight.w700,
                         color: Colors.white),
                   ),
-                  if (c.ownerName.isNotEmpty) ...[
-                    const SizedBox(width: 14),
-                    Flexible(
-                      child: Text(
-                        '${l10n.communityOwner}: ${c.ownerName}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 13, color: Colors.white70),
-                      ),
-                    ),
-                  ],
+                  LiveName(
+                    uid: c.ownerId,
+                    fallback: c.ownerName,
+                    builder: (ownerName) => ownerName.isEmpty
+                        ? const SizedBox.shrink()
+                        : Flexible(
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 14),
+                              child: Text(
+                                '${l10n.communityOwner}: $ownerName',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 13, color: Colors.white70),
+                              ),
+                            ),
+                          ),
+                  ),
                 ],
               ),
               if (c.isApproval) ...[
@@ -749,24 +760,30 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
                   leading: CircleAvatar(
                     backgroundColor: AppColors.primary.withOpacity(
                         AppColors.isDark(context) ? 0.25 : 0.12),
-                    child: Text(
-                      (pending[i].name.isEmpty ? '?' : pending[i].name)
-                          .substring(0, 1)
-                          .toUpperCase(),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primaryOf(context),
+                    child: LiveName(
+                      uid: pending[i].uid,
+                      fallback: pending[i].name,
+                      builder: (name) => Text(
+                        (name.isEmpty ? '?' : name)
+                            .substring(0, 1)
+                            .toUpperCase(),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primaryOf(context),
+                        ),
                       ),
                     ),
                   ),
-                  title: Text(
-                    pending[i].name.isEmpty
-                        ? l10n.userFallback
-                        : pending[i].name,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textOf(context),
+                  title: LiveName(
+                    uid: pending[i].uid,
+                    fallback: pending[i].name,
+                    builder: (name) => Text(
+                      name.isEmpty ? l10n.userFallback : name,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textOf(context),
+                      ),
                     ),
                   ),
                   subtitle: Text(
@@ -1079,9 +1096,13 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
                       mutedColor: muted,
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      '${a.authorName} · ${a.createdAt.day}.${a.createdAt.month}.${a.createdAt.year}',
-                      style: TextStyle(fontSize: 11.5, color: muted),
+                    LiveName(
+                      uid: a.authorId,
+                      fallback: a.authorName,
+                      builder: (authorName) => Text(
+                        '$authorName · ${a.createdAt.day}.${a.createdAt.month}.${a.createdAt.year}',
+                        style: TextStyle(fontSize: 11.5, color: muted),
+                      ),
                     ),
                   ],
                 ),

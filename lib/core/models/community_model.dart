@@ -155,6 +155,17 @@ class CommunityAnnouncement {
     required this.createdAt,
   });
 
+  CommunityAnnouncement copyWith({String? authorName}) =>
+      CommunityAnnouncement(
+        id: id,
+        communityId: communityId,
+        authorId: authorId,
+        authorName: authorName ?? this.authorName,
+        title: title,
+        body: body,
+        createdAt: createdAt,
+      );
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'communityId': communityId,
@@ -231,6 +242,13 @@ class CommunityJoinRequest {
     this.status = 'pending',
     required this.createdAt,
   });
+
+  CommunityJoinRequest copyWith({String? name}) => CommunityJoinRequest(
+        uid: uid,
+        name: name ?? this.name,
+        status: status,
+        createdAt: createdAt,
+      );
 
   bool get isPending => status == 'pending';
   bool get isRejected => status == 'rejected';

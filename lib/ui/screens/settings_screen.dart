@@ -16,6 +16,7 @@ import 'invite_screen.dart';
 import 'moderation_screen.dart';
 import 'saved_searches_screen.dart';
 import '../widgets/install_sheet.dart';
+import '../widgets/live_name.dart';
 import '../widgets/translation_status_card.dart';
 import '../../core/install_prompt.dart';
 import 'profile_edit_screen.dart';
@@ -533,7 +534,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           (e) => ListTile(
                             contentPadding: EdgeInsets.zero,
                             leading: const Icon(Icons.person_off_outlined),
-                            title: Text(e.value),
+                            title: LiveNameText(uid: e.key, fallback: e.value),
                             trailing: TextButton(
                               onPressed: () async {
                                 await SafetyRepository().unblockUser(

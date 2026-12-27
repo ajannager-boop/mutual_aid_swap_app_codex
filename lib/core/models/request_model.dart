@@ -112,6 +112,11 @@ class RequestModel {
   bool get isOffer => kind == 'offer';
   bool get isGroup => groupActivity;
   bool get isUnlimited => capacity == 0;
+
+  /// "3/10" or "3/∞" — capacity 0 is the unlimited sentinel and
+  /// must never render as a literal 0 anywhere.
+  String get capacityCountLabel =>
+      '$acceptedCount/${isUnlimited ? '∞' : capacity}';
   int get acceptedCount => participants.where((p) => p != ownerId).length;
   bool get isFull => capacity > 0 && acceptedCount >= capacity;
   bool get isExpired => expiresAt.isBefore(DateTime.now());

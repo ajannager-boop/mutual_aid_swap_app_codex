@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../deleted_listings.dart';
 import '../demo/demo_store.dart';
 import '../metrics.dart';
 import '../models/application_model.dart';
@@ -328,6 +329,7 @@ class ModerationRepository {
   /// Removes a listing with its applications, chats and photo
   /// (moderation cascade; admin rules allow deleting all of it).
   Future<void> deleteListing(String listingId) async {
+    DeletedListings.mark(listingId);
     if (_demo) {
       DemoStore.instance.deleteRequest(listingId);
       return;
