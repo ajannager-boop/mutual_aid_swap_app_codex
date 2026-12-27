@@ -37,8 +37,8 @@ reviews or feature batches. Newest first.
   apply — the listing never fills and nobody is waitlisted.
   Completing one person does not close it. Rules cap participants
   at 500 accepted as a document-size guard.
-- **Wording.** Turkish UI/docs no longer use "sunmak/sunma"
-  (it connotes "kendini sunmak"); offers are "teklif etmek /
+- **Wording.** Turkish UI/docs no longer use the old offer verb
+  (it connotes offering oneself); offers are "teklif etmek /
   paylaşmak / yardım teklifleri" ("Teklif edebilirim",
   "Tekliflerim", "Teklif eden").
 - **Auto-republish wording.** The recurring toggle said "repeat
