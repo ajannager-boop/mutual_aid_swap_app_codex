@@ -439,7 +439,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountBody =>
-      'Your account, profile, listings, applications and your sent messages will be permanently deleted. Ratings other people gave you may remain without your profile. This cannot be undone.';
+      'Your account, profile, listings, applications and your sent messages will be permanently deleted. Communities you own pass to the longest-standing moderator or member (or are deleted if you are their only member). Ratings other people gave you may remain without your profile. This cannot be undone.';
 
   @override
   String get deleteMyAccount => 'Delete my account';
@@ -1349,6 +1349,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fullBadge => 'Full';
 
   @override
+  String get capacityUnlimited => 'Unlimited';
+
+  @override
+  String get unlimitedBadge => '∞ Unlimited';
+
+  @override
+  String get capacityUnlimitedHint =>
+      'Everyone interested can be selected and chat with you one-to-one, with no 5-chat limit. The listing never fills up and nobody goes to a waitlist.';
+
+  @override
   String get chatLimitReached =>
       'You already have 5 open chats for this listing. Select or close one first.';
 
@@ -1462,7 +1472,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noFavoritesHint => 'Tap the heart on a listing to save it here.';
 
   @override
-  String get repeatWeekly => 'Repeat weekly';
+  String get repeatWeekly => 'Republish automatically when it expires';
 
   @override
   String get repeatWeeklyHint =>
@@ -2463,6 +2473,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String selectConfirmUnlimited(String name) {
+    return 'Select $name? This offer has unlimited spots, so nobody else moves to a waitlist.';
+  }
+
+  @override
   String get listingVisibility => 'Who can see this listing?';
 
   @override
@@ -2665,4 +2680,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get removeMemberConfirm =>
       'Remove this member? Their listings leave the community too: public ones stay in the general feed without the tag, community-only ones are closed, and the owner is notified.';
+
+  @override
+  String get notifCommunityOwnershipTransferredTitle =>
+      'You now own a community';
+
+  @override
+  String notifCommunityOwnershipTransferredBody(String title) {
+    return 'The owner of \"$title\" deleted their account, so ownership passed to you as the longest-standing moderator or member. The community, its chat and its invite link keep working.';
+  }
+
+  @override
+  String get notifCommunityOwnerChangedTitle => 'Community owner changed';
+
+  @override
+  String notifCommunityOwnerChangedBody(String title) {
+    return 'The owner of \"$title\" deleted their account. Ownership passed to the longest-standing moderator or member; the community keeps working as before.';
+  }
 }

@@ -34,11 +34,11 @@ class AppLocalizationsTr extends AppLocalizations {
       'İhtiyacını kısaca anlat, kategorisini seç ve paylaş. Mahallendeki insanlar seni görsün.';
 
   @override
-  String get onboarding2Title => 'Sun, eşleş, yardımlaş';
+  String get onboarding2Title => 'Paylaş, eşleş, yardımlaş';
 
   @override
   String get onboarding2Body =>
-      'Sunabileceğin şeyi paylaş ve isteklere ilgi göster. Kiminle sohbet edeceğini sahibi seçer, sonra ayrıntıları birlikte netleştirirsiniz.';
+      'Paylaşabileceğin şeyi teklif et ve isteklere ilgi göster. Kiminle sohbet edeceğini sahibi seçer, sonra ayrıntıları birlikte netleştirirsiniz.';
 
   @override
   String get onboarding3Title => 'İyilik döngüsü başlasın';
@@ -406,7 +406,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get nearbyRequestsHint =>
-      'Çevrendeki istekler ve sunulanlar. Pinler tam adresi değil, yaklaşık bölgeyi gösterir.';
+      'Çevrendeki istekler ve yardım teklifleri. Pinler tam adresi değil, yaklaşık bölgeyi gösterir.';
 
   @override
   String get connectionsSubtitle => 'İlgilendiğin istekler ve durumları';
@@ -438,7 +438,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get deleteAccountBody =>
-      'Hesabın, profilin, ilanların, başvuruların ve gönderdiğin mesajlar kalıcı olarak silinecek. Başkalarının sana verdiği puanlar profilin olmadan kalabilir. Bu geri alınamaz.';
+      'Hesabın, profilin, ilanların, başvuruların ve gönderdiğin mesajlar kalıcı olarak silinecek. Sahibi olduğun topluluklar en eski moderatöre/üyeye geçer (tek üye sensen silinir). Başkalarının sana verdiği puanlar profilin olmadan kalabilir. Bu geri alınamaz.';
 
   @override
   String get deleteMyAccount => 'Hesabımı Sil';
@@ -471,7 +471,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'Elver — Bir el de sen ver\n\nKomşular arası yardımlaşma platformu. Yardım iste, sunabileceğin şeyi paylaş; iyilik paylaştıkça çoğalsın.';
+      'Elver — Bir el de sen ver\n\nKomşular arası yardımlaşma platformu. Yardım iste, paylaşabileceğin şeyi teklif et; iyilik paylaştıkça çoğalsın.';
 
   @override
   String durationDays(int count) {
@@ -488,7 +488,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get kindRequest => 'Yardım istiyorum';
 
   @override
-  String get kindOffer => 'Sunabilirim';
+  String get kindOffer => 'Teklif edebilirim';
 
   @override
   String get badgeRequest => 'İstek';
@@ -512,7 +512,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get iAmInterested => 'İlgileniyorum';
 
   @override
-  String get offeredBy => 'Sunan';
+  String get offeredBy => 'Teklif eden';
 
   @override
   String get matchesYourSkills => 'Becerilerinle eşleşiyor';
@@ -788,7 +788,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get myOffersTab => 'Sunduklarım';
+  String get myOffersTab => 'Tekliflerim';
 
   @override
   String get myRequestsTab => 'Taleplerim';
@@ -1351,6 +1351,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get fullBadge => 'Doldu';
 
   @override
+  String get capacityUnlimited => 'Sınırsız';
+
+  @override
+  String get unlimitedBadge => '∞ Sınırsız';
+
+  @override
+  String get capacityUnlimitedHint =>
+      'İlgilenen herkes seçilebilir ve seninle bire bir sohbet edebilir; 5 sohbet sınırı yok. İlan hiç dolmaz, kimse bekleme listesine girmez.';
+
+  @override
   String get chatLimitReached =>
       'Bu ilan için zaten 5 açık sohbetin var. Önce birini seç veya kapat.';
 
@@ -1466,7 +1476,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noFavoritesHint => 'Bir ilandaki kalbe dokun, burada saklansın.';
 
   @override
-  String get repeatWeekly => 'Her hafta tekrarla';
+  String get repeatWeekly => 'Süresi dolunca otomatik yeniden yayınla';
 
   @override
   String get repeatWeeklyHint =>
@@ -1921,7 +1931,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get inviteMessage =>
-      'Elver\'e katıl — bir el de sen ver. Yardım iste, yapabildiğini sun, komşularınla tanış.';
+      'Elver\'e katıl — bir el de sen ver. Yardım iste, yardım teklif et, komşularınla tanış.';
 
   @override
   String get inviteCopyLink => 'Davet bağlantısını kopyala';
@@ -2466,6 +2476,11 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String selectConfirmUnlimited(String name) {
+    return '$name seçilsin mi? Bu teklifin yeri sınırsız, kimse bekleme listesine girmez.';
+  }
+
+  @override
   String get listingVisibility => 'Bu ilanı kimler görebilir?';
 
   @override
@@ -2667,4 +2682,21 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get removeMemberConfirm =>
       'Bu üye çıkarılsın mı? İlanları da topluluktan çıkar: herkese açık olanlar etiketsiz genel akışta kalır, sadece topluluğa açık olanlar kapatılır ve sahibine bildirim gider.';
+
+  @override
+  String get notifCommunityOwnershipTransferredTitle =>
+      'Artık bir topluluğun sahibisin';
+
+  @override
+  String notifCommunityOwnershipTransferredBody(String title) {
+    return '\"$title\" topluluğunun sahibi hesabını sildi; sahiplik en eski moderatör/üye olarak sana geçti. Topluluk, sohbeti ve davet bağlantısı çalışmaya devam ediyor.';
+  }
+
+  @override
+  String get notifCommunityOwnerChangedTitle => 'Topluluk sahibi değişti';
+
+  @override
+  String notifCommunityOwnerChangedBody(String title) {
+    return '\"$title\" topluluğunun sahibi hesabını sildi. Sahiplik en eski moderatöre/üyeye geçti; topluluk eskisi gibi çalışmaya devam ediyor.';
+  }
 }

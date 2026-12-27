@@ -5,6 +5,14 @@ abstract class ApplicationRepository {
   /// Scoped queries are required: Firestore rules only allow party reads,
   /// so an unscoped collection query would be denied outright.
   Stream<List<ApplicationModel>> watchApplications(String uid);
+
+  /// Cursor pagination over the two party queries (see
+  /// pagination.dart): [watchApplications] streams the live first
+  /// page per side, [loadMoreApplications] fetches older pages
+  /// into the same stream.
+  bool get hasMoreApplications;
+  Future<void> loadMoreApplications(String uid);
+  void refreshApplications();
   /// True when a new/reopened interest was recorded (notify owner);
   /// false when an active interest already existed (no duplicate).
   Future<bool> apply({

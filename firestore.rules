@@ -399,6 +399,33 @@ service cloud.firestore {
               && appData().applicantId == userId
               && appData().requestId == d.listingId
               && appData().status == 'not_selected')
+            // Applicant ended their own interest after the listing
+            // expired/closed (expiry sweep): self-notice, pinned
+            // deterministic id shared with the owner flow so the
+            // applicant is told exactly once whoever ends it.
+            || (d.type == 'listing_closed'
+              && userId == actor
+              && appData().applicantId == actor
+              && appData().requestId == d.listingId
+              && appData().status == 'not_selected'
+              && (listingData().status in ['expired', 'closed']
+                  || listingData().get('expiresAtTs', request.time)
+                       < request.time)
+              && notificationId.matches(
+                   'closed_' + d.applicationId + '_[0-9]+'))
+            // Expiry notice to the listing owner, sent by whoever
+            // swept the listing (or the owner themselves). The
+            // deterministic id is pinned in rules so the notice
+            // cannot be re-sent under random ids; the listing must
+            // really be expired.
+            || (d.type == 'listing_expired'
+              && d.applicationId == ''
+              && listingData().ownerId == userId
+              && listingData().status == 'expired'
+              && (!listingData().keys().hasAny(['expiresAtTs'])
+                  || listingData().expiresAtTs < request.time)
+              && notificationId.matches(
+                   'exp_' + d.listingId + '_[0-9]+'))
             // Admin warning: only an allowlisted moderator can
             // send one; the matching users/{uid}/warnings record
             // is written in the same batch by the app.
@@ -409,7 +436,7 @@ service cloud.firestore {
             // Self-generated notices: own listing expiry/republish
             // (no server scheduler).
             || (userId == actor
-              && ((d.type in ['listing_expired', 'listing_republished']
+              && ((d.type == 'listing_republished'
                     && listingData().ownerId == actor)
                   // Saved-search alert: generated on app open for
                   // a real listing that is not the user's own.
@@ -451,6 +478,19 @@ service cloud.firestore {
                        in communityDoc(d.listingId).get('moderatorIds', []))
               && !(userId
                      in communityDoc(d.listingId).get('memberIds', [])))
+            // Ownership succession (owner deleting their account):
+            // sent by the still-current owner to members before
+            // the transfer write, deterministic id pinned so each
+            // member is told once. Successor and other members
+            // get different types (see notification_model.dart).
+            || (d.type in ['community_ownership_transferred',
+                           'community_owner_changed']
+              && d.applicationId == ''
+              && userId != actor
+              && communityDoc(d.listingId).ownerId == actor
+              && userId in communityDoc(d.listingId).get('memberIds', [])
+              && notificationId
+                   == d.type + '_' + d.listingId + '_' + actor)
             || (d.type == 'community_join_rejected'
               && d.applicationId == ''
               && actor in communityDoc(d.listingId).get('memberIds', [])
@@ -548,14 +588,19 @@ service cloud.firestore {
                  'createdAtTs', 'expiresAt', 'capacity',
                  'participants', 'hasPhoto', 'photoCount',
                  'repeatWeekly', 'repeatDays',
-                 'communityId', 'communityName', 'visibility'])
+                 'communityId', 'communityName', 'visibility',
+                 'expiresAtTs'])
           && isBoundedString(data.get('ownerName', ''), 80)
           && data.get('kind', 'request') in ['request', 'offer']
           && isValidCategory(data.get('offerCategory', 'other'))
           && isBoundedString(data.get('subcategory', ''), 40)
           && data.get('capacity', 1) is int
-          && data.get('capacity', 1) >= 1
-          && data.get('capacity', 1) <= 50
+          // capacity 0 = unlimited, offers only (e.g. lending a
+          // ladder); requests/groups are 1..50.
+          && ((data.get('capacity', 1) >= 1
+               && data.get('capacity', 1) <= 50)
+              || (data.get('capacity', 1) == 0
+                  && data.get('kind', 'request') == 'offer'))
           && data.get('repeatWeekly', false) is bool
           && data.get('repeatDays', 0) is int
           && data.get('repeatDays', 0) >= 0
@@ -576,7 +621,7 @@ service cloud.firestore {
           && data.get('photoCount', 0) >= 0
           && data.get('photoCount', 0) <= 4
           && data.get('participants', []) is list
-          && data.get('participants', []).size() <= 51
+          && data.get('participants', []).size() <= 501
           && isApproxCoord(data.get('latitude', null), 90)
           && isApproxCoord(data.get('longitude', null), 180)
           && isBoundedString(data.get('communityId', ''), 200)
@@ -584,7 +629,14 @@ service cloud.firestore {
           && data.get('visibility', 'public') in ['public', 'community']
           // Community-only needs a community to gate on.
           && (data.get('visibility', 'public') != 'community'
-              || data.get('communityId', '').size() > 0);
+              || data.get('communityId', '').size() > 0)
+          // Expiry instant as a real timestamp (the ISO string
+          // expiresAt is display/order only and timezone-naive).
+          // The expiry sweep compares this against request.time;
+          // legacy documents without it are owner-swept only
+          // until the owner's client backfills it.
+          && (data.get('expiresAtTs', null) == null
+              || data.expiresAtTs is timestamp);
       }
       // A listing may be posted into a community only by a member,
       // and the denormalized name must be the community's real name.
@@ -667,7 +719,11 @@ service cloud.firestore {
           && (!request.resource.data.diff(resource.data)
                  .affectedKeys().hasAny(['participants'])
               || (request.resource.data.get('participants', []).size()
-                    <= request.resource.data.get('capacity', 1) + 1
+                    // Unlimited offers (capacity 0) are capped only
+                    // by the document-size guard of 500 accepted.
+                    <= (request.resource.data.get('capacity', 1) == 0
+                        ? 501
+                        : request.resource.data.get('capacity', 1) + 1)
                   && resource.data.ownerId
                      in request.resource.data.get('participants', [])
                   && (addedParticipants().size() == 0
@@ -715,6 +771,22 @@ service cloud.firestore {
               || (!listingIsCommunityOnly(resource.data)
                   && request.resource.data.status
                        == resource.data.status)))
+        // Expiry sweep: any signed-in user who encounters an
+        // expired listing flips it open -> expired. Status is the
+        // only field that may change, the stored expiry instant
+        // must have passed, and weekly-recurring listings are
+        // exempt (only the owner republishes those, so a stranger
+        // cannot kill a recurring offer). No server scheduler
+        // exists on the Spark plan; a listing nobody views stays
+        // open in storage but hidden by the client date filter.
+        || (!isBanned()
+          && request.resource.data.diff(resource.data)
+               .affectedKeys().hasOnly(['status'])
+          && resource.data.status == 'open'
+          && request.resource.data.status == 'expired'
+          && resource.data.get('repeatWeekly', false) == false
+          && resource.data.keys().hasAny(['expiresAtTs'])
+          && resource.data.expiresAtTs < request.time)
         // Moderation photo removal also clears the photo flags.
         || (isAdmin()
           && request.resource.data.diff(resource.data)
@@ -950,6 +1022,22 @@ service cloud.firestore {
             ))
         );
       allow delete: if isParty() || isAdmin() || resource == null;
+      // Applicant ends their own open interest when the listing
+      // has expired (swept by anyone) or closed without the owner
+      // ending it. A third-party sweeper cannot enumerate or
+      // touch other people's applications (that would leak
+      // applicant ids/intros), so applicants close their own on
+      // next open; status is the only field that may change.
+      allow update: if isSignedIn() && resource != null
+        && resource.data.applicantId == request.auth.uid
+        && request.resource.data.diff(resource.data)
+             .affectedKeys().hasOnly(['status'])
+        && resource.data.status in ['pending', 'chatting', 'waitlisted']
+        && request.resource.data.status == 'not_selected'
+        && (get(/databases/$(database)/documents/requests/$(resource.data.requestId)).data.status
+              in ['expired', 'closed']
+            || get(/databases/$(database)/documents/requests/$(resource.data.requestId)).data.get('expiresAtTs', request.time)
+              < request.time);
     }
 
     // Chat thread for one connection: only its two parties
@@ -1380,12 +1468,13 @@ service cloud.firestore {
         && request.resource.data.memberIds == [request.auth.uid]
         && request.resource.data.get('moderatorIds', []) == []
         && request.resource.data.createdAtTs == request.time;
-      allow update: if isSignedIn() && !isBanned()
+      allow update: if isSignedIn()
         && validCommunity(request.resource.data)
-        && request.resource.data.ownerId == resource.data.ownerId
         && request.resource.data.get('createdAtTs', null)
              == resource.data.get('createdAtTs', null)
-        && (
+        && ((!isBanned()
+          && request.resource.data.ownerId == resource.data.ownerId
+          && (
           // Owner manage: profile fields, joinMode + moderators
           // (moderators must be members), member removal, and
           // approving one pending join request (adding exactly
@@ -1444,6 +1533,41 @@ service cloud.firestore {
               && request.resource.data.get('memberIds', []).toSet()
                    .difference(resource.data.get('memberIds', []).toSet())
                    .size() == 0)
+          ))
+          // Ownership succession: the current owner hands the
+          // community to an existing member and leaves in the
+          // same write (account-deletion path; also the only way
+          // an owner can leave without deleting the community).
+          // Nothing else may change: name, area, description,
+          // join mode, invite code, chat, announcements and
+          // pending join requests all survive. Allowed while
+          // banned so account deletion can always hand over.
+          || (resource.data.ownerId == request.auth.uid
+            && request.resource.data.diff(resource.data)
+                 .affectedKeys()
+                 .hasOnly(['ownerId', 'ownerName', 'memberIds',
+                           'moderatorIds'])
+            && request.resource.data.ownerId != request.auth.uid
+            && request.resource.data.ownerId
+                 in resource.data.get('memberIds', [])
+            && request.resource.data.ownerId
+                 in request.resource.data.get('memberIds', [])
+            && !(request.auth.uid
+                   in request.resource.data.get('memberIds', []))
+            && !(request.auth.uid
+                   in request.resource.data.get('moderatorIds', []))
+            && addedMembers().size() == 0
+            && removedMembers().removeAll([request.auth.uid]).size() == 0
+            && request.resource.data.get('moderatorIds', []).toSet()
+                 .difference(
+                   resource.data.get('moderatorIds', []).toSet())
+                 .size() == 0
+            && resource.data.get('moderatorIds', []).toSet()
+                 .difference(
+                   request.resource.data.get('moderatorIds', []).toSet())
+                 .difference([request.auth.uid,
+                              request.resource.data.ownerId].toSet())
+                 .size() == 0)
         );
       allow delete: if isSignedIn()
         && (resource == null

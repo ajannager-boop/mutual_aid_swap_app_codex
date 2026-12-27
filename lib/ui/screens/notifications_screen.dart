@@ -203,6 +203,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           body: l10n.notifCommunityListingRemovedBody(_titleOf(n)),
           icon: Icons.group_off_rounded,
         ),
+      NotificationType.communityOwnershipTransferred => (
+          title: l10n.notifCommunityOwnershipTransferredTitle,
+          body: l10n.notifCommunityOwnershipTransferredBody(_titleOf(n)),
+          icon: Icons.groups_rounded,
+        ),
+      NotificationType.communityOwnerChanged => (
+          title: l10n.notifCommunityOwnerChangedTitle,
+          body: l10n.notifCommunityOwnerChangedBody(_titleOf(n)),
+          icon: Icons.groups_rounded,
+        ),
       _ => (
           // Legacy free-text rows can carry empty title/body;
           // never render a blank card.
@@ -225,7 +235,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (n.type == NotificationType.communityJoinRequest ||
         n.type == NotificationType.communityJoinApproved ||
         n.type == NotificationType.communityJoinRejected ||
-        n.type == NotificationType.communityListingRemoved) {
+        n.type == NotificationType.communityListingRemoved ||
+        n.type == NotificationType.communityOwnershipTransferred ||
+        n.type == NotificationType.communityOwnerChanged) {
       if (n.listingId.isNotEmpty) {
         Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => CommunityDetailScreen(communityId: n.listingId),

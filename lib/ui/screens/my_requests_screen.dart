@@ -280,13 +280,16 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   }
 
   /// Owner starts a 1:1 chat with an interested person before
-  /// selecting. Capped at 5 open chats per listing.
+  /// selecting. Capped at 5 open chats per listing — except
+  /// unlimited offers, where everyone may be chatted with and
+  /// selected (that is the point of lending to many neighbours).
   Future<void> _startChat(ApplicationModel a) async {
     final l10n = AppLocalizations.of(context)!;
     final chatting = _apps
         .where((x) => x.requestId == a.requestId && x.status == ApplicationStatus.chatting)
         .length;
-    if (chatting >= 5) {
+    final listing0 = _listingOf(a);
+    if (chatting >= 5 && !(listing0?.isUnlimited ?? false)) {
       _snack(l10n.chatLimitReached);
       return;
     }
@@ -325,7 +328,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     final active = _apps
         .where((x) => x.requestId == listing.id && x.status == ApplicationStatus.active)
         .length;
-    if (active >= listing.capacity) {
+    if (listing.capacity > 0 && active >= listing.capacity) {
       _snack(l10n.groupFull);
       return;
     }
@@ -334,7 +337,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       await _notifyApp(a, NotificationType.applicationAccepted);
     });
     if (!selected) return;
-    if (active + 1 >= listing.capacity) {
+    if (listing.capacity > 0 && active + 1 >= listing.capacity) {
       final others = _apps.where((x) =>
           x.requestId == listing.id &&
           x.id != a.id &&
@@ -515,7 +518,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                               ? byRank
                               : b.createdAt.compareTo(a.createdAt);
                         });
-                      final listingFull =
+                      final listingFull = r.capacity > 0 &&
                           incoming.where((a) => a.status == ApplicationStatus.active).length >=
                               r.capacity;
                       final effectiveStatus =

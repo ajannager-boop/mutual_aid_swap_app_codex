@@ -121,10 +121,12 @@ class NotificationRepositoryImpl implements NotificationRepository {
   }) async {
     if (recipientId.isEmpty) return;
     // Self-notifications are blocked except the system-style
-    // notices the owner generates for themselves (expiry, event
-    // reminder, weekly republish).
+    // notices a user generates for themselves (own listing
+    // expiry/republish, own interest ended by an expiry sweep).
+    // Rules verify each against live state.
     if (recipientId == actorId &&
         type != 'listing_expired' &&
+        type != 'listing_closed' &&
         type != 'event_reminder' &&
         type != 'listing_republished') {
       return;
@@ -156,7 +158,14 @@ class NotificationRepositoryImpl implements NotificationRepository {
               day: DateTime.now(),
             );
       final doc = _inbox(recipientId).doc(key);
-      if (kFreshNotificationTypes.contains(type)) {
+      // Fresh-replace lifecycle notices so repeat events surface
+      // unread again — except listing_closed with an explicit
+      // dedupe key: that is the expiry notice, exactly-once by
+      // design, and refreshing it would re-notify on every open.
+      // (Manual close uses the default per-day key and stays
+      // fresh.)
+      if (kFreshNotificationTypes.contains(type) &&
+          !(type == 'listing_closed' && dedupeKey != null)) {
         // Rules let the actor retract a notice they sent; deleting
         // first turns the repeat event into a fresh create (new
         // createdAt, unread) instead of a denied update. A missing

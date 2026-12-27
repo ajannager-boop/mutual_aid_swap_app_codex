@@ -88,8 +88,11 @@ class ListingDraft {
         category: str('category'),
         subcategory: str('subcategory'),
         kind: str('kind') == 'offer' ? 'offer' : 'request',
+        // 0 = unlimited offer sentinel, kept as-is.
         capacity: (map['capacity'] is num)
-            ? (map['capacity'] as num).toInt().clamp(1, 20)
+            ? ((map['capacity'] as num).toInt() == 0
+                ? 0
+                : (map['capacity'] as num).toInt().clamp(1, 20))
             : 1,
         validDays: (map['validDays'] is num)
             ? (map['validDays'] as num).toInt()

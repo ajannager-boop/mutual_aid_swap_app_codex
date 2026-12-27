@@ -441,7 +441,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get deleteAccountBody =>
-      'Je account, profiel, advertenties, aanmeldingen en je verzonden berichten worden permanent verwijderd. Beoordelingen die anderen je gaven kunnen zonder je profiel blijven bestaan. Dit kan niet ongedaan worden gemaakt.';
+      'Je account, profiel, advertenties, aanvragen en je verzonden berichten worden permanent verwijderd. Gemeenschappen waarvan je eigenaar bent gaan over naar de langstzittende moderator of het langstzittende lid (of worden verwijderd als je het enige lid bent). Beoordelingen die anderen je gaven kunnen zonder je profiel blijven bestaan. Dit kan niet ongedaan worden gemaakt.';
 
   @override
   String get deleteMyAccount => 'Mijn account verwijderen';
@@ -1357,6 +1357,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get fullBadge => 'Vol';
 
   @override
+  String get capacityUnlimited => 'Onbeperkt';
+
+  @override
+  String get unlimitedBadge => '∞ Onbeperkt';
+
+  @override
+  String get capacityUnlimitedHint =>
+      'Iedereen die interesse heeft kan worden gekozen en één-op-één met je chatten, zonder limiet van 5 chats. De advertentie raakt nooit vol en niemand komt op een wachtlijst.';
+
+  @override
   String get chatLimitReached =>
       'Je hebt al 5 open chats voor deze advertentie. Selecteer of sluit er eerst een.';
 
@@ -1475,7 +1485,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Tik op het hart bij een advertentie om die hier te bewaren.';
 
   @override
-  String get repeatWeekly => 'Wekelijks herhalen';
+  String get repeatWeekly => 'Automatisch opnieuw plaatsen bij afloop';
 
   @override
   String get repeatWeeklyHint =>
@@ -2482,6 +2492,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String selectConfirmUnlimited(String name) {
+    return '$name kiezen? Dit aanbod heeft onbeperkt plekken, dus niemand komt op een wachtlijst.';
+  }
+
+  @override
   String get listingVisibility => 'Wie kan deze advertentie zien?';
 
   @override
@@ -2684,4 +2699,22 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get removeMemberConfirm =>
       'Dit lid verwijderen? Hun advertenties verlaten de gemeenschap ook: openbare blijven zonder label in de algemene feed, advertenties alleen voor de gemeenschap worden gesloten en de eigenaar krijgt een melding.';
+
+  @override
+  String get notifCommunityOwnershipTransferredTitle =>
+      'Je bent nu eigenaar van een gemeenschap';
+
+  @override
+  String notifCommunityOwnershipTransferredBody(String title) {
+    return 'De eigenaar van \"$title\" heeft hun account verwijderd, dus het eigenaarschap is naar jou overgegaan als langstzittende moderator of lid. De gemeenschap, de chat en de uitnodigingslink blijven werken.';
+  }
+
+  @override
+  String get notifCommunityOwnerChangedTitle =>
+      'Eigenaar van gemeenschap gewijzigd';
+
+  @override
+  String notifCommunityOwnerChangedBody(String title) {
+    return 'De eigenaar van \"$title\" heeft hun account verwijderd. Het eigenaarschap is overgegaan naar de langstzittende moderator of het langstzittende lid; de gemeenschap blijft werken zoals voorheen.';
+  }
 }

@@ -218,7 +218,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                 children: [
                   Row(
                     children: [
-                      Container(
+                      Flexible(
+                        child: Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
@@ -227,12 +228,15 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                         ),
                         child: Text(
                           localizedCategory(context, request.offerCategory),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: AppColors.isDark(context)
                                   ? Color.lerp(style.color, Colors.white, 0.45)
                                   : style.color),
+                        ),
                         ),
                       ),
                       const Spacer(),
@@ -415,6 +419,17 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                             muted,
                           ),
                         ],
+                        if (request.isUnlimited) ...[
+                          Divider(
+                              height: 26, color: AppColors.borderOf(context)),
+                          _infoRow(
+                            Icons.all_inclusive_rounded,
+                            l10n.capacityUnlimited,
+                            l10n.unlimitedBadge,
+                            text,
+                            muted,
+                          ),
+                        ],
                         if (request.locationLabel.isNotEmpty) ...[
                           Divider(
                               height: 26, color: AppColors.borderOf(context)),
@@ -575,8 +590,10 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
           child: Text(label, style: TextStyle(fontSize: 13, color: muted)),
         ),
         const SizedBox(width: 12),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 200),
+        // Flexible, not a fixed 200px box: label + value + icon
+        // overflowed narrow screens (27-64px in widget tests),
+        // which in debug paints the row as an error.
+        Flexible(
           child: Text(
             value,
             textAlign: TextAlign.end,

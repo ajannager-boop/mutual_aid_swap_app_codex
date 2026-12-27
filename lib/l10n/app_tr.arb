@@ -8,8 +8,8 @@
   "commonOk": "Tamam",
   "onboarding1Title": "Yardım istemek çok kolay",
   "onboarding1Body": "İhtiyacını kısaca anlat, kategorisini seç ve paylaş. Mahallendeki insanlar seni görsün.",
-  "onboarding2Title": "Sun, eşleş, yardımlaş",
-  "onboarding2Body": "Sunabileceğin şeyi paylaş ve isteklere ilgi göster. Kiminle sohbet edeceğini sahibi seçer, sonra ayrıntıları birlikte netleştirirsiniz.",
+  "onboarding2Title": "Paylaş, eşleş, yardımlaş",
+  "onboarding2Body": "Paylaşabileceğin şeyi teklif et ve isteklere ilgi göster. Kiminle sohbet edeceğini sahibi seçer, sonra ayrıntıları birlikte netleştirirsiniz.",
   "onboarding3Title": "İyilik döngüsü başlasın",
   "onboarding3Body": "Yardım ettikçe güven kazan, topluluğun değerli bir parçası ol.",
   "loginWelcome": "Tekrar hoş geldin",
@@ -176,7 +176,7 @@
   "sortNewest": "En yeni",
   "sortEndingSoon": "Süresi yakın",
   "nearbyRequests": "Yakındaki İstekler",
-  "nearbyRequestsHint": "Çevrendeki istekler ve sunulanlar. Pinler tam adresi değil, yaklaşık bölgeyi gösterir.",
+  "nearbyRequestsHint": "Çevrendeki istekler ve yardım teklifleri. Pinler tam adresi değil, yaklaşık bölgeyi gösterir.",
   "connectionsSubtitle": "İlgilendiğin istekler ve durumları",
   "noConnectionsYet": "Henüz bağlantı yok",
   "noConnectionsHint": "Bir isteğe \"Yardım edebilirim\" deyince burada görünür.",
@@ -186,7 +186,7 @@
   "statRating": "Puan",
   "logOut": "Çıkış Yap",
   "deleteAccountTitle": "Hesabı sil?",
-  "deleteAccountBody": "Hesabın, profilin, ilanların, başvuruların ve gönderdiğin mesajlar kalıcı olarak silinecek. Başkalarının sana verdiği puanlar profilin olmadan kalabilir. Bu geri alınamaz.",
+  "deleteAccountBody": "Hesabın, profilin, ilanların, başvuruların ve gönderdiğin mesajlar kalıcı olarak silinecek. Sahibi olduğun topluluklar en eski moderatöre/üyeye geçer (tek üye sensen silinir). Başkalarının sana verdiği puanlar profilin olmadan kalabilir. Bu geri alınamaz.",
   "deleteMyAccount": "Hesabımı Sil",
   "cannotBeUndone": "Bu işlem geri alınamaz",
   "privacyPolicy": "Gizlilik Politikası",
@@ -196,7 +196,7 @@
   "helpFaqSubtitle": "Sıkça sorulan sorular",
   "helpFaqBody": "• Nasıl ilan oluştururum? Ana sayfadaki “Yeni ilan”ı kullan.\n• “Yardım edebilirim” ne yapar? İlginı (isteğe bağlı tanıtımla) gönderir. Sahibi birkaç kişiyle sohbet edip yeri kimin alacağını seçer — durumu Bağlantılar'dan takip et.\n• Grup dolu mu? Bekleme listesine katılmak sıranı korur; yer açılırsa sahibi seninle iletişime geçebilir.\n• Yardımı nasıl tamamlarım? Sohbette tamamla düğmesine dokun; puan vermek isteğe bağlıdır.\n• Konumum neden yaklaşık? Yalnızca mahalle bölgen herkese açıktır. Kesin adresi yalnızca istersen sohbette paylaş.\n• Demo modu nedir? Yalnızca cihazındaki örnek veriler; gerçekten bağlanmak için hesap oluştur.",
   "aboutApp": "Uygulama Hakkında",
-  "aboutBody": "Elver — Bir el de sen ver\n\nKomşular arası yardımlaşma platformu. Yardım iste, sunabileceğin şeyi paylaş; iyilik paylaştıkça çoğalsın.",
+  "aboutBody": "Elver — Bir el de sen ver\n\nKomşular arası yardımlaşma platformu. Yardım iste, paylaşabileceğin şeyi teklif et; iyilik paylaştıkça çoğalsın.",
   "durationDays": "{count, plural, =1{1 gün} other{{count} gün}}",
   "@durationDays": {
     "placeholders": {
@@ -206,7 +206,7 @@
     }
   },
   "kindRequest": "Yardım istiyorum",
-  "kindOffer": "Sunabilirim",
+  "kindOffer": "Teklif edebilirim",
   "badgeRequest": "İstek",
   "badgeOffer": "Teklif",
   "filterRequests": "İstekler",
@@ -214,7 +214,7 @@
   "newOfferTitle": "Teklif Oluştur",
   "editListingTitle": "İlanı Düzenle",
   "iAmInterested": "İlgileniyorum",
-  "offeredBy": "Sunan",
+  "offeredBy": "Teklif eden",
   "matchesYourSkills": "Becerilerinle eşleşiyor",
   "matchesYourRequest": "İsteğinle eşleşiyor",
   "report": "Şikayet et",
@@ -301,7 +301,7 @@
   "listingsWithinKm": "{km} km içinde {count} ilan",
   "republish": "Tekrar yayınla",
   "incomingInterests": "Gelen ilgiler ({count})",
-  "myOffersTab": "Sunduklarım",
+  "myOffersTab": "Tekliflerim",
   "myRequestsTab": "Taleplerim",
   "activeTab": "Aktif",
   "notifListingExpiredTitle": "İlanın süresi doldu",
@@ -535,6 +535,9 @@
   "capacityOfferLabel": "Kaç kişi katılabilir / kaç kişiye yardım edebilirsin?",
   "capacityHint": "Önce 5 kişiye kadar ilgilenenle konuşup sonra seçebilirsin. İlan yerler dolana kadar açık kalır; diğerleri ancak o zaman bekleme listesine girer.",
   "fullBadge": "Doldu",
+  "capacityUnlimited": "Sınırsız",
+  "unlimitedBadge": "∞ Sınırsız",
+  "capacityUnlimitedHint": "İlgilenen herkes seçilebilir ve seninle bire bir sohbet edebilir; 5 sohbet sınırı yok. İlan hiç dolmaz, kimse bekleme listesine girmez.",
   "chatLimitReached": "Bu ilan için zaten 5 açık sohbetin var. Önce birini seç veya kapat.",
   "chatClosedNote": "Bu görüşme kapandı.",
   "whoCameTitle": "Gerçekten kimler geldi?",
@@ -603,7 +606,7 @@
   "favoriteRemove": "Favorilerden çıkar",
   "noFavoritesYet": "Henüz favori yok",
   "noFavoritesHint": "Bir ilandaki kalbe dokun, burada saklansın.",
-  "repeatWeekly": "Her hafta tekrarla",
+  "repeatWeekly": "Süresi dolunca otomatik yeniden yayınla",
   "repeatWeeklyHint": "Süresi dolunca ilan aynı süreyle otomatik yeniden yayınlanır.",
   "notifListingRepublishedTitle": "İlanın yeniden yayınlandı",
   "previewYou": "Sen",
@@ -850,7 +853,7 @@
   },
   "inviteFriends": "Arkadaşlarını davet et",
   "inviteSubtitle": "Elver, tanıdığınız komşularla en iyi çalışır",
-  "inviteMessage": "Elver'e katıl — bir el de sen ver. Yardım iste, yapabildiğini sun, komşularınla tanış.",
+  "inviteMessage": "Elver'e katıl — bir el de sen ver. Yardım iste, yardım teklif et, komşularınla tanış.",
   "inviteCopyLink": "Davet bağlantısını kopyala",
   "inviteLinkCopied": "Davet bağlantısı kopyalandı.",
   "inviteQrHint": "Bir komşunuz Elver'i açmak için bu kodu tarasın.",
@@ -1059,6 +1062,7 @@
   "alreadyInterestedSnack": "Bu ilan için ilgin zaten açık.",
   "selectConfirmBody": "{name} seçilsin mi? {capacity} yerden birini alır (şu ana kadar {active} dolu) ve gruba katılır. Yer kaldıkça ilgilenen diğer kişiler yarışta kalır.",
   "selectConfirmLastSpot": "{name} seçilsin mi? Bu, {capacity} yerin sonuncusunu doldurur. İlgilenen diğer herkes bekleme listesine alınır ve bilgilendirilir; yer açılırsa oradan seçilebilirler.",
+  "selectConfirmUnlimited": "{name} seçilsin mi? Bu teklifin yeri sınırsız, kimse bekleme listesine girmez.",
   "listingVisibility": "Bu ilanı kimler görebilir?",
   "visibilityCommunityOnly": "Sadece topluluk",
   "visibilityPublic": "Herkes",
@@ -1151,5 +1155,23 @@
     }
   },
   "leaveCommunityConfirm": "Bu topluluktan ayrılınsın mı? Buradaki ilanların da topluluktan çıkar: herkese açık olanlar etiketsiz genel akışta kalır, sadece topluluğa açık olanlar kapatılır.",
-  "removeMemberConfirm": "Bu üye çıkarılsın mı? İlanları da topluluktan çıkar: herkese açık olanlar etiketsiz genel akışta kalır, sadece topluluğa açık olanlar kapatılır ve sahibine bildirim gider."
+  "removeMemberConfirm": "Bu üye çıkarılsın mı? İlanları da topluluktan çıkar: herkese açık olanlar etiketsiz genel akışta kalır, sadece topluluğa açık olanlar kapatılır ve sahibine bildirim gider.",
+  "notifCommunityOwnershipTransferredTitle": "Artık bir topluluğun sahibisin",
+  "notifCommunityOwnershipTransferredBody": "\"{title}\" topluluğunun sahibi hesabını sildi; sahiplik en eski moderatör/üye olarak sana geçti. Topluluk, sohbeti ve davet bağlantısı çalışmaya devam ediyor.",
+  "@notifCommunityOwnershipTransferredBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCommunityOwnerChangedTitle": "Topluluk sahibi değişti",
+  "notifCommunityOwnerChangedBody": "\"{title}\" topluluğunun sahibi hesabını sildi. Sahiplik en eski moderatöre/üyeye geçti; topluluk eskisi gibi çalışmaya devam ediyor.",
+  "@notifCommunityOwnerChangedBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

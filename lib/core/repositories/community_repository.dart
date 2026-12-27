@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../community_succession.dart';
 import '../demo/demo_store.dart';
+import '../firestore_paging.dart';
+import '../pagination.dart';
 import '../models/community_model.dart';
 import '../models/request_model.dart';
 import 'notification_repository.dart';
@@ -107,6 +112,22 @@ abstract class CommunityRepository {
   /// community page, including the owner's own listings.
   Stream<List<RequestModel>> watchCommunityListings(String communityId);
 
+  /// Cursor pagination for [watchCommunityListings].
+  bool hasMoreCommunityListings(String communityId);
+  Future<void> loadMoreCommunityListings(String communityId);
+
+  /// The owner is deleting their account: transfer ownership to
+  /// the longest-standing moderator/member (notifying them and
+  /// the other members), or delete the community when the owner
+  /// was its only member (listings detached first). Returns the
+  /// successor uid, or '' when the community was deleted / the
+  /// caller was not the owner. See community_succession.dart.
+  Future<String> handleOwnerAccountDeletion({
+    required String communityId,
+    required String ownerId,
+    required String ownerName,
+  });
+
   Future<void> postAnnouncement({
     required String communityId,
     required String authorId,
@@ -141,6 +162,7 @@ class CommunityRepositoryImpl implements CommunityRepository {
     required String actorId,
     required String actorName,
     required CommunityModel community,
+    String? dedupeKey,
   }) {
     return NotificationRepository.create().notify(
       recipientId: recipientId,
@@ -149,6 +171,7 @@ class CommunityRepositoryImpl implements CommunityRepository {
       actorName: actorName,
       listingId: community.id,
       listingTitle: community.name,
+      dedupeKey: dedupeKey,
     );
   }
 
@@ -228,19 +251,19 @@ class CommunityRepositoryImpl implements CommunityRepository {
     // Detach tagged listings first, while membership still
     // holds: public ones untag, community-only ones close --
     // otherwise they would point at a deleted community and
-    // become unreadable to everyone but their owner.
+    // become unreadable to everyone but their owner. Paged so a
+    // community with more listings than one batch still detaches
+    // completely instead of silently orphaning the rest.
     try {
-      final snap = await _db
-          .collection('requests')
-          .where('communityId', isEqualTo: id)
-          .limit(300)
-          .get();
-      final listings = snap.docs
+      final docs = await pagedDocs(
+          _db.collection('requests').where('communityId', isEqualTo: id));
+      final listings = docs
           .map((d) => RequestModel.fromJson(d.data(), id: d.id))
           .toList();
-      if (listings.isNotEmpty) {
+      for (var i = 0; i < listings.length; i += 400) {
         final batch = _db.batch();
-        _detachListings(batch, listings);
+        _detachListings(
+            batch, listings.sublist(i, (i + 400).clamp(0, listings.length)));
         await batch.commit();
       }
     } catch (_) {}
@@ -249,19 +272,80 @@ class CommunityRepositoryImpl implements CommunityRepository {
     // community delete itself must not be blocked by leftovers.
     for (final sub in ['announcements', 'messages', 'joinRequests']) {
       try {
-        final docs =
-            await _communities.doc(id).collection(sub).limit(400).get();
-        final batch = _db.batch();
-        for (final d in docs.docs) {
-          batch.delete(d.reference);
+        final docs = await pagedDocs(_communities.doc(id).collection(sub));
+        for (var i = 0; i < docs.length; i += 400) {
+          final batch = _db.batch();
+          for (final d in docs.sublist(i, (i + 400).clamp(0, docs.length))) {
+            batch.delete(d.reference);
+          }
+          await batch.commit();
         }
-        if (docs.docs.isNotEmpty) await batch.commit();
       } catch (_) {}
     }
     try {
       await _inviteDoc(id).delete();
     } catch (_) {}
     await _communities.doc(id).delete();
+  }
+
+  @override
+  Future<String> handleOwnerAccountDeletion({
+    required String communityId,
+    required String ownerId,
+    required String ownerName,
+  }) async {
+    final snap = await _communities.doc(communityId).get();
+    if (!snap.exists) return '';
+    final community = CommunityModel.fromJson(snap.data() ?? {}, id: snap.id);
+    if (community.ownerId != ownerId) return '';
+    final successor = communitySuccessor(community);
+    if (successor == null) {
+      // Owner was the only member: delete the community (tagged
+      // listings detached, subcollections removed) instead of
+      // leaving it owned by an erased account.
+      await deleteCommunity(communityId);
+      return '';
+    }
+    var successorName = '';
+    try {
+      final user = await _db.collection('users').doc(successor).get();
+      successorName = (user.data()?['name'] ?? '').toString();
+    } catch (_) {}
+    // Notify before the transfer write: rules verify the actor is
+    // still the current owner and recipients are members, with
+    // the deterministic id pinned so each person is told once.
+    // A member who blocked the departing owner simply does not
+    // get the notice (blocked actors cannot notify).
+    await _notify(
+      recipientId: successor,
+      type: NotificationType.communityOwnershipTransferred,
+      actorId: ownerId,
+      actorName: ownerName,
+      community: community,
+      dedupeKey:
+          '${NotificationType.communityOwnershipTransferred}_${community.id}_$ownerId',
+    );
+    for (final member in ownershipNoticeRecipients(community,
+        successorId: successor)) {
+      await _notify(
+        recipientId: member,
+        type: NotificationType.communityOwnerChanged,
+        actorId: ownerId,
+        actorName: ownerName,
+        community: community,
+        dedupeKey:
+            '${NotificationType.communityOwnerChanged}_${community.id}_$ownerId',
+      );
+    }
+    final transferred = transferCommunityOwnership(community,
+        successorId: successor, successorName: successorName);
+    await _communities.doc(communityId).update({
+      'ownerId': transferred.ownerId,
+      'ownerName': transferred.ownerName,
+      'memberIds': transferred.memberIds,
+      'moderatorIds': transferred.moderatorIds,
+    });
+    return successor;
   }
 
   @override
@@ -509,17 +593,25 @@ class CommunityRepositoryImpl implements CommunityRepository {
     await _inviteDoc(communityId).delete();
   }
 
+  // Shared paging state per community, same pattern as the feed:
+  // live first page + cursor pages fetched on demand, merged
+  // into one broadcast stream.
+  final Map<String, _CommunityListings> _listingsState = {};
+
   @override
   Stream<List<RequestModel>> watchCommunityListings(String communityId) {
-    return _db
-        .collection('requests')
-        .where('communityId', isEqualTo: communityId)
-        .orderBy('createdAt', descending: true)
-        .limit(100)
-        .snapshots()
-        .map((snap) => snap.docs
-            .map((d) => RequestModel.fromJson(d.data(), id: d.id))
-            .toList());
+    final state = _listingsState.putIfAbsent(
+        communityId, () => _CommunityListings(_db, communityId));
+    return state.watch();
+  }
+
+  @override
+  bool hasMoreCommunityListings(String communityId) =>
+      _listingsState[communityId]?.hasMore ?? false;
+
+  @override
+  Future<void> loadMoreCommunityListings(String communityId) async {
+    await _listingsState[communityId]?.loadMore();
   }
 
   @override
@@ -570,6 +662,120 @@ class CommunityRepositoryImpl implements CommunityRepository {
         .collection('announcements')
         .doc(announcementId)
         .delete();
+  }
+}
+
+class _CommunityListings {
+  _CommunityListings(this._db, this.communityId);
+
+  final FirebaseFirestore _db;
+  final String communityId;
+  StreamController<List<RequestModel>>? _controller;
+  List<RequestModel> _live = const [];
+  final Map<String, RequestModel> _retained = {};
+  DocumentSnapshot<Map<String, dynamic>>? _cursor;
+  bool _exhausted = false;
+  bool _loadingMore = false;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
+  List<RequestModel> _lastEmitted = const [];
+  bool _answered = false;
+
+  bool get hasMore => !_exhausted;
+
+  Query<Map<String, dynamic>> get _ordered => _db
+      .collection('requests')
+      .where('communityId', isEqualTo: communityId)
+      .orderBy('createdAt', descending: true);
+
+  void _emit() {
+    final controller = _controller;
+    if (controller == null || controller.isClosed || !_answered) return;
+    _lastEmitted = mergePaged(
+      [_retained.values, _live],
+      idOf: (r) => r.id,
+      createdAtOf: (r) => r.createdAt,
+    );
+    controller.add(_lastEmitted);
+  }
+
+  Stream<List<RequestModel>> watch() {
+    final existing = _controller;
+    if (existing != null && !existing.isClosed) {
+      return Stream.multi((listener) {
+        if (_answered) listener.add(_lastEmitted);
+        final sub = existing.stream.listen(listener.add,
+            onError: listener.addError, onDone: listener.close);
+        listener.onCancel = sub.cancel;
+      });
+    }
+    late StreamController<List<RequestModel>> controller;
+    controller = StreamController<List<RequestModel>>.broadcast(
+      onListen: () {
+        if (_sub != null) return;
+        _sub = _ordered
+            .limit(PageSizes.communityListings)
+            .snapshots()
+            .listen((snap) {
+          final next = snap.docs
+              .map((d) => RequestModel.fromJson(d.data(), id: d.id))
+              .toList();
+          for (final pushed in pushedOutOfLivePage(_live, next,
+              pageSize: PageSizes.communityListings, idOf: (r) => r.id)) {
+            _retained[pushed.id] = pushed;
+          }
+          _live = next;
+          if (snap.docs.isNotEmpty && _cursor == null) {
+            _cursor = snap.docs.last;
+          }
+          if (snap.docs.length < PageSizes.communityListings) {
+            _exhausted = true;
+          }
+          _answered = true;
+          _emit();
+        }, onError: (_) {
+          _exhausted = true;
+          _answered = true;
+          _emit();
+        });
+      },
+      onCancel: () {
+        _sub?.cancel();
+        _sub = null;
+        _live = const [];
+        _retained.clear();
+        _cursor = null;
+        _exhausted = false;
+        _answered = false;
+      },
+    );
+    _controller = controller;
+    return controller.stream;
+  }
+
+  Future<void> loadMore() async {
+    if (_loadingMore || _exhausted || _cursor == null) return;
+    _loadingMore = true;
+    try {
+      final snap = await _ordered
+          .startAfterDocument(_cursor!)
+          .limit(PageSizes.communityListings)
+          .get();
+      for (final d in snap.docs) {
+        final model = RequestModel.fromJson(d.data(), id: d.id);
+        _retained[model.id] = model;
+      }
+      if (snap.docs.isNotEmpty) _cursor = snap.docs.last;
+      if (pageExhausted(
+          fetched: snap.docs.length,
+          pageSize: PageSizes.communityListings)) {
+        _exhausted = true;
+      }
+      _emit();
+    } catch (_) {
+      // Stay unexhausted; the next show-more retries.
+    } finally {
+      _loadingMore = false;
+    }
   }
 }
 
@@ -626,6 +832,21 @@ class DemoCommunityRepository implements CommunityRepository {
   @override
   Future<void> deleteCommunity(String id) async =>
       _store.deleteCommunity(id);
+
+  @override
+  Future<String> handleOwnerAccountDeletion({
+    required String communityId,
+    required String ownerId,
+    required String ownerName,
+  }) async =>
+      _store.handleOwnerAccountDeletion(communityId, ownerId,
+          ownerName: ownerName);
+
+  @override
+  bool hasMoreCommunityListings(String communityId) => false;
+
+  @override
+  Future<void> loadMoreCommunityListings(String communityId) async {}
 
   @override
   Future<void> join(String communityId, String uid) async =>

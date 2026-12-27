@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/deep_link.dart';
+import '../../core/expiry_sweep.dart';
+import '../../core/pagination.dart';
 import '../../core/install_prompt.dart';
 import '../../core/saved_search.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -78,10 +80,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   // Incremental feed reveal: render the first page of cards, then
   // grow on scroll / "show more" instead of building every card
   // (and firing every photo load) up front.
-  static const _feedPageSize = 30;
+  static const _feedPageSize = PageSizes.feedReveal;
   int _visibleCount = _feedPageSize;
   int _filteredCount = 0;
   String _feedSignature = '';
+  bool _loadingMoreFeed = false;
+  int _autoLoadsUsed = 0;
+  // Connections reveal window + cursor paging state.
+  final _connScroll = ScrollController();
+  int _connVisibleCount = PageSizes.connectionsReveal;
+  int _connFilteredCount = 0;
+  bool _loadingMoreApps = false;
+  int _connAutoLoadsUsed = 0;
+  String _connAutoLoadBucket = '';
   List<String> _recentSearches = [];
   bool _loading = true;
   int _tab = 0;
@@ -98,6 +109,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _verifyBusy = false;
   UserModel _profile = UserModel(uid: '', name: '');
   final Set<String> _expiryNotified = {};
+  // Listings/applications this session already sweep-attempted, so
+  // a denied transition (legacy listing without expiresAtTs) is
+  // not retried on every feed emission.
+  final Set<String> _sweepTried = {};
+  final Set<String> _applicantEndTried = {};
   int _unread = 0;
   Set<String> _favorites = {};
   Map<String, DateTime> _readState = {};
@@ -148,7 +164,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _syncThreads();
       _consumeDeepLink(list);
       _checkSavedSearches(list);
-      _notifyExpiredOwnListings(list);
+      _handleExpiredListings(list);
       if (mounted) {
         final l10n = AppLocalizations.of(context);
         if (l10n != null) {
@@ -184,6 +200,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _appsError = false;
       });
       _syncThreads();
+      _endOwnExpiredInterest();
     }, onError: (_) {
       // Signing out revokes Firestore access while listeners are
       // closing; that expected permission error is not user-facing,
@@ -260,9 +277,50 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _onFeedScroll() {
     if (!_feedScroll.hasClients) return;
     final pos = _feedScroll.position;
-    if (pos.pixels >= pos.maxScrollExtent - 600 &&
-        _visibleCount < _filteredCount) {
+    if (pos.pixels < pos.maxScrollExtent - 600) return;
+    if (_visibleCount < _filteredCount) {
       setState(() => _visibleCount += _feedPageSize);
+    } else {
+      _loadMoreFeed();
+    }
+  }
+
+  Future<void> _loadMoreFeed() async {
+    final repo = ref.read(requestRepositoryProvider);
+    if (_loadingMoreFeed || !repo.hasMoreRequests) return;
+    setState(() => _loadingMoreFeed = true);
+    try {
+      await repo.loadMoreRequests();
+      if (mounted) setState(() => _visibleCount += _feedPageSize);
+    } finally {
+      if (mounted) setState(() => _loadingMoreFeed = false);
+    }
+  }
+
+  void _onConnScroll() {
+    if (!_connScroll.hasClients) return;
+    final pos = _connScroll.position;
+    if (pos.pixels < pos.maxScrollExtent - 600) return;
+    if (_connVisibleCount < _connFilteredCount) {
+      setState(
+          () => _connVisibleCount += PageSizes.connectionsReveal);
+    } else {
+      _loadMoreApps();
+    }
+  }
+
+  Future<void> _loadMoreApps() async {
+    final repo = ref.read(applicationRepositoryProvider);
+    if (_loadingMoreApps || !repo.hasMoreApplications) return;
+    setState(() => _loadingMoreApps = true);
+    try {
+      await repo.loadMoreApplications(_uid);
+      if (mounted) {
+        setState(
+            () => _connVisibleCount += PageSizes.connectionsReveal);
+      }
+    } finally {
+      if (mounted) setState(() => _loadingMoreApps = false);
     }
   }
 
@@ -271,18 +329,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _feedError = false;
       _loading = _allRequests.isEmpty;
     });
-    _subscribeRequests();
+    if (_reqSub != null) {
+      // Shared feed stream: restart its queries from page one
+      // instead of resubscribing (other screens share it too).
+      ref.read(requestRepositoryProvider).refreshRequests();
+    } else {
+      _subscribeRequests();
+    }
   }
 
   void _retryApplications() {
     setState(() => _appsError = false);
-    _subscribeApplications();
+    if (_appSub != null) {
+      ref.read(applicationRepositoryProvider).refreshApplications();
+    } else {
+      _subscribeApplications();
+    }
   }
 
   @override
   void initState() {
     super.initState();
     _feedScroll.addListener(_onFeedScroll);
+    _connScroll.addListener(_onConnScroll);
     _loadRecentSearches();
     _searchFocus.addListener(() {
       if (!mounted) return;
@@ -425,16 +494,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   int get _totalUnread =>
       _threadMessages.keys.fold(0, (sum, k) => sum + _threadUnread(k));
 
-  /// No server scheduler on the free plan, so expiry notices are
-  /// generated client-side when the owner next opens the app. The
-  /// deterministic dedupe id makes repeats harmless (rules deny the
-  /// second write, which notify() swallows). Push delivery can hook
-  /// into the same event once a sender backend exists.
-  void _notifyExpiredOwnListings(List<RequestModel> list) {
+  /// No server scheduler on the free plan, so expiry is handled
+  /// client-side by whoever encounters the listing (feed,
+  /// community page, saved-search check): any signed-in user
+  /// flips an expired open listing to `expired` — rules allow
+  /// exactly that transition once the expiry instant passed —
+  /// and the owner is notified once (deterministic dedupe id
+  /// shared by owner and sweeper). A listing nobody views stays
+  /// open in storage but hidden by the date filter everywhere.
+  void _handleExpiredListings(List<RequestModel> list) {
     final now = DateTime.now();
     for (final r in list) {
-      // Weekly-recurring offers/groups republish themselves instead
-      // of expiring; applicants stay attached to the same listing.
+      // Weekly-recurring offers/groups republish themselves
+      // instead of expiring; applicants stay attached. Only the
+      // owner republishes, so others never sweep these.
       if (shouldAutoRepublish(r, _uid, now)) {
         final key = 'repub_${r.id}_${r.expiresAt.millisecondsSinceEpoch}';
         if (!_expiryNotified.add(key)) continue;
@@ -449,38 +522,72 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               listingTitle: r.title,
               dedupeKey: key,
             );
-        continue;
       }
-      if (r.ownerId != _uid || !r.isOpen || !r.isExpired) continue;
-      final key = 'exp_${r.id}_${r.expiresAt.millisecondsSinceEpoch}';
-      if (!_expiryNotified.add(key)) continue;
+    }
+    for (final r in sweepCandidates(list, now, alreadyTried: _sweepTried)) {
+      _sweepTried.add(r.id);
+      _sweepOne(r);
+    }
+    _endOwnExpiredInterest();
+  }
+
+  Future<void> _sweepOne(RequestModel r) async {
+    final done = await ref
+        .read(requestRepositoryProvider)
+        .sweepExpiredListing(r, actorId: _uid, actorName: _profile.name);
+    if (!done || r.ownerId != _uid) return;
+    // Applicants on my expired listing must not be left hanging:
+    // end open interest and tell them once (deduped; the same id
+    // the applicant's own next-open flow uses).
+    for (final app in _applications
+        .where((a) => a.requestId == r.id && endsOnListingClose(a.status))) {
+      ref
+          .read(applicationRepositoryProvider)
+          .setStatus(app.id, ApplicationStatus.notSelected);
       ref.read(notificationRepositoryProvider).notify(
-            recipientId: _uid,
-            type: NotificationType.listingExpired,
+            recipientId: app.applicantId,
+            type: NotificationType.listingClosed,
             actorId: _uid,
+            actorName: r.ownerName,
             listingId: r.id,
             listingTitle: r.title,
-            dedupeKey: key,
+            applicationId: app.id,
+            dedupeKey: expiryClosedNoticeKey(app.id, r),
           );
-      // Applicants must not be left hanging on an expired listing:
-      // end open interest and tell them once (deduped).
-      for (final app in _applications
-          .where((a) => a.requestId == r.id && endsOnListingClose(a.status))) {
-        ref
-            .read(applicationRepositoryProvider)
-            .setStatus(app.id, ApplicationStatus.notSelected);
-        ref.read(notificationRepositoryProvider).notify(
-              recipientId: app.applicantId,
-              type: NotificationType.listingClosed,
-              actorId: _uid,
-              actorName: r.ownerName,
-              listingId: r.id,
-              listingTitle: r.title,
-              applicationId: app.id,
-              dedupeKey:
-                  'closed_${app.id}_${r.expiresAt.millisecondsSinceEpoch}',
-            );
+    }
+  }
+
+  /// My own open interest on a listing that expired (whoever
+  /// swept it) or closed without the owner ending it: end it and
+  /// notify myself once. A third-party sweeper cannot enumerate
+  /// or touch other people's applications — that would leak
+  /// applicant ids/intros — so applicants close their own here;
+  /// rules allow exactly that transition.
+  void _endOwnExpiredInterest() {
+    if (_uid.isEmpty) return;
+    for (final app in _applications) {
+      if (app.applicantId != _uid || !endsOnListingClose(app.status)) {
+        continue;
       }
+      final listing = _requestById(app.requestId);
+      if (listing == null) continue;
+      final ended = listing.status == 'expired' ||
+          listing.status == 'closed' ||
+          (listing.isOpen && listing.isExpired && !listing.repeatWeekly);
+      if (!ended || !_applicantEndTried.add(app.id)) continue;
+      ref
+          .read(applicationRepositoryProvider)
+          .setStatus(app.id, ApplicationStatus.notSelected);
+      ref.read(notificationRepositoryProvider).notify(
+            recipientId: _uid,
+            type: NotificationType.listingClosed,
+            actorId: _uid,
+            actorName: listing.ownerName,
+            listingId: listing.id,
+            listingTitle: listing.title,
+            applicationId: app.id,
+            dedupeKey: expiryClosedNoticeKey(app.id, listing),
+          );
     }
   }
 
@@ -499,6 +606,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// in the in-app inbox with a deterministic dedupe id, then the
   /// search's lastCheckedAt advances so nothing alerts twice.
   Future<void> _checkSavedSearches(List<RequestModel> list) async {
+    // Encountering expired listings here sweeps them too (the
+    // session tried-set makes repeat calls no-ops).
+    _handleExpiredListings(list);
     if (_savedSearchesChecked || _uid.isEmpty) return;
     if (!DemoStore.instance.demoMode && !_profileLoaded) return;
     _savedSearchesChecked = true;
@@ -666,6 +776,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _searchController.dispose();
     _searchFocus.dispose();
     _feedScroll.dispose();
+    _connScroll.dispose();
     super.dispose();
   }
 
@@ -809,6 +920,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             _visitedTabs.add(2);
             _connFilter = bucket;
             _connFilterTouched = true;
+            _connVisibleCount = PageSizes.connectionsReveal;
+            _connAutoLoadsUsed = 0;
           }),
         ),
       ),
@@ -962,6 +1075,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (signature != _feedSignature) {
       _feedSignature = signature;
       _visibleCount = _feedPageSize;
+      _autoLoadsUsed = 0;
+    }
+    // Active filter/search/sort with too few loaded results:
+    // fetch older cursor pages (bounded) so an older match is
+    // found instead of the feed looking empty. Manual show-more
+    // continues past the bound.
+    if (shouldAutoLoadMore(
+      filtersActive: _filtersActive,
+      resultCount: filtered.length,
+      revealWindow: _feedPageSize,
+      hasMore: ref.read(requestRepositoryProvider).hasMoreRequests,
+      loadingMore: _loadingMoreFeed,
+      autoLoadsUsed: _autoLoadsUsed,
+    )) {
+      _autoLoadsUsed++;
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _loadMoreFeed());
     }
     final visibleCount =
         _visibleCount < filtered.length ? _visibleCount : filtered.length;
@@ -1071,16 +1201,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     visibleCount,
                     (i) => _animatedCard(i, filtered[i]),
                   ),
-                  if (visibleCount < filtered.length)
+                  if (visibleCount < filtered.length ||
+                      ref.read(requestRepositoryProvider).hasMoreRequests)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: OutlinedButton(
-                        onPressed: () =>
-                            setState(() => _visibleCount += _feedPageSize),
-                        child: Text(AppLocalizations.of(context)!.feedShowMore(
-                            filtered.length - visibleCount > _feedPageSize
-                                ? _feedPageSize
-                                : filtered.length - visibleCount)),
+                        onPressed: _loadingMoreFeed
+                            ? null
+                            : () {
+                                if (visibleCount < filtered.length) {
+                                  setState(() =>
+                                      _visibleCount += _feedPageSize);
+                                } else {
+                                  _loadMoreFeed();
+                                }
+                              },
+                        child: _loadingMoreFeed
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : Text(AppLocalizations.of(context)!
+                                .feedShowMore(visibleCount < filtered.length
+                                    ? (filtered.length - visibleCount >
+                                            _feedPageSize
+                                        ? _feedPageSize
+                                        : filtered.length - visibleCount)
+                                    : _feedPageSize)),
                       ),
                     ),
                 ],
@@ -2202,6 +2351,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .toList();
     final groups = groupByListing(filtered, (a) => a.requestId);
     final groupIds = groups.keys.toList();
+    _connFilteredCount = groupIds.length;
+    if (_connAutoLoadBucket != effectiveFilter) {
+      _connAutoLoadBucket = effectiveFilter;
+      _connAutoLoadsUsed = 0;
+    }
+    // A bucket with too few loaded groups may have older
+    // connections in unfetched pages; auto-load (bounded) so the
+    // bucket and its chip count are not silently truncated.
+    if (shouldAutoLoadMore(
+      filtersActive: true,
+      resultCount: groupIds.length,
+      revealWindow: PageSizes.connectionsReveal,
+      hasMore: ref.read(applicationRepositoryProvider).hasMoreApplications,
+      loadingMore: _loadingMoreApps,
+      autoLoadsUsed: _connAutoLoadsUsed,
+    )) {
+      _connAutoLoadsUsed++;
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _loadMoreApps());
+    }
+    final connVisible = _connVisibleCount < groupIds.length
+        ? _connVisibleCount
+        : groupIds.length;
+    final connHasMore = connVisible < groupIds.length ||
+        ref.read(applicationRepositoryProvider).hasMoreApplications;
 
     Widget chip(String bucket, String label) {
       final selected = effectiveFilter == bucket;
@@ -2211,6 +2385,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onSelected: (_) => setState(() {
           _connFilter = bucket;
           _connFilterTouched = true;
+          _connVisibleCount = PageSizes.connectionsReveal;
+          _connAutoLoadsUsed = 0;
         }),
       );
     }
@@ -2247,9 +2423,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     )
                   : ListView.builder(
+                      controller: _connScroll,
                       padding: const EdgeInsets.all(20),
-                      itemCount: groupIds.length,
+                      itemCount: connVisible + (connHasMore ? 1 : 0),
                       itemBuilder: (ctx, i) {
+                        if (i >= connVisible) {
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: OutlinedButton(
+                              onPressed: _loadingMoreApps
+                                  ? null
+                                  : () {
+                                      if (connVisible < groupIds.length) {
+                                        setState(() => _connVisibleCount +=
+                                            PageSizes.connectionsReveal);
+                                      } else {
+                                        _loadMoreApps();
+                                      }
+                                    },
+                              child: _loadingMoreApps
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2),
+                                    )
+                                  : Text(l10n.feedShowMore(
+                                      PageSizes.connectionsReveal)),
+                            ),
+                          );
+                        }
                         final rows = groups[groupIds[i]]!;
                         // Single person: plain card, no header.
                         if (rows.length == 1) {

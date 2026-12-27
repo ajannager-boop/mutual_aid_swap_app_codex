@@ -20,7 +20,11 @@ class RequestModel {
   final String rewardNote;
   final DateTime createdAt;
   final DateTime expiresAt;
-  final int capacity; // 1 = one-to-one, >1 = group activity
+  /// 1 = one-to-one, >1 = group activity, 0 = unlimited
+  /// (offers only, e.g. lending a ladder: everyone interested
+  /// can be selected and chats one-to-one; never full, never
+  /// a waitlist).
+  final int capacity;
   final List<String> participants; // owner + accepted applicants
   final bool hasPhoto;
   /// 0-4 listing photos; the first is the card cover. Legacy docs
@@ -84,6 +88,12 @@ class RequestModel {
         hasPhoto = _photoCount(photoCount, hasPhoto) > 0,
         createdAt = createdAt ?? DateTime.now();
 
+  static int _parseCapacity(Object? raw) {
+    final v = parseInt(raw, 1);
+    if (v == 0) return 0;
+    return v.clamp(1, 50);
+  }
+
   static int _photoCount(int? count, bool hasPhoto) =>
       (count ?? (hasPhoto ? 1 : 0)).clamp(0, 4);
 
@@ -91,8 +101,9 @@ class RequestModel {
   bool get isCommunityOnly => visibility == 'community';
   bool get isOffer => kind == 'offer';
   bool get isGroup => capacity > 1;
+  bool get isUnlimited => capacity == 0;
   int get acceptedCount => participants.where((p) => p != ownerId).length;
-  bool get isFull => acceptedCount >= capacity;
+  bool get isFull => capacity > 0 && acceptedCount >= capacity;
   bool get isExpired => expiresAt.isBefore(DateTime.now());
   int get daysLeft => expiresAt.difference(DateTime.now()).inDays;
 
@@ -224,7 +235,9 @@ class RequestModel {
       rewardNote: parseString(json['rewardNote']),
       createdAt: parseDate(json['createdAt']),
       expiresAt: parseDate(json['expiresAt']),
-      capacity: parseInt(json['capacity'], 1).clamp(1, 50),
+      // 0 is the unlimited sentinel; negatives are corrupt and
+      // fall back to one-to-one rather than unlimited.
+      capacity: _parseCapacity(json['capacity']),
       participants: parseStringList(json['participants']),
       hasPhoto: parseBool(json['hasPhoto']),
       photoCount: json.containsKey('photoCount')

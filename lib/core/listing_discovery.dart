@@ -96,7 +96,9 @@ List<RequestModel> similarListings(
   int limit = 4,
   bool Function(String ownerId)? isBlockedOwner,
 }) {
+  final seen = <String>{};
   final candidates = all.where((r) {
+    if (!seen.add(r.id)) return false;
     if (r.id == current.id) return false;
     if (r.offerCategory != current.offerCategory) return false;
     if (!r.isOpen || r.isExpired) return false;

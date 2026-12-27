@@ -444,7 +444,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get deleteAccountBody =>
-      'Dein Konto, Profil, deine Inserate, Bewerbungen und gesendeten Nachrichten werden dauerhaft gelöscht. Bewertungen, die andere dir gegeben haben, können ohne dein Profil bestehen bleiben. Dies kann nicht rückgängig gemacht werden.';
+      'Dein Konto, Profil, deine Inserate, Bewerbungen und gesendeten Nachrichten werden dauerhaft gelöscht. Gemeinschaften, die dir gehören, gehen an den am längsten dienenden Moderator oder das am längsten dienende Mitglied über (oder werden gelöscht, wenn du ihr einziges Mitglied bist). Bewertungen, die andere dir gegeben haben, können ohne dein Profil bestehen bleiben. Dies kann nicht rückgängig gemacht werden.';
 
   @override
   String get deleteMyAccount => 'Mein Konto löschen';
@@ -1363,6 +1363,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get fullBadge => 'Voll';
 
   @override
+  String get capacityUnlimited => 'Unbegrenzt';
+
+  @override
+  String get unlimitedBadge => '∞ Unbegrenzt';
+
+  @override
+  String get capacityUnlimitedHint =>
+      'Alle Interessierten können ausgewählt werden und einzeln mit dir chatten, ohne Limit von 5 Chats. Das Angebot wird nie voll und niemand kommt auf eine Warteliste.';
+
+  @override
   String get chatLimitReached =>
       'Du hast bereits 5 offene Chats für diese Anzeige. Wähle oder schließe zuerst einen.';
 
@@ -1481,7 +1491,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Tippe auf das Herz bei einem Angebot, um es hier zu speichern.';
 
   @override
-  String get repeatWeekly => 'Wöchentlich wiederholen';
+  String get repeatWeekly => 'Bei Ablauf automatisch erneut veröffentlichen';
 
   @override
   String get repeatWeeklyHint =>
@@ -2492,6 +2502,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String selectConfirmUnlimited(String name) {
+    return '$name auswählen? Dieses Angebot hat unbegrenzt Plätze, niemand kommt auf eine Warteliste.';
+  }
+
+  @override
   String get listingVisibility => 'Wer kann diese Anzeige sehen?';
 
   @override
@@ -2694,4 +2709,22 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get removeMemberConfirm =>
       'Dieses Mitglied entfernen? Seine Anzeigen verlassen die Gemeinschaft ebenfalls: öffentliche bleiben ohne Kennzeichnung im allgemeinen Feed, Anzeigen nur für die Gemeinschaft werden geschlossen und der Eigentümer wird benachrichtigt.';
+
+  @override
+  String get notifCommunityOwnershipTransferredTitle =>
+      'Du besitzt jetzt eine Gemeinschaft';
+
+  @override
+  String notifCommunityOwnershipTransferredBody(String title) {
+    return 'Der Eigentümer von \"$title\" hat sein Konto gelöscht, daher ist das Eigentum an dich als am längsten dienenden Moderator oder Mitglied übergegangen. Die Gemeinschaft, ihr Chat und ihr Einladungslink funktionieren weiter.';
+  }
+
+  @override
+  String get notifCommunityOwnerChangedTitle =>
+      'Gemeinschaftseigentümer gewechselt';
+
+  @override
+  String notifCommunityOwnerChangedBody(String title) {
+    return 'Der Eigentümer von \"$title\" hat sein Konto gelöscht. Das Eigentum ist an den am längsten dienenden Moderator oder das am längsten dienende Mitglied übergegangen; die Gemeinschaft funktioniert wie bisher weiter.';
+  }
 }

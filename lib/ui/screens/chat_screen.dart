@@ -125,16 +125,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _confirmSelect() async {
     final l10n = AppLocalizations.of(context)!;
     final capacity = widget.request.capacity;
-    final lastSpot = _activeCount + 1 >= capacity;
+    final lastSpot = capacity > 0 && _activeCount + 1 >= capacity;
     final name = _partnerName.isEmpty ? l10n.userFallback : _partnerName;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         icon: const Icon(Icons.person_add_alt_1_rounded),
         title: Text(l10n.selectPerson),
-        content: Text(lastSpot
-            ? l10n.selectConfirmLastSpot(name, capacity)
-            : l10n.selectConfirmBody(name, capacity, _activeCount)),
+        content: Text(capacity == 0
+            ? l10n.selectConfirmUnlimited(name)
+            : lastSpot
+                ? l10n.selectConfirmLastSpot(name, capacity)
+                : l10n.selectConfirmBody(name, capacity, _activeCount)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -160,7 +162,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         .first;
     final mine = apps.where((a) => a.requestId == widget.request.id);
     final active = mine.where((a) => a.status == ApplicationStatus.active).length;
-    if (active >= widget.request.capacity) {
+    if (widget.request.capacity > 0 &&
+        active >= widget.request.capacity) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.groupFull)));
@@ -187,7 +190,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           applicationId: widget.application.id,
         );
     var movedToWaitlist = false;
-    if (active + 1 >= widget.request.capacity) {
+    if (widget.request.capacity > 0 &&
+        active + 1 >= widget.request.capacity) {
       for (final other in mine.where((a) =>
           a.id != widget.application.id &&
           (a.status == ApplicationStatus.pending || a.status == ApplicationStatus.chatting))) {
@@ -539,7 +543,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     await ref
         .read(applicationRepositoryProvider)
         .setStatus(widget.application.id, 'completed');
-    if (widget.request.capacity <= 1) {
+    if (widget.request.capacity == 1) {
       await ref
           .read(requestRepositoryProvider)
           .setStatus(widget.request.id, 'completed');
@@ -666,11 +670,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             Padding(
               padding: const EdgeInsets.only(right: 4),
               child: FilledButton.icon(
-                onPressed: _activeCount >= widget.request.capacity
+                onPressed: widget.request.capacity > 0 &&
+                        _activeCount >= widget.request.capacity
                     ? null
                     : _confirmSelect,
                 icon: const Icon(Icons.how_to_reg_rounded, size: 17),
-                label: Text(_activeCount >= widget.request.capacity
+                label: Text(widget.request.capacity > 0 &&
+                        _activeCount >= widget.request.capacity
                     ? AppLocalizations.of(context)!.groupFull
                     : AppLocalizations.of(context)!.selectPerson),
                 style: FilledButton.styleFrom(

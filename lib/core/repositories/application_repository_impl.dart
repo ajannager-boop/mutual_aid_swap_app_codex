@@ -3,77 +3,178 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../application_flow.dart';
 import '../status.dart';
 import '../models/application_model.dart';
+import '../pagination.dart';
 import 'application_repository.dart';
+
+class _AppQuery {
+  _AppQuery(this.base);
+
+  final Query<Map<String, dynamic>> base;
+  List<ApplicationModel> live = const [];
+  final Map<String, ApplicationModel> retained = {};
+  DocumentSnapshot<Map<String, dynamic>>? cursor;
+  bool exhausted = false;
+  bool answered = false;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? sub;
+
+  Query<Map<String, dynamic>> get _ordered =>
+      base.orderBy('createdAt', descending: true);
+
+  Iterable<ApplicationModel> get docs => [...retained.values, ...live];
+}
 
 class ApplicationRepositoryImpl implements ApplicationRepository {
   final _db = FirebaseFirestore.instance;
 
+  // Shared paging state, same pattern as the feed: every
+  // watchApplications() caller listens to one broadcast stream so
+  // load-more pages are visible to connections, chat and routing
+  // alike and the two party queries run once.
+  StreamController<List<ApplicationModel>>? _controller;
+  final Map<String, _AppQuery> _queries = {};
+  String _uid = '';
+  int _pending = 0;
+  bool _loadingMore = false;
+  List<ApplicationModel> _lastEmitted = const [];
+
+  @override
+  bool get hasMoreApplications => _queries.values.any((q) => !q.exhausted);
+
+  void _emit() {
+    final controller = _controller;
+    if (controller == null || controller.isClosed || _pending > 0) return;
+    _lastEmitted = mergePaged(
+      _queries.values.map((q) => q.docs),
+      idOf: (a) => a.id,
+      createdAtOf: (a) => a.createdAt,
+    );
+    controller.add(_lastEmitted);
+  }
+
   @override
   Stream<List<ApplicationModel>> watchApplications(String uid) {
     if (uid.isEmpty) return Stream.value(const []);
-    // Two party-scoped queries merged client-side; rules deny unscoped
-    // reads, and Firestore has no OR across fields in one query here.
-    final controller = StreamController<List<ApplicationModel>>();
-    final byId = <String, ApplicationModel>{};
-    final subs = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
-    // Wait for both party queries before the first emission: a
+    final existing = _controller;
+    if (existing != null && !existing.isClosed && _uid == uid) {
+      return Stream.multi((listener) {
+        if (_pending == 0 && _queries.isNotEmpty) {
+          listener.add(_lastEmitted);
+        }
+        final sub = existing.stream.listen(listener.add,
+            onError: listener.addError, onDone: listener.close);
+        listener.onCancel = sub.cancel;
+      });
+    }
+    _teardown();
+    _uid = uid;
+    late StreamController<List<ApplicationModel>> controller;
+    controller = StreamController<List<ApplicationModel>>.broadcast(
+      onListen: () {
+        if (_queries.isEmpty) _start();
+      },
+      onCancel: _teardown,
+    );
+    _controller = controller;
+    return controller.stream;
+  }
+
+  void _start() {
+    // Two party-scoped queries merged client-side; rules deny
+    // unscoped reads, and Firestore has no OR across fields in
+    // one query here. Wait for both before the first emission: a
     // partial first list flickered connections and made `.first`
     // consumers (notification routing) miss the other side.
-    var pending = 2;
-
-    void emit() {
-      if (pending > 0) return;
-      final list = byId.values.toList()
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      if (!controller.isClosed) controller.add(list);
-    }
-
+    _pending = 2;
     for (final field in ['applicantId', 'ownerId']) {
-      var answered = false;
-      void answer() {
-        if (!answered) {
-          answered = true;
-          pending--;
-        }
-      }
-
-      subs.add(
-        _db
-            .collection('applications')
-            .where(field, isEqualTo: uid)
-            .orderBy('createdAt', descending: true)
-            .limit(200)
-            .snapshots()
-            .listen(
-          (snap) {
-            for (final d in snap.docs) {
-              byId[d.id] = ApplicationModel.fromJson(d.data(), id: d.id);
-            }
-            // Drop docs this query no longer returns (deleted/changed).
-            final ids = snap.docs.map((d) => d.id).toSet();
-            byId.removeWhere((id, app) =>
-                (field == 'applicantId'
-                    ? app.applicantId == uid
-                    : app.ownerId == uid) &&
-                !ids.contains(id) &&
-                app.applicantId != app.ownerId);
-            answer();
-            emit();
-          },
-          onError: (Object e) {
-            answer();
-            controller.addError(e);
-            emit();
-          },
-        ),
+      final query = _AppQuery(
+          _db.collection('applications').where(field, isEqualTo: _uid));
+      _queries[field] = query;
+      query.sub = query._ordered
+          .limit(PageSizes.applications)
+          .snapshots()
+          .listen(
+        (snap) {
+          final next = snap.docs
+              .map((d) => ApplicationModel.fromJson(d.data(), id: d.id))
+              .toList();
+          for (final pushed in pushedOutOfLivePage(query.live, next,
+              pageSize: PageSizes.applications, idOf: (a) => a.id)) {
+            query.retained[pushed.id] = pushed;
+          }
+          query.live = next;
+          if (snap.docs.isNotEmpty && query.cursor == null) {
+            query.cursor = snap.docs.last;
+          }
+          if (snap.docs.length < PageSizes.applications) {
+            query.exhausted = true;
+          }
+          if (!query.answered) {
+            query.answered = true;
+            _pending--;
+          }
+          _emit();
+        },
+        onError: (Object e) {
+          query.exhausted = true;
+          if (!query.answered) {
+            query.answered = true;
+            _pending--;
+          }
+          _controller?.addError(e);
+          _emit();
+        },
       );
     }
-    controller.onCancel = () async {
-      for (final s in subs) {
-        await s.cancel();
-      }
-    };
-    return controller.stream;
+  }
+
+  void _teardown() {
+    for (final q in _queries.values) {
+      q.sub?.cancel();
+    }
+    _queries.clear();
+    _pending = 0;
+    _loadingMore = false;
+  }
+
+  @override
+  void refreshApplications() {
+    final controller = _controller;
+    if (controller == null || controller.isClosed) return;
+    _teardown();
+    if (controller.hasListener) _start();
+  }
+
+  @override
+  Future<void> loadMoreApplications(String uid) async {
+    if (_loadingMore || uid != _uid || _controller == null) return;
+    final pending =
+        _queries.values.where((q) => !q.exhausted && q.cursor != null).toList();
+    if (pending.isEmpty) return;
+    _loadingMore = true;
+    try {
+      await Future.wait(pending.map((q) async {
+        try {
+          final snap = await q._ordered
+              .startAfterDocument(q.cursor!)
+              .limit(PageSizes.applications)
+              .get();
+          for (final d in snap.docs) {
+            final model = ApplicationModel.fromJson(d.data(), id: d.id);
+            q.retained[model.id] = model;
+          }
+          if (snap.docs.isNotEmpty) q.cursor = snap.docs.last;
+          if (pageExhausted(
+              fetched: snap.docs.length, pageSize: PageSizes.applications)) {
+            q.exhausted = true;
+          }
+        } catch (_) {
+          // Keep the query unexhausted for a later retry.
+        }
+      }));
+      _emit();
+    } finally {
+      _loadingMore = false;
+    }
   }
 
   @override
@@ -195,7 +296,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
               participants.where((p) => p != applicantId).toList(),
         });
       }
-      if (status == 'completed' && capacity <= 1) {
+      if (status == 'completed' && capacity == 1) {
         // One-to-one completion closes the listing atomically with
         // the connection (group events close separately once every
         // participant is resolved).

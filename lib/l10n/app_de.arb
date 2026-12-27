@@ -186,7 +186,7 @@
   "statRating": "Bewertung",
   "logOut": "Abmelden",
   "deleteAccountTitle": "Konto löschen?",
-  "deleteAccountBody": "Dein Konto, Profil, deine Inserate, Bewerbungen und gesendeten Nachrichten werden dauerhaft gelöscht. Bewertungen, die andere dir gegeben haben, können ohne dein Profil bestehen bleiben. Dies kann nicht rückgängig gemacht werden.",
+  "deleteAccountBody": "Dein Konto, Profil, deine Inserate, Bewerbungen und gesendeten Nachrichten werden dauerhaft gelöscht. Gemeinschaften, die dir gehören, gehen an den am längsten dienenden Moderator oder das am längsten dienende Mitglied über (oder werden gelöscht, wenn du ihr einziges Mitglied bist). Bewertungen, die andere dir gegeben haben, können ohne dein Profil bestehen bleiben. Dies kann nicht rückgängig gemacht werden.",
   "deleteMyAccount": "Mein Konto löschen",
   "cannotBeUndone": "Das kann nicht rückgängig gemacht werden",
   "privacyPolicy": "Datenschutz",
@@ -535,6 +535,9 @@
   "capacityOfferLabel": "Wie viele können teilnehmen / kannst du helfen?",
   "capacityHint": "Du kannst zuerst mit bis zu 5 Interessierten chatten und dann auswählen. Das Angebot bleibt offen, bis die Plätze voll sind; erst dann kommen andere auf die Warteliste.",
   "fullBadge": "Voll",
+  "capacityUnlimited": "Unbegrenzt",
+  "unlimitedBadge": "∞ Unbegrenzt",
+  "capacityUnlimitedHint": "Alle Interessierten können ausgewählt werden und einzeln mit dir chatten, ohne Limit von 5 Chats. Das Angebot wird nie voll und niemand kommt auf eine Warteliste.",
   "chatLimitReached": "Du hast bereits 5 offene Chats für diese Anzeige. Wähle oder schließe zuerst einen.",
   "chatClosedNote": "Dieses Gespräch ist geschlossen.",
   "whoCameTitle": "Wer war wirklich da?",
@@ -603,7 +606,7 @@
   "favoriteRemove": "Aus Favoriten entfernen",
   "noFavoritesYet": "Noch keine Favoriten",
   "noFavoritesHint": "Tippe auf das Herz bei einem Angebot, um es hier zu speichern.",
-  "repeatWeekly": "Wöchentlich wiederholen",
+  "repeatWeekly": "Bei Ablauf automatisch erneut veröffentlichen",
   "repeatWeeklyHint": "Nach Ablauf wird das Angebot automatisch mit derselben Laufzeit erneut veröffentlicht.",
   "notifListingRepublishedTitle": "Angebot erneut veröffentlicht",
   "previewYou": "Du",
@@ -1059,6 +1062,7 @@
   "alreadyInterestedSnack": "Dein Interesse an diesem Eintrag ist bereits offen.",
   "selectConfirmBody": "{name} auswaehlen? Die Person nimmt einen der {capacity} Plaetze ({active} bisher belegt) und kommt in die Gruppe. Andere Interessierte bleiben im Rennen, solange Plaetze frei sind.",
   "selectConfirmLastSpot": "{name} auswaehlen? Damit ist der letzte der {capacity} Plaetze belegt. Alle anderen Interessierten kommen auf die Warteliste und werden benachrichtigt; wird ein Platz frei, koennen sie von dort ausgewaehlt werden.",
+  "selectConfirmUnlimited": "{name} auswählen? Dieses Angebot hat unbegrenzt Plätze, niemand kommt auf eine Warteliste.",
   "listingVisibility": "Wer kann diese Anzeige sehen?",
   "visibilityCommunityOnly": "Nur die Gemeinschaft",
   "visibilityPublic": "Alle",
@@ -1151,5 +1155,23 @@
     }
   },
   "leaveCommunityConfirm": "Diese Gemeinschaft verlassen? Deine Anzeigen hier verlassen die Gemeinschaft ebenfalls: öffentliche bleiben ohne Kennzeichnung im allgemeinen Feed, Anzeigen nur für die Gemeinschaft werden geschlossen.",
-  "removeMemberConfirm": "Dieses Mitglied entfernen? Seine Anzeigen verlassen die Gemeinschaft ebenfalls: öffentliche bleiben ohne Kennzeichnung im allgemeinen Feed, Anzeigen nur für die Gemeinschaft werden geschlossen und der Eigentümer wird benachrichtigt."
+  "removeMemberConfirm": "Dieses Mitglied entfernen? Seine Anzeigen verlassen die Gemeinschaft ebenfalls: öffentliche bleiben ohne Kennzeichnung im allgemeinen Feed, Anzeigen nur für die Gemeinschaft werden geschlossen und der Eigentümer wird benachrichtigt.",
+  "notifCommunityOwnershipTransferredTitle": "Du besitzt jetzt eine Gemeinschaft",
+  "notifCommunityOwnershipTransferredBody": "Der Eigentümer von \"{title}\" hat sein Konto gelöscht, daher ist das Eigentum an dich als am längsten dienenden Moderator oder Mitglied übergegangen. Die Gemeinschaft, ihr Chat und ihr Einladungslink funktionieren weiter.",
+  "@notifCommunityOwnershipTransferredBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCommunityOwnerChangedTitle": "Gemeinschaftseigentümer gewechselt",
+  "notifCommunityOwnerChangedBody": "Der Eigentümer von \"{title}\" hat sein Konto gelöscht. Das Eigentum ist an den am längsten dienenden Moderator oder das am längsten dienende Mitglied übergegangen; die Gemeinschaft funktioniert wie bisher weiter.",
+  "@notifCommunityOwnerChangedBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

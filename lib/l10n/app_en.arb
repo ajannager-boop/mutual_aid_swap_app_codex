@@ -186,7 +186,7 @@
   "statRating": "Rating",
   "logOut": "Log out",
   "deleteAccountTitle": "Delete account?",
-  "deleteAccountBody": "Your account, profile, listings, applications and your sent messages will be permanently deleted. Ratings other people gave you may remain without your profile. This cannot be undone.",
+  "deleteAccountBody": "Your account, profile, listings, applications and your sent messages will be permanently deleted. Communities you own pass to the longest-standing moderator or member (or are deleted if you are their only member). Ratings other people gave you may remain without your profile. This cannot be undone.",
   "deleteMyAccount": "Delete my account",
   "cannotBeUndone": "This cannot be undone",
   "privacyPolicy": "Privacy policy",
@@ -651,6 +651,9 @@
   "capacityOfferLabel": "How many people can join / can you help?",
   "capacityHint": "You can chat with up to 5 interested people first, then select. The listing stays open until the spots fill; only then do others move to the waitlist.",
   "fullBadge": "Full",
+  "capacityUnlimited": "Unlimited",
+  "unlimitedBadge": "∞ Unlimited",
+  "capacityUnlimitedHint": "Everyone interested can be selected and chat with you one-to-one, with no 5-chat limit. The listing never fills up and nobody goes to a waitlist.",
   "chatLimitReached": "You already have 5 open chats for this listing. Select or close one first.",
   "chatClosedNote": "This conversation is closed.",
   "whoCameTitle": "Who actually came?",
@@ -719,7 +722,7 @@
   "favoriteRemove": "Remove from favorites",
   "noFavoritesYet": "No favorites yet",
   "noFavoritesHint": "Tap the heart on a listing to save it here.",
-  "repeatWeekly": "Repeat weekly",
+  "repeatWeekly": "Republish automatically when it expires",
   "repeatWeeklyHint": "When it expires, this listing is republished automatically with the same lifetime.",
   "notifListingRepublishedTitle": "Listing republished",
   "previewYou": "You",
@@ -1227,6 +1230,14 @@
   "alreadyInterestedSnack": "Your interest is already open for this listing.",
   "selectConfirmBody": "Select {name}? They take one of the {capacity} spot(s) ({active} filled so far) and join the group. Other interested people stay in the running while spots remain.",
   "selectConfirmLastSpot": "Select {name}? This fills the last of the {capacity} spot(s). Everyone else who showed interest moves to the waitlist and is notified; if a spot opens again they can be picked from there.",
+  "selectConfirmUnlimited": "Select {name}? This offer has unlimited spots, so nobody else moves to a waitlist.",
+  "@selectConfirmUnlimited": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "@selectConfirmBody": {
     "placeholders": {
       "name": {
@@ -1342,5 +1353,23 @@
     }
   },
   "leaveCommunityConfirm": "Leave this community? Your listings here leave the community too: public ones stay in the general feed without the tag, community-only ones are closed.",
-  "removeMemberConfirm": "Remove this member? Their listings leave the community too: public ones stay in the general feed without the tag, community-only ones are closed, and the owner is notified."
+  "removeMemberConfirm": "Remove this member? Their listings leave the community too: public ones stay in the general feed without the tag, community-only ones are closed, and the owner is notified.",
+  "notifCommunityOwnershipTransferredTitle": "You now own a community",
+  "notifCommunityOwnershipTransferredBody": "The owner of \"{title}\" deleted their account, so ownership passed to you as the longest-standing moderator or member. The community, its chat and its invite link keep working.",
+  "@notifCommunityOwnershipTransferredBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCommunityOwnerChangedTitle": "Community owner changed",
+  "notifCommunityOwnerChangedBody": "The owner of \"{title}\" deleted their account. Ownership passed to the longest-standing moderator or member; the community keeps working as before.",
+  "@notifCommunityOwnerChangedBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

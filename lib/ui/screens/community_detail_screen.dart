@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,7 +7,9 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/invite.dart';
 
+import '../../core/expiry_sweep.dart';
 import '../../core/models/community_model.dart';
+import '../../core/pagination.dart';
 import '../../core/models/request_model.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
@@ -53,6 +57,11 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
   late final Stream<List<CommunityAnnouncement>> _announcementsStream;
   late final Stream<List<RequestModel>> _listingsStream;
   bool _ownerBackfillTried = false;
+  int _visibleListings = PageSizes.communityReveal;
+  bool _loadingMoreListings = false;
+  int _autoLoadsUsed = 0;
+  final Set<String> _sweepTried = {};
+  StreamSubscription<List<RequestModel>>? _sweepSub;
 
   @override
   void initState() {
@@ -62,6 +71,17 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     _joinRequestsStream = repo.watchJoinRequests(widget.communityId);
     _announcementsStream = repo.watchAnnouncements(widget.communityId);
     _listingsStream = repo.watchCommunityListings(widget.communityId);
+    // Encountering expired listings here sweeps them (any member
+    // can flip open -> expired; rules verify the instant).
+    _sweepSub = repo.watchCommunityListings(widget.communityId).listen(
+        (list) {
+      for (final r in sweepCandidates(list, DateTime.now(),
+          alreadyTried: _sweepTried)) {
+        _sweepTried.add(r.id);
+        ref.read(requestRepositoryProvider).sweepExpiredListing(r,
+            actorId: _uid, actorName: communityActorName());
+      }
+    }, onError: (_) {});
     // Legacy community whose memberIds never seeded the owner:
     // backfill once so every member-gated query (feed, chat,
     // announcements) includes them; rules allow owner self-add.
@@ -76,6 +96,29 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
   }
 
   String get _uid => communityUid();
+
+  @override
+  void dispose() {
+    _sweepSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadMoreListings() async {
+    final repo = ref.read(communityRepositoryProvider);
+    if (_loadingMoreListings ||
+        !repo.hasMoreCommunityListings(widget.communityId)) {
+      return;
+    }
+    setState(() => _loadingMoreListings = true);
+    try {
+      await repo.loadMoreCommunityListings(widget.communityId);
+      if (mounted) {
+        setState(() => _visibleListings += PageSizes.communityReveal);
+      }
+    } finally {
+      if (mounted) setState(() => _loadingMoreListings = false);
+    }
+  }
 
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
@@ -1107,9 +1150,30 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
                     fontSize: 13, color: AppColors.mutedOf(context))),
           );
         }
+        // Cursor pagination: reveal window over loaded listings,
+        // show-more fetches the next page. Auto-load (bounded)
+        // when filtering (own vs others' open) leaves too few.
+        final repo = ref.read(communityRepositoryProvider);
+        if (shouldAutoLoadMore(
+          filtersActive: true,
+          resultCount: items.length,
+          revealWindow: PageSizes.communityReveal,
+          hasMore: repo.hasMoreCommunityListings(widget.communityId),
+          loadingMore: _loadingMoreListings,
+          autoLoadsUsed: _autoLoadsUsed,
+        )) {
+          _autoLoadsUsed++;
+          WidgetsBinding.instance
+              .addPostFrameCallback((_) => _loadMoreListings());
+        }
+        final visible = _visibleListings < items.length
+            ? _visibleListings
+            : items.length;
+        final hasMore = visible < items.length ||
+            repo.hasMoreCommunityListings(widget.communityId);
         return Column(
           children: [
-            for (final r in items)
+            for (final r in items.take(visible))
               RequestCard(
                 request: r,
                 isOwn: r.ownerId == _uid,
@@ -1124,6 +1188,29 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
                       builder: (_) => RequestDetailScreen(request: r)),
+                ),
+              ),
+            if (hasMore)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: OutlinedButton(
+                  onPressed: _loadingMoreListings
+                      ? null
+                      : () {
+                          if (visible < items.length) {
+                            setState(() => _visibleListings +=
+                                PageSizes.communityReveal);
+                          } else {
+                            _loadMoreListings();
+                          }
+                        },
+                  child: _loadingMoreListings
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(l10n.feedShowMore(PageSizes.communityReveal)),
                 ),
               ),
           ],

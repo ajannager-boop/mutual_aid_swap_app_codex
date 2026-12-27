@@ -1,7 +1,32 @@
 import '../models/request_model.dart';
 
 abstract class RequestRepository {
+  /// Live first page of the merged feed (see pagination.dart).
+  /// Older pages load with [loadMoreRequests] and merge into the
+  /// same stream; [hasMoreRequests] says whether any sub-query
+  /// still has an unfetched page.
   Stream<List<RequestModel>> watchRequests();
+
+  bool get hasMoreRequests;
+
+  /// Fetches the next cursor page of every feed sub-query that is
+  /// not exhausted yet. No-op in demo mode (all demo listings are
+  /// already local) and while a load is in flight.
+  Future<void> loadMoreRequests();
+
+  /// Restarts the feed from the first page (pull-to-refresh).
+  void refreshRequests();
+
+  /// Expiry sweep: flips an expired open listing to `expired`
+  /// (rules allow exactly that transition for any signed-in user
+  /// once the expiry instant passed) and notifies the owner once
+  /// (deterministic dedupe id). Returns false when the transition
+  /// was denied/already done; never throws.
+  Future<bool> sweepExpiredListing(
+    RequestModel listing, {
+    required String actorId,
+    required String actorName,
+  });
 
   /// Single listing by id, or null when it does not exist / is
   /// not readable by the caller. Deep links and notification

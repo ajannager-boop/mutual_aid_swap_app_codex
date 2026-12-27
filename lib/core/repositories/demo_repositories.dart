@@ -40,6 +40,24 @@ class DemoRequestRepository implements RequestRepository {
   }
 
   @override
+  bool get hasMoreRequests => false;
+
+  @override
+  Future<void> loadMoreRequests() async {}
+
+  @override
+  void refreshRequests() {}
+
+  @override
+  Future<bool> sweepExpiredListing(
+    RequestModel listing, {
+    required String actorId,
+    required String actorName,
+  }) async =>
+      _store.sweepExpiredListing(listing,
+          actorId: actorId, actorName: actorName);
+
+  @override
   Future<RequestModel?> getRequest(String id) async {
     final mine = _store.communities
         .where((c) => c.isMember(DemoStore.demoUid))
@@ -121,6 +139,15 @@ class DemoRequestRepository implements RequestRepository {
 
 class DemoApplicationRepository implements ApplicationRepository {
   final _store = DemoStore.instance;
+
+  @override
+  bool get hasMoreApplications => false;
+
+  @override
+  Future<void> loadMoreApplications(String uid) async {}
+
+  @override
+  void refreshApplications() {}
 
   @override
   Stream<List<ApplicationModel>> watchApplications(String uid) async* {

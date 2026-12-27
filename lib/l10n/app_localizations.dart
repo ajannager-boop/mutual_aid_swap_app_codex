@@ -882,7 +882,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountBody.
   ///
   /// In en, this message translates to:
-  /// **'Your account, profile, listings, applications and your sent messages will be permanently deleted. Ratings other people gave you may remain without your profile. This cannot be undone.'**
+  /// **'Your account, profile, listings, applications and your sent messages will be permanently deleted. Communities you own pass to the longest-standing moderator or member (or are deleted if you are their only member). Ratings other people gave you may remain without your profile. This cannot be undone.'**
   String get deleteAccountBody;
 
   /// No description provided for @deleteMyAccount.
@@ -2535,6 +2535,24 @@ abstract class AppLocalizations {
   /// **'Full'**
   String get fullBadge;
 
+  /// No description provided for @capacityUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get capacityUnlimited;
+
+  /// No description provided for @unlimitedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'∞ Unlimited'**
+  String get unlimitedBadge;
+
+  /// No description provided for @capacityUnlimitedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone interested can be selected and chat with you one-to-one, with no 5-chat limit. The listing never fills up and nobody goes to a waitlist.'**
+  String get capacityUnlimitedHint;
+
   /// No description provided for @chatLimitReached.
   ///
   /// In en, this message translates to:
@@ -2736,7 +2754,7 @@ abstract class AppLocalizations {
   /// No description provided for @repeatWeekly.
   ///
   /// In en, this message translates to:
-  /// **'Repeat weekly'**
+  /// **'Republish automatically when it expires'**
   String get repeatWeekly;
 
   /// No description provided for @repeatWeeklyHint.
@@ -4467,6 +4485,12 @@ abstract class AppLocalizations {
   /// **'Select {name}? This fills the last of the {capacity} spot(s). Everyone else who showed interest moves to the waitlist and is notified; if a spot opens again they can be picked from there.'**
   String selectConfirmLastSpot(String name, int capacity);
 
+  /// No description provided for @selectConfirmUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Select {name}? This offer has unlimited spots, so nobody else moves to a waitlist.'**
+  String selectConfirmUnlimited(String name);
+
   /// No description provided for @listingVisibility.
   ///
   /// In en, this message translates to:
@@ -4820,6 +4844,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove this member? Their listings leave the community too: public ones stay in the general feed without the tag, community-only ones are closed, and the owner is notified.'**
   String get removeMemberConfirm;
+
+  /// No description provided for @notifCommunityOwnershipTransferredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You now own a community'**
+  String get notifCommunityOwnershipTransferredTitle;
+
+  /// No description provided for @notifCommunityOwnershipTransferredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner of \"{title}\" deleted their account, so ownership passed to you as the longest-standing moderator or member. The community, its chat and its invite link keep working.'**
+  String notifCommunityOwnershipTransferredBody(String title);
+
+  /// No description provided for @notifCommunityOwnerChangedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Community owner changed'**
+  String get notifCommunityOwnerChangedTitle;
+
+  /// No description provided for @notifCommunityOwnerChangedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner of \"{title}\" deleted their account. Ownership passed to the longest-standing moderator or member; the community keeps working as before.'**
+  String notifCommunityOwnerChangedBody(String title);
 }
 
 class _AppLocalizationsDelegate

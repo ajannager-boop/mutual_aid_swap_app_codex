@@ -186,7 +186,7 @@
   "statRating": "Score",
   "logOut": "Uitloggen",
   "deleteAccountTitle": "Account verwijderen?",
-  "deleteAccountBody": "Je account, profiel, advertenties, aanmeldingen en je verzonden berichten worden permanent verwijderd. Beoordelingen die anderen je gaven kunnen zonder je profiel blijven bestaan. Dit kan niet ongedaan worden gemaakt.",
+  "deleteAccountBody": "Je account, profiel, advertenties, aanvragen en je verzonden berichten worden permanent verwijderd. Gemeenschappen waarvan je eigenaar bent gaan over naar de langstzittende moderator of het langstzittende lid (of worden verwijderd als je het enige lid bent). Beoordelingen die anderen je gaven kunnen zonder je profiel blijven bestaan. Dit kan niet ongedaan worden gemaakt.",
   "deleteMyAccount": "Mijn account verwijderen",
   "cannotBeUndone": "Dit kan niet ongedaan worden gemaakt",
   "privacyPolicy": "Privacybeleid",
@@ -535,6 +535,9 @@
   "capacityOfferLabel": "Hoeveel mensen kunnen meedoen / kun je helpen?",
   "capacityHint": "Je kunt eerst met maximaal 5 geïnteresseerden chatten en daarna kiezen. De advertentie blijft open tot de plekken vol zijn; pas dan gaan anderen op de wachtlijst.",
   "fullBadge": "Vol",
+  "capacityUnlimited": "Onbeperkt",
+  "unlimitedBadge": "∞ Onbeperkt",
+  "capacityUnlimitedHint": "Iedereen die interesse heeft kan worden gekozen en één-op-één met je chatten, zonder limiet van 5 chats. De advertentie raakt nooit vol en niemand komt op een wachtlijst.",
   "chatLimitReached": "Je hebt al 5 open chats voor deze advertentie. Selecteer of sluit er eerst een.",
   "chatClosedNote": "Dit gesprek is gesloten.",
   "whoCameTitle": "Wie kwamen er echt?",
@@ -603,7 +606,7 @@
   "favoriteRemove": "Verwijder uit favorieten",
   "noFavoritesYet": "Nog geen favorieten",
   "noFavoritesHint": "Tik op het hart bij een advertentie om die hier te bewaren.",
-  "repeatWeekly": "Wekelijks herhalen",
+  "repeatWeekly": "Automatisch opnieuw plaatsen bij afloop",
   "repeatWeeklyHint": "Als de advertentie verloopt, wordt die automatisch opnieuw geplaatst met dezelfde looptijd.",
   "notifListingRepublishedTitle": "Advertentie opnieuw geplaatst",
   "previewYou": "Jij",
@@ -1059,6 +1062,7 @@
   "alreadyInterestedSnack": "Je interesse voor deze oproep staat al open.",
   "selectConfirmBody": "{name} selecteren? Diegene neemt een van de {capacity} plek(ken) ({active} al bezet) en doet mee met de groep. Andere geinteresseerden blijven meedoen zolang er plekken over zijn.",
   "selectConfirmLastSpot": "{name} selecteren? Daarmee is de laatste van de {capacity} plek(ken) bezet. Alle andere geinteresseerden gaan op de wachtlijst en krijgen bericht; als er weer een plek vrijkomt, kunnen ze daaruit gekozen worden.",
+  "selectConfirmUnlimited": "{name} kiezen? Dit aanbod heeft onbeperkt plekken, dus niemand komt op een wachtlijst.",
   "listingVisibility": "Wie kan deze advertentie zien?",
   "visibilityCommunityOnly": "Alleen de gemeenschap",
   "visibilityPublic": "Iedereen",
@@ -1151,5 +1155,23 @@
     }
   },
   "leaveCommunityConfirm": "Deze gemeenschap verlaten? Je advertenties hier verlaten de gemeenschap ook: openbare blijven zonder label in de algemene feed, advertenties alleen voor de gemeenschap worden gesloten.",
-  "removeMemberConfirm": "Dit lid verwijderen? Hun advertenties verlaten de gemeenschap ook: openbare blijven zonder label in de algemene feed, advertenties alleen voor de gemeenschap worden gesloten en de eigenaar krijgt een melding."
+  "removeMemberConfirm": "Dit lid verwijderen? Hun advertenties verlaten de gemeenschap ook: openbare blijven zonder label in de algemene feed, advertenties alleen voor de gemeenschap worden gesloten en de eigenaar krijgt een melding.",
+  "notifCommunityOwnershipTransferredTitle": "Je bent nu eigenaar van een gemeenschap",
+  "notifCommunityOwnershipTransferredBody": "De eigenaar van \"{title}\" heeft hun account verwijderd, dus het eigenaarschap is naar jou overgegaan als langstzittende moderator of lid. De gemeenschap, de chat en de uitnodigingslink blijven werken.",
+  "@notifCommunityOwnershipTransferredBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCommunityOwnerChangedTitle": "Eigenaar van gemeenschap gewijzigd",
+  "notifCommunityOwnerChangedBody": "De eigenaar van \"{title}\" heeft hun account verwijderd. Het eigenaarschap is overgegaan naar de langstzittende moderator of het langstzittende lid; de gemeenschap blijft werken zoals voorheen.",
+  "@notifCommunityOwnerChangedBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

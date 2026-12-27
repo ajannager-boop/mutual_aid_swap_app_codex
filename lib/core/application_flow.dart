@@ -35,6 +35,7 @@ bool canSelectInto({
   required String applicantId,
 }) {
   if (participants.contains(applicantId)) return true;
+  if (capacity == 0) return true; // unlimited offer
   final accepted = participants.where((p) => p != ownerId).length;
   return accepted < capacity;
 }

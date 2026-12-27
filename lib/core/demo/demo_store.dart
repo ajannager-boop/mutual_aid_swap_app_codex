@@ -20,6 +20,8 @@ import '../places.dart';
 import '../prefs_migration.dart';
 import '../saved_search.dart';
 import '../chat_presence.dart';
+import '../community_succession.dart';
+import '../expiry_sweep.dart';
 
 export '../models/notification_model.dart';
 
@@ -342,6 +344,72 @@ class DemoStore {
     }
     if (patchedSeed) _persistRequests();
     _seedDemoConnections();
+    _seedBulkListings();
+  }
+
+  /// Performance-check seed, only with
+  /// --dart-define=DEMO_BULK_LISTINGS=<n>: tops the demo feed up
+  /// to n generated listings so pagination/scroll behaviour can
+  /// be verified on a device. A normal build (define absent)
+  /// removes any bulk listings a perf build persisted, so they
+  /// never leak into the real demo.
+  static const int _bulkListings =
+      int.fromEnvironment('DEMO_BULK_LISTINGS');
+
+  void _seedBulkListings() {
+    final existing =
+        requests.where((r) => r.id.startsWith('demo-bulk-')).length;
+    if (_bulkListings <= 0) {
+      if (existing > 0) {
+        requests.removeWhere((r) => r.id.startsWith('demo-bulk-'));
+        _persistRequests();
+      }
+      return;
+    }
+    if (existing >= _bulkListings) return;
+    const titles = [
+      'Help with garden cleanup',
+      'Borrow a drill for an afternoon',
+      'Dutch conversation practice',
+      'Ride to the station on Friday',
+      'Homemade soup to share',
+      'Fix a leaking tap',
+      'Maths tutoring for school kids',
+      'Dog walking this weekend',
+      'Painting a bedroom wall',
+      'Bike tyre repair help',
+    ];
+    const categories = [
+      'home_repair', 'other', 'education', 'transport', 'food',
+      'home_repair', 'education', 'care', 'home_repair', 'vehicle',
+    ];
+    const names = [
+      'Sanne V.', 'Emre K.', 'Jonas B.', 'Ayşe K.', 'Pieter D.',
+      'Elif D.', 'Marta L.', 'Tom H.', 'Fatma S.', 'Bram J.',
+    ];
+    final place = placeById('nl-eindhoven')!;
+    final now = DateTime.now();
+    for (var i = existing; i < _bulkListings; i++) {
+      requests.add(RequestModel(
+        id: 'demo-bulk-$i',
+        ownerId: 'seed-bulk-${i % 25}',
+        ownerName: names[i % names.length],
+        title: '${titles[i % titles.length]} (${i + 1})',
+        description:
+            'Generated demo listing for pagination performance checks. '
+            'Approximate area only; exact address stays in chat.',
+        offerCategory: categories[i % categories.length],
+        kind: i.isEven ? 'offer' : 'request',
+        locationLabel: place.areaLabel,
+        countryCode: place.countryCode,
+        city: place.city,
+        latitude: place.latitude,
+        longitude: place.longitude,
+        createdAt: now.subtract(Duration(hours: i + 1)),
+        expiresAt: now.add(Duration(days: 7 + (i % 21))),
+      ));
+    }
+    _persistRequests();
   }
 
   /// One active connection (chat ready), one pending application to the
@@ -378,6 +446,12 @@ class DemoStore {
     final pi = requests.indexWhere((r) => r.id == 'demo-1');
     if (pi != -1 && requests[pi].photoCount != 1) {
       requests[pi] = requests[pi].copyWith(photoCount: 1);
+      _persistRequests();
+    }
+    // Persisted demo-2 from before unlimited offers existed.
+    final ui = requests.indexWhere((r) => r.id == 'demo-2');
+    if (ui != -1 && requests[ui].capacity != 0) {
+      requests[ui] = requests[ui].copyWith(capacity: 0);
       _persistRequests();
     }
     // Persisted demo-group from before participants existed.
@@ -1564,6 +1638,7 @@ class DemoStore {
       String reward = '',
       required int hoursAgo,
       required int validDays,
+      int capacity = 1,
     }) {
       return RequestModel(
         id: id,
@@ -1581,6 +1656,7 @@ class DemoStore {
         latitude: place.latitude,
         longitude: place.longitude,
         rewardNote: reward,
+        capacity: capacity,
         createdAt: now.subtract(Duration(hours: hoursAgo)),
         expiresAt: now.add(Duration(days: validDays)),
       );
@@ -1620,6 +1696,9 @@ class DemoStore {
         reward: 'Bir kahve yeterli',
         hoursAgo: 5,
         validDays: 14,
+        // Unlimited offer demo: everyone interested can be
+        // selected, the listing never fills.
+        capacity: 0,
       ),
       listing(
         id: 'demo-3',
@@ -1772,6 +1851,85 @@ class DemoStore {
     _persistMessages();
     _persistJoinRequests();
     _notify();
+  }
+
+  /// Demo mirror of ownership succession on owner account
+  /// deletion: transfer to the longest-standing moderator/member
+  /// (notifying the demo user when they are successor/member), or
+  /// delete the community when the owner was alone in it.
+  String handleOwnerAccountDeletion(String communityId, String ownerId,
+      {String ownerName = ''}) {
+    final i = communities.indexWhere((c) => c.id == communityId);
+    if (i == -1 || communities[i].ownerId != ownerId) return '';
+    final community = communities[i];
+    final successor = communitySuccessor(community);
+    if (successor == null) {
+      deleteCommunity(communityId);
+      return '';
+    }
+    var successorName = successor == demoUid ? profileName : '';
+    if (successorName.isEmpty) {
+      for (final r in requests) {
+        if (r.ownerId == successor && r.ownerName.isNotEmpty) {
+          successorName = r.ownerName;
+          break;
+        }
+      }
+    }
+    if (successor == demoUid) {
+      addTypedNotification(
+        type: NotificationType.communityOwnershipTransferred,
+        actorId: ownerId,
+        actorName: ownerName,
+        listingId: community.id,
+        listingTitle: community.name,
+        dedupeKey:
+            '${NotificationType.communityOwnershipTransferred}_${community.id}_$ownerId',
+      );
+    }
+    for (final member
+        in ownershipNoticeRecipients(community, successorId: successor)) {
+      if (member != demoUid) continue;
+      addTypedNotification(
+        type: NotificationType.communityOwnerChanged,
+        actorId: ownerId,
+        actorName: ownerName,
+        listingId: community.id,
+        listingTitle: community.name,
+        dedupeKey:
+            '${NotificationType.communityOwnerChanged}_${community.id}_$ownerId',
+      );
+    }
+    communities[i] = transferCommunityOwnership(community,
+        successorId: successor, successorName: successorName);
+    _persistCommunities();
+    _notify();
+    return successor;
+  }
+
+  /// Demo mirror of the expiry sweep: flip an expired open
+  /// listing to expired and notify the demo user once when it is
+  /// theirs. Weekly-recurring listings are never swept.
+  bool sweepExpiredListing(RequestModel listing,
+      {required String actorId, required String actorName}) {
+    final i = requests.indexWhere((r) => r.id == listing.id);
+    if (i == -1 || !isSweepableExpired(requests[i], DateTime.now())) {
+      return false;
+    }
+    requests[i] = requests[i].copyWith(status: 'expired');
+    _persistRequests();
+    if (requests[i].ownerId == demoUid) {
+      addTypedNotification(
+        type: NotificationType.listingExpired,
+        actorId: actorId,
+        actorName: actorName,
+        listingId: listing.id,
+        listingTitle: listing.title,
+        dedupeKey: expiryNoticeKey(listing),
+      );
+    }
+    _notify();
+    return true;
   }
 
   CommunityModel? communityById(String id) {
@@ -2158,7 +2316,7 @@ class DemoStore {
       }
       requests[ri] = requests[ri].copyWith(
         participants: parts,
-        status: status == 'completed' && requests[ri].capacity <= 1
+        status: status == 'completed' && requests[ri].capacity == 1
             ? 'completed'
             : requests[ri].status,
       );
@@ -2303,9 +2461,11 @@ class DemoStore {
     String? dedupeKey,
   }) {
     if (dedupeKey != null && notifications.any((n) => n.id == dedupeKey)) {
-      // Lifecycle events replace the old notice with a fresh unread
-      // one (mirrors the Firestore repository); throttled types
-      // (messages) keep the first notice.
+      // Lifecycle events replace the old notice with a fresh
+      // unread one (re-interest, re-selection); throttled types
+      // keep the first. listing_closed is deliberately not fresh:
+      // its explicit expiry dedupe key means "exactly once", and
+      // refreshing it would re-notify on every app open.
       const freshTypes = {
         'application_received',
         'application_accepted',
@@ -2315,13 +2475,15 @@ class DemoStore {
         'spot_opened',
         'participant_removed',
         'applicant_withdrawn',
-        'listing_closed',
         'event_no_show',
         'community_join_request',
         'community_join_approved',
         'community_join_rejected',
       };
-      if (!freshTypes.contains(type)) return;
+      if (!freshTypes.contains(type) &&
+          !dedupeKey.startsWith('demo_')) {
+        return;
+      }
       notifications.removeWhere((n) => n.id == dedupeKey);
     }
     notifications.insert(

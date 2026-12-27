@@ -124,4 +124,12 @@ abstract final class NotificationType {
   // ones untagged, community-only ones closed). listingId
   // carries the community id, listingTitle the community name.
   static const communityListingRemoved = 'community_listing_removed';
+  // Owner deleted their account: ownership passed to the
+  // longest-standing moderator/member. The successor gets
+  // communityOwnershipTransferred ("you are the owner now"),
+  // other members get communityOwnerChanged. listingId carries
+  // the community id, listingTitle the community name.
+  static const communityOwnershipTransferred =
+      'community_ownership_transferred';
+  static const communityOwnerChanged = 'community_owner_changed';
 }

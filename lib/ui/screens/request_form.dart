@@ -760,6 +760,11 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                                 ? null
                                 : () => setState(() {
                                       _kind = option.$1;
+                                      // Unlimited is offers-only.
+                                      if (_kind != 'offer' &&
+                                          _capacity == 0) {
+                                        _capacity = 1;
+                                      }
                                       if (!validDayOptionsFor(_kind)
                                           .contains(_validDays)) {
                                         _validDays = defaultValidDaysFor(_kind);
@@ -1158,7 +1163,10 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                                 fontWeight: FontWeight.w600),
                           ),
                           Text(
-                            AppLocalizations.of(context)!.capacityHint,
+                            _capacity == 0
+                                ? AppLocalizations.of(context)!
+                                    .capacityUnlimitedHint
+                                : AppLocalizations.of(context)!.capacityHint,
                             style: TextStyle(
                                 fontSize: 11.5,
                                 color: AppColors.mutedOf(context)),
@@ -1166,6 +1174,18 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                         ],
                       ),
                     ),
+                    if (_kind == 'offer')
+                      ChoiceChip(
+                        avatar: const Icon(Icons.all_inclusive_rounded,
+                            size: 16),
+                        label: Text(AppLocalizations.of(context)!
+                            .capacityUnlimited),
+                        selected: _capacity == 0,
+                        onSelected: _selectionLocked
+                            ? null
+                            : (v) => setState(
+                                () => _capacity = v ? 0 : 1),
+                      ),
                     IconButton(
                       tooltip: AppLocalizations.of(context)!.decreaseCapacity,
                       onPressed: (!_selectionLocked && _capacity > 1)
@@ -1174,14 +1194,16 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                       icon: const Icon(Icons.remove_circle_outline_rounded,
                           color: AppColors.primary),
                     ),
-                    Text('$_capacity',
+                    Text(_capacity == 0 ? '∞' : '$_capacity',
                         style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textOf(context))),
                     IconButton(
                       tooltip: AppLocalizations.of(context)!.increaseCapacity,
-                      onPressed: (!_selectionLocked && _capacity < 20)
+                      onPressed: (!_selectionLocked &&
+                              _capacity >= 1 &&
+                              _capacity < 20)
                           ? () => setState(() => _capacity++)
                           : null,
                       icon: const Icon(Icons.add_circle_outline_rounded,

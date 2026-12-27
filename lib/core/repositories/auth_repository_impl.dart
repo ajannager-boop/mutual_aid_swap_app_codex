@@ -7,6 +7,7 @@ import '../firestore_paging.dart';
 import '../google_sign_in_config.dart';
 import '../models/user_model.dart';
 import 'auth_repository.dart';
+import 'community_repository.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final _auth = FirebaseAuth.instance;
@@ -306,27 +307,41 @@ class AuthRepositoryImpl implements AuthRepository {
       ];
       await deleteDocs(refs);
     });
-    // Communities: delete own chat messages + join requests and
-    // leave other people's communities, so no membership or
-    // pending approval outlives the account. Owned communities
-    // stay (existing behaviour) but lose their invite code and
-    // pending requests.
+    // Communities: delete own chat messages, announcements and
+    // join requests, and leave other people's communities, so no
+    // membership or pending approval outlives the account.
+    // Owned communities are handed to the longest-standing
+    // moderator/member (members notified, invite/chat/pending
+    // requests survive) or deleted when the owner was the only
+    // member -- never left owned by an erased account. Owned
+    // communities are queried by ownerId as well as membership:
+    // a legacy owner may not be seeded in memberIds.
     await bestEffort(() async {
-      final joinedCommunities = await pagedDocs(_db
-          .collection('communities')
-          .where('memberIds', arrayContains: uid));
-      for (final community in joinedCommunities) {
+      final byId = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
+      for (final query in [
+        _db.collection('communities').where('memberIds', arrayContains: uid),
+        _db.collection('communities').where('ownerId', isEqualTo: uid),
+      ]) {
+        for (final doc in await pagedDocs(query)) {
+          byId[doc.id] = doc;
+        }
+      }
+      for (final community in byId.values) {
         await bestEffort(() =>
             deleteOwnMessages(community.reference.collection('messages')));
+        await bestEffort(() => deleteQuery(community.reference
+            .collection('announcements')
+            .where('authorId', isEqualTo: uid)));
         await bestEffort(() =>
             community.reference.collection('joinRequests').doc(uid).delete());
         if (community.data()['ownerId'] == uid) {
-          await bestEffort(() => community.reference
-              .collection('private')
-              .doc('invite')
-              .delete());
-          await bestEffort(() =>
-              deleteQuery(community.reference.collection('joinRequests')));
+          await bestEffort(() async {
+            await CommunityRepositoryImpl().handleOwnerAccountDeletion(
+              communityId: community.id,
+              ownerId: uid,
+              ownerName: user.displayName ?? '',
+            );
+          });
         } else {
           await bestEffort(() => community.reference.update({
                 'memberIds': FieldValue.arrayRemove([uid]),
