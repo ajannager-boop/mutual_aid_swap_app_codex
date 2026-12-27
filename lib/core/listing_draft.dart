@@ -25,6 +25,7 @@ class ListingDraft {
   final String subcategory;
   final String kind; // request | offer
   final int capacity;
+  final bool groupActivity;
   final int validDays;
   final bool repeatWeekly;
   final String city;
@@ -40,6 +41,7 @@ class ListingDraft {
     this.subcategory = '',
     this.kind = 'request',
     this.capacity = 1,
+    this.groupActivity = false,
     this.validDays = 14,
     this.repeatWeekly = false,
     this.city = '',
@@ -63,6 +65,7 @@ class ListingDraft {
         'subcategory': subcategory,
         'kind': kind,
         'capacity': capacity,
+        'groupActivity': groupActivity,
         'validDays': validDays,
         'repeatWeekly': repeatWeekly,
         'city': city,
@@ -94,6 +97,7 @@ class ListingDraft {
                 ? 0
                 : (map['capacity'] as num).toInt().clamp(1, 20))
             : 1,
+        groupActivity: map['groupActivity'] == true,
         validDays: (map['validDays'] is num)
             ? (map['validDays'] as num).toInt()
             : 14,

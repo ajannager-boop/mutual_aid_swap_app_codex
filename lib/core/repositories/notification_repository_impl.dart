@@ -41,6 +41,9 @@ const kFreshNotificationTypes = {
   'community_join_request',
   'community_join_approved',
   'community_join_rejected',
+  'chat_reopen_request',
+  'chat_reopen_accepted',
+  'chat_reopen_declined',
 };
 
 class NotificationRepositoryImpl implements NotificationRepository {

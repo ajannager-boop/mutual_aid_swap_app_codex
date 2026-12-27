@@ -398,9 +398,9 @@
   "viewProfile": "Profili gör",
   "noActiveListings": "Aktif ilan yok",
   "groupActivity": "Grup etkinliği",
-  "groupActivityHint": "Birden çok kişiyi kabul et, grupça sohbet edin.",
+  "groupActivityHint": "Seçilen katılımcılar grup sohbeti paylaşır, birlikte tamamlar. Kapasite ayrıdır: çok yardımcı bire bir de çalışabilir.",
   "groupChat": "Grup sohbeti",
-  "spotsUpTo": "Grup · en fazla {count} kişi",
+  "spotsUpTo": "En fazla {count} kişi",
   "participantsOf": "{count}/{capacity} katılımcı",
   "groupFull": "Grup doldu",
   "joinGroup": "Katılma isteği gönder",
@@ -1066,7 +1066,7 @@
   "translationModelsHint": "Modeller dil başına bir kez indirilir (her biri yaklaşık 30 MB) ve sonra çevrimdışı çalışır. Okudukların bu cihazdan ayrılmaz.",
   "translationWebHint": "Bu tarayıcı cihaz üzerinde çeviri yapar. Modeller dil çifti başına bir kez indirilir, sonra çevrimdışı çalışır.",
   "alreadyInterestedSnack": "Bu ilan için ilgin zaten açık.",
-  "selectConfirmBody": "{name} seçilsin mi? {capacity} yerden birini alır (şu ana kadar {active} dolu) ve gruba katılır. Yer kaldıkça ilgilenen diğer kişiler yarışta kalır.",
+  "selectConfirmBody": "{name} seçilsin mi? {capacity} yerden birini alır (şu ana kadar {active} dolu). Yer kaldıkça ilgilenen diğer kişiler yarışta kalır.",
   "selectConfirmLastSpot": "{name} seçilsin mi? Bu, {capacity} yerin sonuncusunu doldurur. İlgilenen diğer herkes bekleme listesine alınır ve bilgilendirilir; yer açılırsa oradan seçilebilirler.",
   "selectConfirmUnlimited": "{name} seçilsin mi? Bu teklifin yeri sınırsız, kimse bekleme listesine girmez.",
   "listingVisibility": "Bu ilanı kimler görebilir?",
@@ -1198,5 +1198,81 @@
   "feedbackRetry": "Tekrar dene",
   "feedbackSendViaEmail": "E-posta için kopyala",
   "feedbackCopied": "Geri bildirim kopyalandı — e-posta uygulamana yapıştır.",
-  "feedbackSettingsSubtitle": "Hata, öneri veya fikir — bize yaz"
+  "feedbackSettingsSubtitle": "Hata, öneri veya fikir — bize yaz",
+  "chatArchiveTitle": "Sohbet arşivi",
+  "chatArchiveNote": "Bu yardım tamamlandı, sohbet salt okunur. Geçmiş burada senin için duruyor.",
+  "chatArchiveOpen": "Arşiv",
+  "chatMessageAgain": "Tekrar yaz",
+  "chatReopenIncoming": "{name}, tamamlanan bu yardım hakkında tekrar yazmak istiyor.",
+  "@chatReopenIncoming": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatReopenRequestSent": "İstek gönderildi. Kabul ederse sohbet yeniden açılır.",
+  "chatReopenDeclinedNote": "İstek reddedildi. Bir hafta sonra tekrar sorabilirsin.",
+  "chatReopenAccept": "Kabul et",
+  "chatReopenDecline": "Reddet",
+  "chatArchiveDelete": "Arşivi sil",
+  "chatArchiveDeleteTitle": "Bu arşiv silinsin mi?",
+  "chatArchiveDeleteBody": "Sadece senin görünümünden kaybolur. Karşı tarafın kopyası kalır.",
+  "chatArchiveDeletedSnack": "Arşiv görünümünden silindi.",
+  "chatReopenSentSnack": "İstek gönderildi.",
+  "chatReopenedSnack": "Sohbet yeniden açıldı. Tekrar yazabilirsin.",
+  "chatReopenDeclinedSnack": "İstek reddedildi.",
+  "groupChatArchiveNote": "Bu grup etkinliği bitti, grup sohbeti salt okunur. Bir şey sormak için tamamlanan bağlantıdan düzenleyene tekrar yaz.",
+  "notifChatReopenRequestTitle": "Tekrar yazma isteği",
+  "notifChatReopenRequestBody": "{actor}, \"{title}\" hakkında tekrar yazmak istiyor.",
+  "@notifChatReopenRequestBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifChatReopenAcceptedTitle": "Sohbet yeniden açıldı",
+  "notifChatReopenAcceptedBody": "{actor} kabul etti. \"{title}\" hakkında tekrar yazabilirsin.",
+  "@notifChatReopenAcceptedBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifChatReopenDeclinedTitle": "İstek reddedildi",
+  "notifChatReopenDeclinedBody": "{actor}, \"{title}\" hakkında tekrar yazmayı reddetti.",
+  "@notifChatReopenDeclinedBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "connHintPendingApplicant": "İlgin gönderildi. İlan sahibi henüz cevap vermedi.",
+  "connHintPendingOwner": "Bu kişi ilgileniyor. İncele, sohbet başlat ya da seç.",
+  "connHintChatting": "Sohbet ediyorsunuz. Henüz kimse seçilmedi.",
+  "connHintActive": "Seçildi. Yardım kararlaştırıldı, sohbet açık.",
+  "connHintWaitlisted": "Kontenjan dolu. Yer açılırsa bekleme listesindesin.",
+  "connHintWaitlistedOwner": "Kontenjan dolu. Bu kişi yer açılırsa diye bekliyor.",
+  "connHintRejected": "İlan sahibi bu ilgiyi reddetti.",
+  "connHintRejectedOwner": "Bu ilgiyi reddettin.",
+  "connHintNotSelected": "Bu ilan için başka biri seçildi.",
+  "connHintWithdrawn": "Bu ilgi geri çekildi.",
+  "connHintRemoved": "Bu kişi seçilen katılımcılardan çıkarıldı.",
+  "connHintCompleted": "Tamamlandı. Sohbet geçmişi arşivde.",
+  "connHintReopenRequested": "Tekrar yazma isteği cevap bekliyor.",
+  "connHintListingExpired": "İlanın süresi doldu.",
+  "connHintListingClosed": "İlan kapatıldı.",
+  "connStatusRemoved": "Çıkarıldı"
 }

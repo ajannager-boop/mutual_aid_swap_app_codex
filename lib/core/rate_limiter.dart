@@ -19,6 +19,7 @@ class RateLimitWindow {
 const kListingLimit = RateLimitWindow(10, Duration(days: 1));
 const kApplicationLimit = RateLimitWindow(30, Duration(days: 1));
 const kMessageLimit = RateLimitWindow(120, Duration(hours: 1));
+const kChatReopenLimit = RateLimitWindow(5, Duration(days: 1));
 
 class RateLimiter {
   static Future<bool> tryAcquire(String key, RateLimitWindow limit) async {

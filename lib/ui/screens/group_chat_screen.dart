@@ -22,6 +22,7 @@ import '../../core/chat_presence.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/error_state.dart';
 import 'request_detail_screen.dart';
+import 'chat_screen.dart';
 
 /// Group-activity thread: organizer + accepted participants.
 /// Exact meeting details are shared here by choice; the public
@@ -108,12 +109,86 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
   /// who are still in the group. Removed, waitlisted, pending and
   /// non-participant viewers get a read-only thread with an
   /// explanation instead of a composer that fails on send.
+  /// Finished group activity: the thread becomes a read-only
+  /// archive. New group completions mark the listing completed;
+  /// legacy ones are closed with no active participant left (or
+  /// my own connection already completed).
+  bool get _isArchive {
+    if (_req.status == 'completed' || _req.status == 'expired') {
+      return true;
+    }
+    if (_req.status != 'closed') return false;
+    if (!_isOrganizer && _myApp?.status == 'completed') return true;
+    return _isOrganizer &&
+        !_listingApps.any((a) => a.status == ApplicationStatus.active) &&
+        _listingApps.any((a) => a.status == 'completed');
+  }
+
   bool get _canWrite {
+    if (_isArchive) return false;
     if (_isOrganizer) return _req.isOpen || _req.status == 'closed';
     final status = _myApp?.status;
-    return (status == ApplicationStatus.active || status == 'completed') &&
+    return status == ApplicationStatus.active &&
         _participants.contains(_uid) &&
         !DemoStore.instance.isBlocked(_req.ownerId);
+  }
+
+  /// From the group archive, "message again" continues 1:1 with
+  /// the organizer (participant) or a chosen participant
+  /// (organizer), through that connection's reopen flow.
+  Future<void> _messageAgain() async {
+    if (!_isOrganizer) {
+      final app = _myApp;
+      if (app == null) return;
+      Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => ChatScreen(request: _req, application: app)));
+      return;
+    }
+    final completed =
+        _listingApps.where((a) => a.status == 'completed').toList();
+    if (completed.isEmpty) return;
+    if (completed.length == 1) {
+      Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) =>
+              ChatScreen(request: _req, application: completed.first)));
+      return;
+    }
+    final l10n = AppLocalizations.of(context)!;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(l10n.chatMessageAgain,
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w800)),
+              ),
+            ),
+            for (final app in completed)
+              ListTile(
+                leading: const CircleAvatar(
+                    child: Icon(Icons.person_rounded, size: 18)),
+                title: FutureBuilder<String>(
+                  future: _nameFutureOf(app.applicantId),
+                  builder: (ctx, snap) => Text(snap.data ?? '…'),
+                ),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) =>
+                          ChatScreen(request: _req, application: app)));
+                },
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -567,7 +642,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
             applicationId: other.id,
           );
     }
-    await ref.read(requestRepositoryProvider).setStatus(_req.id, 'closed');
+    await ref.read(requestRepositoryProvider).setStatus(_req.id, 'completed');
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(l10n.eventCompletedSnack)));
@@ -891,7 +966,46 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
           if (DemoStore.instance.presenceEnabled)
             TypingIndicator(presence: _presence, selfUid: _uid),
           _eventActionBanner(),
-          if (!_canWrite)
+          if (_isArchive)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.softOf(context),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.borderOf(context)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.inventory_2_outlined,
+                          size: 17, color: AppColors.primaryOf(context)),
+                      const SizedBox(width: 6),
+                      Text(l10n.chatArchiveTitle,
+                          style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primaryOf(context))),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(l10n.groupChatArchiveNote,
+                      style: TextStyle(
+                          fontSize: 12.5, height: 1.35, color: muted)),
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    onPressed: _messageAgain,
+                    icon: const Icon(Icons.chat_bubble_outline_rounded,
+                        size: 17),
+                    label: Text(l10n.chatMessageAgain),
+                  ),
+                ],
+              ),
+            )
+          else if (!_canWrite)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Row(

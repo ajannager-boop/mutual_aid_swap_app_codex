@@ -46,6 +46,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
   bool _photosTouched = false;
   bool _photoLoaded = false;
   int _capacity = 1;
+  bool _groupActivity = false;
   // Optional community tag: only communities the poster joined.
   String _communityId = '';
   String _communityName = '';
@@ -93,6 +94,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     _category = e?.offerCategory ?? kCategories.first;
     _subcategory = e?.subcategory ?? '';
     _capacity = e?.capacity ?? 1;
+    _groupActivity = e?.isGroup ?? false;
     _repeatWeekly = e?.repeatWeekly ?? false;
     _kind = e?.kind ?? 'request';
     _communityId = e?.communityId ?? '';
@@ -208,6 +210,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                 : '';
       }
       _capacity = draft.capacity;
+      _groupActivity = draft.groupActivity;
       _repeatWeekly = draft.repeatWeekly;
       _validDays = validDayOptionsFor(_kind).contains(draft.validDays)
           ? draft.validDays
@@ -233,6 +236,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
         subcategory: _subcategory,
         kind: _kind,
         capacity: _capacity,
+        groupActivity: _groupActivity,
         validDays: _validDays,
         repeatWeekly: _repeatWeekly,
         city: _place?.city ?? '',
@@ -277,6 +281,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
       _category = kCategories.first;
       _subcategory = '';
       _capacity = 1;
+      _groupActivity = false;
       _repeatWeekly = false;
       _validDays = defaultValidDaysFor(_kind);
       _photos = [];
@@ -452,6 +457,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
       _title.text = template.title(l10n);
       _desc.text = template.description(l10n);
       _capacity = template.capacity;
+      _groupActivity = template.groupActivity;
       _validDays = template.validDays;
       _repeatWeekly = template.repeatWeekly;
       _titleTouched = false;
@@ -508,7 +514,8 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
           subcategory: _subcategory,
           kind: _kind,
           capacity: _capacity,
-          repeatWeekly: _repeatWeekly && (_kind == 'offer' || _capacity > 1),
+          groupActivity: _groupActivity,
+          repeatWeekly: _repeatWeekly && (_kind == 'offer' || _groupActivity),
           repeatDays: _validDays,
           locationLabel: place.areaLabel,
           countryCode: place.countryCode,
@@ -548,8 +555,9 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
               subcategory: _subcategory,
               kind: _kind,
               capacity: _capacity,
+              groupActivity: _groupActivity,
               repeatWeekly:
-                  _repeatWeekly && (_kind == 'offer' || _capacity > 1),
+                  _repeatWeekly && (_kind == 'offer' || _groupActivity),
               validDays: _validDays,
               locationLabel: place.areaLabel,
               countryCode: place.countryCode,
@@ -574,6 +582,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
             subcategory: _subcategory,
             kind: _kind,
             capacity: _capacity,
+            groupActivity: _groupActivity,
             locationLabel: place.areaLabel,
             countryCode: place.countryCode,
             city: place.city,
@@ -1232,6 +1241,16 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                       ],
                     ),
                   ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _groupActivity,
+                  onChanged: _selectionLocked
+                      ? null
+                      : (v) => setState(() => _groupActivity = v),
+                  title: Text(AppLocalizations.of(context)!.groupActivity),
+                  subtitle:
+                      Text(AppLocalizations.of(context)!.groupActivityHint),
+                ),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: SizedBox(
@@ -1253,7 +1272,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                     ),
                   ),
                 ),
-                if (_kind == 'offer' || _capacity > 1)
+                if (_kind == 'offer' || _groupActivity)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: _repeatWeekly,

@@ -398,9 +398,9 @@
   "viewProfile": "Profil ansehen",
   "noActiveListings": "Keine aktiven Anzeigen",
   "groupActivity": "Gruppenaktivität",
-  "groupActivityHint": "Mehrere Personen annehmen und gemeinsam als Gruppe chatten.",
+  "groupActivityHint": "Ausgewählte Teilnehmende teilen einen Gruppenchat und schließen gemeinsam ab. Die Kapazität ist getrennt: Viele Helfende können auch einzeln arbeiten.",
   "groupChat": "Gruppenchat",
-  "spotsUpTo": "Gruppe · bis zu {count} Personen",
+  "spotsUpTo": "Bis zu {count} Personen",
   "participantsOf": "{count}/{capacity} Teilnehmer",
   "groupFull": "Gruppe ist voll",
   "joinGroup": "Teilnahme anfragen",
@@ -1066,7 +1066,7 @@
   "translationModelsHint": "Modelle werden einmal pro Sprache heruntergeladen (je etwa 30 MB) und funktionieren danach offline. Nichts, was du liest, verlässt dieses Gerät.",
   "translationWebHint": "Dieser Browser übersetzt auf dem Gerät. Modelle werden einmal pro Sprachpaar heruntergeladen und funktionieren danach offline.",
   "alreadyInterestedSnack": "Dein Interesse an diesem Eintrag ist bereits offen.",
-  "selectConfirmBody": "{name} auswaehlen? Die Person nimmt einen der {capacity} Plaetze ({active} bisher belegt) und kommt in die Gruppe. Andere Interessierte bleiben im Rennen, solange Plaetze frei sind.",
+  "selectConfirmBody": "{name} auswählen? Die Person nimmt einen der {capacity} Plätze ({active} bisher belegt). Andere Interessierte bleiben im Rennen, solange Plätze frei sind.",
   "selectConfirmLastSpot": "{name} auswaehlen? Damit ist der letzte der {capacity} Plaetze belegt. Alle anderen Interessierten kommen auf die Warteliste und werden benachrichtigt; wird ein Platz frei, koennen sie von dort ausgewaehlt werden.",
   "selectConfirmUnlimited": "{name} auswählen? Dieses Angebot hat unbegrenzt Plätze, niemand kommt auf eine Warteliste.",
   "listingVisibility": "Wer kann diese Anzeige sehen?",
@@ -1198,5 +1198,81 @@
   "feedbackRetry": "Erneut versuchen",
   "feedbackSendViaEmail": "Für E-Mail kopieren",
   "feedbackCopied": "Feedback kopiert — füge es in deine E-Mail-App ein.",
-  "feedbackSettingsSubtitle": "Fehler, Vorschlag oder Idee — schreib uns"
+  "feedbackSettingsSubtitle": "Fehler, Vorschlag oder Idee — schreib uns",
+  "chatArchiveTitle": "Chat-Archiv",
+  "chatArchiveNote": "Diese Hilfe ist abgeschlossen, der Chat ist daher schreibgeschützt. Der Verlauf bleibt hier für dich erhalten.",
+  "chatArchiveOpen": "Archiv",
+  "chatMessageAgain": "Erneut schreiben",
+  "chatReopenIncoming": "{name} möchte zu dieser abgeschlossenen Hilfe erneut schreiben.",
+  "@chatReopenIncoming": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatReopenRequestSent": "Anfrage gesendet. Bei Annahme öffnet sich dieser Chat wieder.",
+  "chatReopenDeclinedNote": "Die Anfrage wurde abgelehnt. Du kannst nach einer Woche erneut fragen.",
+  "chatReopenAccept": "Annehmen",
+  "chatReopenDecline": "Ablehnen",
+  "chatArchiveDelete": "Archiv löschen",
+  "chatArchiveDeleteTitle": "Dieses Archiv löschen?",
+  "chatArchiveDeleteBody": "Es verschwindet nur aus deiner Ansicht. Die andere Person behält ihre Kopie.",
+  "chatArchiveDeletedSnack": "Archiv aus deiner Ansicht gelöscht.",
+  "chatReopenSentSnack": "Anfrage gesendet.",
+  "chatReopenedSnack": "Chat wieder geöffnet. Du kannst erneut schreiben.",
+  "chatReopenDeclinedSnack": "Anfrage abgelehnt.",
+  "groupChatArchiveNote": "Diese Gruppenaktivität ist beendet, der Gruppenchat ist daher schreibgeschützt. Um etwas zu fragen, schreibe der organisierenden Person über die abgeschlossene Verbindung erneut.",
+  "notifChatReopenRequestTitle": "Anfrage, erneut zu schreiben",
+  "notifChatReopenRequestBody": "{actor} möchte zu \"{title}\" erneut schreiben.",
+  "@notifChatReopenRequestBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifChatReopenAcceptedTitle": "Chat wieder geöffnet",
+  "notifChatReopenAcceptedBody": "{actor} hat angenommen. Du kannst zu \"{title}\" erneut schreiben.",
+  "@notifChatReopenAcceptedBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifChatReopenDeclinedTitle": "Anfrage abgelehnt",
+  "notifChatReopenDeclinedBody": "{actor} hat erneutes Schreiben zu \"{title}\" abgelehnt.",
+  "@notifChatReopenDeclinedBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "connHintPendingApplicant": "Dein Interesse wurde gesendet. Die inserierende Person hat noch nicht geantwortet.",
+  "connHintPendingOwner": "Diese Person ist interessiert. Prüfe, starte einen Chat oder wähle aus.",
+  "connHintChatting": "Ihr schreibt miteinander. Noch ist niemand ausgewählt.",
+  "connHintActive": "Ausgewählt. Die Hilfe ist vereinbart und der Chat ist offen.",
+  "connHintWaitlisted": "Alle Plätze sind voll. Du bist auf der Warteliste, falls ein Platz frei wird.",
+  "connHintWaitlistedOwner": "Alle Plätze sind voll. Diese Person wartet, falls ein Platz frei wird.",
+  "connHintRejected": "Die inserierende Person hat dieses Interesse abgelehnt.",
+  "connHintRejectedOwner": "Du hast dieses Interesse abgelehnt.",
+  "connHintNotSelected": "Für dieses Inserat wurde eine andere Person ausgewählt.",
+  "connHintWithdrawn": "Dieses Interesse wurde zurückgezogen.",
+  "connHintRemoved": "Diese Person wurde aus den ausgewählten Teilnehmenden entfernt.",
+  "connHintCompleted": "Abgeschlossen. Der Chatverlauf ist im Archiv.",
+  "connHintReopenRequested": "Eine Anfrage, erneut zu schreiben, wartet auf Antwort.",
+  "connHintListingExpired": "Das Inserat selbst ist abgelaufen.",
+  "connHintListingClosed": "Das Inserat selbst ist geschlossen.",
+  "connStatusRemoved": "Entfernt"
 }

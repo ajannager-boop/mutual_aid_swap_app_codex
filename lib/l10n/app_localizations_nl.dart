@@ -1091,14 +1091,14 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get groupActivityHint =>
-      'Accepteer meerdere mensen en chat samen als groep.';
+      'Geselecteerde deelnemers delen een groepschat en ronden samen af. Capaciteit staat los: veel helpers kunnen ook één-op-één werken.';
 
   @override
   String get groupChat => 'Groepschat';
 
   @override
   String spotsUpTo(int count) {
-    return 'Groep · max. $count personen';
+    return 'Tot $count personen';
   }
 
   @override
@@ -2503,7 +2503,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String selectConfirmBody(String name, int capacity, int active) {
-    return '$name selecteren? Diegene neemt een van de $capacity plek(ken) ($active al bezet) en doet mee met de groep. Andere geinteresseerden blijven meedoen zolang er plekken over zijn.';
+    return '$name selecteren? Diegene neemt een van de $capacity plek(ken) ($active al bezet). Andere geïnteresseerden blijven meedoen zolang er plekken over zijn.';
   }
 
   @override
@@ -2800,4 +2800,144 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get feedbackSettingsSubtitle =>
       'Fout, suggestie of idee — schrijf ons';
+
+  @override
+  String get chatArchiveTitle => 'Chatarchief';
+
+  @override
+  String get chatArchiveNote =>
+      'Deze hulp is afgerond, dus de chat is alleen-lezen. De geschiedenis blijft hier voor je bewaard.';
+
+  @override
+  String get chatArchiveOpen => 'Archief';
+
+  @override
+  String get chatMessageAgain => 'Opnieuw berichten';
+
+  @override
+  String chatReopenIncoming(String name) {
+    return '$name wil opnieuw berichten over deze afgeronde hulp.';
+  }
+
+  @override
+  String get chatReopenRequestSent =>
+      'Verzoek verstuurd. Als die accepteert, opent deze chat opnieuw.';
+
+  @override
+  String get chatReopenDeclinedNote =>
+      'Het verzoek is afgewezen. Je kunt het na een week opnieuw vragen.';
+
+  @override
+  String get chatReopenAccept => 'Accepteren';
+
+  @override
+  String get chatReopenDecline => 'Afwijzen';
+
+  @override
+  String get chatArchiveDelete => 'Archief verwijderen';
+
+  @override
+  String get chatArchiveDeleteTitle => 'Dit archief verwijderen?';
+
+  @override
+  String get chatArchiveDeleteBody =>
+      'Het verdwijnt alleen uit jouw weergave. De ander houdt hun kopie.';
+
+  @override
+  String get chatArchiveDeletedSnack => 'Archief uit je weergave verwijderd.';
+
+  @override
+  String get chatReopenSentSnack => 'Verzoek verstuurd.';
+
+  @override
+  String get chatReopenedSnack => 'Chat heropend. Je kunt opnieuw berichten.';
+
+  @override
+  String get chatReopenDeclinedSnack => 'Verzoek afgewezen.';
+
+  @override
+  String get groupChatArchiveNote =>
+      'Deze groepsactiviteit is afgelopen, dus de groepschat is alleen-lezen. Wil je iets vragen, bericht de organisator dan opnieuw via de afgeronde verbinding.';
+
+  @override
+  String get notifChatReopenRequestTitle => 'Verzoek om opnieuw te berichten';
+
+  @override
+  String notifChatReopenRequestBody(String actor, String title) {
+    return '$actor wil opnieuw berichten over \"$title\".';
+  }
+
+  @override
+  String get notifChatReopenAcceptedTitle => 'Chat heropend';
+
+  @override
+  String notifChatReopenAcceptedBody(String actor, String title) {
+    return '$actor heeft geaccepteerd. Je kunt opnieuw berichten over \"$title\".';
+  }
+
+  @override
+  String get notifChatReopenDeclinedTitle => 'Verzoek afgewezen';
+
+  @override
+  String notifChatReopenDeclinedBody(String actor, String title) {
+    return '$actor heeft opnieuw berichten over \"$title\" afgewezen.';
+  }
+
+  @override
+  String get connHintPendingApplicant =>
+      'Je interesse is verstuurd. De eigenaar heeft nog niet gereageerd.';
+
+  @override
+  String get connHintPendingOwner =>
+      'Deze persoon is geïnteresseerd. Bekijk, start een chat of selecteer.';
+
+  @override
+  String get connHintChatting =>
+      'Jullie chatten. Er is nog niemand geselecteerd.';
+
+  @override
+  String get connHintActive =>
+      'Geselecteerd. De hulp is afgesproken en de chat is open.';
+
+  @override
+  String get connHintWaitlisted =>
+      'Alle plekken zijn vol. Je staat op de wachtlijst als er een plek vrijkomt.';
+
+  @override
+  String get connHintWaitlistedOwner =>
+      'Alle plekken zijn vol. Deze persoon wacht voor het geval er een plek vrijkomt.';
+
+  @override
+  String get connHintRejected => 'De eigenaar heeft deze interesse afgewezen.';
+
+  @override
+  String get connHintRejectedOwner => 'Je hebt deze interesse afgewezen.';
+
+  @override
+  String get connHintNotSelected =>
+      'Er is iemand anders geselecteerd voor deze advertentie.';
+
+  @override
+  String get connHintWithdrawn => 'Deze interesse is ingetrokken.';
+
+  @override
+  String get connHintRemoved =>
+      'Deze persoon is verwijderd uit de geselecteerde deelnemers.';
+
+  @override
+  String get connHintCompleted =>
+      'Afgerond. De chatgeschiedenis staat in het archief.';
+
+  @override
+  String get connHintReopenRequested =>
+      'Een verzoek om opnieuw te berichten wacht op antwoord.';
+
+  @override
+  String get connHintListingExpired => 'De advertentie zelf is verlopen.';
+
+  @override
+  String get connHintListingClosed => 'De advertentie zelf is gesloten.';
+
+  @override
+  String get connStatusRemoved => 'Verwijderd';
 }

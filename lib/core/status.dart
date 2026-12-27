@@ -15,8 +15,20 @@ abstract final class ApplicationStatus {
   static const withdrawn = 'withdrawn';
   static const completed = 'completed';
 
-  /// Statuses where the 1:1 chat is writable.
-  static const chatWritable = [chatting, active, completed];
+  /// Statuses where the 1:1 chat is writable without a reopen.
+  /// Completed connections are a read-only archive until a
+  /// reopen request is accepted (see ChatReopenState).
+  static const chatWritable = [chatting, active];
+}
+
+/// Reopen state of a completed connection's chat archive,
+/// stored on the application document. '' (absent on legacy
+/// docs) means archived/read-only.
+abstract final class ChatReopenState {
+  static const none = '';
+  static const requested = 'requested';
+  static const declined = 'declined';
+  static const open = 'open';
 }
 
 abstract final class ListingStatus {

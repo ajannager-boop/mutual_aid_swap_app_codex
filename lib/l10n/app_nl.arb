@@ -398,9 +398,9 @@
   "viewProfile": "Profiel bekijken",
   "noActiveListings": "Geen actieve advertenties",
   "groupActivity": "Groepsactiviteit",
-  "groupActivityHint": "Accepteer meerdere mensen en chat samen als groep.",
+  "groupActivityHint": "Geselecteerde deelnemers delen een groepschat en ronden samen af. Capaciteit staat los: veel helpers kunnen ook één-op-één werken.",
   "groupChat": "Groepschat",
-  "spotsUpTo": "Groep · max. {count} personen",
+  "spotsUpTo": "Tot {count} personen",
   "participantsOf": "{count}/{capacity} deelnemers",
   "groupFull": "Groep is vol",
   "joinGroup": "Verzoek om deel te nemen",
@@ -1066,7 +1066,7 @@
   "translationModelsHint": "Modellen downloaden één keer per taal (ongeveer 30 MB elk) en werken daarna offline. Niets wat je leest verlaat dit apparaat.",
   "translationWebHint": "Deze browser vertaalt op het apparaat. Modellen downloaden één keer per taalpaar en werken daarna offline.",
   "alreadyInterestedSnack": "Je interesse voor deze oproep staat al open.",
-  "selectConfirmBody": "{name} selecteren? Diegene neemt een van de {capacity} plek(ken) ({active} al bezet) en doet mee met de groep. Andere geinteresseerden blijven meedoen zolang er plekken over zijn.",
+  "selectConfirmBody": "{name} selecteren? Diegene neemt een van de {capacity} plek(ken) ({active} al bezet). Andere geïnteresseerden blijven meedoen zolang er plekken over zijn.",
   "selectConfirmLastSpot": "{name} selecteren? Daarmee is de laatste van de {capacity} plek(ken) bezet. Alle andere geinteresseerden gaan op de wachtlijst en krijgen bericht; als er weer een plek vrijkomt, kunnen ze daaruit gekozen worden.",
   "selectConfirmUnlimited": "{name} kiezen? Dit aanbod heeft onbeperkt plekken, dus niemand komt op een wachtlijst.",
   "listingVisibility": "Wie kan deze advertentie zien?",
@@ -1198,5 +1198,81 @@
   "feedbackRetry": "Opnieuw proberen",
   "feedbackSendViaEmail": "Kopiëren voor e-mail",
   "feedbackCopied": "Feedback gekopieerd — plak het in je e-mailapp.",
-  "feedbackSettingsSubtitle": "Fout, suggestie of idee — schrijf ons"
+  "feedbackSettingsSubtitle": "Fout, suggestie of idee — schrijf ons",
+  "chatArchiveTitle": "Chatarchief",
+  "chatArchiveNote": "Deze hulp is afgerond, dus de chat is alleen-lezen. De geschiedenis blijft hier voor je bewaard.",
+  "chatArchiveOpen": "Archief",
+  "chatMessageAgain": "Opnieuw berichten",
+  "chatReopenIncoming": "{name} wil opnieuw berichten over deze afgeronde hulp.",
+  "@chatReopenIncoming": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatReopenRequestSent": "Verzoek verstuurd. Als die accepteert, opent deze chat opnieuw.",
+  "chatReopenDeclinedNote": "Het verzoek is afgewezen. Je kunt het na een week opnieuw vragen.",
+  "chatReopenAccept": "Accepteren",
+  "chatReopenDecline": "Afwijzen",
+  "chatArchiveDelete": "Archief verwijderen",
+  "chatArchiveDeleteTitle": "Dit archief verwijderen?",
+  "chatArchiveDeleteBody": "Het verdwijnt alleen uit jouw weergave. De ander houdt hun kopie.",
+  "chatArchiveDeletedSnack": "Archief uit je weergave verwijderd.",
+  "chatReopenSentSnack": "Verzoek verstuurd.",
+  "chatReopenedSnack": "Chat heropend. Je kunt opnieuw berichten.",
+  "chatReopenDeclinedSnack": "Verzoek afgewezen.",
+  "groupChatArchiveNote": "Deze groepsactiviteit is afgelopen, dus de groepschat is alleen-lezen. Wil je iets vragen, bericht de organisator dan opnieuw via de afgeronde verbinding.",
+  "notifChatReopenRequestTitle": "Verzoek om opnieuw te berichten",
+  "notifChatReopenRequestBody": "{actor} wil opnieuw berichten over \"{title}\".",
+  "@notifChatReopenRequestBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifChatReopenAcceptedTitle": "Chat heropend",
+  "notifChatReopenAcceptedBody": "{actor} heeft geaccepteerd. Je kunt opnieuw berichten over \"{title}\".",
+  "@notifChatReopenAcceptedBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifChatReopenDeclinedTitle": "Verzoek afgewezen",
+  "notifChatReopenDeclinedBody": "{actor} heeft opnieuw berichten over \"{title}\" afgewezen.",
+  "@notifChatReopenDeclinedBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "connHintPendingApplicant": "Je interesse is verstuurd. De eigenaar heeft nog niet gereageerd.",
+  "connHintPendingOwner": "Deze persoon is geïnteresseerd. Bekijk, start een chat of selecteer.",
+  "connHintChatting": "Jullie chatten. Er is nog niemand geselecteerd.",
+  "connHintActive": "Geselecteerd. De hulp is afgesproken en de chat is open.",
+  "connHintWaitlisted": "Alle plekken zijn vol. Je staat op de wachtlijst als er een plek vrijkomt.",
+  "connHintWaitlistedOwner": "Alle plekken zijn vol. Deze persoon wacht voor het geval er een plek vrijkomt.",
+  "connHintRejected": "De eigenaar heeft deze interesse afgewezen.",
+  "connHintRejectedOwner": "Je hebt deze interesse afgewezen.",
+  "connHintNotSelected": "Er is iemand anders geselecteerd voor deze advertentie.",
+  "connHintWithdrawn": "Deze interesse is ingetrokken.",
+  "connHintRemoved": "Deze persoon is verwijderd uit de geselecteerde deelnemers.",
+  "connHintCompleted": "Afgerond. De chatgeschiedenis staat in het archief.",
+  "connHintReopenRequested": "Een verzoek om opnieuw te berichten wacht op antwoord.",
+  "connHintListingExpired": "De advertentie zelf is verlopen.",
+  "connHintListingClosed": "De advertentie zelf is gesloten.",
+  "connStatusRemoved": "Verwijderd"
 }

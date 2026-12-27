@@ -20,11 +20,19 @@ class RequestModel {
   final String rewardNote;
   final DateTime createdAt;
   final DateTime expiresAt;
-  /// 1 = one-to-one, >1 = group activity, 0 = unlimited
+  /// How many people can be selected: 1, more, or 0 = unlimited
   /// (offers only, e.g. lending a ladder: everyone interested
   /// can be selected and chats one-to-one; never full, never
-  /// a waitlist).
+  /// a waitlist). Capacity is independent of [groupActivity]:
+  /// soup distribution for 10 helpers is individual work with
+  /// 1:1 chats, a walk for 8 is a group activity.
   final int capacity;
+
+  /// Group activity: selected participants share a group chat
+  /// and attendance-based completion. Off by default for new
+  /// listings; legacy documents without the field migrate from
+  /// the old rule (capacity > 1 meant group).
+  final bool groupActivity;
   final List<String> participants; // owner + accepted applicants
   final bool hasPhoto;
   /// 0-4 listing photos; the first is the card cover. Legacy docs
@@ -69,6 +77,7 @@ class RequestModel {
     DateTime? createdAt,
     required this.expiresAt,
     this.capacity = 1,
+    bool? groupActivity,
     List<String>? participants,
     bool hasPhoto = false,
     int? photoCount,
@@ -83,6 +92,7 @@ class RequestModel {
         subcategory = kSkillCategory[subcategory] == categoryCode(offerCategory)
             ? subcategory
             : '',
+        groupActivity = groupActivity ?? capacity > 1,
         participants = participants ?? const [],
         photoCount = _photoCount(photoCount, hasPhoto),
         hasPhoto = _photoCount(photoCount, hasPhoto) > 0,
@@ -100,7 +110,7 @@ class RequestModel {
   bool get isOpen => status == 'open';
   bool get isCommunityOnly => visibility == 'community';
   bool get isOffer => kind == 'offer';
-  bool get isGroup => capacity > 1;
+  bool get isGroup => groupActivity;
   bool get isUnlimited => capacity == 0;
   int get acceptedCount => participants.where((p) => p != ownerId).length;
   bool get isFull => capacity > 0 && acceptedCount >= capacity;
@@ -127,6 +137,7 @@ class RequestModel {
     DateTime? createdAt,
     DateTime? expiresAt,
     int? capacity,
+    bool? groupActivity,
     List<String>? participants,
     bool? hasPhoto,
     int? photoCount,
@@ -156,6 +167,7 @@ class RequestModel {
       createdAt: createdAt ?? this.createdAt,
       expiresAt: expiresAt ?? this.expiresAt,
       capacity: capacity ?? this.capacity,
+      groupActivity: groupActivity ?? this.groupActivity,
       participants: participants ?? this.participants,
       hasPhoto: hasPhoto ?? this.hasPhoto,
       photoCount: photoCount ??
@@ -190,6 +202,7 @@ class RequestModel {
         'createdAt': createdAt.toIso8601String(),
         'expiresAt': expiresAt.toIso8601String(),
         'capacity': capacity,
+        'groupActivity': groupActivity,
         'participants': participants,
         'hasPhoto': hasPhoto,
         'photoCount': photoCount,
@@ -238,6 +251,10 @@ class RequestModel {
       // 0 is the unlimited sentinel; negatives are corrupt and
       // fall back to one-to-one rather than unlimited.
       capacity: _parseCapacity(json['capacity']),
+      // Legacy migration: no field -> old capacity>1 rule.
+      groupActivity: json.containsKey('groupActivity')
+          ? parseBool(json['groupActivity'])
+          : null,
       participants: parseStringList(json['participants']),
       hasPhoto: parseBool(json['hasPhoto']),
       photoCount: json.containsKey('photoCount')

@@ -16,8 +16,35 @@ bool canReapply(String status) =>
     status == ApplicationStatus.notSelected ||
     status == ApplicationStatus.removed;
 
-bool isChatWritable(String status) =>
-    status == ApplicationStatus.chatting || status == ApplicationStatus.active || status == 'completed';
+bool isChatWritable(String status, [String chatReopenState = '']) =>
+    status == ApplicationStatus.chatting ||
+    status == ApplicationStatus.active ||
+    (status == ApplicationStatus.completed &&
+        chatReopenState == ChatReopenState.open);
+
+/// A completed connection whose chat has not been reopened is a
+/// read-only archive.
+bool isChatArchive(String status, [String chatReopenState = '']) =>
+    status == ApplicationStatus.completed &&
+    chatReopenState != ChatReopenState.open;
+
+/// After a decline, either party may ask again only once the
+/// cooldown passed (rules enforce the same 7 days server-side).
+const kChatReopenCooldown = Duration(days: 7);
+
+bool canRequestChatReopen({
+  required String status,
+  required String chatReopenState,
+  DateTime? requestedAt,
+  DateTime? now,
+}) {
+  if (status != ApplicationStatus.completed) return false;
+  if (chatReopenState == ChatReopenState.none) return true;
+  if (chatReopenState != ChatReopenState.declined) return false;
+  if (requestedAt == null) return true;
+  return (now ?? DateTime.now())
+      .isAfter(requestedAt.add(kChatReopenCooldown));
+}
 
 /// Statuses that end when a listing closes/expires without them.
 bool endsOnListingClose(String status) =>

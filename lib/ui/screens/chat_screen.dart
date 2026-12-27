@@ -41,6 +41,7 @@ class ChatScreen extends ConsumerStatefulWidget {
 
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   late String _status = widget.application.status;
+  late ApplicationModel _app = widget.application;
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
   DateTime? _readMarkedThrough;
@@ -116,8 +117,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _isOwner ? widget.application.applicantId : widget.application.ownerId;
   bool get _otherBlocked => DemoStore.instance.isBlocked(_otherUid);
   bool get _canWrite =>
-      !_otherBlocked &&
-      (_status == ApplicationStatus.chatting || _status == ApplicationStatus.active || _status == 'completed');
+      !_otherBlocked && isChatWritable(_status, _app.chatReopenState);
+
+  bool get _isArchive => isChatArchive(_status, _app.chatReopenState);
 
   /// Select lives in the app bar (not above the input, where it was
   /// an accidental-tap risk) and always asks first, spelling out
@@ -252,15 +254,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         .listen((apps) {
       if (!mounted) return;
       var active = 0;
-      String? status;
+      ApplicationModel? live;
       for (final a in apps) {
         if (a.requestId != widget.request.id) continue;
         if (a.status == ApplicationStatus.active) active++;
-        if (a.id == widget.application.id) status = a.status;
+        if (a.id == widget.application.id) live = a;
       }
       setState(() {
         _activeCount = active;
-        if (status != null) _status = status;
+        if (live != null) {
+          _status = live.status;
+          _app = live;
+        }
       });
     }, onError: (_) {});
   }
@@ -471,6 +476,207 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           applicationId: widget.application.id,
           dedupeKey: 'msg_${widget.application.id}_${otherUid}_$day',
         );
+  }
+
+
+  String get _myDisplayName =>
+      currentFirebaseUser()?.displayName ?? DemoStore.instance.profileName;
+
+  Future<void> _notifyReopen(String type) async {
+    await ref.read(notificationRepositoryProvider).notify(
+          recipientId: _otherUid,
+          type: type,
+          actorId: _uid,
+          actorName: _myDisplayName,
+          listingId: widget.request.id,
+          listingTitle: widget.request.title,
+          applicationId: widget.application.id,
+        );
+  }
+
+  Future<void> _requestReopen() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_otherBlocked) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.blockedChatNote)));
+      return;
+    }
+    if (!await RateLimiter.tryAcquire('chat_reopen', kChatReopenLimit)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.rateLimitReached)));
+      return;
+    }
+    try {
+      await ref
+          .read(applicationRepositoryProvider)
+          .requestChatReopen(widget.application.id, _uid);
+      await _notifyReopen(NotificationType.chatReopenRequest);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.errorStateHint)));
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _app = _app.copyWith(
+        chatReopenState: ChatReopenState.requested,
+        chatReopenRequestedBy: _uid,
+        chatReopenRequestedAt: DateTime.now(),
+      );
+    });
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.chatReopenSentSnack)));
+  }
+
+  Future<void> _respondReopen(bool accept) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      await ref.read(applicationRepositoryProvider).respondChatReopen(
+          widget.application.id, _uid,
+          accept: accept);
+      await _notifyReopen(accept
+          ? NotificationType.chatReopenAccepted
+          : NotificationType.chatReopenDeclined);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.errorStateHint)));
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _app = _app.copyWith(
+          chatReopenState:
+              accept ? ChatReopenState.open : ChatReopenState.declined);
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+            accept ? l10n.chatReopenedSnack : l10n.chatReopenDeclinedSnack)));
+  }
+
+  Future<void> _deleteArchive() async {
+    final l10n = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.chatArchiveDeleteTitle),
+        content: Text(l10n.chatArchiveDeleteBody),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.commonCancel)),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.commonDelete)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await ref
+          .read(applicationRepositoryProvider)
+          .hideChatArchive(widget.application.id, _uid);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.errorStateHint)));
+      }
+      return;
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.chatArchiveDeletedSnack)));
+    Navigator.of(context).pop();
+  }
+
+  /// Completed connection: read-only archive banner with the
+  /// reopen flow (request / accept / decline) and own-view delete.
+  Widget _archiveBanner() {
+    final l10n = AppLocalizations.of(context)!;
+    final muted = AppColors.mutedOf(context);
+    final state = _app.chatReopenState;
+    final requestedByMe = _app.chatReopenRequestedBy == _uid;
+    final canAsk = canRequestChatReopen(
+      status: _status,
+      chatReopenState: state,
+      requestedAt: _app.chatReopenRequestedAt,
+    );
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.softOf(context),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.borderOf(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.inventory_2_outlined,
+                  size: 17, color: AppColors.primaryOf(context)),
+              const SizedBox(width: 6),
+              Text(l10n.chatArchiveTitle,
+                  style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primaryOf(context))),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            state == ChatReopenState.requested && requestedByMe
+                ? l10n.chatReopenRequestSent
+                : state == ChatReopenState.requested
+                    ? l10n.chatReopenIncoming(
+                        _partnerName.isEmpty
+                            ? l10n.userFallback
+                            : _partnerName)
+                    : state == ChatReopenState.declined && !canAsk
+                        ? l10n.chatReopenDeclinedNote
+                        : l10n.chatArchiveNote,
+            style: TextStyle(fontSize: 12.5, height: 1.35, color: muted),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              if (state == ChatReopenState.requested && !requestedByMe) ...[
+                FilledButton.icon(
+                  onPressed: _otherBlocked
+                      ? null
+                      : () => _respondReopen(true),
+                  icon: const Icon(Icons.mark_chat_read_outlined, size: 17),
+                  label: Text(l10n.chatReopenAccept),
+                ),
+                OutlinedButton(
+                  onPressed: () => _respondReopen(false),
+                  child: Text(l10n.chatReopenDecline),
+                ),
+              ] else if (canAsk && state != ChatReopenState.requested)
+                FilledButton.icon(
+                  onPressed: _otherBlocked ? null : _requestReopen,
+                  icon: const Icon(Icons.chat_bubble_outline_rounded,
+                      size: 17),
+                  label: Text(l10n.chatMessageAgain),
+                ),
+              TextButton.icon(
+                onPressed: _deleteArchive,
+                icon: const Icon(Icons.delete_outline_rounded, size: 17),
+                label: Text(l10n.chatArchiveDelete),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _complete() async {
@@ -741,6 +947,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ],
               ),
             ),
+          if (_isArchive) _archiveBanner(),
           Expanded(
             child: StreamBuilder<List<MessageModel>>(
               stream: _messages,
@@ -859,7 +1066,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ),
           if (DemoStore.instance.presenceEnabled)
             TypingIndicator(presence: _presence, selfUid: _uid),
-          if (!_canWrite)
+          if (!_canWrite && !_isArchive)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text(
@@ -904,7 +1111,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Container(
+                  Opacity(
+                    // Archive (read-only): the send button must look
+                    // disabled, not just be disabled.
+                    opacity: _canWrite ? 1 : 0.35,
+                    child: Container(
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
@@ -916,6 +1127,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       icon: const Icon(Icons.send_rounded,
                           color: Colors.white, size: 20),
                       onPressed: _canWrite ? _send : null,
+                    ),
                     ),
                   ),
                 ],

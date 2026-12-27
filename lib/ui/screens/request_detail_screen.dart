@@ -428,6 +428,17 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                             text,
                             muted,
                           ),
+                        ] else if (request.capacity > 1) ...[
+                          Divider(
+                              height: 26, color: AppColors.borderOf(context)),
+                          _infoRow(
+                            Icons.people_outline_rounded,
+                            l10n.participantsOf(
+                                request.acceptedCount, request.capacity),
+                            l10n.spotsUpTo(request.capacity),
+                            text,
+                            muted,
+                          ),
                         ],
                         if (request.isUnlimited) ...[
                           Divider(

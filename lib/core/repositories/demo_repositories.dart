@@ -92,6 +92,7 @@ class DemoRequestRepository implements RequestRepository {
     String rewardNote = '',
     bool ownerVerified = false,
     int capacity = 1,
+    bool groupActivity = false,
     bool repeatWeekly = false,
     String communityId = '',
     String communityName = '',
@@ -114,6 +115,7 @@ class DemoRequestRepository implements RequestRepository {
       rewardNote: rewardNote,
       ownerVerified: ownerVerified,
       capacity: capacity,
+      groupActivity: groupActivity,
       repeatWeekly: repeatWeekly,
       communityId: communityId,
       communityName: communityName,
@@ -182,6 +184,18 @@ class DemoApplicationRepository implements ApplicationRepository {
     _store.setApplicationStatus(applicationId, status);
   }
 
+  @override
+  Future<void> requestChatReopen(String applicationId, String uid) async =>
+      _store.requestChatReopen(applicationId, uid);
+
+  @override
+  Future<void> respondChatReopen(String applicationId, String uid,
+          {required bool accept}) async =>
+      _store.respondChatReopen(applicationId, uid, accept: accept);
+
+  @override
+  Future<void> hideChatArchive(String applicationId, String uid) async =>
+      _store.hideChatArchive(applicationId, uid);
 }
 
 class DemoMessageRepository implements MessageRepository {

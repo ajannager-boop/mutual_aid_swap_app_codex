@@ -306,8 +306,12 @@ void main() {
   group('status constants', () {
     test('stored spellings are pinned', () {
       expect(ApplicationStatus.notSelected, 'not_selected');
-      expect(ApplicationStatus.chatWritable,
-          containsAll(['chatting', 'active', 'completed']));
+      // Completed is a read-only archive until a reopen request
+      // is accepted, so it is not unconditionally writable.
+      expect(ApplicationStatus.chatWritable, ['chatting', 'active']);
+      expect(ChatReopenState.requested, 'requested');
+      expect(ChatReopenState.declined, 'declined');
+      expect(ChatReopenState.open, 'open');
       expect(ListingStatus.open, 'open');
       expect(MessageKind.file, 'file');
     });

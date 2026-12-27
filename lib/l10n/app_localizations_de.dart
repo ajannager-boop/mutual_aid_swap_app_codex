@@ -1095,14 +1095,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get groupActivityHint =>
-      'Mehrere Personen annehmen und gemeinsam als Gruppe chatten.';
+      'Ausgewählte Teilnehmende teilen einen Gruppenchat und schließen gemeinsam ab. Die Kapazität ist getrennt: Viele Helfende können auch einzeln arbeiten.';
 
   @override
   String get groupChat => 'Gruppenchat';
 
   @override
   String spotsUpTo(int count) {
-    return 'Gruppe · bis zu $count Personen';
+    return 'Bis zu $count Personen';
   }
 
   @override
@@ -2513,7 +2513,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String selectConfirmBody(String name, int capacity, int active) {
-    return '$name auswaehlen? Die Person nimmt einen der $capacity Plaetze ($active bisher belegt) und kommt in die Gruppe. Andere Interessierte bleiben im Rennen, solange Plaetze frei sind.';
+    return '$name auswählen? Die Person nimmt einen der $capacity Plätze ($active bisher belegt). Andere Interessierte bleiben im Rennen, solange Plätze frei sind.';
   }
 
   @override
@@ -2810,4 +2810,146 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get feedbackSettingsSubtitle =>
       'Fehler, Vorschlag oder Idee — schreib uns';
+
+  @override
+  String get chatArchiveTitle => 'Chat-Archiv';
+
+  @override
+  String get chatArchiveNote =>
+      'Diese Hilfe ist abgeschlossen, der Chat ist daher schreibgeschützt. Der Verlauf bleibt hier für dich erhalten.';
+
+  @override
+  String get chatArchiveOpen => 'Archiv';
+
+  @override
+  String get chatMessageAgain => 'Erneut schreiben';
+
+  @override
+  String chatReopenIncoming(String name) {
+    return '$name möchte zu dieser abgeschlossenen Hilfe erneut schreiben.';
+  }
+
+  @override
+  String get chatReopenRequestSent =>
+      'Anfrage gesendet. Bei Annahme öffnet sich dieser Chat wieder.';
+
+  @override
+  String get chatReopenDeclinedNote =>
+      'Die Anfrage wurde abgelehnt. Du kannst nach einer Woche erneut fragen.';
+
+  @override
+  String get chatReopenAccept => 'Annehmen';
+
+  @override
+  String get chatReopenDecline => 'Ablehnen';
+
+  @override
+  String get chatArchiveDelete => 'Archiv löschen';
+
+  @override
+  String get chatArchiveDeleteTitle => 'Dieses Archiv löschen?';
+
+  @override
+  String get chatArchiveDeleteBody =>
+      'Es verschwindet nur aus deiner Ansicht. Die andere Person behält ihre Kopie.';
+
+  @override
+  String get chatArchiveDeletedSnack => 'Archiv aus deiner Ansicht gelöscht.';
+
+  @override
+  String get chatReopenSentSnack => 'Anfrage gesendet.';
+
+  @override
+  String get chatReopenedSnack =>
+      'Chat wieder geöffnet. Du kannst erneut schreiben.';
+
+  @override
+  String get chatReopenDeclinedSnack => 'Anfrage abgelehnt.';
+
+  @override
+  String get groupChatArchiveNote =>
+      'Diese Gruppenaktivität ist beendet, der Gruppenchat ist daher schreibgeschützt. Um etwas zu fragen, schreibe der organisierenden Person über die abgeschlossene Verbindung erneut.';
+
+  @override
+  String get notifChatReopenRequestTitle => 'Anfrage, erneut zu schreiben';
+
+  @override
+  String notifChatReopenRequestBody(String actor, String title) {
+    return '$actor möchte zu \"$title\" erneut schreiben.';
+  }
+
+  @override
+  String get notifChatReopenAcceptedTitle => 'Chat wieder geöffnet';
+
+  @override
+  String notifChatReopenAcceptedBody(String actor, String title) {
+    return '$actor hat angenommen. Du kannst zu \"$title\" erneut schreiben.';
+  }
+
+  @override
+  String get notifChatReopenDeclinedTitle => 'Anfrage abgelehnt';
+
+  @override
+  String notifChatReopenDeclinedBody(String actor, String title) {
+    return '$actor hat erneutes Schreiben zu \"$title\" abgelehnt.';
+  }
+
+  @override
+  String get connHintPendingApplicant =>
+      'Dein Interesse wurde gesendet. Die inserierende Person hat noch nicht geantwortet.';
+
+  @override
+  String get connHintPendingOwner =>
+      'Diese Person ist interessiert. Prüfe, starte einen Chat oder wähle aus.';
+
+  @override
+  String get connHintChatting =>
+      'Ihr schreibt miteinander. Noch ist niemand ausgewählt.';
+
+  @override
+  String get connHintActive =>
+      'Ausgewählt. Die Hilfe ist vereinbart und der Chat ist offen.';
+
+  @override
+  String get connHintWaitlisted =>
+      'Alle Plätze sind voll. Du bist auf der Warteliste, falls ein Platz frei wird.';
+
+  @override
+  String get connHintWaitlistedOwner =>
+      'Alle Plätze sind voll. Diese Person wartet, falls ein Platz frei wird.';
+
+  @override
+  String get connHintRejected =>
+      'Die inserierende Person hat dieses Interesse abgelehnt.';
+
+  @override
+  String get connHintRejectedOwner => 'Du hast dieses Interesse abgelehnt.';
+
+  @override
+  String get connHintNotSelected =>
+      'Für dieses Inserat wurde eine andere Person ausgewählt.';
+
+  @override
+  String get connHintWithdrawn => 'Dieses Interesse wurde zurückgezogen.';
+
+  @override
+  String get connHintRemoved =>
+      'Diese Person wurde aus den ausgewählten Teilnehmenden entfernt.';
+
+  @override
+  String get connHintCompleted =>
+      'Abgeschlossen. Der Chatverlauf ist im Archiv.';
+
+  @override
+  String get connHintReopenRequested =>
+      'Eine Anfrage, erneut zu schreiben, wartet auf Antwort.';
+
+  @override
+  String get connHintListingExpired => 'Das Inserat selbst ist abgelaufen.';
+
+  @override
+  String get connHintListingClosed => 'Das Inserat selbst ist geschlossen.';
+
+  @override
+  String get connStatusRemoved => 'Entfernt';
 }

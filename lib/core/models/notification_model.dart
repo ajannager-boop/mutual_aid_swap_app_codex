@@ -132,4 +132,8 @@ abstract final class NotificationType {
   static const communityOwnershipTransferred =
       'community_ownership_transferred';
   static const communityOwnerChanged = 'community_owner_changed';
+  // Completed-chat archive reopen flow.
+  static const chatReopenRequest = 'chat_reopen_request';
+  static const chatReopenAccepted = 'chat_reopen_accepted';
+  static const chatReopenDeclined = 'chat_reopen_declined';
 }

@@ -1085,14 +1085,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupActivityHint =>
-      'Accept several people and chat together as a group.';
+      'Selected participants share a group chat and complete together. Capacity is separate: many helpers can also work one-to-one.';
 
   @override
   String get groupChat => 'Group chat';
 
   @override
   String spotsUpTo(int count) {
-    return 'Group · up to $count people';
+    return 'Up to $count people';
   }
 
   @override
@@ -2484,7 +2484,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String selectConfirmBody(String name, int capacity, int active) {
-    return 'Select $name? They take one of the $capacity spot(s) ($active filled so far) and join the group. Other interested people stay in the running while spots remain.';
+    return 'Select $name? They take one of the $capacity spot(s) ($active filled so far). Other interested people stay in the running while spots remain.';
   }
 
   @override
@@ -2780,4 +2780,143 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get feedbackSettingsSubtitle =>
       'Bug, suggestion or idea — write to us';
+
+  @override
+  String get chatArchiveTitle => 'Chat archive';
+
+  @override
+  String get chatArchiveNote =>
+      'This help is completed, so the chat is read-only. The history stays here for you.';
+
+  @override
+  String get chatArchiveOpen => 'Archive';
+
+  @override
+  String get chatMessageAgain => 'Message again';
+
+  @override
+  String chatReopenIncoming(String name) {
+    return '$name would like to message again about this completed help.';
+  }
+
+  @override
+  String get chatReopenRequestSent =>
+      'Request sent. If they accept, this chat reopens.';
+
+  @override
+  String get chatReopenDeclinedNote =>
+      'The request was declined. You can ask again after a week.';
+
+  @override
+  String get chatReopenAccept => 'Accept';
+
+  @override
+  String get chatReopenDecline => 'Decline';
+
+  @override
+  String get chatArchiveDelete => 'Delete archive';
+
+  @override
+  String get chatArchiveDeleteTitle => 'Delete this archive?';
+
+  @override
+  String get chatArchiveDeleteBody =>
+      'It disappears from your view only. The other person keeps their copy.';
+
+  @override
+  String get chatArchiveDeletedSnack => 'Archive deleted from your view.';
+
+  @override
+  String get chatReopenSentSnack => 'Request sent.';
+
+  @override
+  String get chatReopenedSnack => 'Chat reopened. You can message again.';
+
+  @override
+  String get chatReopenDeclinedSnack => 'Request declined.';
+
+  @override
+  String get groupChatArchiveNote =>
+      'This group activity is finished, so the group chat is read-only. To ask something, message the organizer again from the completed connection.';
+
+  @override
+  String get notifChatReopenRequestTitle => 'Message again request';
+
+  @override
+  String notifChatReopenRequestBody(String actor, String title) {
+    return '$actor would like to message again about \"$title\".';
+  }
+
+  @override
+  String get notifChatReopenAcceptedTitle => 'Chat reopened';
+
+  @override
+  String notifChatReopenAcceptedBody(String actor, String title) {
+    return '$actor accepted. You can message again about \"$title\".';
+  }
+
+  @override
+  String get notifChatReopenDeclinedTitle => 'Request declined';
+
+  @override
+  String notifChatReopenDeclinedBody(String actor, String title) {
+    return '$actor declined messaging again about \"$title\".';
+  }
+
+  @override
+  String get connHintPendingApplicant =>
+      'Your interest was sent. The owner has not replied yet.';
+
+  @override
+  String get connHintPendingOwner =>
+      'This person is interested. Review and start a chat or select them.';
+
+  @override
+  String get connHintChatting => 'You are chatting. Nobody is selected yet.';
+
+  @override
+  String get connHintActive =>
+      'Selected. The help is agreed and the chat is open.';
+
+  @override
+  String get connHintWaitlisted =>
+      'All spots are full. You are on the waitlist if a spot opens.';
+
+  @override
+  String get connHintWaitlistedOwner =>
+      'All spots are full. This person waits in case a spot opens.';
+
+  @override
+  String get connHintRejected => 'The owner declined this interest.';
+
+  @override
+  String get connHintRejectedOwner => 'You declined this interest.';
+
+  @override
+  String get connHintNotSelected =>
+      'Another person was selected for this listing.';
+
+  @override
+  String get connHintWithdrawn => 'This interest was withdrawn.';
+
+  @override
+  String get connHintRemoved =>
+      'This person was removed from the selected participants.';
+
+  @override
+  String get connHintCompleted =>
+      'Completed. The chat history is in the archive.';
+
+  @override
+  String get connHintReopenRequested =>
+      'A request to message again is waiting for an answer.';
+
+  @override
+  String get connHintListingExpired => 'The listing itself has expired.';
+
+  @override
+  String get connHintListingClosed => 'The listing itself is closed.';
+
+  @override
+  String get connStatusRemoved => 'Removed';
 }

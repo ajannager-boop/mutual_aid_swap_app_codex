@@ -279,6 +279,15 @@ class RequestCard extends StatelessWidget {
                             ? l10n.fullBadge
                             : '${request.acceptedCount}/${request.capacity}',
                         AppColors.primary,
+                      )
+                    else if (request.capacity > 1)
+                      _chip(
+                        context,
+                        Icons.people_outline_rounded,
+                        request.isFull
+                            ? l10n.fullBadge
+                            : '${request.acceptedCount}/${request.capacity}',
+                        AppColors.primary,
                       ),
                     if (request.isUnlimited)
                       _chip(

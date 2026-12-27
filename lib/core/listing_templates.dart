@@ -13,6 +13,7 @@ class ListingTemplate {
   final String category;
   final String subcategory;
   final int capacity;
+  final bool groupActivity;
   final int validDays;
   final bool repeatWeekly;
 
@@ -22,6 +23,7 @@ class ListingTemplate {
     required this.category,
     this.subcategory = '',
     this.capacity = 1,
+    this.groupActivity = false,
     required this.validDays,
     this.repeatWeekly = false,
   });
@@ -103,6 +105,7 @@ const List<ListingTemplate> kListingTemplates = [
     category: 'social',
     subcategory: 'walking_buddy',
     capacity: 8,
+    groupActivity: true,
     validDays: 30,
     repeatWeekly: true,
   ),

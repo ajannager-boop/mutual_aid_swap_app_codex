@@ -213,6 +213,21 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           body: l10n.notifCommunityOwnerChangedBody(_titleOf(n)),
           icon: Icons.groups_rounded,
         ),
+      NotificationType.chatReopenRequest => (
+          title: l10n.notifChatReopenRequestTitle,
+          body: l10n.notifChatReopenRequestBody(actor, _titleOf(n)),
+          icon: Icons.mark_chat_unread_outlined,
+        ),
+      NotificationType.chatReopenAccepted => (
+          title: l10n.notifChatReopenAcceptedTitle,
+          body: l10n.notifChatReopenAcceptedBody(actor, _titleOf(n)),
+          icon: Icons.mark_chat_read_outlined,
+        ),
+      NotificationType.chatReopenDeclined => (
+          title: l10n.notifChatReopenDeclinedTitle,
+          body: l10n.notifChatReopenDeclinedBody(actor, _titleOf(n)),
+          icon: Icons.chat_bubble_outline_rounded,
+        ),
       _ => (
           // Legacy free-text rows can carry empty title/body;
           // never render a blank card.
@@ -268,6 +283,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       NotificationType.helpCompleted,
       NotificationType.groupMessage,
       NotificationType.eventCompleted,
+      NotificationType.chatReopenRequest,
+      NotificationType.chatReopenAccepted,
+      NotificationType.chatReopenDeclined,
     };
     if (threadTypes.contains(n.type) && n.listingId.isNotEmpty) {
       try {
@@ -287,6 +305,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               .firstOrNull;
           if (!mounted) return;
           final groupThread = listing.isGroup &&
+              !n.type.startsWith('chat_reopen') &&
               (n.type == NotificationType.groupMessage ||
                   n.type == NotificationType.eventCompleted ||
                   (app != null &&

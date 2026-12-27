@@ -80,6 +80,16 @@ service cloud.firestore {
         && data.get('visibility', '') != 'public';
     }
 
+    // Group activity is its own toggle, independent of capacity
+    // (soup for 10 helpers is individual work; a walk is a group).
+    // Legacy documents without the field migrate from the old
+    // rule: capacity > 1 meant group.
+    function listingIsGroup(data) {
+      return data.keys().hasAny(['groupActivity'])
+        ? data.groupActivity == true
+        : data.get('capacity', 1) > 1;
+    }
+
     // Single-document listing visibility check (applications,
     // photos, notifications). The requests match itself uses
     // split allow statements instead, so list queries can prove
@@ -386,7 +396,9 @@ service cloud.firestore {
               && appData().status == 'withdrawn')
             || (d.type == 'message_received'
               && appData().requestId == d.listingId
-              && appData().status in ['chatting', 'active', 'completed']
+              && (appData().status in ['chatting', 'active']
+                  || (appData().status == 'completed'
+                      && appData().get('chatReopenState', '') == 'open'))
               && ((appData().ownerId == actor
                     && appData().applicantId == userId)
                   || (appData().applicantId == actor
@@ -402,8 +414,39 @@ service cloud.firestore {
                    == d.stars)
             || (d.type == 'group_message'
               && d.applicationId == ''
+              && listingData().status in ['open', 'closed']
+              && listingIsGroup(listingData())
               && actor in listingData().get('participants', [])
               && userId in listingData().get('participants', []))
+            // Completed-chat archive reopen: verified against the
+            // application's reopen state, parties only.
+            || (d.type == 'chat_reopen_request'
+              && appData().requestId == d.listingId
+              && appData().status == 'completed'
+              && appData().get('chatReopenState', '') == 'requested'
+              && appData().get('chatReopenRequestedBy', '') == actor
+              && ((appData().ownerId == actor
+                    && appData().applicantId == userId)
+                  || (appData().applicantId == actor
+                    && appData().ownerId == userId)))
+            || (d.type == 'chat_reopen_accepted'
+              && appData().requestId == d.listingId
+              && appData().status == 'completed'
+              && appData().get('chatReopenState', '') == 'open'
+              && appData().get('chatReopenRequestedBy', '') == userId
+              && ((appData().ownerId == actor
+                    && appData().applicantId == userId)
+                  || (appData().applicantId == actor
+                    && appData().ownerId == userId)))
+            || (d.type == 'chat_reopen_declined'
+              && appData().requestId == d.listingId
+              && appData().status == 'completed'
+              && appData().get('chatReopenState', '') == 'declined'
+              && appData().get('chatReopenRequestedBy', '') == userId
+              && ((appData().ownerId == actor
+                    && appData().applicantId == userId)
+                  || (appData().applicantId == actor
+                    && appData().ownerId == userId)))
             || (d.type == 'event_cancelled'
               && listingData().ownerId == actor
               && listingData().status == 'closed'
@@ -616,7 +659,7 @@ service cloud.firestore {
                  'participants', 'hasPhoto', 'photoCount',
                  'repeatWeekly', 'repeatDays',
                  'communityId', 'communityName', 'visibility',
-                 'expiresAtTs'])
+                 'groupActivity', 'expiresAtTs'])
           && isBoundedString(data.get('ownerName', ''), 80)
           && data.get('kind', 'request') in ['request', 'offer']
           && isValidCategory(data.get('offerCategory', 'other'))
@@ -628,6 +671,7 @@ service cloud.firestore {
                && data.get('capacity', 1) <= 50)
               || (data.get('capacity', 1) == 0
                   && data.get('kind', 'request') == 'offer'))
+          && data.get('groupActivity', false) is bool
           && data.get('repeatWeekly', false) is bool
           && data.get('repeatDays', 0) is int
           && data.get('repeatDays', 0) >= 0
@@ -856,6 +900,14 @@ service cloud.firestore {
         allow read: if (isParticipant() && communityGate())
           || hasAdminGrant('listing_' + requestId);
         allow create: if isParticipant() && communityGate() && !isBanned()
+          // Finished group activity is a read-only archive;
+          // completed participants cannot write even while the
+          // listing stays open for others.
+          && listing().status in ['open', 'closed']
+          && listingIsGroup(listing())
+          && (request.auth.uid == listing().ownerId
+              || get(/databases/$(database)/documents/applications/$(requestId + '_' + request.auth.uid)).data.status
+                   == 'active')
           && request.resource.data.keys().hasOnly([
                'applicationId', 'senderId', 'senderName', 'text',
                'createdAt', 'createdAtTs', 'read', 'kind',
@@ -900,6 +952,8 @@ service cloud.firestore {
         }
         allow read: if (isParticipant() && communityGate()) || isAdmin();
         allow create, update: if isParticipant() && communityGate()
+          && listing().status in ['open', 'closed']
+          && listingIsGroup(listing())
           && !isBanned()
           && uid == request.auth.uid
           && request.resource.data.keys()
@@ -1003,11 +1057,106 @@ service cloud.firestore {
       allow update: if isParty()
         && request.resource.data.keys().hasOnly([
              'requestId', 'ownerId', 'applicantId', 'status',
-             'intro', 'createdAt', 'createdAtTs'])
+             'intro', 'createdAt', 'createdAtTs',
+             'chatReopenState', 'chatReopenRequestedBy',
+             'chatReopenRequestedAtTs', 'archiveHiddenFor'])
         && request.resource.data.get('createdAtTs', null)
              == resource.data.get('createdAtTs', null)
         && (
+          // Completed-chat archive reopen flow: only the reopen
+          // fields may change, status stays completed, requester
+          // cannot accept their own request, a decline imposes a
+          // 7-day cooldown, blocks/bans stop requests, and the
+          // archive-hidden list only ever holds the two parties.
           (request.resource.data.diff(resource.data)
+               .affectedKeys().hasOnly([
+                 'chatReopenState', 'chatReopenRequestedBy',
+                 'chatReopenRequestedAtTs', 'archiveHiddenFor'])
+            && resource.data.status == 'completed'
+            && request.resource.data.get('archiveHiddenFor', []) is list
+            && request.resource.data.get('archiveHiddenFor', []).size() <= 2
+            && request.resource.data.get('archiveHiddenFor', [])
+                 .hasOnly([resource.data.ownerId,
+                           resource.data.applicantId])
+            && (
+              // Request (or re-request after cooldown).
+              (!isBanned()
+                && !blockedEither(resource.data.ownerId,
+                     resource.data.applicantId)
+                && resource.data.get('chatReopenState', '')
+                     in ['', 'declined']
+                && (resource.data.get('chatReopenState', '') == ''
+                    || !resource.data.keys()
+                         .hasAny(['chatReopenRequestedAtTs'])
+                    || resource.data.chatReopenRequestedAtTs
+                         < request.time - duration.value(7, 'd'))
+                && request.resource.data.chatReopenState == 'requested'
+                && request.resource.data.chatReopenRequestedBy
+                     == request.auth.uid
+                && request.resource.data.chatReopenRequestedAtTs
+                     == request.time
+                && !(request.auth.uid in
+                     request.resource.data.get('archiveHiddenFor', []))
+                && request.resource.data.get('archiveHiddenFor', [])
+                     .hasOnly(resource.data.get('archiveHiddenFor', [])))
+              // Accept: other party only, unhides both archives.
+              || (!isBanned()
+                && !blockedEither(resource.data.ownerId,
+                     resource.data.applicantId)
+                && resource.data.get('chatReopenState', '') == 'requested'
+                && resource.data.get('chatReopenRequestedBy', '')
+                     != request.auth.uid
+                && request.resource.data.chatReopenState == 'open'
+                && request.resource.data.get('chatReopenRequestedBy', '')
+                     == resource.data.get('chatReopenRequestedBy', '')
+                && request.resource.data.get('chatReopenRequestedAtTs', null)
+                     == resource.data.get('chatReopenRequestedAtTs', null)
+                && request.resource.data.get('archiveHiddenFor', [])
+                     .size() == 0)
+              // Decline: other party only, cooldown starts from
+              // the original request timestamp.
+              || (!isBanned()
+                && resource.data.get('chatReopenState', '') == 'requested'
+                && resource.data.get('chatReopenRequestedBy', '')
+                     != request.auth.uid
+                && request.resource.data.chatReopenState == 'declined'
+                && request.resource.data.get('chatReopenRequestedBy', '')
+                     == resource.data.get('chatReopenRequestedBy', '')
+                && request.resource.data.get('chatReopenRequestedAtTs', null)
+                     == resource.data.get('chatReopenRequestedAtTs', null)
+                && request.resource.data.get('archiveHiddenFor', [])
+                     == resource.data.get('archiveHiddenFor', []))
+              // Hide/unhide own archive view only.
+              || (request.resource.data.get('chatReopenState', '')
+                    == resource.data.get('chatReopenState', '')
+                && request.resource.data.get('chatReopenRequestedBy', '')
+                    == resource.data.get('chatReopenRequestedBy', '')
+                && request.resource.data.get('chatReopenRequestedAtTs', null)
+                    == resource.data.get('chatReopenRequestedAtTs', null)
+                && ((request.auth.uid in
+                      request.resource.data.get('archiveHiddenFor', [])
+                     && !(request.auth.uid in
+                          resource.data.get('archiveHiddenFor', []))
+                     && resource.data.get('archiveHiddenFor', [])
+                          .hasOnly(request.resource.data
+                                     .get('archiveHiddenFor', []))
+                     && request.resource.data.get('archiveHiddenFor', [])
+                          .hasOnly(resource.data
+                                     .get('archiveHiddenFor', [])
+                                   .concat([request.auth.uid])))
+                    || (!(request.auth.uid in
+                          request.resource.data.get('archiveHiddenFor', []))
+                     && request.auth.uid in
+                          resource.data.get('archiveHiddenFor', [])
+                     && request.resource.data.get('archiveHiddenFor', [])
+                          .hasOnly(resource.data
+                                     .get('archiveHiddenFor', []))
+                     && resource.data.get('archiveHiddenFor', [])
+                          .hasOnly(request.resource.data
+                                     .get('archiveHiddenFor', [])
+                                   .concat([request.auth.uid])))))
+            ))
+          || (request.resource.data.diff(resource.data)
                .affectedKeys().hasOnly(['status', 'intro'])
             && isBoundedString(request.resource.data.get('intro', ''), 280)
             && (!request.resource.data.diff(resource.data)
@@ -1075,8 +1224,10 @@ service cloud.firestore {
       }
       function isChatParty() {
         return isSignedIn()
-          && parentApplication().status
-               in ['chatting', 'active', 'completed']
+          && (parentApplication().status in ['chatting', 'active']
+              || (parentApplication().status == 'completed'
+                  && parentApplication().get('chatReopenState', '')
+                       == 'open'))
           && (
             parentApplication().ownerId == request.auth.uid
             || parentApplication().applicantId == request.auth.uid
@@ -1162,13 +1313,20 @@ service cloud.firestore {
       function photoParty(data) {
         return isSignedIn() && (
           (data.scope == 'application'
-            && get(/databases/$(database)/documents/applications/$(data.scopeId))
-                 .data.status in ['chatting', 'active', 'completed']
+            && (get(/databases/$(database)/documents/applications/$(data.scopeId))
+                   .data.status in ['chatting', 'active']
+                || (get(/databases/$(database)/documents/applications/$(data.scopeId))
+                      .data.status == 'completed'
+                    && get(/databases/$(database)/documents/applications/$(data.scopeId))
+                         .data.get('chatReopenState', '') == 'open'))
             && (get(/databases/$(database)/documents/applications/$(data.scopeId))
                   .data.ownerId == request.auth.uid
                 || get(/databases/$(database)/documents/applications/$(data.scopeId))
                      .data.applicantId == request.auth.uid))
           || (data.scope == 'group'
+            && get(/databases/$(database)/documents/requests/$(data.scopeId))
+                 .data.status in ['open', 'closed']
+            && listingIsGroup(get(/databases/$(database)/documents/requests/$(data.scopeId)).data)
             && request.auth.uid in
                get(/databases/$(database)/documents/requests/$(data.scopeId))
                  .data.get('participants', [])
@@ -1248,13 +1406,20 @@ service cloud.firestore {
       function fileParty(data) {
         return isSignedIn() && (
           (data.scope == 'application'
-            && get(/databases/$(database)/documents/applications/$(data.scopeId))
-                 .data.status in ['chatting', 'active', 'completed']
+            && (get(/databases/$(database)/documents/applications/$(data.scopeId))
+                   .data.status in ['chatting', 'active']
+                || (get(/databases/$(database)/documents/applications/$(data.scopeId))
+                      .data.status == 'completed'
+                    && get(/databases/$(database)/documents/applications/$(data.scopeId))
+                         .data.get('chatReopenState', '') == 'open'))
             && (get(/databases/$(database)/documents/applications/$(data.scopeId))
                   .data.ownerId == request.auth.uid
                 || get(/databases/$(database)/documents/applications/$(data.scopeId))
                      .data.applicantId == request.auth.uid))
           || (data.scope == 'group'
+            && get(/databases/$(database)/documents/requests/$(data.scopeId))
+                 .data.status in ['open', 'closed']
+            && listingIsGroup(get(/databases/$(database)/documents/requests/$(data.scopeId)).data)
             && request.auth.uid in
                get(/databases/$(database)/documents/requests/$(data.scopeId))
                  .data.get('participants', [])

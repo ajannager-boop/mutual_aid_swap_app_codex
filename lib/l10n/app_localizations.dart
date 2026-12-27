@@ -2070,7 +2070,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupActivityHint.
   ///
   /// In en, this message translates to:
-  /// **'Accept several people and chat together as a group.'**
+  /// **'Selected participants share a group chat and complete together. Capacity is separate: many helpers can also work one-to-one.'**
   String get groupActivityHint;
 
   /// No description provided for @groupChat.
@@ -2082,7 +2082,7 @@ abstract class AppLocalizations {
   /// No description provided for @spotsUpTo.
   ///
   /// In en, this message translates to:
-  /// **'Group · up to {count} people'**
+  /// **'Up to {count} people'**
   String spotsUpTo(int count);
 
   /// No description provided for @participantsOf.
@@ -4512,7 +4512,7 @@ abstract class AppLocalizations {
   /// No description provided for @selectConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'Select {name}? They take one of the {capacity} spot(s) ({active} filled so far) and join the group. Other interested people stay in the running while spots remain.'**
+  /// **'Select {name}? They take one of the {capacity} spot(s) ({active} filled so far). Other interested people stay in the running while spots remain.'**
   String selectConfirmBody(String name, int capacity, int active);
 
   /// No description provided for @selectConfirmLastSpot.
@@ -5018,6 +5018,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Bug, suggestion or idea — write to us'**
   String get feedbackSettingsSubtitle;
+
+  /// No description provided for @chatArchiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat archive'**
+  String get chatArchiveTitle;
+
+  /// No description provided for @chatArchiveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This help is completed, so the chat is read-only. The history stays here for you.'**
+  String get chatArchiveNote;
+
+  /// No description provided for @chatArchiveOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get chatArchiveOpen;
+
+  /// No description provided for @chatMessageAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Message again'**
+  String get chatMessageAgain;
+
+  /// No description provided for @chatReopenIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} would like to message again about this completed help.'**
+  String chatReopenIncoming(String name);
+
+  /// No description provided for @chatReopenRequestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent. If they accept, this chat reopens.'**
+  String get chatReopenRequestSent;
+
+  /// No description provided for @chatReopenDeclinedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The request was declined. You can ask again after a week.'**
+  String get chatReopenDeclinedNote;
+
+  /// No description provided for @chatReopenAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get chatReopenAccept;
+
+  /// No description provided for @chatReopenDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get chatReopenDecline;
+
+  /// No description provided for @chatArchiveDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete archive'**
+  String get chatArchiveDelete;
+
+  /// No description provided for @chatArchiveDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this archive?'**
+  String get chatArchiveDeleteTitle;
+
+  /// No description provided for @chatArchiveDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It disappears from your view only. The other person keeps their copy.'**
+  String get chatArchiveDeleteBody;
+
+  /// No description provided for @chatArchiveDeletedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive deleted from your view.'**
+  String get chatArchiveDeletedSnack;
+
+  /// No description provided for @chatReopenSentSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent.'**
+  String get chatReopenSentSnack;
+
+  /// No description provided for @chatReopenedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat reopened. You can message again.'**
+  String get chatReopenedSnack;
+
+  /// No description provided for @chatReopenDeclinedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Request declined.'**
+  String get chatReopenDeclinedSnack;
+
+  /// No description provided for @groupChatArchiveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This group activity is finished, so the group chat is read-only. To ask something, message the organizer again from the completed connection.'**
+  String get groupChatArchiveNote;
+
+  /// No description provided for @notifChatReopenRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Message again request'**
+  String get notifChatReopenRequestTitle;
+
+  /// No description provided for @notifChatReopenRequestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} would like to message again about \"{title}\".'**
+  String notifChatReopenRequestBody(String actor, String title);
+
+  /// No description provided for @notifChatReopenAcceptedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat reopened'**
+  String get notifChatReopenAcceptedTitle;
+
+  /// No description provided for @notifChatReopenAcceptedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} accepted. You can message again about \"{title}\".'**
+  String notifChatReopenAcceptedBody(String actor, String title);
+
+  /// No description provided for @notifChatReopenDeclinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request declined'**
+  String get notifChatReopenDeclinedTitle;
+
+  /// No description provided for @notifChatReopenDeclinedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} declined messaging again about \"{title}\".'**
+  String notifChatReopenDeclinedBody(String actor, String title);
+
+  /// No description provided for @connHintPendingApplicant.
+  ///
+  /// In en, this message translates to:
+  /// **'Your interest was sent. The owner has not replied yet.'**
+  String get connHintPendingApplicant;
+
+  /// No description provided for @connHintPendingOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'This person is interested. Review and start a chat or select them.'**
+  String get connHintPendingOwner;
+
+  /// No description provided for @connHintChatting.
+  ///
+  /// In en, this message translates to:
+  /// **'You are chatting. Nobody is selected yet.'**
+  String get connHintChatting;
+
+  /// No description provided for @connHintActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected. The help is agreed and the chat is open.'**
+  String get connHintActive;
+
+  /// No description provided for @connHintWaitlisted.
+  ///
+  /// In en, this message translates to:
+  /// **'All spots are full. You are on the waitlist if a spot opens.'**
+  String get connHintWaitlisted;
+
+  /// No description provided for @connHintWaitlistedOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'All spots are full. This person waits in case a spot opens.'**
+  String get connHintWaitlistedOwner;
+
+  /// No description provided for @connHintRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner declined this interest.'**
+  String get connHintRejected;
+
+  /// No description provided for @connHintRejectedOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'You declined this interest.'**
+  String get connHintRejectedOwner;
+
+  /// No description provided for @connHintNotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Another person was selected for this listing.'**
+  String get connHintNotSelected;
+
+  /// No description provided for @connHintWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'This interest was withdrawn.'**
+  String get connHintWithdrawn;
+
+  /// No description provided for @connHintRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'This person was removed from the selected participants.'**
+  String get connHintRemoved;
+
+  /// No description provided for @connHintCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed. The chat history is in the archive.'**
+  String get connHintCompleted;
+
+  /// No description provided for @connHintReopenRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'A request to message again is waiting for an answer.'**
+  String get connHintReopenRequested;
+
+  /// No description provided for @connHintListingExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The listing itself has expired.'**
+  String get connHintListingExpired;
+
+  /// No description provided for @connHintListingClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The listing itself is closed.'**
+  String get connHintListingClosed;
+
+  /// No description provided for @connStatusRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get connStatusRemoved;
 }
 
 class _AppLocalizationsDelegate

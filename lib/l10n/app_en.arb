@@ -497,9 +497,9 @@
   "viewProfile": "View profile",
   "noActiveListings": "No active listings",
   "groupActivity": "Group activity",
-  "groupActivityHint": "Accept several people and chat together as a group.",
+  "groupActivityHint": "Selected participants share a group chat and complete together. Capacity is separate: many helpers can also work one-to-one.",
   "groupChat": "Group chat",
-  "spotsUpTo": "Group · up to {count} people",
+  "spotsUpTo": "Up to {count} people",
   "@spotsUpTo": {
     "placeholders": {
       "count": {
@@ -1234,7 +1234,7 @@
   "translationModelsHint": "Models download once per language (about 30 MB each) and then work offline. Nothing you read leaves this device.",
   "translationWebHint": "This browser translates on-device. Models download once per language pair, then work offline.",
   "alreadyInterestedSnack": "Your interest is already open for this listing.",
-  "selectConfirmBody": "Select {name}? They take one of the {capacity} spot(s) ({active} filled so far) and join the group. Other interested people stay in the running while spots remain.",
+  "selectConfirmBody": "Select {name}? They take one of the {capacity} spot(s) ({active} filled so far). Other interested people stay in the running while spots remain.",
   "selectConfirmLastSpot": "Select {name}? This fills the last of the {capacity} spot(s). Everyone else who showed interest moves to the waitlist and is notified; if a spot opens again they can be picked from there.",
   "selectConfirmUnlimited": "Select {name}? This offer has unlimited spots, so nobody else moves to a waitlist.",
   "@selectConfirmUnlimited": {
@@ -1396,5 +1396,81 @@
   "feedbackRetry": "Try again",
   "feedbackSendViaEmail": "Copy for email",
   "feedbackCopied": "Feedback copied — paste it into your email app.",
-  "feedbackSettingsSubtitle": "Bug, suggestion or idea — write to us"
+  "feedbackSettingsSubtitle": "Bug, suggestion or idea — write to us",
+  "chatArchiveTitle": "Chat archive",
+  "chatArchiveNote": "This help is completed, so the chat is read-only. The history stays here for you.",
+  "chatArchiveOpen": "Archive",
+  "chatMessageAgain": "Message again",
+  "chatReopenIncoming": "{name} would like to message again about this completed help.",
+  "@chatReopenIncoming": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatReopenRequestSent": "Request sent. If they accept, this chat reopens.",
+  "chatReopenDeclinedNote": "The request was declined. You can ask again after a week.",
+  "chatReopenAccept": "Accept",
+  "chatReopenDecline": "Decline",
+  "chatArchiveDelete": "Delete archive",
+  "chatArchiveDeleteTitle": "Delete this archive?",
+  "chatArchiveDeleteBody": "It disappears from your view only. The other person keeps their copy.",
+  "chatArchiveDeletedSnack": "Archive deleted from your view.",
+  "chatReopenSentSnack": "Request sent.",
+  "chatReopenedSnack": "Chat reopened. You can message again.",
+  "chatReopenDeclinedSnack": "Request declined.",
+  "groupChatArchiveNote": "This group activity is finished, so the group chat is read-only. To ask something, message the organizer again from the completed connection.",
+  "notifChatReopenRequestTitle": "Message again request",
+  "notifChatReopenRequestBody": "{actor} would like to message again about \"{title}\".",
+  "@notifChatReopenRequestBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifChatReopenAcceptedTitle": "Chat reopened",
+  "notifChatReopenAcceptedBody": "{actor} accepted. You can message again about \"{title}\".",
+  "@notifChatReopenAcceptedBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifChatReopenDeclinedTitle": "Request declined",
+  "notifChatReopenDeclinedBody": "{actor} declined messaging again about \"{title}\".",
+  "@notifChatReopenDeclinedBody": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "connHintPendingApplicant": "Your interest was sent. The owner has not replied yet.",
+  "connHintPendingOwner": "This person is interested. Review and start a chat or select them.",
+  "connHintChatting": "You are chatting. Nobody is selected yet.",
+  "connHintActive": "Selected. The help is agreed and the chat is open.",
+  "connHintWaitlisted": "All spots are full. You are on the waitlist if a spot opens.",
+  "connHintWaitlistedOwner": "All spots are full. This person waits in case a spot opens.",
+  "connHintRejected": "The owner declined this interest.",
+  "connHintRejectedOwner": "You declined this interest.",
+  "connHintNotSelected": "Another person was selected for this listing.",
+  "connHintWithdrawn": "This interest was withdrawn.",
+  "connHintRemoved": "This person was removed from the selected participants.",
+  "connHintCompleted": "Completed. The chat history is in the archive.",
+  "connHintReopenRequested": "A request to message again is waiting for an answer.",
+  "connHintListingExpired": "The listing itself has expired.",
+  "connHintListingClosed": "The listing itself is closed.",
+  "connStatusRemoved": "Removed"
 }

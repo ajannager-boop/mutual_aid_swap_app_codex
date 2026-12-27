@@ -1084,14 +1084,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get groupActivityHint =>
-      'Birden çok kişiyi kabul et, grupça sohbet edin.';
+      'Seçilen katılımcılar grup sohbeti paylaşır, birlikte tamamlar. Kapasite ayrıdır: çok yardımcı bire bir de çalışabilir.';
 
   @override
   String get groupChat => 'Grup sohbeti';
 
   @override
   String spotsUpTo(int count) {
-    return 'Grup · en fazla $count kişi';
+    return 'En fazla $count kişi';
   }
 
   @override
@@ -2487,7 +2487,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String selectConfirmBody(String name, int capacity, int active) {
-    return '$name seçilsin mi? $capacity yerden birini alır (şu ana kadar $active dolu) ve gruba katılır. Yer kaldıkça ilgilenen diğer kişiler yarışta kalır.';
+    return '$name seçilsin mi? $capacity yerden birini alır (şu ana kadar $active dolu). Yer kaldıkça ilgilenen diğer kişiler yarışta kalır.';
   }
 
   @override
@@ -2781,4 +2781,138 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get feedbackSettingsSubtitle => 'Hata, öneri veya fikir — bize yaz';
+
+  @override
+  String get chatArchiveTitle => 'Sohbet arşivi';
+
+  @override
+  String get chatArchiveNote =>
+      'Bu yardım tamamlandı, sohbet salt okunur. Geçmiş burada senin için duruyor.';
+
+  @override
+  String get chatArchiveOpen => 'Arşiv';
+
+  @override
+  String get chatMessageAgain => 'Tekrar yaz';
+
+  @override
+  String chatReopenIncoming(String name) {
+    return '$name, tamamlanan bu yardım hakkında tekrar yazmak istiyor.';
+  }
+
+  @override
+  String get chatReopenRequestSent =>
+      'İstek gönderildi. Kabul ederse sohbet yeniden açılır.';
+
+  @override
+  String get chatReopenDeclinedNote =>
+      'İstek reddedildi. Bir hafta sonra tekrar sorabilirsin.';
+
+  @override
+  String get chatReopenAccept => 'Kabul et';
+
+  @override
+  String get chatReopenDecline => 'Reddet';
+
+  @override
+  String get chatArchiveDelete => 'Arşivi sil';
+
+  @override
+  String get chatArchiveDeleteTitle => 'Bu arşiv silinsin mi?';
+
+  @override
+  String get chatArchiveDeleteBody =>
+      'Sadece senin görünümünden kaybolur. Karşı tarafın kopyası kalır.';
+
+  @override
+  String get chatArchiveDeletedSnack => 'Arşiv görünümünden silindi.';
+
+  @override
+  String get chatReopenSentSnack => 'İstek gönderildi.';
+
+  @override
+  String get chatReopenedSnack => 'Sohbet yeniden açıldı. Tekrar yazabilirsin.';
+
+  @override
+  String get chatReopenDeclinedSnack => 'İstek reddedildi.';
+
+  @override
+  String get groupChatArchiveNote =>
+      'Bu grup etkinliği bitti, grup sohbeti salt okunur. Bir şey sormak için tamamlanan bağlantıdan düzenleyene tekrar yaz.';
+
+  @override
+  String get notifChatReopenRequestTitle => 'Tekrar yazma isteği';
+
+  @override
+  String notifChatReopenRequestBody(String actor, String title) {
+    return '$actor, \"$title\" hakkında tekrar yazmak istiyor.';
+  }
+
+  @override
+  String get notifChatReopenAcceptedTitle => 'Sohbet yeniden açıldı';
+
+  @override
+  String notifChatReopenAcceptedBody(String actor, String title) {
+    return '$actor kabul etti. \"$title\" hakkında tekrar yazabilirsin.';
+  }
+
+  @override
+  String get notifChatReopenDeclinedTitle => 'İstek reddedildi';
+
+  @override
+  String notifChatReopenDeclinedBody(String actor, String title) {
+    return '$actor, \"$title\" hakkında tekrar yazmayı reddetti.';
+  }
+
+  @override
+  String get connHintPendingApplicant =>
+      'İlgin gönderildi. İlan sahibi henüz cevap vermedi.';
+
+  @override
+  String get connHintPendingOwner =>
+      'Bu kişi ilgileniyor. İncele, sohbet başlat ya da seç.';
+
+  @override
+  String get connHintChatting => 'Sohbet ediyorsunuz. Henüz kimse seçilmedi.';
+
+  @override
+  String get connHintActive => 'Seçildi. Yardım kararlaştırıldı, sohbet açık.';
+
+  @override
+  String get connHintWaitlisted =>
+      'Kontenjan dolu. Yer açılırsa bekleme listesindesin.';
+
+  @override
+  String get connHintWaitlistedOwner =>
+      'Kontenjan dolu. Bu kişi yer açılırsa diye bekliyor.';
+
+  @override
+  String get connHintRejected => 'İlan sahibi bu ilgiyi reddetti.';
+
+  @override
+  String get connHintRejectedOwner => 'Bu ilgiyi reddettin.';
+
+  @override
+  String get connHintNotSelected => 'Bu ilan için başka biri seçildi.';
+
+  @override
+  String get connHintWithdrawn => 'Bu ilgi geri çekildi.';
+
+  @override
+  String get connHintRemoved => 'Bu kişi seçilen katılımcılardan çıkarıldı.';
+
+  @override
+  String get connHintCompleted => 'Tamamlandı. Sohbet geçmişi arşivde.';
+
+  @override
+  String get connHintReopenRequested => 'Tekrar yazma isteği cevap bekliyor.';
+
+  @override
+  String get connHintListingExpired => 'İlanın süresi doldu.';
+
+  @override
+  String get connHintListingClosed => 'İlan kapatıldı.';
+
+  @override
+  String get connStatusRemoved => 'Çıkarıldı';
 }

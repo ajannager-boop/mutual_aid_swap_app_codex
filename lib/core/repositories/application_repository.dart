@@ -23,4 +23,15 @@ abstract class ApplicationRepository {
     String intro = '',
   });
   Future<void> setStatus(String applicationId, String status);
+
+  /// Completed-connection chat archive reopen flow. Requesting
+  /// is rate-limited client-side and cooldown-enforced in rules;
+  /// only the other party may accept/decline.
+  Future<void> requestChatReopen(String applicationId, String uid);
+  Future<void> respondChatReopen(
+      String applicationId, String uid, {required bool accept});
+
+  /// Deletes the archive from [uid]'s own view only; the other
+  /// party keeps their copy.
+  Future<void> hideChatArchive(String applicationId, String uid);
 }

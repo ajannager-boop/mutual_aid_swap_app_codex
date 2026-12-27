@@ -502,6 +502,7 @@ class DemoStore {
         createdAt: now.subtract(const Duration(hours: 10)),
         expiresAt: now.add(const Duration(days: 6)),
         capacity: 8,
+        groupActivity: true,
         participants: const ['seed-demo-group', demoUid, 'seed-demo-5'],
       ));
       _persistRequests();
@@ -557,6 +558,27 @@ class DemoStore {
         intro: 'Ik heb een uitschuifladder, zondag kan ook.',
         createdAt: now.subtract(const Duration(minutes: 25)),
       ));
+    }
+    // Status matrix for Connections: every application state is
+    // reachable in demo (waiting + finished buckets).
+    for (final (id, requestId, ownerId, status, hoursAgo) in [
+      ('demo-app-waitlisted', 'demo-1', 'seed-demo-1', 'waitlisted', 5),
+      ('demo-app-pending-mine', 'demo-8', 'seed-demo-8', 'pending', 3),
+      ('demo-app-rejected', 'demo-3', 'seed-demo-3', 'rejected', 26),
+      ('demo-app-not-selected', 'demo-4', 'seed-demo-4', 'not_selected', 30),
+      ('demo-app-withdrawn', 'demo-5', 'seed-demo-5', 'withdrawn', 50),
+      ('demo-app-removed', 'demo-6', 'seed-demo-6', 'removed', 74),
+    ]) {
+      if (!applications.any((a) => a.id == id)) {
+        applications.add(ApplicationModel(
+          id: id,
+          requestId: requestId,
+          ownerId: ownerId,
+          applicantId: demoUid,
+          status: status,
+          createdAt: now.subtract(Duration(hours: hoursAgo)),
+        ));
+      }
     }
     messages.putIfAbsent(
         'demo-app-chatting',
@@ -660,6 +682,7 @@ class DemoStore {
         createdAt: now.subtract(const Duration(days: 3)),
         expiresAt: now.add(const Duration(days: 4)),
         capacity: 6,
+        groupActivity: true,
         participants: const ['seed-demo-8', demoUid, 'seed-demo-5'],
       ));
       _persistRequests();
@@ -674,6 +697,69 @@ class DemoStore {
         createdAt: now.subtract(const Duration(days: 2)),
       ));
     }
+    // Completed 1:1 connection: read-only chat archive with a
+    // "message again" reopen request, visible in demo under
+    // Connections -> Finished.
+    if (!requests.any((r) => r.id == 'demo-done-1to1')) {
+      requests.add(RequestModel(
+        id: 'demo-done-1to1',
+        ownerId: 'seed-demo-7',
+        ownerName: 'Ayşe K.',
+        title: 'Help hanging a shelf',
+        description: 'Two shelves in the hallway, drill needed.',
+        offerCategory: 'home_repair',
+        subcategory: '',
+        kind: 'request',
+        status: 'completed',
+        locationLabel: eindhoven.city,
+        countryCode: eindhoven.countryCode,
+        city: eindhoven.city,
+        latitude: eindhoven.latitude,
+        longitude: eindhoven.longitude,
+        createdAt: now.subtract(const Duration(days: 6)),
+        expiresAt: now.subtract(const Duration(days: 1)),
+        capacity: 1,
+        participants: const ['seed-demo-7', demoUid],
+      ));
+      _persistRequests();
+    }
+    if (!applications.any((a) => a.id == 'demo-app-done-1to1')) {
+      applications.add(ApplicationModel(
+        id: 'demo-app-done-1to1',
+        requestId: 'demo-done-1to1',
+        ownerId: 'seed-demo-7',
+        applicantId: demoUid,
+        status: 'completed',
+        createdAt: now.subtract(const Duration(days: 5)),
+      ));
+    }
+    messages.putIfAbsent(
+        'demo-app-done-1to1',
+        () => [
+              MessageModel(
+                id: 'demo-msg-done-1',
+                applicationId: 'demo-app-done-1to1',
+                senderId: 'seed-demo-7',
+                senderName: 'Ayşe K.',
+                text: 'Merhaba, raflar için cumartesi uygun mu?',
+                createdAt: now.subtract(const Duration(days: 4, hours: 2)),
+              ),
+              MessageModel(
+                id: 'demo-msg-done-2',
+                applicationId: 'demo-app-done-1to1',
+                senderId: demoUid,
+                text: 'Uygun, matkabı getiriyorum. Adres yine aynı sokak mı?',
+                createdAt: now.subtract(const Duration(days: 4, hours: 1)),
+              ),
+              MessageModel(
+                id: 'demo-msg-done-3',
+                applicationId: 'demo-app-done-1to1',
+                senderId: 'seed-demo-7',
+                senderName: 'Ayşe K.',
+                text: 'Evet, çok teşekkürler! Raflar harika oldu.',
+                createdAt: now.subtract(const Duration(days: 3)),
+              ),
+            ]);
     groupMessages.putIfAbsent(
         'demo-group-done',
         () => [
@@ -707,6 +793,7 @@ class DemoStore {
         createdAt: now.subtract(const Duration(days: 1)),
         expiresAt: now.add(const Duration(days: 5)),
         capacity: 6,
+        groupActivity: false,
         repeatWeekly: true,
         participants: const [demoUid, 'seed-demo-5'],
       ));
@@ -836,11 +923,28 @@ class DemoStore {
       _persistNotifications();
     }
     // Persisted own soup group from before weekly repeat existed.
+    // Soup distribution is the canonical many-helpers-but-one-to-one
+    // example: capacity 6 with the group-activity toggle OFF, even
+    // for demo data persisted before the toggle existed (when
+    // capacity > 1 implied group). Walking/cleanup stay group.
+    var demoGroupFixed = false;
+    for (final (id, group) in [
+      ('demo-own-group', false),
+      ('demo-group', true),
+      ('demo-group-done', true),
+    ]) {
+      final i = requests.indexWhere((r) => r.id == id);
+      if (i != -1 && requests[i].groupActivity != group) {
+        requests[i] = requests[i].copyWith(groupActivity: group);
+        demoGroupFixed = true;
+      }
+    }
     final oi = requests.indexWhere((r) => r.id == 'demo-own-group');
     if (oi != -1 && !requests[oi].repeatWeekly) {
       requests[oi] = requests[oi].copyWith(repeatWeekly: true);
-      _persistRequests();
+      demoGroupFixed = true;
     }
+    if (demoGroupFixed) _persistRequests();
 
     // Seed communities: one the demo user owns (announcements,
     // moderators, member listings) and one to discover/join.
@@ -1507,6 +1611,7 @@ class DemoStore {
     String rewardNote = '',
     bool ownerVerified = false,
     int capacity = 1,
+    bool groupActivity = false,
     bool repeatWeekly = false,
     String communityId = '',
     String communityName = '',
@@ -1532,6 +1637,7 @@ class DemoStore {
       createdAt: now,
       expiresAt: now.add(Duration(days: validDays)),
       capacity: capacity,
+      groupActivity: groupActivity,
       repeatWeekly: repeatWeekly,
       repeatDays: validDays,
       communityId: communityId,
@@ -2326,6 +2432,57 @@ class DemoStore {
     _notify();
   }
 
+
+  // ---- Completed-chat archive / reopen ----
+  void _updateApplication(String id,
+      ApplicationModel Function(ApplicationModel) update) {
+    final i = applications.indexWhere((a) => a.id == id);
+    if (i == -1) return;
+    applications[i] = update(applications[i]);
+    _persistApplications();
+    _notify();
+  }
+
+  void requestChatReopen(String id, String uid) {
+    _updateApplication(
+        id,
+        (a) => a.copyWith(
+              chatReopenState: 'requested',
+              chatReopenRequestedBy: uid,
+              chatReopenRequestedAt: DateTime.now(),
+              archiveHiddenFor:
+                  a.archiveHiddenFor.where((u) => u != uid).toList(),
+            ));
+    // Demo partner accepts shortly after, so the reopened chat
+    // is reachable without a second account.
+    Timer(const Duration(seconds: 3), () {
+      final i = applications.indexWhere((a) => a.id == id);
+      if (i == -1 || applications[i].chatReopenState != 'requested') return;
+      respondChatReopen(id, applications[i].ownerId == uid
+          ? applications[i].applicantId
+          : applications[i].ownerId, accept: true);
+    });
+  }
+
+  void respondChatReopen(String id, String uid, {required bool accept}) {
+    _updateApplication(
+        id,
+        (a) => a.copyWith(
+              chatReopenState: accept ? 'open' : 'declined',
+              archiveHiddenFor: accept
+                  ? a.archiveHiddenFor
+                      .where((u) => u != uid && u != a.chatReopenRequestedBy)
+                      .toList()
+                  : a.archiveHiddenFor,
+            ));
+  }
+
+  void hideChatArchive(String id, String uid) {
+    _updateApplication(
+        id,
+        (a) => a.copyWith(
+            archiveHiddenFor: {...a.archiveHiddenFor, uid}.toList()));
+  }
 
   // ---- Messages ----
   /// Messages are keyed by application id (one thread per connection).

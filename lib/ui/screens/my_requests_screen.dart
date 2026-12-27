@@ -419,7 +419,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       final kindOk = _kind == 'all' || r.kind == _kind;
       final bucketOk = switch (_bucket) {
         ApplicationStatus.active => r.isOpen && !r.isExpired,
-        'expired' => _isExpiredListing(r) || r.status == 'closed',
+        'expired' => _isExpiredListing(r) || r.status == 'closed' || r.status == 'completed',
         _ => true,
       };
       // A focused listing (from a notification) is always visible
@@ -744,13 +744,26 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                               label: Text(l10n.startChat),
                                             ),
                                           if (a.status == ApplicationStatus.chatting ||
-                                              a.status == ApplicationStatus.active)
+                                              a.status == ApplicationStatus.active ||
+                                              a.status == 'completed')
                                             TextButton.icon(
                                               onPressed: () => _openAppChat(a),
-                                              icon: const Icon(
-                                                  Icons.chat_bubble_rounded,
+                                              icon: Icon(
+                                                  a.status == 'completed' &&
+                                                          a.chatReopenState !=
+                                                              ChatReopenState
+                                                                  .open
+                                                      ? Icons
+                                                          .inventory_2_outlined
+                                                      : Icons
+                                                          .chat_bubble_rounded,
                                                   size: 16),
-                                              label: Text(l10n.chat),
+                                              label: Text(a.status ==
+                                                          'completed' &&
+                                                      a.chatReopenState !=
+                                                          ChatReopenState.open
+                                                  ? l10n.chatArchiveOpen
+                                                  : l10n.chat),
                                             ),
                                           if (a.status == ApplicationStatus.pending ||
                                               a.status == ApplicationStatus.chatting ||

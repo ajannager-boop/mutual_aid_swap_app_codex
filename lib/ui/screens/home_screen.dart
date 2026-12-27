@@ -441,6 +441,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .contains(app.status)) {
       return null;
     }
+    // Archive deleted from my own view: no preview/unread either.
+    if (app.status == 'completed' &&
+        app.chatReopenState != ChatReopenState.open &&
+        app.archiveHiddenFor.contains(_uid)) {
+      return null;
+    }
     final req = _requestById(app.requestId);
     if (req != null &&
         req.isGroup &&
@@ -952,6 +958,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => RequestDetailScreen(request: r)),
     );
+  }
+
+  /// Connections listing title tap -> listing detail. A deleted
+  /// (or no longer visible) listing degrades to a kind message
+  /// instead of a dead tap; blocked owners stay hidden.
+  void _openConnectionListing(RequestModel? req) {
+    final l10n = AppLocalizations.of(context)!;
+    if (req == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.requestNoLongerAvailable)));
+      return;
+    }
+    if (req.ownerId != _uid && DemoStore.instance.isBlocked(req.ownerId)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.listingLinkBlocked)));
+      return;
+    }
+    _openDetail(req);
   }
 
   void _openChat(ApplicationModel app) {
@@ -2357,10 +2381,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // message activity, newest first.
     final apps = _applications
         .where((a) =>
-            a.applicantId == _uid ||
-            (a.ownerId == _uid &&
-                [ApplicationStatus.pending, ApplicationStatus.waitlisted, ApplicationStatus.chatting, ApplicationStatus.active, 'completed']
-                    .contains(a.status)))
+            // Completed archive deleted from my own view stays
+            // hidden until a reopen is accepted (accept unhides).
+            !(a.status == 'completed' &&
+                a.chatReopenState != ChatReopenState.open &&
+                a.archiveHiddenFor.contains(_uid)) &&
+            (a.applicantId == _uid || a.ownerId == _uid))
         .toList()
       ..sort((a, b) {
         final ka = _threadKeyFor(a);
@@ -2516,6 +2542,53 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     };
   }
 
+  /// Full status label for a connection row, including the
+  /// reopen-requested archive state. Group headers use the same
+  /// labels so summaries never show raw status strings.
+  String _connStatusLabel(ApplicationModel app) {
+    final l10n = AppLocalizations.of(context)!;
+    if (app.status == 'completed' &&
+        app.chatReopenState == ChatReopenState.requested) {
+      return l10n.chatMessageAgain;
+    }
+    if (app.status == ApplicationStatus.removed) {
+      return l10n.connStatusRemoved;
+    }
+    return _statusLabel(app.status);
+  }
+
+  /// One-line explanation of what the status means for this
+  /// viewer (owner vs applicant), plus the listing's own
+  /// expired/closed state when it differs.
+  String _connStatusHint(ApplicationModel app, RequestModel? req) {
+    final l10n = AppLocalizations.of(context)!;
+    final mine = app.applicantId == _uid;
+    final base = switch (app.status) {
+      ApplicationStatus.pending =>
+        mine ? l10n.connHintPendingApplicant : l10n.connHintPendingOwner,
+      ApplicationStatus.chatting => l10n.connHintChatting,
+      ApplicationStatus.active => l10n.connHintActive,
+      ApplicationStatus.waitlisted =>
+        mine ? l10n.connHintWaitlisted : l10n.connHintWaitlistedOwner,
+      ApplicationStatus.rejected =>
+        mine ? l10n.connHintRejected : l10n.connHintRejectedOwner,
+      ApplicationStatus.notSelected => l10n.connHintNotSelected,
+      ApplicationStatus.withdrawn => l10n.connHintWithdrawn,
+      ApplicationStatus.removed => l10n.connHintRemoved,
+      'completed' => app.chatReopenState == ChatReopenState.requested
+          ? l10n.connHintReopenRequested
+          : l10n.connHintCompleted,
+      _ => '',
+    };
+    final listingNote = switch (req?.status) {
+      'expired' => l10n.connHintListingExpired,
+      'closed' => l10n.connHintListingClosed,
+      _ => '',
+    };
+    if (listingNote.isEmpty || app.status == 'completed') return base;
+    return base.isEmpty ? listingNote : '$base $listingNote';
+  }
+
   /// One listing with several people: collapsible header with
   /// title, per-status counts and summed unread badge; expanded
   /// shows the person rows with their existing actions.
@@ -2528,9 +2601,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final expanded = _expandedConnGroups.contains(requestId);
     final unread =
         rows.fold<int>(0, (sum, a) => sum + _threadUnread(_threadKeyFor(a)));
-    final summary = statusCounts(rows, (a) => a.status)
+    final summary = statusCounts(rows, _connStatusLabel)
         .entries
-        .map((e) => '${e.value} ${_statusLabel(e.key)}')
+        .map((e) => '${e.value} ${e.key}')
         .join(' · ');
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -2572,15 +2645,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          req?.title ??
+                        Semantics(
+                          button: true,
+                          label: req?.title ??
                               AppLocalizations.of(context)!.requestFallback,
-                          style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: text),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                          child: GestureDetector(
+                            onTap: () => _openConnectionListing(req),
+                            child: Text(
+                              req?.title ??
+                                  AppLocalizations.of(context)!
+                                      .requestFallback,
+                              style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: text,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor:
+                                      AppColors.borderOf(context)),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 3),
                         Text(summary,
@@ -2759,7 +2844,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         statusColor = AppColors.primaryOf(context);
         break;
       case 'completed':
-        statusLabel = AppLocalizations.of(context)!.completed;
+        statusLabel = _connStatusLabel(app);
         statusColor = AppColors.adaptive(
             context, const Color(0xFF2E7D32), const Color(0xFFA5D6A7));
         break;
@@ -2783,8 +2868,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         statusColor = muted;
         break;
       case ApplicationStatus.removed:
-        statusLabel =
-            AppLocalizations.of(context)!.notifParticipantRemovedTitle;
+        statusLabel = AppLocalizations.of(context)!.connStatusRemoved;
         statusColor = AppColors.adaptive(
             context, const Color(0xFFC62828), const Color(0xFFEF9A9A));
         break;
@@ -2839,29 +2923,44 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       )
-                    else if (req != null &&
-                        req.ownerId != _uid &&
-                        DemoStore.instance.translateMessages)
-                      TranslatableText(
-                        original: req.title,
-                        style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: text),
-                        mutedColor: muted,
-                        maxLines: 2,
-                        showLoading: false,
-                      )
                     else
-                      Text(
-                        req?.title ??
+                      Semantics(
+                        button: true,
+                        label: req?.title ??
                             AppLocalizations.of(context)!.requestFallback,
-                        style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: text),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                        child: GestureDetector(
+                          onTap: () => _openConnectionListing(req),
+                          child: (req != null &&
+                                  req.ownerId != _uid &&
+                                  DemoStore.instance.translateMessages)
+                              ? TranslatableText(
+                                  original: req.title,
+                                  style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: text,
+                                      decoration: TextDecoration.underline,
+                                      decorationColor:
+                                          AppColors.borderOf(context)),
+                                  mutedColor: muted,
+                                  maxLines: 2,
+                                  showLoading: false,
+                                )
+                              : Text(
+                                  req?.title ??
+                                      AppLocalizations.of(context)!
+                                          .requestFallback,
+                                  style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: text,
+                                      decoration: TextDecoration.underline,
+                                      decorationColor:
+                                          AppColors.borderOf(context)),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                        ),
                       ),
                     const SizedBox(height: 4),
                     Row(
@@ -2893,6 +2992,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                       ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        _connStatusHint(app, req),
+                        style: TextStyle(fontSize: 12, color: muted),
+                      ),
                     ),
                     if (_previewLine(app) != null) ...[
                       const SizedBox(height: 5),
@@ -2966,11 +3072,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ? Navigator.of(context).push(MaterialPageRoute(
                               builder: (_) => GroupChatScreen(request: req)))
                           : _openChat(app),
-                  child: Text((req?.isGroup == true &&
-                          app.status != ApplicationStatus.chatting &&
-                          app.status != ApplicationStatus.waitlisted)
-                      ? AppLocalizations.of(context)!.groupChat
-                      : AppLocalizations.of(context)!.chat),
+                  child: Text(app.status == 'completed' &&
+                          app.chatReopenState != ChatReopenState.open
+                      ? AppLocalizations.of(context)!.chatArchiveOpen
+                      : (req?.isGroup == true &&
+                              app.status != ApplicationStatus.chatting &&
+                              app.status != ApplicationStatus.waitlisted)
+                          ? AppLocalizations.of(context)!.groupChat
+                          : AppLocalizations.of(context)!.chat),
                 )
               else if ((app.status == ApplicationStatus.pending ||
                       app.status == ApplicationStatus.waitlisted) &&

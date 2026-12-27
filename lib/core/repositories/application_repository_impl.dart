@@ -211,6 +211,10 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
           'status': waitlist ? ApplicationStatus.waitlisted : ApplicationStatus.pending,
           'intro': intro.trim(),
           'rsvp': FieldValue.delete(),
+          'chatReopenState': FieldValue.delete(),
+          'chatReopenRequestedBy': FieldValue.delete(),
+          'chatReopenRequestedAtTs': FieldValue.delete(),
+          'archiveHiddenFor': FieldValue.delete(),
         });
         return true;
       }
@@ -228,6 +232,12 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
     );
     await doc.set(application.toJson()
       ..remove('id')
+      // Archive fields only ever appear on completed connections;
+      // create rules reject them.
+      ..remove('chatReopenState')
+      ..remove('chatReopenRequestedBy')
+      ..remove('chatReopenRequestedAt')
+      ..remove('archiveHiddenFor')
       // Server timestamp the client cannot forge (rules require
       // createdAtTs == request.time on create, immutable after).
       ..['createdAtTs'] = FieldValue.serverTimestamp());
@@ -305,4 +315,42 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
     });
   }
 
+
+  @override
+  Future<void> requestChatReopen(String applicationId, String uid) async {
+    await _db.collection('applications').doc(applicationId).update({
+      'chatReopenState': ChatReopenState.requested,
+      'chatReopenRequestedBy': uid,
+      'chatReopenRequestedAtTs': FieldValue.serverTimestamp(),
+      // Asking again brings the archive back into my own view.
+      'archiveHiddenFor': FieldValue.arrayRemove([uid]),
+    });
+  }
+
+  @override
+  Future<void> respondChatReopen(String applicationId, String uid,
+      {required bool accept}) async {
+    final ref = _db.collection('applications').doc(applicationId);
+    if (!accept) {
+      await ref.update({'chatReopenState': ChatReopenState.declined});
+      return;
+    }
+    // Accepting unhides the archive for both parties.
+    final snap = await ref.get();
+    final data = snap.data() ?? const {};
+    await ref.update({
+      'chatReopenState': ChatReopenState.open,
+      'archiveHiddenFor': FieldValue.arrayRemove([
+        uid,
+        (data['chatReopenRequestedBy'] ?? '').toString(),
+      ]),
+    });
+  }
+
+  @override
+  Future<void> hideChatArchive(String applicationId, String uid) async {
+    await _db.collection('applications').doc(applicationId).update({
+      'archiveHiddenFor': FieldValue.arrayUnion([uid]),
+    });
+  }
 }
