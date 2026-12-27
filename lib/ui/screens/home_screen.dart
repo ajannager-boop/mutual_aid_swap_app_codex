@@ -38,6 +38,7 @@ import '../widgets/interest_flow.dart';
 import '../widgets/error_state.dart';
 import '../widgets/translatable_text.dart';
 import '../widgets/shimmer_card.dart';
+import '../widgets/tab_back_scope.dart';
 import 'chat_screen.dart';
 import 'communities_screen.dart';
 import 'community_detail_screen.dart';
@@ -995,7 +996,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isDark = AppColors.isDark(context);
-    return Scaffold(
+    return TabBackScope(
+      tab: _tab,
+      onSelectTab: (i) => setState(() {
+        _tab = i;
+        _visitedTabs.add(i);
+      }),
+      child: Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
       body: SafeArea(
         bottom: false,
@@ -1072,6 +1079,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               label: Text(l10n.addRequest),
             )
           : null,
+      ),
     );
   }
 
