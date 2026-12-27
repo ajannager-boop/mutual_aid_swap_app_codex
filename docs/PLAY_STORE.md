@@ -153,7 +153,7 @@ Suchbegriffe: Nachbarschaftshilfe, gegenseitige Hilfe, Freiwillige, Community, N
 
 1. Play Console → Create app: name **Elver**, default language **English**, app (not game), free.
 2. Complete Dashboard tasks: store listing (texts above), graphics (icon/feature/screenshots from assets folder), category/contact, privacy policy URL.
-3. App content: Data Safety, content rating, target audience, ads declaration, app access (demo mode available; provide reviewer note: "Use Explore/demo mode on login screen, no credentials needed").
+3. App content: Data Safety, content rating, target audience, ads declaration, app access. Permanent Play reviewer/test account: `elver.test.2026@example.com` — **do not delete this account** (Ercan, 2026-12-28). Its password lives only in the Play Console sign-in details declaration, never in this repo. Reviewer note: "Use Explore/demo mode on the login screen, or sign in with the provided test account."
 4. Release → Testing → Closed testing → create track (e.g. "Pilot"), add tester email list, upload signed AAB `elver-1.0.0+1.aab`, accept Play App Signing.
 5. After Play App Signing certificate exists: add its SHA-1 to Firebase Android app + Android API key restrictions (Google sign-in in Play build).
 6. Roll out to closed test, share opt-in link with pilot testers.
