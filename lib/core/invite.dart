@@ -3,11 +3,9 @@
 // without the app see install options instead of the bare PWA;
 // the landing page forwards listing links into the app.
 
-/// Primary public host (2026-12-27 migration). The legacy host
-/// `paylas-yardimlasma.web.app` serves the identical build and
-/// stays live for installed PWAs; new links/QR codes use elver.
+/// Primary (and only) public host. All links/QR codes use elver;
+/// the pre-rebrand host 301-redirects here.
 const String kPrimaryHost = 'elver.web.app';
-const String kLegacyHost = 'paylas-yardimlasma.web.app';
 const String kLandingUrl = 'https://elver.web.app/get';
 
 /// Google Play listing URL. Empty until the Android release is

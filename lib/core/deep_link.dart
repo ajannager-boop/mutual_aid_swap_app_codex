@@ -16,16 +16,14 @@ import 'invite.dart';
 abstract final class DeepLink {
   static const _channel = MethodChannel('paylas/deep_link');
 
-  /// Hosts whose links the parser accepts: the primary elver
-  /// hosts plus the legacy paylas-yardimlasma hosts, which serve
-  /// the identical build and stay live for installed PWAs and
-  /// already-shared links. Empty/localhost hosts are accepted so
-  /// local web development keeps working; foreign hosts are not.
+  /// Hosts whose links the parser accepts: only the elver hosts
+  /// (the pre-rebrand host 301-redirects to elver.web.app, so old
+  /// shared links arrive here already rewritten). Empty/localhost
+  /// hosts are accepted so local web development keeps working;
+  /// foreign hosts are not.
   static const Set<String> kAcceptedHosts = {
     'elver.web.app',
     'elver.firebaseapp.com',
-    'paylas-yardimlasma.web.app',
-    'paylas-yardimlasma.firebaseapp.com',
   };
 
   static bool isAcceptedHost(Uri uri) {

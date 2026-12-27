@@ -16,12 +16,12 @@ void main() {
     test('still parses legacy-host links (installed PWAs, old shares)', () {
       expect(
         DeepLink.parseListingId(Uri.parse(
-            'https://paylas-yardimlasma.web.app/?listing=abc123')),
+            'https://elver.web.app/?listing=abc123')),
         'abc123',
       );
       expect(
         DeepLink.parseListingId(Uri.parse(
-            'https://paylas-yardimlasma.firebaseapp.com/?listing=abc123')),
+            'https://elver.firebaseapp.com/?listing=abc123')),
         'abc123',
       );
       expect(
@@ -52,7 +52,7 @@ void main() {
     test('parses hash-routed copies', () {
       expect(
         DeepLink.parseListingId(
-            Uri.parse('https://paylas-yardimlasma.web.app/#/?listing=xyz')),
+            Uri.parse('https://elver.web.app/#/?listing=xyz')),
         'xyz',
       );
     });

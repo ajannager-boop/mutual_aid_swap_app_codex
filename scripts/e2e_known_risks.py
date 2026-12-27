@@ -30,7 +30,7 @@ API_KEY = re.search(
 PROJECT = 'paylas-yardimlasma'
 FS = (f'https://firestore.googleapis.com/v1/projects/{PROJECT}'
       '/databases/(default)/documents')
-REF = {'Referer': 'https://paylas-yardimlasma.web.app/',
+REF = {'Referer': 'https://elver.web.app/',
        'Content-Type': 'application/json'}
 results, created, users = [], [], {}
 

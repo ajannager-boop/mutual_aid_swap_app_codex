@@ -49,44 +49,47 @@
     },
     {
       "target": "paylas",
-      "public": "build/web",
+      "public": "hosting/legacy",
       "ignore": [
         "firebase.json",
         "**/.*",
         "**/node_modules/**"
       ],
-      "rewrites": [
+      "redirects": [
+        {
+          "source": "/",
+          "destination": "https://elver.web.app/",
+          "type": 301
+        },
         {
           "source": "/get",
-          "destination": "/landing.html"
+          "destination": "https://elver.web.app/get",
+          "type": 301
         },
         {
           "source": "/invite",
-          "destination": "/landing.html"
+          "destination": "https://elver.web.app/invite",
+          "type": 301
         },
         {
-          "source": "**",
-          "destination": "/index.html"
-        }
-      ],
-      "headers": [
-        {
-          "source": "/flutter_service_worker.js",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
+          "source": "/privacy.html",
+          "destination": "https://elver.web.app/privacy.html",
+          "type": 301
         },
         {
-          "source": "/main.dart.js",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
+          "source": "/landing.html",
+          "destination": "https://elver.web.app/landing.html",
+          "type": 301
+        },
+        {
+          "source": "/index.html",
+          "destination": "https://elver.web.app/",
+          "type": 301
+        },
+        {
+          "regex": "^/(?<path>.*)$",
+          "destination": "https://elver.web.app/:path",
+          "type": 301
         }
       ]
     }

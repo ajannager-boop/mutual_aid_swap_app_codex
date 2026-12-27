@@ -1,9 +1,9 @@
 # Paylas projesini GitHub'da yeni bir repoya yukler.
 # Kullanim:
-#   powershell -ExecutionPolicy Bypass -File .\PublishToGitHub.ps1 -Username <kullanici> -RepoName paylas-yardimlasma-app
+#   powershell -ExecutionPolicy Bypass -File .\PublishToGitHub.ps1 -Username <kullanici> -RepoName mutual_aid_swap_app_meta
 # Token gizli sorulur (repo yetkili Personal Access Token).
 param(
-    [string]$RepoName = 'paylas-yardimlasma-app',
+    [string]$RepoName = 'mutual_aid_swap_app_meta',
     [ValidateSet('private', 'public')]
     [string]$Visibility = 'private',
     [string]$Username

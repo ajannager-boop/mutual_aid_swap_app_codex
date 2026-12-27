@@ -26,7 +26,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions web = FirebaseOptions(
     apiKey: 'AIzaSyB-hhl8pbWq5ZtNYF0wj5JnoTYoaZVci38',
-    authDomain: 'paylas-yardimlasma.firebaseapp.com',
+    authDomain: 'elver.firebaseapp.com',
     projectId: 'paylas-yardimlasma',
     storageBucket: 'paylas-yardimlasma.firebasestorage.app',
     messagingSenderId: '45991107741',

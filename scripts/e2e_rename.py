@@ -18,7 +18,7 @@ API_KEY = re.search(
     src.read_text()).group(1)
 PROJECT = 'paylas-yardimlasma'
 FS = f'https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents'
-REF = {'Referer': 'https://paylas-yardimlasma.web.app/', 'Content-Type': 'application/json'}
+REF = {'Referer': 'https://elver.web.app/', 'Content-Type': 'application/json'}
 users, created, results = {}, [], []
 
 def check(name, ok):

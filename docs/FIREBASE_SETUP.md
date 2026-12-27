@@ -50,14 +50,14 @@ kurallar (`firestore.rules`), indeksler (`firestore.indexes.json`),
   Production mode ile oluşturuldu (Ercan teyit etti)
 - PC'de `firebase login` tamamlandı
 - Firestore kuralları ve 3 bileşik indeks deploy edildi; indeksler CLI ile doğrulandı
-- PWA Firebase Hosting'e deploy edildi: https://paylas-yardimlasma.web.app
-  (canlı sayfa HTTP 200 döndü; Flutter canvas olduğu için metin çıkarımı yok)
+- PWA Firebase Hosting'e deploy edildi: https://elver.web.app
 - Hosting göçü (2026-12-27): `elver` sitesi aynı projede oluşturuldu,
-  birincil adres https://elver.web.app; aynı build iki siteye de
-  deploy edilir (`firebase.json` hosting targets: `elver` +
-  `paylas`, `.firebaserc` targets). Eski host kurulu PWA'lar için
-  redirect'siz canlı kalır; yeni davet/QR/paylaşım linkleri elver'e
-  gider, deep link parser'ı iki hostu da kabul eder.
+  birincil (ve tek) adres https://elver.web.app; build yalnızca
+  `elver` sitesine deploy edilir. Eski host (`paylas` target'ı)
+  path'i koruyarak 301 ile elver.web.app'e yönlendirir; davet/QR/
+  paylaşım linkleri ve deep link parser'ı yalnızca elver hostlarını
+  kabul eder. Eski origin'e kurulu PWA yönlendirmeyle yeni origin'e
+  taşınır, yeniden kurulum/giriş gerekebilir.
 - Canlı E2E doğrulama tamamlandı (2026-12-25): 3 geçici gerçek hesapla
   kayıt/giriş, profil gizliliği, ilan, başvuru, kabul öncesi sohbet engeli,
   başvuranın kendini kabul edememesi, kabul sonrası iki yönlü sohbet,
@@ -72,9 +72,9 @@ kurallar (`firestore.rules`), indeksler (`firestore.indexes.json`),
   deterministik kimliğe bağlı, profil puanı/sayaçları kullanıcı tarafından
   değiştirilemez
 - API key kısıtlamaları tamamlandı ve canlı doğrulandı (2026-12-25):
-  web anahtarı (sonu `ci38`) yalnızca
-  `https://paylas-yardimlasma.web.app/*` ve
-  `https://paylas-yardimlasma.firebaseapp.com/*` referer'larına açık;
+  web anahtarı (sonu `ci38`) elver referer'larına açık
+  (`https://elver.web.app/*`, `https://elver.firebaseapp.com/*`;
+  eski host satırları konsoldan daha sonra kaldırılabilir);
   Android anahtarı (sonu `d2eQ`) yalnızca `com.nagerlabs.mutualaid`
   paketi + debug SHA-1 `22:C7:79:DF:96:D4:A2:80:D7:65:1C:FF:79:74:9B:01:CF:A2:2B:A3`
   ile çalışıyor. İki anahtar da yalnızca Cloud Firestore API,
@@ -189,7 +189,7 @@ Kod + iki siteye deploy tamam; veri katmanının yeni hosttan tam
 1. **API key referrer'ları:** Google Cloud Console → APIs & Services
    → Credentials → web API key → Application restrictions (HTTP
    referrers) → ADD: `elver.web.app/*` ve `elver.firebaseapp.com/*`
-   → Save. (Mevcut paylas-yardimlasma satırları silinmez.)
+   → Save. (Eski host satırları yönlendirme doğrulandıktan sonra kaldırılabilir.)
 2. **Auth authorized domains:** Firebase Console → Authentication →
    Settings → Authorized domains → Add domain: `elver.web.app`,
    tekrar `elver.firebaseapp.com`.
