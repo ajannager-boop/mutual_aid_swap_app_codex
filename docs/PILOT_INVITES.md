@@ -13,7 +13,7 @@ ask neighbours for help or offer what you can (a ladder, bike repair,
 groceries, company). Join here: https://paylas-yardimlasma.web.app/get?ref=invite
 
 **TR:** Merhaba! Mahallemizde Elver'i deniyoruz — komşulardan yardım
-istemek veya yapabildiğini sunmak için ücretsiz bir uygulama
+istemek veya yardım teklif etmek için ücretsiz bir uygulama
 (merdiven, bisiklet tamiri, alışveriş, sohbet). Buradan katıl:
 https://paylas-yardimlasma.web.app/get?ref=invite
 
@@ -33,7 +33,7 @@ mit: https://paylas-yardimlasma.web.app/get?ref=invite
 Scan the code and join your neighbours on Elver — free, no ads,
 your exact address stays private.
 
-**TR:** Bir el de sen ver. Yardıma mı ihtiyacın var, sunabileceğin
+**TR:** Bir el de sen ver. Yardıma mı ihtiyacın var, teklif edebileceğin
 bir şey mi var? Kodu tara, Elver'de komşularına katıl — ücretsiz,
 reklamsız, tam adresin gizli kalır.
 

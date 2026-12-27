@@ -160,3 +160,58 @@ ACTION_OPEN_DOCUMENT + cache file opened via FileProvider
 (share-sheet fallback when no viewer exists), web file input +
 Blob download. iOS/desktop have no picker yet and show an error;
 larger files need Firebase Storage (Blaze).
+
+## Community succession, expiry sweep, pagination (2026-12-27)
+
+Owner account deletion transfers each owned community to the
+longest-standing moderator/member in one rules-checked write
+(successor must already be a member, old owner leaves, nothing
+else may change; allowed while banned so deletion can always
+hand over). Notices to the successor/members are sent by the
+still-current owner before the transfer with rule-pinned
+deterministic ids, so each person is told once; a member who
+blocked the departing owner does not receive theirs. With no
+successor the community is deleted after detaching tagged
+listings. Residual: the successor cannot decline in-app (they
+can delete the community, or transfer onwards only via the same
+account-deletion path / direct API), and a banned successor
+cannot be detected client-side (ban docs are not readable by
+other users), so ownership could pass to a banned member, whom
+a moderator can then remove by deleting/banning as usual.
+
+Expiry has no server scheduler: any signed-in user encountering
+an expired listing flips it open -> expired, rules permitting
+only that status-only transition once `expiresAtTs` has passed
+and never for weekly-recurring listings. The owner notice id is
+pinned in rules (`exp_<listingId>_<digits>`) so it cannot be
+re-sent under random ids; a sweeper blocked by (or blocking) the
+owner still flips the listing but their notice is denied.
+Applicants are never enumerated by a sweeper (that would leak
+applicant ids/intros): each applicant ends their own open
+interest on next open, a transition rules allow only when the
+listing is expired/closed, with the same pinned dedupe id the
+owner flow uses. Residual: a listing nobody views stays `open`
+in storage (hidden by the client date filter), legacy listings
+without `expiresAtTs` are owner-swept only until the owner's
+client backfills the field, and the owner can forge their own
+`expiresAtTs` (only affects when their own listing can be swept;
+the displayed expiry is the ISO string).
+
+Pagination is client cursor paging over the existing
+rules-compatible sub-queries (no rule changes): live first page
+plus `startAfterDocument` older pages, merged and de-duplicated.
+Documents deleted while sitting in a fetched older page linger
+until refresh; filters/search/sorts are exact over loaded pages
+and auto-load more (bounded, manual show-more continues), so a
+global sort is only guaranteed once all pages are loaded.
+
+## Unlimited capacity (2026-12-27)
+
+`capacity: 0` is the unlimited sentinel and valid only for
+`kind == 'offer'` (rules reject it for requests, and reject
+negative/over-50 capacities). Participant growth on an unlimited
+offer is capped at 501 entries (owner + 500) as a document-size
+guard; each added participant must still hold a real application
+on the listing, exactly as for capped listings. The 5-open-chat
+cap is a client-side selection aid and is lifted for unlimited
+offers; selection itself stays transactional.

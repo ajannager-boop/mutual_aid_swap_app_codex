@@ -3,6 +3,50 @@
 Decisions by Ercan, recorded so they are not re-litigated in code
 reviews or feature batches. Newest first.
 
+## 2026-12-27
+
+- **Community ownership succession.** When a community owner
+  deletes their account, ownership transfers to the
+  longest-standing moderator, else the longest-standing member
+  (memberIds order is join order); the successor and other
+  members are notified, and the invite code, chat, announcements
+  and pending join requests survive. Only when the owner was the
+  sole member is the community deleted, with tagged listings
+  detached first (public untagged, community-only closed).
+  Archiving a living neighbourhood group because its founder
+  left was rejected.
+- **Expiry sweep without Blaze.** Any signed-in user whose client
+  encounters an expired listing (feed, community page,
+  saved-search check) flips it to `expired`; rules allow exactly
+  that status-only transition after the stored expiry instant
+  (`expiresAtTs`). The owner is notified once (pinned
+  deterministic id), applicants end their own interest on next
+  open and are notified once. Weekly-recurring listings are
+  never swept by others. A listing nobody views stays open in
+  storage but hidden by the client date filter.
+- **Cursor pagination.** Home feed, community listings and
+  connections load a live first page per sub-query and fetch
+  older pages by Firestore cursor on scroll/show-more instead of
+  one capped query (300/100/200) silently dropping older items.
+  Filters/search/sorts run over loaded pages and auto-load more
+  (bounded) when results are too few.
+- **Unlimited-capacity offers.** An offer (e.g. lending a ladder)
+  can be posted with unlimited capacity (`capacity: 0` sentinel,
+  offers only, enforced in rules). Everyone interested can be
+  chatted with one-to-one and selected — the 5-chat cap does not
+  apply — the listing never fills and nobody is waitlisted.
+  Completing one person does not close it. Rules cap participants
+  at 500 accepted as a document-size guard.
+- **Wording.** Turkish UI/docs no longer use "sunmak/sunma"
+  (it connotes "kendini sunmak"); offers are "teklif etmek /
+  paylaşmak / yardım teklifleri" ("Teklif edebilirim",
+  "Tekliflerim", "Teklif eden").
+- **Auto-republish wording.** The recurring toggle said "repeat
+  weekly" while offers run 7/30/90 days. It now says "republish
+  automatically when it expires" in all four languages; the
+  period is the chosen listing duration (`repeatDays`), which is
+  what the logic already did.
+
 ## 2026-12-26
 
 - **Pilot communities are private by default.** Posting into a
