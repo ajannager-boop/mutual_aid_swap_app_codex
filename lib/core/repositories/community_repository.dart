@@ -100,6 +100,13 @@ abstract class CommunityRepository {
 
   Stream<List<CommunityAnnouncement>> watchAnnouncements(String communityId);
 
+  /// Listings tagged with this community, newest first, queried
+  /// directly by communityId. The community page must not reuse
+  /// the capped/merged home feed: a community listing beyond the
+  /// feed cap (or in a slower sub-query) vanished from its own
+  /// community page, including the owner's own listings.
+  Stream<List<RequestModel>> watchCommunityListings(String communityId);
+
   Future<void> postAnnouncement({
     required String communityId,
     required String authorId,
@@ -503,6 +510,19 @@ class CommunityRepositoryImpl implements CommunityRepository {
   }
 
   @override
+  Stream<List<RequestModel>> watchCommunityListings(String communityId) {
+    return _db
+        .collection('requests')
+        .where('communityId', isEqualTo: communityId)
+        .orderBy('createdAt', descending: true)
+        .limit(100)
+        .snapshots()
+        .map((snap) => snap.docs
+            .map((d) => RequestModel.fromJson(d.data(), id: d.id))
+            .toList());
+  }
+
+  @override
   Stream<List<CommunityAnnouncement>> watchAnnouncements(
       String communityId) {
     return _communities
@@ -695,6 +715,29 @@ class DemoCommunityRepository implements CommunityRepository {
   @override
   Future<void> disableInviteCode(String communityId) async =>
       _store.setInviteCode(communityId, '');
+
+  @override
+  Stream<List<RequestModel>> watchCommunityListings(
+      String communityId) async* {
+    List<RequestModel> current() {
+      final community = _store.communityById(communityId);
+      final mine = community != null &&
+          community.isMember(DemoStore.demoUid);
+      return _store.requests
+          .where((r) =>
+              r.communityId == communityId &&
+              (!r.isCommunityOnly ||
+                  mine ||
+                  r.ownerId == DemoStore.demoUid))
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    }
+
+    yield current();
+    await for (final _ in _store.changes) {
+      yield current();
+    }
+  }
 
   @override
   Stream<List<CommunityAnnouncement>> watchAnnouncements(

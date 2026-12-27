@@ -51,6 +51,8 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
   late final Stream<CommunityModel?> _communityStream;
   late final Stream<List<CommunityJoinRequest>> _joinRequestsStream;
   late final Stream<List<CommunityAnnouncement>> _announcementsStream;
+  late final Stream<List<RequestModel>> _listingsStream;
+  bool _ownerBackfillTried = false;
 
   @override
   void initState() {
@@ -59,6 +61,18 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     _communityStream = repo.watchCommunity(widget.communityId);
     _joinRequestsStream = repo.watchJoinRequests(widget.communityId);
     _announcementsStream = repo.watchAnnouncements(widget.communityId);
+    _listingsStream = repo.watchCommunityListings(widget.communityId);
+    // Legacy community whose memberIds never seeded the owner:
+    // backfill once so every member-gated query (feed, chat,
+    // announcements) includes them; rules allow owner self-add.
+    // Separate stream instance: demo streams are single-subscription.
+    repo.watchCommunity(widget.communityId).first.then((c) {
+      if (c == null || _ownerBackfillTried) return;
+      _ownerBackfillTried = true;
+      if (c.ownerId == _uid && !c.memberIds.contains(_uid)) {
+        repo.join(widget.communityId, _uid).catchError((_) {});
+      }
+    }).catchError((_) {});
   }
 
   String get _uid => communityUid();
@@ -1068,17 +1082,22 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
       );
     }
     return StreamBuilder<List<RequestModel>>(
-      stream: ref.watch(requestRepositoryProvider).watchRequests(),
+      stream: _listingsStream,
       builder: (context, snap) {
         final items = (snap.data ?? const <RequestModel>[])
             .where((r) =>
                 r.communityId == c.id &&
-                r.isOpen &&
-                !r.isExpired &&
-                // Safety net for listings tagged before the
-                // detach-on-removal fix: a non-member's listing
-                // never shows in the community feed.
-                c.isMember(r.ownerId))
+                // Own listings always show to their owner here
+                // (even expired/closed, so they can find and
+                // republish them); other members' listings only
+                // while open and unexpired.
+                (r.ownerId == _uid ||
+                    (r.isOpen &&
+                        !r.isExpired &&
+                        // Safety net for listings tagged before
+                        // the detach-on-removal fix: a non-member's
+                        // listing never shows in the community feed.
+                        c.isMember(r.ownerId))))
             .toList();
         if (items.isEmpty) {
           return Padding(

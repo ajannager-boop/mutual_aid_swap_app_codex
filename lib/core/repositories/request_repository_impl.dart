@@ -115,13 +115,12 @@ class RequestRepositoryImpl implements RequestRepository {
               'own', feedQuery(requests.where('ownerId', isEqualTo: uid), 300),
               initial: true);
           // My communities drive the per-community queries.
-          subs['memberships'] = _db
-              .collection('communities')
-              .where('memberIds', arrayContains: uid)
-              .limit(100)
-              .snapshots()
-              .listen((snap) {
-            final ids = snap.docs.map((d) => d.id).toSet();
+          // Member communities plus owned ones (a legacy owner
+          // may not be seeded in memberIds yet).
+          final memberIds = <String>{};
+          final ownedIds = <String>{};
+          void syncMemberships() {
+            final ids = {...memberIds, ...ownedIds};
             final added = ids.difference(memberCommunityIds);
             final removed = memberCommunityIds.difference(ids);
             memberCommunityIds = ids;
@@ -136,6 +135,29 @@ class RequestRepositoryImpl implements RequestRepository {
                       requests.where('communityId', isEqualTo: id), 100));
             }
             emit();
+          }
+
+          subs['memberships'] = _db
+              .collection('communities')
+              .where('memberIds', arrayContains: uid)
+              .limit(100)
+              .snapshots()
+              .listen((snap) {
+            memberIds
+              ..clear()
+              ..addAll(snap.docs.map((d) => d.id));
+            syncMemberships();
+          }, onError: (_) {});
+          subs['ownedCommunities'] = _db
+              .collection('communities')
+              .where('ownerId', isEqualTo: uid)
+              .limit(100)
+              .snapshots()
+              .listen((snap) {
+            ownedIds
+              ..clear()
+              ..addAll(snap.docs.map((d) => d.id));
+            syncMemberships();
           }, onError: (_) {});
           // Moderators see everything (admin list rule); checked
           // once, best effort.

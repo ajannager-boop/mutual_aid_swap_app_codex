@@ -3,11 +3,13 @@ import 'package:mutual_aid_swap_app/core/listing_discovery.dart';
 import 'package:mutual_aid_swap_app/core/model_parse.dart';
 import 'package:mutual_aid_swap_app/core/models/application_model.dart';
 import 'package:mutual_aid_swap_app/core/models/community_model.dart';
-import 'package:mutual_aid_swap_app/core/models/notification_model.dart';
 import 'package:mutual_aid_swap_app/core/models/request_model.dart';
 import 'package:mutual_aid_swap_app/core/models/reward_model.dart';
 import 'package:mutual_aid_swap_app/core/models/user_model.dart';
+import 'package:mutual_aid_swap_app/core/demo/demo_store.dart';
+import 'package:mutual_aid_swap_app/core/repositories/community_repository.dart';
 import 'package:mutual_aid_swap_app/core/saved_search.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Phase-2 overnight scenario audit (2026-12-27): legacy
 /// fail-closed defaults beyond community visibility, Turkish
@@ -208,6 +210,51 @@ void main() {
         ),
         DateTime.utc(2026, 12, 27),
       );
+    });
+  });
+
+  group('own community listings visible in community (2026-12-27)', () {
+    test('legacy owner not seeded in memberIds is still a member', () {
+      final c = CommunityModel.fromJson({
+        'name': 'Mahalle',
+        'ownerId': 'owner',
+        'memberIds': ['someone'],
+        'createdAt': '2026-12-20T10:00:00.000Z',
+      }, id: 'c1');
+      expect(c.isMember('owner'), isTrue);
+      expect(c.isLeader('owner'), isTrue);
+      expect(c.memberCount, 2);
+      expect(c.isMember('stranger'), isFalse);
+    });
+
+    test('demo community listings include own community-only listing',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = DemoStore.instance;
+      await store.init();
+      store.setDemoMode(true);
+      final community = store.addCommunity(
+        ownerId: DemoStore.demoUid,
+        ownerName: 'Demo',
+        name: 'Phase2 Neighbours',
+        areaLabel: 'Strijp, Eindhoven',
+        description: 'test',
+      );
+      final listing = store.addRequest(
+        ownerId: DemoStore.demoUid,
+        ownerName: 'Demo',
+        title: 'Own community listing',
+        description: 'only for members',
+        offerCategory: 'food',
+        validDays: 7,
+        communityId: community.id,
+        communityName: community.name,
+      );
+      expect(listing.isCommunityOnly, isTrue);
+      final items = await DemoCommunityRepository()
+          .watchCommunityListings(community.id)
+          .first;
+      expect(items.map((r) => r.id), contains(listing.id));
     });
   });
 }

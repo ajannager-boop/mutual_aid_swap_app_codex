@@ -55,8 +55,15 @@ class CommunityModel {
     this.inviteCode = '',
   }) : joinMode = joinMode == 'open' ? 'open' : 'approval';
 
-  int get memberCount => memberIds.length;
-  bool isMember(String uid) => uid.isNotEmpty && memberIds.contains(uid);
+  /// The owner is always a member, even on a legacy document
+  /// whose memberIds never seeded them (such an owner otherwise
+  /// saw their own community as locked and their own listings
+  /// hidden). Rules mirror this; the client also backfills
+  /// memberIds when the owner opens the community.
+  int get memberCount =>
+      memberIds.length + (memberIds.contains(ownerId) ? 0 : 1);
+  bool isMember(String uid) =>
+      uid.isNotEmpty && (uid == ownerId || memberIds.contains(uid));
   bool isOwner(String uid) => uid.isNotEmpty && ownerId == uid;
   bool isModerator(String uid) =>
       uid.isNotEmpty && moderatorIds.contains(uid);

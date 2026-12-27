@@ -245,6 +245,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get requestDescriptionLabel => 'Açıklama';
 
   @override
+  String get eventDateInTextHint =>
+      'Buluşma veya etkinlik mi? Tarih ve saati buraya metne yaz.';
+
+  @override
   String get rewardNoteLabel => 'Karşılık / teşekkür notu (opsiyonel)';
 
   @override
@@ -1083,9 +1087,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'Birden çok kişiyi kabul et, grupça sohbet edin.';
 
   @override
-  String get pickDateTime => 'Tarih ve saat seç';
-
-  @override
   String get groupChat => 'Grup sohbeti';
 
   @override
@@ -1466,9 +1467,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu kişiyi engelledin, bu sohbet kapalı. Tekrar yazmak için Ayarlar’dan engeli kaldır.';
 
   @override
-  String get clearDate => 'Tarihi temizle';
-
-  @override
   String get appSlogan => 'Bir el de sen ver';
 
   @override
@@ -1663,10 +1661,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get kindCapacityLocked =>
       'Kişiler seçiliyken tür ve kapasite kilitli. Değiştirmek için önce seçimi kaldır.';
-
-  @override
-  String get eventDatePast =>
-      'Etkinlik tarihi geçmişte. Gelecek bir tarih ve saat seç.';
 
   @override
   String get photoUploadFailedRetry =>

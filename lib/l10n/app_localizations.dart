@@ -531,6 +531,12 @@ abstract class AppLocalizations {
   /// **'Description'**
   String get requestDescriptionLabel;
 
+  /// No description provided for @eventDateInTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting or event? Write the date and time here in the text.'**
+  String get eventDateInTextHint;
+
   /// No description provided for @rewardNoteLabel.
   ///
   /// In en, this message translates to:
@@ -2067,12 +2073,6 @@ abstract class AppLocalizations {
   /// **'Accept several people and chat together as a group.'**
   String get groupActivityHint;
 
-  /// No description provided for @pickDateTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick date & time'**
-  String get pickDateTime;
-
   /// No description provided for @groupChat.
   ///
   /// In en, this message translates to:
@@ -2727,12 +2727,6 @@ abstract class AppLocalizations {
   /// **'You blocked this person, so this chat is closed. Unblock them in Settings to write again.'**
   String get blockedChatNote;
 
-  /// No description provided for @clearDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear date'**
-  String get clearDate;
-
   /// No description provided for @appSlogan.
   ///
   /// In en, this message translates to:
@@ -3080,12 +3074,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Kind and capacity are locked while people are selected. Remove the selection first to change them.'**
   String get kindCapacityLocked;
-
-  /// No description provided for @eventDatePast.
-  ///
-  /// In en, this message translates to:
-  /// **'The event date is in the past. Pick a future date and time.'**
-  String get eventDatePast;
 
   /// No description provided for @photoUploadFailedRetry.
   ///

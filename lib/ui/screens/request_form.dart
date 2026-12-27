@@ -214,10 +214,9 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
       _validDays = validDayOptionsFor(_kind).contains(draft.validDays)
           ? draft.validDays
           : defaultValidDaysFor(_kind);
-      _eventAt =
-          (draft.eventAt != null && draft.eventAt!.isAfter(DateTime.now()))
-              ? draft.eventAt
-              : null;
+      // No date picker in the form (date goes in the text);
+      // a legacy draft's eventAt is not resurrected invisibly.
+      _eventAt = null;
       if (draft.city.isNotEmpty) {
         _place = placeFromStored(
           city: draft.city,
@@ -476,13 +475,6 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
         _place == null) {
       // Inline errors under the fields say exactly what is short.
       setState(() => _submitAttempted = true);
-      return;
-    }
-    if (_capacity > 1 &&
-        _eventAt != null &&
-        !_eventAt!.isAfter(DateTime.now())) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.eventDatePast)));
       return;
     }
     final place = _place!;
@@ -854,6 +846,9 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                   decoration: InputDecoration(
                     labelText:
                         AppLocalizations.of(context)!.requestDescriptionLabel,
+                    helperText:
+                        AppLocalizations.of(context)!.eventDateInTextHint,
+                    helperMaxLines: 2,
                     prefixIcon: Icon(Icons.notes_rounded,
                         color: AppColors.mutedOf(context)),
                     errorText: _showDescError
@@ -1225,44 +1220,6 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                       ],
                     ),
                   ),
-                if (_capacity > 1) ...[
-                  Row(
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          final now = DateTime.now();
-                          final date = await showDatePicker(
-                            context: context,
-                            initialDate:
-                                _eventAt ?? now.add(const Duration(days: 2)),
-                            firstDate: now,
-                            lastDate: now.add(const Duration(days: 180)),
-                          );
-                          if (date == null || !context.mounted) return;
-                          final time = await showTimePicker(
-                            context: context,
-                            initialTime: TimeOfDay.fromDateTime(
-                                _eventAt ?? now.add(const Duration(days: 2))),
-                          );
-                          if (time == null) return;
-                          setState(() => _eventAt = DateTime(date.year,
-                              date.month, date.day, time.hour, time.minute));
-                        },
-                        icon: const Icon(Icons.event_rounded, size: 18),
-                        label: Text(_eventAt == null
-                            ? AppLocalizations.of(context)!.pickDateTime
-                            : '${_eventAt!.day}.${_eventAt!.month}.${_eventAt!.year} ${_eventAt!.hour.toString().padLeft(2, '0')}:${_eventAt!.minute.toString().padLeft(2, '0')}'),
-                      ),
-                      if (_eventAt != null)
-                        TextButton.icon(
-                          onPressed: () => setState(() => _eventAt = null),
-                          icon: const Icon(Icons.clear_rounded, size: 16),
-                          label: Text(AppLocalizations.of(context)!.clearDate),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                ],
                 Align(
                   alignment: Alignment.centerLeft,
                   child: SizedBox(

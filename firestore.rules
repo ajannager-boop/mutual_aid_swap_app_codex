@@ -38,11 +38,14 @@ service cloud.firestore {
     }
 
     function isCommunityMemberOf(communityId) {
+      // The owner is always a member, even on a legacy document
+      // whose memberIds never seeded them.
       return isSignedIn()
         && communityId is string && communityId.size() > 0
         && exists(/databases/$(database)/documents/communities/$(communityId))
-        && request.auth.uid
-             in communityDoc(communityId).get('memberIds', []);
+        && (communityDoc(communityId).ownerId == request.auth.uid
+            || request.auth.uid
+                 in communityDoc(communityId).get('memberIds', []));
     }
 
     function isCommunityLeaderOf(communityId) {
@@ -1334,7 +1337,9 @@ service cloud.firestore {
       }
       function isCommunityMember() {
         return isSignedIn()
-          && request.auth.uid in communityData().get('memberIds', []);
+          && (communityData().ownerId == request.auth.uid
+              || request.auth.uid
+                   in communityData().get('memberIds', []));
       }
       function isCommunityOwnerOrMod() {
         // Membership required too: a moderator who left (or was
@@ -1430,6 +1435,7 @@ service cloud.firestore {
                    == resource.data.get('memberIds', []).size() + 1
               && removedMembers().size() == 0
               && (resource.data.get('joinMode', 'approval') == 'open'
+                  || resource.data.ownerId == request.auth.uid
                   || hasJoinRequest(request.auth.uid, ['approved'])))
           // Leave: only memberIds changes, removing exactly the
           // caller; the owner cannot leave (delete instead).

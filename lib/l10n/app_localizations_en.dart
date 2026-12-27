@@ -244,6 +244,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get requestDescriptionLabel => 'Description';
 
   @override
+  String get eventDateInTextHint =>
+      'Meeting or event? Write the date and time here in the text.';
+
+  @override
   String get rewardNoteLabel => 'In return / thank-you note (optional)';
 
   @override
@@ -1084,9 +1088,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Accept several people and chat together as a group.';
 
   @override
-  String get pickDateTime => 'Pick date & time';
-
-  @override
   String get groupChat => 'Group chat';
 
   @override
@@ -1462,9 +1463,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'You blocked this person, so this chat is closed. Unblock them in Settings to write again.';
 
   @override
-  String get clearDate => 'Clear date';
-
-  @override
   String get appSlogan => 'Lend a hand, nearby';
 
   @override
@@ -1660,10 +1658,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get kindCapacityLocked =>
       'Kind and capacity are locked while people are selected. Remove the selection first to change them.';
-
-  @override
-  String get eventDatePast =>
-      'The event date is in the past. Pick a future date and time.';
 
   @override
   String get photoUploadFailedRetry =>
