@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../listing_discovery.dart' show foldForSearch;
 import '../model_parse.dart';
 
 /// A neighbourhood community: a named group around an approximate
@@ -176,11 +177,11 @@ class CommunityAnnouncement {
 
 /// Discovery search: name or approximate area, case-insensitive.
 bool communityMatchesQuery(CommunityModel c, String query) {
-  final q = query.trim().toLowerCase();
+  final q = foldForSearch(query.trim());
   if (q.isEmpty) return true;
-  return c.name.toLowerCase().contains(q) ||
-      c.areaLabel.toLowerCase().contains(q) ||
-      c.description.toLowerCase().contains(q);
+  return foldForSearch(c.name).contains(q) ||
+      foldForSearch(c.areaLabel).contains(q) ||
+      foldForSearch(c.description).contains(q);
 }
 
 /// Joined communities first (newest first inside each group), so
@@ -238,7 +239,14 @@ class CommunityJoinRequest {
     return CommunityJoinRequest(
       uid: id ?? parseString(json['uid']),
       name: parseString(json['name']),
-      status: parseString(json['status'], 'pending'),
+      // Unknown status fails closed as rejected (requester may
+      // retry); only explicit pending/approved can be acted on.
+      status: switch (parseString(json['status'], 'pending')) {
+        'pending' || 'approved' || 'rejected' =>
+          parseString(json['status'], 'pending'),
+        '' => 'pending',
+        _ => 'rejected',
+      },
       createdAt: parseDate(json['createdAt']),
     );
   }

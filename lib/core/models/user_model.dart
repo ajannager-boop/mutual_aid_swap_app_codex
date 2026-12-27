@@ -114,6 +114,12 @@ class UserModel {
         'createdAt': createdAt.toIso8601String(),
       };
 
+  static double? _approx(dynamic value) {
+    final v = parseDoubleOrNull(value);
+    if (v == null || v.isNaN || v.isInfinite) return null;
+    return (v * 100).round() / 100;
+  }
+
   factory UserModel.fromJson(Map<String, dynamic> json, {String? uid}) {
     return UserModel(
       uid: uid ?? parseString(json['uid']),
@@ -126,11 +132,13 @@ class UserModel {
       locationLabel: parseString(json['locationLabel']),
       countryCode: parseString(json['countryCode']),
       city: parseString(json['city']),
-      latitude: parseDoubleOrNull(json['latitude']),
-      longitude: parseDoubleOrNull(json['longitude']),
-      rating: parseDouble(json['rating']),
-      helpGiven: parseInt(json['helpGiven']),
-      helpReceived: parseInt(json['helpReceived']),
+      // Legacy profiles may hold precise coordinates; round on
+      // read like listings so nothing precise reaches UI/map.
+      latitude: _approx(json['latitude']),
+      longitude: _approx(json['longitude']),
+      rating: parseDouble(json['rating']).clamp(0, 5).toDouble(),
+      helpGiven: parseInt(json['helpGiven']).clamp(0, 100000),
+      helpReceived: parseInt(json['helpReceived']).clamp(0, 100000),
       emailVerified: parseBool(json['emailVerified']),
       referralSource: parseString(json['referralSource']),
       createdAt: parseDate(json['createdAt']),

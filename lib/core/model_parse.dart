@@ -44,8 +44,18 @@ double? parseDoubleOrNull(dynamic value) {
 
 /// Accepts a list of anything, a single scalar (legacy), or null.
 List<String> parseStringList(dynamic value) {
+  // Fail-closed for id lists (participants/memberIds/moderatorIds):
+  // null or non-string entries must never become a fake uid such
+  // as "null", blanks are dropped and duplicates collapse (a
+  // duplicated participant would otherwise eat capacity and a
+  // duplicated member would inflate the member count).
   if (value is List) {
-    return value.map((e) => e.toString()).toList();
+    final seen = <String>{};
+    return [
+      for (final e in value)
+        if (e is String && e.trim().isNotEmpty && seen.add(e.trim()))
+          e.trim(),
+    ];
   }
   if (value is String && value.trim().isNotEmpty) return [value.trim()];
   return const [];

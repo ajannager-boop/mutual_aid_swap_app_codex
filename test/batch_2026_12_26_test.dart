@@ -61,7 +61,7 @@ void main() {
       expect(near.matches(listing()), isFalse);
     });
 
-    test('new matches: after last check, not own, capped, newest first',
+    test('new matches: after last check, not own, capped, oldest first',
         () {
       final listings = [
         listing(id: 'old', createdAt: DateTime(2026, 12, 25)),
@@ -70,7 +70,7 @@ void main() {
         listing(id: 'b', createdAt: DateTime(2026, 12, 26, 14)),
       ];
       final out = savedSearchNewMatches(search, listings, uid: 'me');
-      expect(out.map((r) => r.id), ['b', 'a']);
+      expect(out.map((r) => r.id), ['a', 'b']);
     });
 
     test('json round-trip', () {

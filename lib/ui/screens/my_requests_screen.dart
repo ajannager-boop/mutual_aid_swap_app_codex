@@ -209,11 +209,32 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   Future<void> _republish(RequestModel r) async {
     final now = DateTime.now();
     final done = await _guard(
-      () => ref.read(requestRepositoryProvider).updateRequest(r.copyWith(
-            status: 'open',
-            createdAt: now,
-            expiresAt: now.add(Duration(days: defaultValidDaysFor(r.kind))),
-          )),
+      () async {
+        // A fresh cycle starts with free spots: stale participants
+        // from the previous run would keep the listing "full" and
+        // retain group-chat access. Their active connections end
+        // as completed first (completing a 1:1 also closes the
+        // listing, so this must precede reopening it).
+        for (final app in _apps.where(
+            (a) => a.requestId == r.id && a.status == ApplicationStatus.active)) {
+          await ref
+              .read(applicationRepositoryProvider)
+              .setStatus(app.id, 'completed');
+        }
+        await ref.read(requestRepositoryProvider).updateRequest(r.copyWith(
+              status: 'open',
+              createdAt: now,
+              expiresAt: now.add(Duration(days: defaultValidDaysFor(r.kind))),
+            ));
+        // updateRequest deliberately strips participants, so
+        // reset the spot list explicitly.
+        if (r.participants.length > 1 ||
+            (r.participants.isNotEmpty && r.participants.first != _uid)) {
+          await ref
+              .read(requestRepositoryProvider)
+              .setParticipants(r.id, [_uid]);
+        }
+      },
       success: AppLocalizations.of(context)!.listingRepublishedSnack,
     );
     if (!done || !mounted) return;

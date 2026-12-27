@@ -211,7 +211,15 @@ class RequestModel {
       kind: parseString(json['kind'], 'request') == 'offer'
           ? 'offer'
           : 'request',
-      status: parseString(json['status'], 'open'),
+      // Missing status is a pre-status legacy listing (open, as
+      // before); an unknown status value fails closed as closed
+      // instead of lingering in a state no screen bucket shows.
+      status: switch (parseString(json['status'], 'open')) {
+        'open' || 'closed' || 'completed' || 'expired' =>
+          parseString(json['status'], 'open'),
+        '' => 'open',
+        _ => 'closed',
+      },
       locationLabel: parseString(json['locationLabel']),
       countryCode: parseString(json['countryCode']),
       city: parseString(json['city']),
@@ -230,7 +238,7 @@ class RequestModel {
           ? parseInt(json['photoCount'])
           : null,
       repeatWeekly: parseBool(json['repeatWeekly']),
-      repeatDays: parseInt(json['repeatDays']),
+      repeatDays: parseInt(json['repeatDays']).clamp(0, 90),
       communityId: parseString(json['communityId']),
       communityName: parseString(json['communityName']),
       visibility: parseString(json['visibility'],

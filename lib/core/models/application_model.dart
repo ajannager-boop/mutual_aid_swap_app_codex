@@ -58,7 +58,10 @@ class ApplicationModel {
         '' => 'pending',
         final v => v,
       },
-      rsvp: parseString(json['rsvp']),
+      rsvp: switch (parseString(json['rsvp'])) {
+        'yes' || 'no' => parseString(json['rsvp']),
+        _ => '',
+      },
       intro: parseString(json['intro']),
       createdAt: parseDate(json['createdAt']),
     );

@@ -209,8 +209,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           icon: Icons.group_off_rounded,
         ),
       _ => (
-          title: n.title,
-          body: n.body,
+          // Legacy free-text rows can carry empty title/body;
+          // never render a blank card.
+          title: n.title.isNotEmpty ? n.title : l10n.notifications,
+          body: n.body.isNotEmpty ? n.body : _titleOf(n),
           icon: Icons.notifications_rounded,
         ),
     };
@@ -263,9 +265,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     };
     if (threadTypes.contains(n.type) && n.listingId.isNotEmpty) {
       try {
-        final listings =
-            await ref.read(requestRepositoryProvider).watchRequests().first;
-        final listing = listings.where((r) => r.id == n.listingId).firstOrNull;
+        final listing =
+            await ref.read(requestRepositoryProvider).getRequest(n.listingId);
         if (listing != null && mounted) {
           final apps = await ref
               .read(applicationRepositoryProvider)

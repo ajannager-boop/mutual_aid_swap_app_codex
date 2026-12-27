@@ -223,17 +223,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (r.id == id) match = r;
     }
     if (match == null) {
-      if (list.isNotEmpty) {
-        DeepLink.pendingListingId = null;
-        // Unknown/deleted listing: say so instead of silently
-        // dropping the shared link.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
+      // Not in the (partial, capped) feed yet: fetch the single
+      // document before declaring the link dead -- a community
+      // or own listing can arrive in a later sub-query, and an
+      // old listing may sit beyond the feed cap entirely.
+      DeepLink.pendingListingId = null;
+      ref.read(requestRepositoryProvider).getRequest(id).then((fetched) {
+        if (!mounted) return;
+        if (fetched == null) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content:
                   Text(AppLocalizations.of(context)!.listingLinkUnavailable)));
-        });
-      }
+        } else if (fetched.ownerId != _uid &&
+            DemoStore.instance.isBlocked(fetched.ownerId)) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content:
+                  Text(AppLocalizations.of(context)!.listingLinkBlocked)));
+        } else {
+          _openDetail(fetched);
+        }
+      });
       return;
     }
     DeepLink.pendingListingId = null;
@@ -544,7 +553,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               );
         }
         await personal.saveSavedSearch(
-            _uid, search.copyWith(lastCheckedAt: now));
+            _uid,
+            search.copyWith(
+                lastCheckedAt: savedSearchWatermark(
+              alerted: matches,
+              cap: 5,
+              now: now,
+              previous: search.lastCheckedAt,
+            )));
       }
     } catch (_) {
       // Alerts are best-effort; a failed check retries next open

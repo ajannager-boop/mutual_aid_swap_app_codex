@@ -83,7 +83,7 @@ class AppNotification {
       listingId: parseString(json['listingId']),
       listingTitle: parseString(json['listingTitle']),
       applicationId: parseString(json['applicationId']),
-      stars: parseInt(json['stars']),
+      stars: parseInt(json['stars']).clamp(0, 5),
       warningReason: parseString(json['warningReason']),
       warningNote: parseString(json['warningNote']),
       title: parseString(json['title']),

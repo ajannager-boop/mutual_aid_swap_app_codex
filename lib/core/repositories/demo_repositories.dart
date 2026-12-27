@@ -40,6 +40,23 @@ class DemoRequestRepository implements RequestRepository {
   }
 
   @override
+  Future<RequestModel?> getRequest(String id) async {
+    final mine = _store.communities
+        .where((c) => c.isMember(DemoStore.demoUid))
+        .map((c) => c.id)
+        .toSet();
+    for (final r in _store.requests) {
+      if (r.id == id) {
+        return listingVisibleTo(r,
+                uid: DemoStore.demoUid, memberCommunityIds: mine)
+            ? r
+            : null;
+      }
+    }
+    return null;
+  }
+
+  @override
   Future<RequestModel> createRequest({
     required String ownerId,
     required String ownerName,

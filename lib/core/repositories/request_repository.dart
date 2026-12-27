@@ -3,6 +3,12 @@ import '../models/request_model.dart';
 abstract class RequestRepository {
   Stream<List<RequestModel>> watchRequests();
 
+  /// Single listing by id, or null when it does not exist / is
+  /// not readable by the caller. Deep links and notification
+  /// routing use this instead of searching the feed stream,
+  /// whose first emissions are partial (per-query) and capped.
+  Future<RequestModel?> getRequest(String id);
+
   Future<RequestModel> createRequest({
     required String ownerId,
     required String ownerName,

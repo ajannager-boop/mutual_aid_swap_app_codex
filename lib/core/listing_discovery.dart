@@ -7,6 +7,17 @@ import 'models/request_model.dart';
 
 const int kMaxRecentSearches = 8;
 
+/// Search folding: lower-case plus Turkish dotted/dotless I
+/// unification (I/İ/ı all fold to i) so "IŞIK", "ışık" and
+/// "isik"-style typing find each other. Dart's toLowerCase maps
+/// I->i and İ->i̇, which never matches a stored ı.
+String foldForSearch(String value) => value
+    .replaceAll('İ', 'i')
+    .replaceAll('I', 'i')
+    .replaceAll('ı', 'i')
+    .toLowerCase()
+    .replaceAll('\u0307', ''); // combining dot from İ lower-casing
+
 /// Adds [raw] to the front of [current], trimming whitespace,
 /// de-duplicating case-insensitively (the newest spelling wins) and
 /// capping the list at [max]. Blank input leaves the list unchanged.
@@ -17,10 +28,10 @@ List<String> addRecentSearch(
 }) {
   final query = raw.trim();
   if (query.isEmpty) return List<String>.of(current);
-  final lower = query.toLowerCase();
+  final lower = foldForSearch(query);
   final next = <String>[
     query,
-    ...current.where((e) => e.trim().toLowerCase() != lower),
+    ...current.where((e) => foldForSearch(e.trim()) != lower),
   ];
   return next.length <= max ? next : next.sublist(0, max);
 }
@@ -37,7 +48,7 @@ List<String> normalizeRecentSearches(
   for (final entry in stored) {
     final query = entry.trim();
     if (query.isEmpty) continue;
-    if (!seen.add(query.toLowerCase())) continue;
+    if (!seen.add(foldForSearch(query))) continue;
     out.add(query);
     if (out.length >= max) break;
   }
@@ -150,9 +161,10 @@ bool listingMatchesQuery(
   String categoryLabel = '',
   String skillLabel = '',
 }) {
-  final q = query.trim().toLowerCase();
+  final q = foldForSearch(query.trim());
   if (q.isEmpty) return true;
-  bool hit(String? value) => value != null && value.toLowerCase().contains(q);
+  bool hit(String? value) =>
+      value != null && foldForSearch(value).contains(q);
   return hit(request.title) ||
       hit(request.description) ||
       hit(translatedTitle) ||

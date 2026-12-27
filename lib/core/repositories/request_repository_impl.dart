@@ -37,9 +37,16 @@ class RequestRepositoryImpl implements RequestRepository {
     final results = <String, List<RequestModel>>{};
     var memberCommunityIds = <String>{};
     var isAdmin = false;
+    // First emission waits for every initial sub-query (public,
+    // legacy, own) to answer or fail: emitting the empty/partial
+    // merge first flashed an empty feed, dropped deep links whose
+    // listing lived in a slower sub-query, and made `.first`
+    // consumers (notification routing) see an empty list.
+    var initialPending = 0;
+    var initialDone = false;
 
     void emit() {
-      if (controller.isClosed) return;
+      if (controller.isClosed || !initialDone) return;
       final byId = <String, RequestModel>{};
       for (final list in results.values) {
         for (final r in list) {
@@ -56,18 +63,33 @@ class RequestRepositoryImpl implements RequestRepository {
       controller.add(merged.take(300).toList());
     }
 
-    void listenQuery(String key, Query<Map<String, dynamic>> query) {
+    void listenQuery(String key, Query<Map<String, dynamic>> query,
+        {bool initial = false}) {
       subs[key]?.cancel();
+      var answered = false;
+      void answer() {
+        if (initial && !answered) {
+          answered = true;
+          if (--initialPending <= 0) initialDone = true;
+        }
+      }
+
       subs[key] = query.snapshots().listen(
         (snap) {
           results[key] = snap.docs
               .map((d) => RequestModel.fromJson(d.data(), id: d.id))
               .toList();
           if (key == 'own') _migrateOwnLegacy(snap.docs);
+          answer();
           emit();
         },
         // Keep last good results; other sub-queries still flow.
-        onError: (_) {},
+        // An initial failure still counts as answered so the feed
+        // can emit what it has instead of loading forever.
+        onError: (_) {
+          answer();
+          emit();
+        },
       );
     }
 
@@ -78,16 +100,20 @@ class RequestRepositoryImpl implements RequestRepository {
     controller = StreamController<List<RequestModel>>(
       onListen: () {
         final requests = _db.collection('requests');
+        initialPending = uid.isEmpty ? 2 : 3;
         listenQuery(
             'public',
             feedQuery(
-                requests.where('visibility', isEqualTo: 'public'), 300));
+                requests.where('visibility', isEqualTo: 'public'), 300),
+            initial: true);
         listenQuery(
             'legacy',
-            feedQuery(requests.where('communityId', isEqualTo: ''), 300));
+            feedQuery(requests.where('communityId', isEqualTo: ''), 300),
+            initial: true);
         if (uid.isNotEmpty) {
           listenQuery(
-              'own', feedQuery(requests.where('ownerId', isEqualTo: uid), 300));
+              'own', feedQuery(requests.where('ownerId', isEqualTo: uid), 300),
+              initial: true);
           // My communities drive the per-community queries.
           subs['memberships'] = _db
               .collection('communities')
@@ -121,7 +147,6 @@ class RequestRepositoryImpl implements RequestRepository {
             }
           }).catchError((_) {});
         }
-        emit();
       },
       onCancel: () async {
         for (final sub in subs.values) {
@@ -131,6 +156,20 @@ class RequestRepositoryImpl implements RequestRepository {
       },
     );
     return controller.stream;
+  }
+
+  @override
+  Future<RequestModel?> getRequest(String id) async {
+    if (id.isEmpty) return null;
+    try {
+      final doc = await _db.collection('requests').doc(id).get();
+      if (!doc.exists) return null;
+      return RequestModel.fromJson(doc.data() ?? {}, id: doc.id);
+    } catch (_) {
+      // Permission-denied (community-only, not a member) and
+      // offline both read as "not available" to link routing.
+      return null;
+    }
   }
 
   /// Backfills visibility/community fields on my own pre-visibility

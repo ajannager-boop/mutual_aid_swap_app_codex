@@ -16,14 +16,27 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
     final controller = StreamController<List<ApplicationModel>>();
     final byId = <String, ApplicationModel>{};
     final subs = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+    // Wait for both party queries before the first emission: a
+    // partial first list flickered connections and made `.first`
+    // consumers (notification routing) miss the other side.
+    var pending = 2;
 
     void emit() {
+      if (pending > 0) return;
       final list = byId.values.toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       if (!controller.isClosed) controller.add(list);
     }
 
     for (final field in ['applicantId', 'ownerId']) {
+      var answered = false;
+      void answer() {
+        if (!answered) {
+          answered = true;
+          pending--;
+        }
+      }
+
       subs.add(
         _db
             .collection('applications')
@@ -44,9 +57,14 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
                     : app.ownerId == uid) &&
                 !ids.contains(id) &&
                 app.applicantId != app.ownerId);
+            answer();
             emit();
           },
-          onError: controller.addError,
+          onError: (Object e) {
+            answer();
+            controller.addError(e);
+            emit();
+          },
         ),
       );
     }

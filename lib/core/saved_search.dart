@@ -86,8 +86,11 @@ class SavedSearch {
 }
 
 /// New matches for [search] among [listings]: open, not the user's
-/// own, created after the last check, newest first, capped so one
-/// busy week cannot flood the inbox.
+/// own, created after the last check, oldest first, capped so one
+/// busy week cannot flood the inbox. Oldest-first is what lets
+/// the watermark advance batch by batch (see
+/// [savedSearchWatermark]); newest-first would re-return the same
+/// capped batch forever and never reach the older matches.
 List<RequestModel> savedSearchNewMatches(
   SavedSearch search,
   Iterable<RequestModel> listings, {
@@ -101,6 +104,22 @@ List<RequestModel> savedSearchNewMatches(
           r.createdAt.isAfter(search.lastCheckedAt) &&
           search.matches(r, distanceKm: distanceKm?.call(r)))
       .toList()
-    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
   return out.length <= cap ? out : out.sublist(0, cap);
+}
+
+/// Watermark to store after alerting [alerted] (oldest first,
+/// capped): when the cap cut the batch, advance only to the last
+/// alerted match so the remaining matches alert on the next open
+/// instead of being skipped forever. A partial batch advances
+/// to [now].
+DateTime savedSearchWatermark({
+  required List<RequestModel> alerted,
+  required int cap,
+  required DateTime now,
+  required DateTime previous,
+}) {
+  if (alerted.length < cap || alerted.isEmpty) return now;
+  final candidate = alerted.last.createdAt;
+  return candidate.isAfter(previous) ? candidate : previous;
 }
