@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -6,6 +7,7 @@ import '../../core/open_external.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../screens/invite_screen.dart';
+import 'install_sheet.dart';
 
 /// "Invite / get Elver on every platform" card, used on the
 /// login/welcome page and the Invite screen. Home and Settings
@@ -149,7 +151,13 @@ class PlatformCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => _openOrCopy(context, inviteUrl()),
+                  // On web this device can install Elver right
+                  // here: same native prompt / instructions as
+                  // Settings. /get is only for QR / other
+                  // devices (native app copies/opens the link).
+                  onPressed: () => kIsWeb
+                      ? showInstallSheet(context)
+                      : _openOrCopy(context, inviteUrl()),
                   icon: const Icon(Icons.phone_iphone_rounded, size: 18),
                   label: Text(
                     l10n.platformIosWeb,

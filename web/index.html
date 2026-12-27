@@ -57,6 +57,14 @@
       e.preventDefault();
       window.__deferredInstallPrompt = e;
     });
+    // Own service worker (fetch handler) for PWA installability;
+    // Flutter's generated one is a self-unregistering stub and
+    // flutter_bootstrap.js loads without its SW settings.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js').catch(function () {});
+      });
+    }
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

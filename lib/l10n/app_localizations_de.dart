@@ -2058,6 +2058,13 @@ class AppLocalizationsDe extends AppLocalizations {
       '1. Tippe in Safari auf Teilen (Quadrat mit Pfeil).\n2. Scrolle nach unten und tippe auf \"Zum Home-Bildschirm\".\n3. Tippe auf \"Hinzufügen\" — Elver öffnet sich jetzt wie eine App.';
 
   @override
+  String get installManualTitle => 'Elver als App installieren';
+
+  @override
+  String get installManualSteps =>
+      '1. Klicke auf das Installationssymbol rechts in der Chrome-Adressleiste oder öffne das ⋮-Menü (Android: dasselbe Menü).\n2. Wähle „Elver installieren…“ / „App installieren“ — nicht „Verknüpfung erstellen“.\n3. Elver öffnet sich in einem eigenen App-Fenster mit eigenem Symbol. Es wird keine APK- oder Installationsdatei heruntergeladen; das ist die normale Web-App-Installation.';
+
+  @override
   String get installHintBody =>
       'Füge Elver für schnellen Zugriff zum Startbildschirm hinzu.';
 

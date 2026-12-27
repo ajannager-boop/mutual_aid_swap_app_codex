@@ -38,7 +38,7 @@ Future<void> showInstallSheet(BuildContext context) async {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    l10n.installIosTitle,
+                    isIosSafari ? l10n.installIosTitle : l10n.installManualTitle,
                     style: const TextStyle(
                         fontSize: 17, fontWeight: FontWeight.w800),
                   ),
@@ -47,7 +47,7 @@ Future<void> showInstallSheet(BuildContext context) async {
             ),
             const SizedBox(height: 14),
             Text(
-              l10n.installIosSteps,
+              isIosSafari ? l10n.installIosSteps : l10n.installManualSteps,
               style: TextStyle(
                   fontSize: 14,
                   height: 1.55,

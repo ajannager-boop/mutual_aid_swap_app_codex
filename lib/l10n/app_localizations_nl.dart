@@ -2050,6 +2050,13 @@ class AppLocalizationsNl extends AppLocalizations {
       '1. Tik op de Deel-knop in Safari (vierkant met pijl).\n2. Scroll omlaag en tik op \"Zet op beginscherm\".\n3. Tik op \"Voeg toe\" — Elver opent nu als app.';
 
   @override
+  String get installManualTitle => 'Installeer Elver als app';
+
+  @override
+  String get installManualSteps =>
+      '1. Klik op het installatiepictogram rechts in de adresbalk van Chrome, of open het ⋮-menu (Android: hetzelfde menu).\n2. Kies \"Elver installeren…\" / \"App installeren\" — niet \"Snelkoppeling maken\".\n3. Elver opent in een eigen appvenster met een eigen pictogram. Er wordt geen APK of installatiebestand gedownload; dat is de normale webapp-installatie.';
+
+  @override
   String get installHintBody =>
       'Voeg Elver toe aan je startscherm voor snelle toegang.';
 

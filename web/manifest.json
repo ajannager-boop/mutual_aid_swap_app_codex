@@ -4,7 +4,7 @@
     "short_name": "Elver",
     "lang": "tr",
     "dir": "ltr",
-    "start_url": ".",
+    "start_url": "/",
     "scope": "/",
     "display": "standalone",
     "orientation": "portrait-primary",
@@ -38,6 +38,19 @@
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
+        }
+    ],
+    "display_override": [
+        "standalone",
+        "minimal-ui"
+    ],
+    "screenshots": [
+        {
+            "src": "icons/screenshot-narrow.png",
+            "sizes": "1080x2400",
+            "type": "image/png",
+            "form_factor": "narrow",
+            "label": "Elver home feed"
         }
     ]
 }

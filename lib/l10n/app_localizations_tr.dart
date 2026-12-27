@@ -2036,6 +2036,13 @@ class AppLocalizationsTr extends AppLocalizations {
       '1. Safari\'de Paylaş düğmesine dokunun (oklu kare).\n2. Aşağı kaydırıp \"Ana Ekrana Ekle\"ye dokunun.\n3. \"Ekle\"ye dokunun — Elver artık uygulama gibi açılır.';
 
   @override
+  String get installManualTitle => 'Elver\'i uygulama olarak yükleyin';
+
+  @override
+  String get installManualSteps =>
+      '1. Chrome adres çubuğunun sağ ucundaki yükleme simgesine tıklayın ya da ⋮ menüsünü açın (Android\'de de aynı menü).\n2. \"Elver\'i yükle…\" / \"Uygulamayı yükle\"yi seçin — \"Kısayol oluştur\"u değil.\n3. Elver kendi simgesiyle kendi uygulama penceresinde açılır. APK ya da kurulum dosyası inmez; web uygulaması kurulumu normalde böyledir.';
+
+  @override
   String get installHintBody =>
       'Hızlı erişim için Elver\'i ana ekranınıza ekleyin.';
 

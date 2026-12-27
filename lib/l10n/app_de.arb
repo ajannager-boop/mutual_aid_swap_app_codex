@@ -887,6 +887,8 @@
   "installAppSubtitle": "Füge Elver zum Startbildschirm hinzu",
   "installIosTitle": "Elver zum Home-Bildschirm hinzufügen",
   "installIosSteps": "1. Tippe in Safari auf Teilen (Quadrat mit Pfeil).\n2. Scrolle nach unten und tippe auf \"Zum Home-Bildschirm\".\n3. Tippe auf \"Hinzufügen\" — Elver öffnet sich jetzt wie eine App.",
+  "installManualTitle": "Elver als App installieren",
+  "installManualSteps": "1. Klicke auf das Installationssymbol rechts in der Chrome-Adressleiste oder öffne das ⋮-Menü (Android: dasselbe Menü).\n2. Wähle „Elver installieren…“ / „App installieren“ — nicht „Verknüpfung erstellen“.\n3. Elver öffnet sich in einem eigenen App-Fenster mit eigenem Symbol. Es wird keine APK- oder Installationsdatei heruntergeladen; das ist die normale Web-App-Installation.",
   "installHintBody": "Füge Elver für schnellen Zugriff zum Startbildschirm hinzu.",
   "installNow": "Installieren",
   "installDismiss": "Nicht jetzt",

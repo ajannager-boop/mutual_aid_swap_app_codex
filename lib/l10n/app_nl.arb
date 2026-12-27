@@ -887,6 +887,8 @@
   "installAppSubtitle": "Voeg Elver toe aan je startscherm",
   "installIosTitle": "Voeg Elver toe aan je beginscherm",
   "installIosSteps": "1. Tik op de Deel-knop in Safari (vierkant met pijl).\n2. Scroll omlaag en tik op \"Zet op beginscherm\".\n3. Tik op \"Voeg toe\" — Elver opent nu als app.",
+  "installManualTitle": "Installeer Elver als app",
+  "installManualSteps": "1. Klik op het installatiepictogram rechts in de adresbalk van Chrome, of open het ⋮-menu (Android: hetzelfde menu).\n2. Kies \"Elver installeren…\" / \"App installeren\" — niet \"Snelkoppeling maken\".\n3. Elver opent in een eigen appvenster met een eigen pictogram. Er wordt geen APK of installatiebestand gedownload; dat is de normale webapp-installatie.",
   "installHintBody": "Voeg Elver toe aan je startscherm voor snelle toegang.",
   "installNow": "Installeren",
   "installDismiss": "Niet nu",

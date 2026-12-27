@@ -1034,6 +1034,8 @@
   "installAppSubtitle": "Add Elver to your home screen",
   "installIosTitle": "Add Elver to your Home Screen",
   "installIosSteps": "1. Tap the Share button in Safari (square with an arrow).\n2. Scroll down and tap \"Add to Home Screen\".\n3. Tap \"Add\" — Elver now opens like an app.",
+  "installManualTitle": "Install Elver as an app",
+  "installManualSteps": "1. Click the install icon at the right end of Chrome's address bar, or open the ⋮ menu (Android: same menu).\n2. Choose \"Install Elver…\" / \"Install app\" — not \"Create shortcut\".\n3. Elver opens in its own app window with its own icon. No APK or installer file is downloaded; that is the normal web-app installation.",
   "installHintBody": "Add Elver to your home screen for quick access.",
   "installNow": "Install",
   "installDismiss": "Not now",

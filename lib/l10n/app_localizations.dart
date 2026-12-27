@@ -3729,6 +3729,18 @@ abstract class AppLocalizations {
   /// **'1. Tap the Share button in Safari (square with an arrow).\n2. Scroll down and tap \"Add to Home Screen\".\n3. Tap \"Add\" — Elver now opens like an app.'**
   String get installIosSteps;
 
+  /// No description provided for @installManualTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install Elver as an app'**
+  String get installManualTitle;
+
+  /// No description provided for @installManualSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Click the install icon at the right end of Chrome\'s address bar, or open the ⋮ menu (Android: same menu).\n2. Choose \"Install Elver…\" / \"Install app\" — not \"Create shortcut\".\n3. Elver opens in its own app window with its own icon. No APK or installer file is downloaded; that is the normal web-app installation.'**
+  String get installManualSteps;
+
   /// No description provided for @installHintBody.
   ///
   /// In en, this message translates to:

@@ -10,6 +10,7 @@
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://paylas-yardimlasma.web.app/icons/Icon-512.png">
   <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -91,6 +92,12 @@
       <span class="label"></span>
     </button>
 
+    <section class="ios" id="installHelp" hidden>
+      <h2 id="installHelpTitle"></h2>
+      <ol id="installHelpSteps"></ol>
+      <p id="installHelpNote" style="margin-top:8px;font-size:13px;line-height:1.5;color:rgba(255,248,236,.85)"></p>
+    </section>
+
     <section class="qr">
       <img src="icons/qr-get.png" alt="QR code: paylas-yardimlasma.web.app/get" width="168" height="168">
       <p id="qrCaption"></p>
@@ -116,7 +123,7 @@
         pitch: 'Neighbourhood mutual aid: ask for help, offer what you can, chat with neighbours and earn trust. Free, in English, Turkish, Dutch and German.',
         openApp: 'iPhone / Web — open Elver now',
         openListing: 'Open this listing in Elver',
-        install: 'Install Elver on this device',
+        install: 'Install Elver on this device', installed: 'Elver is installed on this device', helpTitle: 'Install Elver as an app', helpDesktop: ['Click the install icon at the right end of Chrome\u2019s address bar, or open the \u22ee menu.', 'Choose \u201cInstall Elver\u2026\u201d (not \u201cCreate shortcut\u201d).', 'Elver opens in its own app window and gets a desktop / Start-menu icon.'], helpAndroid: ['Open the Chrome \u22ee menu.', 'Tap \u201cInstall app\u201d / \u201cAdd to Home screen\u201d.', 'Elver gets its own icon and opens like an app.'], helpNote: 'Installing a web app does not download an APK or installer file: Chrome registers Elver as an app window with its own icon. That is the normal, full installation.',
         androidSoon: 'Google Play', soon: 'Coming soon', qrCaption: 'On a computer? Scan this code with your phone to open Elver.',
         androidGet: 'Get it on Google Play',
         iosTitle: 'iPhone / iPad: add Elver to your Home Screen',
@@ -128,7 +135,7 @@
         pitch: 'Mahalle dayanışması: yardım iste, yardım teklif et, komşularınla sohbet et ve güven kazan. Ücretsiz; Türkçe, İngilizce, Felemenkçe ve Almanca.',
         openApp: "iPhone / Web — Elver'i hemen aç",
         openListing: "Bu ilanı Elver'de aç",
-        install: "Elver'i bu cihaza yükle",
+        install: "Elver'i bu cihaza yükle", installed: "Elver bu cihazda yüklü", helpTitle: "Elver'i uygulama olarak yükleyin", helpDesktop: ["Chrome adres çubuğunun sağ ucundaki yükleme simgesine tıklayın ya da \u22ee menüsünü açın.", "\u201cElver'i yükle\u2026\u201d seçeneğini seçin (\u201cKısayol oluştur\u201d değil).", "Elver kendi uygulama penceresinde açılır; masaüstü / Başlat menüsü simgesi oluşur."], helpAndroid: ["Chrome \u22ee menüsünü açın.", "\u201cUygulamayı yükle\u201d / \u201cAna ekrana ekle\u201dye dokunun.", "Elver kendi simgesini alır ve uygulama gibi açılır."], helpNote: "Web uygulaması yüklemek APK ya da kurulum dosyası indirmez: Chrome, Elver'i kendi simgesi olan bir uygulama penceresi olarak kaydeder. Normal ve tam kurulum budur.",
         androidSoon: 'Google Play', soon: 'Yakında', qrCaption: 'Bilgisayarda mısınız? Elver\'i açmak için bu kodu telefonunuzla okutun.',
         androidGet: "Google Play'den indir",
         iosTitle: "iPhone / iPad: Elver'i Ana Ekranınıza ekleyin",
@@ -140,7 +147,7 @@
         pitch: 'Buurthulp: vraag om hulp, bied aan wat je kunt, chat met buren en bouw vertrouwen op. Gratis, in het Nederlands, Engels, Turks en Duits.',
         openApp: 'iPhone / Web — open Elver nu',
         openListing: 'Open deze advertentie in Elver',
-        install: 'Installeer Elver op dit apparaat',
+        install: 'Installeer Elver op dit apparaat', installed: 'Elver is geïnstalleerd op dit apparaat', helpTitle: 'Installeer Elver als app', helpDesktop: ['Klik op het installatiepictogram rechts in de adresbalk van Chrome, of open het \u22ee-menu.', 'Kies \u201cElver installeren\u2026\u201d (niet \u201cSnelkoppeling maken\u201d).', 'Elver opent in een eigen appvenster en krijgt een pictogram op het bureaublad / in het Startmenu.'], helpAndroid: ['Open het Chrome-\u22ee-menu.', 'Tik op \u201cApp installeren\u201d / \u201cToevoegen aan startscherm\u201d.', 'Elver krijgt een eigen pictogram en opent als app.'], helpNote: 'Een webapp installeren downloadt geen APK of installatiebestand: Chrome registreert Elver als appvenster met een eigen pictogram. Dat is de normale, volledige installatie.',
         androidSoon: 'Google Play', soon: 'Binnenkort', qrCaption: 'Op een computer? Scan deze code met je telefoon om Elver te openen.',
         androidGet: 'Download in Google Play',
         iosTitle: 'iPhone / iPad: voeg Elver toe aan je beginscherm',
@@ -152,7 +159,7 @@
         pitch: 'Nachbarschaftshilfe: Bitte um Hilfe, biete an, was du kannst, chatte mit Nachbarn und baue Vertrauen auf. Kostenlos, auf Deutsch, Englisch, Türkisch und Niederländisch.',
         openApp: 'iPhone / Web — Elver jetzt öffnen',
         openListing: 'Diesen Eintrag in Elver öffnen',
-        install: 'Elver auf diesem Gerät installieren',
+        install: 'Elver auf diesem Gerät installieren', installed: 'Elver ist auf diesem Gerät installiert', helpTitle: 'Elver als App installieren', helpDesktop: ['Klicke auf das Installationssymbol rechts in der Chrome-Adressleiste oder öffne das \u22ee-Menü.', 'Wähle \u201eElver installieren\u2026\u201c (nicht \u201eVerknüpfung erstellen\u201c).', 'Elver öffnet sich in einem eigenen App-Fenster und bekommt ein Symbol auf dem Desktop / im Startmenü.'], helpAndroid: ['Öffne das Chrome-\u22ee-Menü.', 'Tippe auf \u201eApp installieren\u201c / \u201eZum Startbildschirm hinzufügen\u201c.', 'Elver bekommt ein eigenes Symbol und öffnet sich wie eine App.'], helpNote: 'Eine Web-App zu installieren lädt keine APK- oder Installationsdatei herunter: Chrome registriert Elver als App-Fenster mit eigenem Symbol. Das ist die normale, vollständige Installation.',
         androidSoon: 'Google Play', soon: 'Bald verfügbar', qrCaption: 'Am Computer? Scanne diesen Code mit deinem Handy, um Elver zu öffnen.',
         androidGet: 'Bei Google Play laden',
         iosTitle: 'iPhone / iPad: Elver zum Home-Bildschirm hinzufügen',
@@ -189,18 +196,47 @@
     // install criteria, so when it is unavailable the button
     // routes into the app, where Settings offers Install.
     var deferredPrompt = null;
+    var isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       deferredPrompt = e;
     });
+    window.addEventListener('appinstalled', function () {
+      deferredPrompt = null;
+      markInstalled();
+    });
+    function markInstalled() {
+      var btn = document.getElementById('installBtn');
+      btn.disabled = true;
+      btn.classList.add('btn-disabled');
+      document.getElementById('installHelp').hidden = true;
+      var t = STRINGS[currentLang];
+      if (t) document.querySelector('#installBtn .label').textContent = t.installed;
+    }
     document.getElementById('installBtn').addEventListener('click', function () {
       if (deferredPrompt) {
+        // Native install dialog (desktop Chrome / Android).
         deferredPrompt.prompt();
-        deferredPrompt = null;
+        deferredPrompt.userChoice.then(function () { deferredPrompt = null; });
       } else {
-        location.href = appUrl;
+        // No native prompt (already installed, iOS, or criteria
+        // still warming up): show platform steps instead of
+        // silently routing into the app, which read as "it only
+        // made a shortcut".
+        var help = document.getElementById('installHelp');
+        help.hidden = false;
+        help.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     });
+    // Service worker + manifest make this page itself
+    // installable (previously /get had neither, so Chrome could
+    // only offer a plain shortcut).
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js').catch(function () {});
+      });
+    }
 
     function pickLang() {
       var fromUrl = params.get('lang');
@@ -209,14 +245,31 @@
       return STRINGS[nav] ? nav : 'en';
     }
 
+    var currentLang = 'en';
     function render(lang) {
+      currentLang = lang;
       var t = STRINGS[lang];
       document.documentElement.lang = lang;
       document.getElementById('tagline').textContent = t.tagline;
       document.getElementById('pitch').textContent = t.pitch;
       document.querySelector('#openApp .label').textContent =
         listing ? t.openListing : t.openApp;
-      document.querySelector('#installBtn .label').textContent = t.install;
+      document.querySelector('#installBtn .label').textContent =
+        isStandalone ? t.installed : t.install;
+      if (isStandalone) {
+        var ib = document.getElementById('installBtn');
+        ib.disabled = true;
+        ib.classList.add('btn-disabled');
+      }
+      document.getElementById('installHelpTitle').textContent = t.helpTitle;
+      var ua = navigator.userAgent || '';
+      var steps = /Android/i.test(ua) ? t.helpAndroid
+        : (/iPhone|iPad/i.test(ua) ? t.iosSteps : t.helpDesktop);
+      document.getElementById('installHelpSteps').innerHTML =
+        steps.map(function () { return '<li></li>'; }).join('');
+      var hItems = document.querySelectorAll('#installHelpSteps li');
+      steps.forEach(function (st, i) { hItems[i].textContent = st; });
+      document.getElementById('installHelpNote').textContent = t.helpNote;
       document.querySelector('#androidBtn .label').textContent =
         PLAY_URL ? t.androidGet : t.androidSoon;
       var soon = document.getElementById('androidSoon');
