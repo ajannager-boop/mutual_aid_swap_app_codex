@@ -13,7 +13,7 @@ Assets: `workspace/your_files/elver-play-assets/` (icon-512.png, feature-graphic
 
 Elver connects people who need a hand with neighbours willing to help — in your street, your neighbourhood, your city.
 
-Need help carrying a sofa, fixing a bike, doing groceries, or practising a language? Post a request and chat with interested neighbours. Have time, tools, or skills to share? Offer help and choose who you work with.
+Need local help carrying a sofa when moving, fixing a bike, doing groceries, or practising a language? Post a request and chat with interested neighbours and volunteers nearby. Have time, skills, or tools to lend? Offer help, let a neighbour borrow tools, and choose who you work with.
 
 **How it works**
 - Post a request or an offer in minutes, with photos and an approximate location — your exact address is never shown.
@@ -29,8 +29,6 @@ Need help carrying a sofa, fixing a bike, doing groceries, or practising a langu
 
 Elver is for everyday mutual aid: home repairs, cleaning, food, care, education, tech help, transport, crafts, social activities and more. Lend a hand, nearby.
 
-Keywords: neighbourhood help, mutual aid, volunteer, community, neighbours, help nearby, local help, borrow tools, groceries, moving help, language practice.
-
 ## Türkçe
 
 **Başlık:** `Elver: Mahalle Yardımlaşma`
@@ -39,7 +37,7 @@ Keywords: neighbourhood help, mutual aid, volunteer, community, neighbours, help
 
 Elver, yardıma ihtiyacı olanları yardım etmeye gönüllü komşularla buluşturur — sokağında, mahallende, şehrinde.
 
-Kanepe taşımak, bisiklet tamiri, market alışverişi ya da dil pratiği mi gerekiyor? Bir istek ilanı aç, ilgilenen komşularla sohbet et. Zamanın, aletin ya da becerin mi var? Yardım teklif et ve kiminle çalışacağını sen seç.
+Taşınırken kanepe taşımak, bisiklet tamiri, market yardımı ya da dil pratiği mi gerekiyor? Yakınında yardım için bir istek ilanı aç, ilgilenen komşularla sohbet et. Zamanın, becerin ya da ödünç verecek aletin mi var? Komşu yardımı teklif et ve kiminle çalışacağını sen seç.
 
 **Nasıl çalışır**
 - Dakikalar içinde fotoğraflı ve yaklaşık konumlu istek ya da teklif ilanı aç; tam adresin asla gösterilmez.
@@ -55,8 +53,6 @@ Kanepe taşımak, bisiklet tamiri, market alışverişi ya da dil pratiği mi ge
 
 Elver günlük yardımlaşma içindir: ev tamiratı, temizlik, yemek, bakım, eğitim, teknoloji yardımı, taşıma, el işleri, sosyal etkinlikler ve daha fazlası. Bir el de sen ver.
 
-Anahtar kelimeler: mahalle yardımlaşma, komşu yardımı, gönüllü, topluluk, yakınında yardım, alet ödünç, market yardımı, taşınma yardımı, dil pratiği.
-
 ## Nederlands
 
 **Titel:** `Elver: Buurthulp dichtbij`
@@ -65,7 +61,7 @@ Anahtar kelimeler: mahalle yardımlaşma, komşu yardımı, gönüllü, topluluk
 
 Elver verbindt mensen die een handje kunnen gebruiken met buren die willen helpen — in je straat, je wijk, je stad.
 
-Hulp nodig met een bank tillen, een fiets repareren, boodschappen of taal oefenen? Plaats een verzoek en chat met geïnteresseerde buren. Heb je tijd, gereedschap of vaardigheden te delen? Bied hulp aan en kies zelf met wie je samenwerkt.
+Hulp dichtbij nodig met verhuishulp, een bank tillen, een fiets repareren, boodschappen of taal oefenen? Plaats een verzoek en chat met geïnteresseerde buren en vrijwilligers. Heb je tijd of vaardigheden te delen, of gereedschap om uit te lenen? Bied wederzijdse hulp aan en kies zelf met wie je samenwerkt.
 
 **Hoe het werkt**
 - Plaats in enkele minuten een verzoek of aanbod, met foto's en een globale locatie — je exacte adres wordt nooit getoond.
@@ -81,8 +77,6 @@ Hulp nodig met een bank tillen, een fiets repareren, boodschappen of taal oefene
 
 Elver is voor alledaagse burenhulp: klussen, schoonmaken, eten, zorg, onderwijs, techhulp, vervoer, ambachten, sociale activiteiten en meer. Steek een hand toe, dichtbij.
 
-Zoekwoorden: burenhulp, wederzijdse hulp, vrijwilliger, community, buren, hulp dichtbij, gereedschap lenen, boodschappen, verhuishulp, taal oefenen.
-
 ## Deutsch
 
 **Titel:** `Elver: Nachbarschaftshilfe`
@@ -91,7 +85,7 @@ Zoekwoorden: burenhulp, wederzijdse hulp, vrijwilliger, community, buren, hulp d
 
 Elver verbindet Menschen, die eine Hand brauchen, mit Nachbarn, die helfen möchten — in deiner Straße, deinem Viertel, deiner Stadt.
 
-Brauchst du Hilfe beim Sofa-Tragen, Fahrrad reparieren, Einkaufen oder Sprache üben? Stelle eine Anfrage und chatte mit interessierten Nachbarn. Hast du Zeit, Werkzeug oder Fähigkeiten zu teilen? Biete Hilfe an und wähle selbst, mit wem du zusammenarbeitest.
+Brauchst du Hilfe in der Nähe beim Umzug, Sofa-Tragen, Fahrrad reparieren, Einkaufen oder Sprache üben? Stelle eine Anfrage und chatte mit interessierten Nachbarn und Freiwilligen. Hast du Zeit oder Fähigkeiten zu teilen, oder Werkzeug zu verleihen? Biete gegenseitige Hilfe an und wähle selbst, mit wem du zusammenarbeitest.
 
 **So funktioniert es**
 - Stelle in wenigen Minuten eine Anfrage oder ein Angebot ein, mit Fotos und ungefährem Standort — deine genaue Adresse wird nie gezeigt.
@@ -106,8 +100,6 @@ Brauchst du Hilfe beim Sofa-Tragen, Fahrrad reparieren, Einkaufen oder Sprache �
 - Keine Werbung, kein Werbetracking.
 
 Elver ist für alltägliche Nachbarschaftshilfe: Reparaturen, Reinigung, Essen, Pflege, Bildung, Technik-Hilfe, Transport, Handwerk, soziale Aktivitäten und mehr. Reich eine Hand, in deiner Nähe.
-
-Suchbegriffe: Nachbarschaftshilfe, gegenseitige Hilfe, Freiwillige, Community, Nachbarn, Hilfe in der Nähe, Werkzeug leihen, Einkaufen, Umzugshilfe, Sprache üben.
 
 ## Category & contact
 
