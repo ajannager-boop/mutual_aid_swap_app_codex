@@ -1,7 +1,7 @@
 name: mutual_aid_swap_app
 description: "Elver — neighbourhood mutual aid. Lend a hand, nearby."
 publish_to: "none"
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: '>=3.6.0 <4.0.0'

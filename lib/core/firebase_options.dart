@@ -17,8 +17,8 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyD96-KKaLmYcIH9A0gyXJnf6JQEanMd2eQ',
-    appId: '1:45991107741:android:17f124e6b955aa62e24874',
+    apiKey: 'AIzaSyBXzJon-ZxJLyT6qgzZQ8XDMBdj-1OJwwQ',
+    appId: '1:45991107741:android:ac2574f6fd6fb8c8e24874',
     messagingSenderId: '45991107741',
     projectId: 'paylas-yardimlasma',
     storageBucket: 'paylas-yardimlasma.firebasestorage.app',
