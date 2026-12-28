@@ -14,6 +14,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "45991107741-1rp5167jnhv14aon1hgibeajc3659432.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nagerlabs.elver",
+            "certificate_hash": "2013687b2965ff60bad82ba0aba44e1278902776"
+          }
+        },
+        {
+          "client_id": "45991107741-8vumviee4pnotfh3ho3jvfhogji6bc3l.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nagerlabs.elver",
+            "certificate_hash": "22c779df96d4a280d7651cff79749b01cfa22ba3"
+          }
+        },
+        {
           "client_id": "45991107741-jp0plkej7g6afd8hcipbe9gvede1gve4.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -22,48 +38,11 @@
           }
         },
         {
-          "client_id": "45991107741-t1phrv3lhnbi3dcs2ft2mds460alqdiq.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBXzJon-ZxJLyT6qgzZQ8XDMBdj-1OJwwQ"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "45991107741-t1phrv3lhnbi3dcs2ft2mds460alqdiq.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:45991107741:android:17f124e6b955aa62e24874",
-        "android_client_info": {
-          "package_name": "com.nagerlabs.mutualaid"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "45991107741-72e1uji33obmqu5fnktvv9g369agh5qf.apps.googleusercontent.com",
+          "client_id": "45991107741-lrcj6bf2jlr3o43vl4cku8un1jsi5h4v.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.nagerlabs.mutualaid",
-            "certificate_hash": "22c779df96d4a280d7651cff79749b01cfa22ba3"
-          }
-        },
-        {
-          "client_id": "45991107741-ur0i1ofnipt4ar5oa20rforflj5867mo.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.nagerlabs.mutualaid",
-            "certificate_hash": "37dfa23fe95a992a931eb1193d27af5d0b1d7b2c"
+            "package_name": "com.nagerlabs.elver",
+            "certificate_hash": "93457a063783a2ebea0098b91c6a0d98ad54f24a"
           }
         },
         {

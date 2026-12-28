@@ -42,16 +42,20 @@ class _GoogleSignInButtonState extends ConsumerState<GoogleSignInButton> {
         'account-exists-with-different-credential' =>
           l10n.accountExistsDifferent,
         'popup-closed-by-user' || 'cancelled-popup-request' => null,
-        _ => l10n.signInFailed,
+        // Keep the code visible: a bare "sign-in failed" hid the
+        // Play-signing SHA misconfiguration for a day (2026-12-28).
+        _ => '${l10n.signInFailed} (${e.code})',
       };
       if (message != null) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(message)));
       }
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.signInFailed)),
+        SnackBar(
+            content: Text(
+                '${AppLocalizations.of(context)!.signInFailed} ($e)')),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
