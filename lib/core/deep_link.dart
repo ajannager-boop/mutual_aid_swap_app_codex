@@ -7,7 +7,7 @@ import 'invite.dart';
 /// Deep links to a single listing.
 ///
 /// Share links look like
-/// `https://elver.web.app/?listing=<id>` (see
+/// `https://elver-codex.web.app/?listing=<id>` (see
 /// listingShareUrl). On web the id arrives in [Uri.base]; on Android
 /// the VIEW intent for that host is handed over by MainActivity via
 /// the `paylas/deep_link` channel. The id is parked here until the
@@ -16,14 +16,10 @@ import 'invite.dart';
 abstract final class DeepLink {
   static const _channel = MethodChannel('paylas/deep_link');
 
-  /// Hosts whose links the parser accepts: only the elver hosts
-  /// (the pre-rebrand host 301-redirects to elver.web.app, so old
-  /// shared links arrive here already rewritten). Empty/localhost
-  /// hosts are accepted so local web development keeps working;
-  /// foreign hosts are not.
+  /// Accept only test Hosting domains and local development links.
   static const Set<String> kAcceptedHosts = {
-    'elver.web.app',
-    'elver.firebaseapp.com',
+    'elver-codex.web.app',
+    'elver-codex.firebaseapp.com',
   };
 
   static bool isAcceptedHost(Uri uri) {

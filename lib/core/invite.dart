@@ -3,10 +3,9 @@
 // without the app see install options instead of the bare PWA;
 // the landing page forwards listing links into the app.
 
-/// Primary (and only) public host. All links/QR codes use elver;
-/// the pre-rebrand host 301-redirects here.
-const String kPrimaryHost = 'elver.web.app';
-const String kLandingUrl = 'https://elver.web.app/get';
+/// All test invitations use the isolated Hosting site.
+const String kPrimaryHost = 'elver-codex.web.app';
+const String kLandingUrl = 'https://elver-codex.web.app/get';
 
 /// Google Play listing URL. Empty until the Android release is
 /// published (release prep is parked); the platform card and the

@@ -14,9 +14,9 @@ src = Path(__file__).resolve().parent.parent / 'lib/core/firebase_options.dart'
 # Web API key (the Android key is app-restricted and 403s on REST).
 API_KEY = re.search(r"static const FirebaseOptions web = FirebaseOptions\(\s*apiKey: '([^']+)'",
                     src.read_text()).group(1)
-PROJECT = 'paylas-yardimlasma'
+PROJECT = 'elver-codex'
 FS = f'https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents'
-REF = {'Referer': 'https://elver.web.app/', 'Content-Type': 'application/json'}
+REF = {'Referer': 'https://elver-codex.web.app/', 'Content-Type': 'application/json'}
 users, created, results = {}, [], []
 
 def check(name, ok):

@@ -1,4 +1,4 @@
-package com.nagerlabs.elver
+package com.elver
 
 import android.app.AlarmManager
 import android.app.NotificationChannel

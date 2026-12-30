@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/demo/demo_store.dart';
+import '../../core/google_sign_in_config.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -54,8 +55,8 @@ class _GoogleSignInButtonState extends ConsumerState<GoogleSignInButton> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text(
-                '${AppLocalizations.of(context)!.signInFailed} ($e)')),
+            content:
+                Text('${AppLocalizations.of(context)!.signInFailed} ($e)')),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -64,6 +65,7 @@ class _GoogleSignInButtonState extends ConsumerState<GoogleSignInButton> {
 
   @override
   Widget build(BuildContext context) {
+    if (googleWebClientId.isEmpty) return const SizedBox.shrink();
     return SizedBox(
       width: double.infinity,
       height: 48,

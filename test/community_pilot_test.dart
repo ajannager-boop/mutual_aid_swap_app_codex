@@ -416,20 +416,22 @@ void main() {
     });
 
     test('deep link parses community + code (query and hash)', () {
-      final uri =
-          Uri.parse('https://elver.web.app/?community=c1&code=ABCD-EFGH-JK');
+      final uri = Uri.parse(
+          'https://elver-codex.web.app/?community=c1&code=ABCD-EFGH-JK');
       expect(DeepLink.parseCommunityId(uri), 'c1');
       expect(DeepLink.parseCommunityCode(uri), 'ABCD-EFGH-JK');
-      final hash = Uri.parse('https://elver.web.app/#/?community=c2');
+      final hash = Uri.parse('https://elver-codex.web.app/#/?community=c2');
       expect(DeepLink.parseCommunityId(hash), 'c2');
       expect(DeepLink.parseCommunityCode(hash), '');
-      expect(DeepLink.parseCommunityId(Uri.parse('https://elver.web.app/')),
+      expect(
+          DeepLink.parseCommunityId(Uri.parse('https://elver-codex.web.app/')),
           isNull);
-      final elver =
-          Uri.parse('https://elver.web.app/?community=c3&code=ABCD-EFGH-JK');
+      final elver = Uri.parse(
+          'https://elver-codex.web.app/?community=c3&code=ABCD-EFGH-JK');
       expect(DeepLink.parseCommunityId(elver), 'c3');
       expect(DeepLink.parseCommunityCode(elver), 'ABCD-EFGH-JK');
-      expect(communityInviteUrl('c3'), startsWith('https://elver.web.app/'));
+      expect(
+          communityInviteUrl('c3'), startsWith('https://elver-codex.web.app/'));
     });
 
     test('community metrics count members/listings/completed/response', () {

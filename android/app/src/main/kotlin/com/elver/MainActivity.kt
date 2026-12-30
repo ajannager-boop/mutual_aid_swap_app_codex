@@ -1,4 +1,4 @@
-package com.nagerlabs.elver
+package com.elver
 
 import android.Manifest
 import android.app.Activity

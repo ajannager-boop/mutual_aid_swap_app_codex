@@ -8,8 +8,13 @@ listing's capacity, meet, and rate completed help. Android-first
 Flutter app with a PWA build from the same codebase, backed by
 Firebase (Auth + Firestore + Hosting) on the free Spark plan.
 
-Live PWA: https://elver.web.app (the pre-rebrand host 301-redirects here) ·
-Privacy: https://elver.web.app/privacy.html
+## Test environment
+
+This branch uses Firebase project `elver-codex`, Firestore in `europe-west4`,
+Android package `com.elver` and Hosting site `elver-codex.web.app`.
+Use email/password or demo mode. Google sign-in and web App Check are disabled.
+Older setup notes refer to production. Always target `--project elver-codex`
+when deploying from this branch.
 
 ## Features
 

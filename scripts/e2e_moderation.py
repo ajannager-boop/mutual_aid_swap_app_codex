@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live moderation E2E (bulk actions + warnings) against production.
+"""Live moderation E2E (bulk actions + warnings) against the test project.
 
 Temp accounts are never admins (admins/{uid} is console-only), so
 this proves the data path from the denial side plus the reads a
@@ -18,10 +18,10 @@ src = Path(__file__).resolve().parent.parent.joinpath(
     'lib/core/firebase_options.dart').read_text()
 import re
 API_KEY = re.findall(r"apiKey: '([^']+)'", src)[1]  # web key
-PROJECT = 'paylas-yardimlasma'
+PROJECT = 'elver-codex'
 FS = (f'https://firestore.googleapis.com/v1/projects/{PROJECT}'
       '/databases/(default)/documents')
-REF = {'Referer': 'https://elver.web.app/',
+REF = {'Referer': 'https://elver-codex.web.app/',
        'Content-Type': 'application/json'}
 results, created, users = [], [], {}
 

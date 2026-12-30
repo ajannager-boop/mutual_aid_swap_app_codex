@@ -20,9 +20,9 @@ from pathlib import Path
 
 src = Path(__file__).resolve().parent.parent.joinpath('lib/core/firebase_options.dart').read_text()
 API_KEY = re.findall(r"apiKey: '([^']+)'", src)[1]
-PROJECT = 'paylas-yardimlasma'
+PROJECT = 'elver-codex'
 FS = f'https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents'
-REF = {'Referer': 'https://elver.web.app/', 'Content-Type': 'application/json'}
+REF = {'Referer': 'https://elver-codex.web.app/', 'Content-Type': 'application/json'}
 STATE = Path('/tmp/deltest-state.json')
 users = {}
 results = []

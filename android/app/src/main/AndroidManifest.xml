@@ -32,7 +32,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Share links: https://elver.web.app/?listing=<id>.
+            <!-- Share links: https://elver-codex.web.app/?listing=<id>.
                  No autoVerify until assetlinks.json is published
                  on the hosting domain, so Android may show an
                  app chooser. -->
@@ -41,7 +41,7 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https"
-                      android:host="elver.web.app"/>
+                      android:host="elver-codex.web.app"/>
             </intent-filter>
             <!-- We read the initial intent ourselves via the
                  paylas/deep_link channel; Flutter's built-in deep

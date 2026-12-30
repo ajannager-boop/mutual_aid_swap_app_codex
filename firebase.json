@@ -5,7 +5,7 @@
   },
   "hosting": [
     {
-      "target": "elver",
+      "site": "elver-codex",
       "public": "build/web",
       "ignore": [
         "firebase.json",
@@ -44,52 +44,6 @@
               "value": "no-cache"
             }
           ]
-        }
-      ]
-    },
-    {
-      "target": "paylas",
-      "public": "hosting/legacy",
-      "ignore": [
-        "firebase.json",
-        "**/.*",
-        "**/node_modules/**"
-      ],
-      "redirects": [
-        {
-          "source": "/",
-          "destination": "https://elver.web.app/",
-          "type": 301
-        },
-        {
-          "source": "/get",
-          "destination": "https://elver.web.app/get",
-          "type": 301
-        },
-        {
-          "source": "/invite",
-          "destination": "https://elver.web.app/invite",
-          "type": 301
-        },
-        {
-          "source": "/privacy.html",
-          "destination": "https://elver.web.app/privacy.html",
-          "type": 301
-        },
-        {
-          "source": "/landing.html",
-          "destination": "https://elver.web.app/landing.html",
-          "type": 301
-        },
-        {
-          "source": "/index.html",
-          "destination": "https://elver.web.app/",
-          "type": 301
-        },
-        {
-          "regex": "^/(?<path>.*)$",
-          "destination": "https://elver.web.app/:path",
-          "type": 301
         }
       ]
     }

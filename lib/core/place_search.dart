@@ -38,7 +38,7 @@ Future<List<Place>> searchPlaces(String query,
     });
     try {
       final response = await http.get(uri, headers: const {
-        'User-Agent': 'com.nagerlabs.elver (Elver mutual aid app)',
+        'User-Agent': 'com.elver (Elver mutual aid app)',
       }).timeout(const Duration(seconds: 10));
       if (response.statusCode != 200) {
         throw StateError('Place search failed: ${response.statusCode}');
@@ -314,7 +314,7 @@ Future<Place?> reverseGeocodePlace(double latitude, double longitude,
     'accept-language': languageCode,
   });
   final response = await http.get(uri, headers: const {
-    'User-Agent': 'com.nagerlabs.elver (Elver mutual aid app)',
+    'User-Agent': 'com.elver (Elver mutual aid app)',
   }).timeout(const Duration(seconds: 10));
   if (response.statusCode != 200) {
     throw StateError('Reverse geocode failed: ${response.statusCode}');

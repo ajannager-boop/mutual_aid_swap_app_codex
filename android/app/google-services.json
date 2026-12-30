@@ -1,68 +1,26 @@
 {
   "project_info": {
-    "project_number": "45991107741",
-    "project_id": "paylas-yardimlasma",
-    "storage_bucket": "paylas-yardimlasma.firebasestorage.app"
+    "project_number": "290762027240",
+    "project_id": "elver-codex",
+    "storage_bucket": "elver-codex.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:45991107741:android:ac2574f6fd6fb8c8e24874",
+        "mobilesdk_app_id": "1:290762027240:android:8456ab23122da311e2995d",
         "android_client_info": {
-          "package_name": "com.nagerlabs.elver"
+          "package_name": "com.elver"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "45991107741-1rp5167jnhv14aon1hgibeajc3659432.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.nagerlabs.elver",
-            "certificate_hash": "2013687b2965ff60bad82ba0aba44e1278902776"
-          }
-        },
-        {
-          "client_id": "45991107741-8vumviee4pnotfh3ho3jvfhogji6bc3l.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.nagerlabs.elver",
-            "certificate_hash": "22c779df96d4a280d7651cff79749b01cfa22ba3"
-          }
-        },
-        {
-          "client_id": "45991107741-jp0plkej7g6afd8hcipbe9gvede1gve4.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.nagerlabs.elver",
-            "certificate_hash": "37dfa23fe95a992a931eb1193d27af5d0b1d7b2c"
-          }
-        },
-        {
-          "client_id": "45991107741-lrcj6bf2jlr3o43vl4cku8un1jsi5h4v.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.nagerlabs.elver",
-            "certificate_hash": "93457a063783a2ebea0098b91c6a0d98ad54f24a"
-          }
-        },
-        {
-          "client_id": "45991107741-t1phrv3lhnbi3dcs2ft2mds460alqdiq.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBXzJon-ZxJLyT6qgzZQ8XDMBdj-1OJwwQ"
+          "current_key": "AIzaSyBHUU8ioaC2IM3avpgypPSDA2akT2i2BXI"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "45991107741-t1phrv3lhnbi3dcs2ft2mds460alqdiq.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
+          "other_platform_oauth_client": []
         }
       }
     }

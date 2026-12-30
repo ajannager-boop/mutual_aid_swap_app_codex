@@ -8,27 +8,23 @@ void main() {
     test('parses the canonical share link', () {
       expect(
         DeepLink.parseListingId(
-            Uri.parse('https://elver.web.app/?listing=abc123')),
+            Uri.parse('https://elver-codex.web.app/?listing=abc123')),
         'abc123',
       );
     });
 
-    test('still parses legacy-host links (installed PWAs, old shares)', () {
+    test('accepts test hosting and rejects production links', () {
       expect(
         DeepLink.parseListingId(
-            Uri.parse('https://elver.web.app/?listing=abc123')),
+            Uri.parse('https://elver-codex.firebaseapp.com/?listing=abc123')),
         'abc123',
       );
-      expect(
-        DeepLink.parseListingId(
-            Uri.parse('https://elver.firebaseapp.com/?listing=abc123')),
-        'abc123',
-      );
-      expect(
-        DeepLink.parseListingId(
-            Uri.parse('https://elver.firebaseapp.com/?listing=abc123')),
-        'abc123',
-      );
+      for (final host in ['elver.web.app', 'elver.firebaseapp.com']) {
+        final uri =
+            Uri.https(host, '/', {'listing': 'abc123', 'community': 'c1'});
+        expect(DeepLink.parseListingId(uri), isNull);
+        expect(DeepLink.parseCommunityId(uri), isNull);
+      }
     });
 
     test('rejects foreign hosts', () {
@@ -52,7 +48,7 @@ void main() {
     test('parses hash-routed copies', () {
       expect(
         DeepLink.parseListingId(
-            Uri.parse('https://elver.web.app/#/?listing=xyz')),
+            Uri.parse('https://elver-codex.web.app/#/?listing=xyz')),
         'xyz',
       );
     });

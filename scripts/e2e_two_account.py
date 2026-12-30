@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Two-account (+outsider) live E2E against production Firebase.
+"""Two-account (+outsider) live E2E against the test Firebase project.
 
 Creates three temporary example.com accounts, exercises listing ->
 apply -> accept -> chat -> complete -> rate, group capacity + group
@@ -15,9 +15,9 @@ from pathlib import Path
 
 src = Path(__file__).resolve().parent.parent.joinpath('lib/core/firebase_options.dart').read_text()
 API_KEY = re.findall(r"apiKey: '([^']+)'", src)[1]  # web key, never printed
-PROJECT = 'paylas-yardimlasma'
+PROJECT = 'elver-codex'
 FS = f'https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents'
-REF = {'Referer': 'https://elver.web.app/', 'Content-Type': 'application/json'}
+REF = {'Referer': 'https://elver-codex.web.app/', 'Content-Type': 'application/json'}
 results = []
 created = []  # (actor_key, path) for cleanup, delete in reverse
 users = {}

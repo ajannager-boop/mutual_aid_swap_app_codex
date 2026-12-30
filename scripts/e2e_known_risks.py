@@ -27,10 +27,10 @@ src = Path(__file__).resolve().parent.parent.joinpath(
 API_KEY = re.search(
     r"FirebaseOptions web = FirebaseOptions\(\s*apiKey: '([^']+)'",
     src).group(1)
-PROJECT = 'paylas-yardimlasma'
+PROJECT = 'elver-codex'
 FS = (f'https://firestore.googleapis.com/v1/projects/{PROJECT}'
       '/databases/(default)/documents')
-REF = {'Referer': 'https://elver.web.app/',
+REF = {'Referer': 'https://elver-codex.web.app/',
        'Content-Type': 'application/json'}
 results, created, users = [], [], {}
 
