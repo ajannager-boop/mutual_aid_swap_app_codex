@@ -9,6 +9,22 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get practiceHint =>
+      'Welche Sprache, welches Niveau und wie oft möchtest du üben?';
+
+  @override
+  String get assemblyHint =>
+      'Nenne das Möbelstück, die nötigen Werkzeuge und wann du Zeit hast.';
+
+  @override
+  String get bikeHint =>
+      'Welches Teil braucht eine Reparatur? Gibt es Werkzeug oder Ersatzteile?';
+
+  @override
+  String get walkHint =>
+      'Nenne Tempo, Dauer und Wochentag für den Spaziergang.';
+
+  @override
   String get arrivalWelcome => 'Neu in der Stadt?';
 
   @override

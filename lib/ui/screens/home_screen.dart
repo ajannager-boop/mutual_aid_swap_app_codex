@@ -48,6 +48,7 @@ import '../widgets/shimmer_card.dart';
 import '../widgets/live_name.dart';
 import '../widgets/tab_back_scope.dart';
 import 'chat_screen.dart';
+import 'invite_screen.dart';
 import 'arrival_screen.dart';
 import 'communities_screen.dart';
 import 'community_detail_screen.dart';
@@ -3746,11 +3747,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         label: Text('$_unread'),
                         child: const Icon(Icons.notifications_none_rounded,
                             size: 26))),
-              IconButton(
-                  tooltip: t.settingsTitle,
+              TextButton.icon(
+                  style: TextButton.styleFrom(
+                      foregroundColor: feedForeground(context),
+                      backgroundColor: AppColors.surfaceOf(context)),
+                  label: Text(t.settingsTitle),
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => const SettingsScreen())),
-                  icon: const Icon(Icons.settings_outlined, size: 25)),
+                  icon: const Icon(Icons.settings_rounded, size: 20)),
             ]),
             const SizedBox(height: 8),
           ],
@@ -3975,6 +3979,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               MaterialPageRoute(builder: (_) => const MyRequestsScreen()),
             );
           }),
+          if (kIsWeb)
+            _profileTile(Icons.qr_code_2_rounded, t.inviteFriends, () {
+              Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const InviteScreen()));
+            }),
           _profileTile(Icons.groups_rounded,
               AppLocalizations.of(context)!.communitiesTitle, () {
             Navigator.of(context).push(

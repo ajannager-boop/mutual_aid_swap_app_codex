@@ -1,3 +1,4 @@
+import 'package:mutual_aid_swap_app/core/listing_draft.dart';
 import 'package:mutual_aid_swap_app/ui/screens/arrival_screen.dart';
 import 'package:mutual_aid_swap_app/ui/screens/invite_screen.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/neighbourhood_feed.dart';
@@ -192,6 +193,41 @@ void main() {
       }
     });
   }
+  testWidgets(
+      'A newcomer draft never overwrites another topic or the general draft',
+      (tester) async {
+    DemoStore.instance.demoMode = true;
+    final prefs = await SharedPreferences.getInstance();
+    final general = const ListingDraft(
+            title: 'Moving house', category: 'transport', kind: 'offer')
+        .encode();
+    await prefs.setString(kListingDraftPrefsKey, general);
+    Future<void> open(String skill) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await show(tester, RequestFormDialog(initialSkill: skill, guided: true),
+          const Locale('en'), 390);
+    }
+
+    String title() =>
+        tester.widget<TextField>(find.byType(TextField).first).controller!.text;
+    await open('conversation_practice');
+    expect(title(), isEmpty);
+    await tester.enterText(find.byType(TextField).first, 'Coffee and Dutch');
+    await tester.pump(const Duration(seconds: 1));
+    await open('bike_repair');
+    expect(title(), isEmpty);
+    await open('conversation_practice');
+    expect(title(), 'Coffee and Dutch');
+    final t =
+        AppLocalizations.of(tester.element(find.byType(RequestFormDialog)))!;
+    await tester.tap(find.text(t.discardDraft));
+    await tester.pumpAndSettle();
+    expect(title(), isEmpty);
+    expect(find.text(t.practiceHint), findsOneWidget);
+    expect(prefs.getString(kListingDraftPrefsKey), general);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('Validate, preview and revise a listing without posting',
       (tester) async {
     await show(

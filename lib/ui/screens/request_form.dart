@@ -108,6 +108,10 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
   }
 
   bool get _isNew => widget.existing == null;
+  late final String _draftKey;
+  String get _initialSkill => kSkillCategory.containsKey(widget.initialSkill)
+      ? widget.initialSkill!
+      : '';
 
   /// People already selected into this listing: kind/capacity
   /// changes would strand them, so both lock until selection is
@@ -123,16 +127,19 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
   void initState() {
     super.initState();
     final e = widget.existing;
+    // Keep the original general draft accessible from the main create button.
+    final uid =
+        DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
+    _draftKey = _initialSkill.isEmpty
+        ? kListingDraftPrefsKey
+        : '${kListingDraftPrefsKey}_arrival_${uid}_$_initialSkill';
     _title = TextEditingController(text: e?.title ?? '');
     _desc = TextEditingController(text: e?.description ?? '');
     _reward = TextEditingController(text: e?.rewardNote ?? '');
     _category = e?.offerCategory ??
         kSkillCategory[widget.initialSkill] ??
         kCategories.first;
-    _subcategory = e?.subcategory ??
-        (kSkillCategory.containsKey(widget.initialSkill)
-            ? widget.initialSkill!
-            : '');
+    _subcategory = e?.subcategory ?? _initialSkill;
     _capacity = e?.capacity ?? 1;
     _groupActivity = e?.isGroup ?? false;
     _repeatWeekly = e?.repeatWeekly ?? false;
@@ -228,7 +235,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
 
   Future<void> _restoreDraft() async {
     _prefs = await SharedPreferences.getInstance();
-    final draft = ListingDraft.decode(_prefs!.getString(kListingDraftPrefsKey));
+    final draft = ListingDraft.decode(_prefs!.getString(_draftKey));
     _draftChecked = true;
     if (draft == null || !mounted) return;
     if (_title.text.isNotEmpty ||
@@ -295,16 +302,16 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     final draft = _currentDraft();
     _prefs ??= await SharedPreferences.getInstance();
     if (draft.isEmpty) {
-      await _prefs!.remove(kListingDraftPrefsKey);
+      await _prefs!.remove(_draftKey);
     } else {
-      await _prefs!.setString(kListingDraftPrefsKey, draft.encode());
+      await _prefs!.setString(_draftKey, draft.encode());
     }
   }
 
   Future<void> _clearDraft() async {
     _draftTimer?.cancel();
     _prefs ??= await SharedPreferences.getInstance();
-    await _prefs!.remove(kListingDraftPrefsKey);
+    await _prefs!.remove(_draftKey);
   }
 
   Future<void> _discardDraft() async {
@@ -317,8 +324,8 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
       _desc.clear();
       _reward.clear();
       _kind = widget.startWithOffer ? 'offer' : 'request';
-      _category = kCategories.first;
-      _subcategory = '';
+      _category = kSkillCategory[_initialSkill] ?? kCategories.first;
+      _subcategory = _initialSkill;
       _capacity = 1;
       _groupActivity = false;
       _repeatWeekly = false;
@@ -936,9 +943,14 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                         decoration: InputDecoration(
                           labelText: AppLocalizations.of(context)!
                               .requestDescriptionLabel,
-                          helperText:
-                              AppLocalizations.of(context)!.eventDateInTextHint,
-                          helperMaxLines: 2,
+                          helperText: switch (_subcategory) {
+                            'conversation_practice' => t.practiceHint,
+                            'furniture_assembly' => t.assemblyHint,
+                            'bike_repair' => t.bikeHint,
+                            'walking_buddy' => t.walkHint,
+                            _ => t.eventDateInTextHint,
+                          },
+                          helperMaxLines: 3,
                           prefixIcon: Icon(Icons.notes_rounded,
                               color: AppColors.mutedOf(context)),
                           errorText: _showDescError

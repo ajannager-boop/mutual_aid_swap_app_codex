@@ -1,4 +1,8 @@
 {
+  "practiceHint": "Hangi dilde, hangi seviyede ve ne sıklıkta pratik yapmak istiyorsun?",
+  "assemblyHint": "Eşyanın adını, gereken aletleri ve uygun olduğun zamanı yaz.",
+  "bikeHint": "Bisikletin hangi parçası için yardım gerekiyor? Alet veya yedek parça var mı?",
+  "walkHint": "Yürüyüşün temposunu, süresini ve buluşmak istediğin günü yaz.",
   "arrivalWelcome": "Şehre yeni mi taşındın?",
   "arrivalWeek": "İlk haftan için öneriler",
   "arrivalLanguage": "Dil pratiği",

@@ -1,4 +1,8 @@
 {
+  "practiceHint": "Welche Sprache, welches Niveau und wie oft möchtest du üben?",
+  "assemblyHint": "Nenne das Möbelstück, die nötigen Werkzeuge und wann du Zeit hast.",
+  "bikeHint": "Welches Teil braucht eine Reparatur? Gibt es Werkzeug oder Ersatzteile?",
+  "walkHint": "Nenne Tempo, Dauer und Wochentag für den Spaziergang.",
   "arrivalWelcome": "Neu in der Stadt?",
   "arrivalWeek": "Deine erste Woche",
   "arrivalLanguage": "Sprachen üben",

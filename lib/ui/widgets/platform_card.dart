@@ -92,7 +92,7 @@ class PlatformCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      l10n.inviteFriends,
+                      showInviteButton ? l10n.inviteFriends : l10n.installApp,
                       style: TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w800,

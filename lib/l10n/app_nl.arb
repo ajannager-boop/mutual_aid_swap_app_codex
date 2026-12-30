@@ -1,4 +1,8 @@
 {
+  "practiceHint": "Welke taal, welk niveau en hoe vaak wil je oefenen?",
+  "assemblyHint": "Noem het meubel, het benodigde gereedschap en wanneer je kunt.",
+  "bikeHint": "Welk onderdeel heeft onderhoud nodig? Zijn er gereedschap of onderdelen?",
+  "walkHint": "Vermeld het tempo, de duur en de dag van de wandeling.",
   "arrivalWelcome": "Net verhuisd?",
   "arrivalWeek": "Je eerste week",
   "arrivalLanguage": "Taal oefenen",

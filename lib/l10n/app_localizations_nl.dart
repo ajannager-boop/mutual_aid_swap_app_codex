@@ -9,6 +9,22 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get practiceHint =>
+      'Welke taal, welk niveau en hoe vaak wil je oefenen?';
+
+  @override
+  String get assemblyHint =>
+      'Noem het meubel, het benodigde gereedschap en wanneer je kunt.';
+
+  @override
+  String get bikeHint =>
+      'Welk onderdeel heeft onderhoud nodig? Zijn er gereedschap of onderdelen?';
+
+  @override
+  String get walkHint =>
+      'Vermeld het tempo, de duur en de dag van de wandeling.';
+
+  @override
   String get arrivalWelcome => 'Net verhuisd?';
 
   @override

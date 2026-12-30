@@ -99,6 +99,30 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @practiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Which language, what level and how often would you like to practise?'**
+  String get practiceHint;
+
+  /// No description provided for @assemblyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mention the furniture, tools needed and when you’re available.'**
+  String get assemblyHint;
+
+  /// No description provided for @bikeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Which part needs work? Are tools or spare parts available?'**
+  String get bikeHint;
+
+  /// No description provided for @walkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Include your preferred pace, duration and day for the walk.'**
+  String get walkHint;
+
   /// No description provided for @arrivalWelcome.
   ///
   /// In en, this message translates to:

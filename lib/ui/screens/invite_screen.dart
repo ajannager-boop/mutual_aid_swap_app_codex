@@ -98,10 +98,10 @@ class InviteScreen extends StatelessWidget {
                     onPressed: () => _copy(
                       context,
                       inviteShareText(l10n.inviteMessage),
-                      l10n.inviteLinkCopied,
+                      l10n.messageCopied,
                     ),
-                    icon: const Icon(Icons.share_rounded, size: 18),
-                    label: Text(l10n.inviteFriends),
+                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    label: Text(l10n.copyInviteText),
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xff105b49),
                       foregroundColor: Colors.white,

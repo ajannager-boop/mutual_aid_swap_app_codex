@@ -9,6 +9,22 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get practiceHint =>
+      'Hangi dilde, hangi seviyede ve ne sıklıkta pratik yapmak istiyorsun?';
+
+  @override
+  String get assemblyHint =>
+      'Eşyanın adını, gereken aletleri ve uygun olduğun zamanı yaz.';
+
+  @override
+  String get bikeHint =>
+      'Bisikletin hangi parçası için yardım gerekiyor? Alet veya yedek parça var mı?';
+
+  @override
+  String get walkHint =>
+      'Yürüyüşün temposunu, süresini ve buluşmak istediğin günü yaz.';
+
+  @override
   String get arrivalWelcome => 'Şehre yeni mi taşındın?';
 
   @override
