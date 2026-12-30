@@ -99,6 +99,12 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @feedTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'Top categories'**
+  String get feedTopics;
+
   /// No description provided for @neighbourTitle.
   ///
   /// In en, this message translates to:

@@ -9,6 +9,9 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get feedTopics => 'Populaire categorieën';
+
+  @override
   String get neighbourTitle => 'Leer je buren kennen';
 
   @override

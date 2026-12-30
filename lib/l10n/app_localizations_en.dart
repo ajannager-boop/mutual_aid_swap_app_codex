@@ -9,6 +9,9 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get feedTopics => 'Top categories';
+
+  @override
   String get neighbourTitle => 'Meet your neighbours';
 
   @override

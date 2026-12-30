@@ -9,6 +9,9 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get feedTopics => 'Öne çıkan konular';
+
+  @override
   String get neighbourTitle => 'Mahallene katıl';
 
   @override

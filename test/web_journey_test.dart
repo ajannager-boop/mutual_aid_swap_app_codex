@@ -1,3 +1,6 @@
+import 'package:mutual_aid_swap_app/ui/widgets/neighbourhood_feed.dart';
+import 'package:mutual_aid_swap_app/ui/widgets/elver_feed.dart';
+import 'package:mutual_aid_swap_app/ui/widgets/category_style.dart';
 import 'package:mutual_aid_swap_app/ui/screens/communities_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,6 +54,58 @@ void main() {
   });
 
   for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('Desktop menu and neighbourhood shortcuts $locale',
+        (tester) async {
+      var selected = -1;
+      var picked = '';
+      var opened = false;
+      final group =
+          DemoStore.instance.communityById('demo-community-newcomers')!;
+      await show(
+          tester,
+          Scaffold(
+              body: Column(children: [
+            DesktopMenu(
+                topBar: ElverTopBar(
+                    city: 'Eindhoven',
+                    unread: 2,
+                    location: () {},
+                    notifications: () {},
+                    onDemo: () {}),
+                tab: 0,
+                unread: 2,
+                select: (i) => selected = i,
+                create: () {}),
+            Expanded(
+                child: SizedBox(
+                    width: 320,
+                    child: NeighbourhoodPanel(
+                      counts: const {
+                        'food': 4,
+                        'tech': 2,
+                        'official': 1,
+                        'education': 3
+                      },
+                      category: 'all',
+                      onCategory: (v) => picked = v,
+                      favorites: false,
+                      onFavorites: () {},
+                      onSaved: () {},
+                      onCommunities: () {},
+                      spotlight:
+                          GroupSpotlight(group, open: () => opened = true),
+                    ))),
+          ])),
+          locale,
+          1100);
+      final context = tester.element(find.byType(DesktopMenu));
+      await tester.tap(find.text(AppLocalizations.of(context)!.navConnections));
+      expect(selected, 2);
+      await tester.tap(find.text(localizedCategory(context, 'food')));
+      expect(picked, 'food');
+      await tester.tap(find.text(group.name));
+      expect(opened, isTrue);
+    });
     testWidgets('Find an open newcomer group on a narrow screen $locale',
         (tester) async {
       DemoStore.instance.demoMode = true;
