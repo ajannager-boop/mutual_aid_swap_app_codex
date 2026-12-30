@@ -9,6 +9,29 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get neighbourTitle => 'Meet your neighbours';
+
+  @override
+  String get neighbourHint =>
+      'Search by area or interest. Check what a group does and how to join before you decide.';
+
+  @override
+  String get joinedGroups => 'My groups';
+
+  @override
+  String get exploreGroups => 'Explore';
+
+  @override
+  String get inboxDone => 'You’re all caught up';
+
+  @override
+  String get trustHeading => 'Community reviews';
+
+  @override
+  String get trustExplanation =>
+      'Stars reflect ratings after completed help. Leaving a rating is optional.';
+
+  @override
   String get listingStepDetails => 'Listing details';
 
   @override

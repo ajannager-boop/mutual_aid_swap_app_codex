@@ -1,3 +1,6 @@
+import '../widgets/section_page.dart';
+import '../widgets/elver_feed.dart';
+import '../widgets/category_art.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,13 +34,21 @@ class CommunitiesScreen extends ConsumerStatefulWidget {
 
 class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
   String _query = '';
+  int _filter = 0;
+  final _search = TextEditingController();
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final uid = communityUid();
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.communitiesTitle)),
+      backgroundColor: feedSurface(context),
+      appBar: sectionBar(context, l10n.communitiesTitle),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showCommunityForm(context, ref),
         backgroundColor: AppColors.primary,
@@ -45,138 +56,94 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
         icon: const Icon(Icons.add_rounded),
         label: Text(l10n.createCommunity),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                gradient: AppColors.heroGradient,
-                borderRadius: BorderRadius.circular(AppRadius.xl),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.rocket_launch_rounded,
-                      color: Colors.white, size: 26),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(l10n.pilotTemplateTitle,
-                            style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white)),
-                        const SizedBox(height: 4),
-                        Text(l10n.pilotTemplateHint,
-                            style: const TextStyle(
-                                fontSize: 12.5,
-                                height: 1.4,
-                                color: Colors.white70)),
-                        const SizedBox(height: 10),
-                        FilledButton(
-                          onPressed: () => showCommunityForm(context, ref,
-                              pilotTemplate: true),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: AppColors.primaryDark,
-                          ),
-                          child: Text(l10n.createCommunity),
-                        ),
-                      ],
-                    ),
+      body: StreamBuilder<List<CommunityModel>>(
+        stream: ref.watch(communityRepositoryProvider).watchCommunities(),
+        builder: (context, snap) {
+          if (snap.hasError) return ErrorState(onRetry: () => setState(() {}));
+          if (!snap.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return StatefulBuilder(builder: (context, update) {
+            final groups = sortCommunitiesForDiscovery(
+                snap.data!
+                    .where((c) =>
+                        (_filter == 0 || c.isMember(uid) == (_filter == 1)) &&
+                        communityMatchesQuery(c, _query))
+                    .toList(),
+                uid);
+            return ListView(
+              padding: sectionInsets(context, bottom: 108),
+              children: [
+                SectionIntro(l10n.neighbourTitle, l10n.neighbourHint, 'social'),
+                const SizedBox(height: 14),
+                TextField(
+                  key: const ValueKey('community-search'),
+                  controller: _search,
+                  onChanged: (v) => update(() => _query = v),
+                  decoration: InputDecoration(
+                    hintText: l10n.communitySearchHint,
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.close),
+                            tooltip: MaterialLocalizations.of(context)
+                                .deleteButtonTooltip,
+                            onPressed: () {
+                              _search.clear();
+                              update(() => _query = '');
+                            }),
+                    filled: true,
+                    fillColor: AppColors.surfaceOf(context),
+                    enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(28),
+                        borderSide:
+                            BorderSide(color: AppColors.borderOf(context))),
                   ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-            child: TextField(
-              onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(
-                hintText: l10n.communitySearchHint,
-                prefixIcon: const Icon(Icons.search_rounded),
-                filled: true,
-                fillColor: AppColors.surfaceOf(context),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                  borderSide: BorderSide(color: AppColors.borderOf(context)),
                 ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                  borderSide: BorderSide(color: AppColors.borderOf(context)),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: StreamBuilder<List<CommunityModel>>(
-              stream: ref.watch(communityRepositoryProvider).watchCommunities(),
-              builder: (context, snap) {
-                if (snap.hasError) {
-                  return ErrorState(onRetry: () => setState(() {}));
-                }
-                if (!snap.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final all = sortCommunitiesForDiscovery(
-                  snap.data!
-                      .where((c) => communityMatchesQuery(c, _query))
-                      .toList(),
-                  uid,
-                );
-                if (all.isEmpty) {
-                  return Center(
-                    child: EmptyState(
+                const SizedBox(height: 6),
+                SectionFilters(
+                    [l10n.categoryAll, l10n.joinedGroups, l10n.exploreGroups],
+                    _filter,
+                    (i) => update(() => _filter = i)),
+                const SizedBox(height: 10),
+                if (groups.isEmpty)
+                  EmptyState(
                       icon: Icons.groups_outlined,
                       title: l10n.noCommunitiesFound,
-                      hint: l10n.noCommunitiesHint,
-                      actionLabel: l10n.createCommunity,
-                      actionIcon: Icons.add_rounded,
-                      onAction: () => showCommunityForm(context, ref),
-                    ),
-                  );
-                }
-                final mine = all.where((c) => c.isMember(uid)).toList();
-                final discover = all.where((c) => !c.isMember(uid)).toList();
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
-                  children: [
-                    if (mine.isNotEmpty) ...[
-                      _sectionTitle(context, l10n.myCommunities),
-                      for (final c in mine) _communityCard(context, c, uid),
-                    ],
-                    if (discover.isNotEmpty) ...[
-                      _sectionTitle(context, l10n.discoverCommunities),
-                      for (final c in discover) _communityCard(context, c, uid),
-                    ],
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
+                      hint: l10n.noCommunitiesHint),
+                for (final c in groups) _communityCard(context, c, uid),
+                if (_query.isEmpty)
+                  ListTile(
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                    leading: const Icon(Icons.add_home_work_outlined),
+                    title: Text(l10n.pilotTemplateTitle,
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text(l10n.pilotTemplateHint),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () =>
+                        showCommunityForm(context, ref, pilotTemplate: true),
+                  ),
+              ],
+            );
+          });
+        },
       ),
     );
   }
 
-  Widget _sectionTitle(BuildContext context, String title) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 14, bottom: 10),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w800,
-          color: AppColors.textOf(context),
-        ),
-      ),
-    );
-  }
+  Widget _meta(IconData icon, String label, Color color) =>
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 4),
+        Flexible(
+            child: Text(label,
+                style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: color))),
+      ]);
 
   Widget _communityCard(BuildContext context, CommunityModel c, String uid) {
     final l10n = AppLocalizations.of(context)!;
@@ -204,16 +171,13 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      gradient: AppColors.heroGradient,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(Icons.groups_rounded,
-                        color: Colors.white, size: 24),
-                  ),
+                  CategoryArt(
+                      c.id == 'demo-community-bikes'
+                          ? 'vehicle'
+                          : c.id == 'demo-community-strijp'
+                              ? 'home_repair'
+                              : 'social',
+                      size: 58),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -247,88 +211,38 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
                     ),
                   ),
                   if (joined)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 9, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(
-                            AppColors.isDark(context) ? 0.25 : 0.12),
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.check_rounded,
-                              size: 13, color: AppColors.primaryOf(context)),
-                          const SizedBox(width: 4),
-                          Text(
-                            l10n.communityJoined,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primaryOf(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    Tooltip(
+                        message: l10n.communityJoined,
+                        child: Icon(Icons.check_circle_rounded,
+                            color: AppColors.primaryOf(context))),
                 ],
               ),
               if (c.description.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Text(
                   c.description,
-                  maxLines: 2,
+                  maxLines: 5,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 13, height: 1.4, color: muted),
                 ),
               ],
               const SizedBox(height: 10),
-              Row(
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
                 children: [
-                  Icon(Icons.people_outline_rounded, size: 16, color: muted),
-                  const SizedBox(width: 5),
-                  Text(
-                    l10n.communityMembersCount(c.memberCount),
-                    style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: muted),
-                  ),
-                  if (c.isApproval) ...[
-                    const SizedBox(width: 12),
-                    Icon(Icons.how_to_reg_rounded, size: 16, color: muted),
-                    const SizedBox(width: 4),
-                    Text(l10n.approvalBadge,
-                        style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: muted)),
-                  ],
-                  if (joined) ...[
-                    const SizedBox(width: 10),
-                    CommunityUnreadBadge(communityId: c.id, uid: uid),
-                  ],
+                  _meta(Icons.people_outline_rounded,
+                      l10n.communityMembersCount(c.memberCount), muted),
+                  if (c.isApproval)
+                    _meta(Icons.how_to_reg_rounded, l10n.approvalBadge, muted),
+                  if (joined) CommunityUnreadBadge(communityId: c.id, uid: uid),
                   LiveName(
-                    uid: c.ownerId,
-                    fallback: c.ownerName,
-                    builder: (ownerName) => ownerName.isEmpty
-                        ? const SizedBox.shrink()
-                        : Row(mainAxisSize: MainAxisSize.min, children: [
-                            const SizedBox(width: 12),
-                            Icon(Icons.person_outline_rounded,
-                                size: 16, color: muted),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                ownerName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 12.5, color: muted),
-                              ),
-                            ),
-                          ]),
-                  ),
+                      uid: c.ownerId,
+                      fallback: c.ownerName,
+                      builder: (name) => name.isEmpty
+                          ? const SizedBox.shrink()
+                          : _meta(Icons.person_outline_rounded, name, muted)),
                 ],
               ),
             ],

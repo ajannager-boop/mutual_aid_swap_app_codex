@@ -1,3 +1,4 @@
+import 'package:mutual_aid_swap_app/ui/screens/communities_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +51,21 @@ void main() {
   });
 
   for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('Find an open newcomer group on a narrow screen $locale',
+        (tester) async {
+      DemoStore.instance.demoMode = true;
+      await show(tester, const CommunitiesScreen(), locale, 350);
+      final labels =
+          AppLocalizations.of(tester.element(find.byType(CommunitiesScreen)))!;
+      await tester.tap(find.text(labels.exploreGroups));
+      await tester.pumpAndSettle();
+      expect(find.text('Strijp Neighbours'), findsNothing);
+      await tester.enterText(
+          find.byKey(const ValueKey('community-search')), 'veldhoven');
+      await tester.pumpAndSettle();
+      expect(find.text('Eindhoven Newcomers'), findsOneWidget);
+      expect(find.text('Eindhoven Bike Helpers'), findsNothing);
+    });
     testWidgets('Narrow profile and edit action $locale', (tester) async {
       var edited = false;
       await show(

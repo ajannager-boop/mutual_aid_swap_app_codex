@@ -1,3 +1,5 @@
+import '../widgets/section_page.dart';
+import '../widgets/elver_feed.dart';
 import 'package:flutter/material.dart';
 import '../../core/demo_listing_copy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,11 +91,12 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
     final surface = AppColors.surfaceOf(context);
     final user = _user;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.viewProfile)),
+      backgroundColor: feedSurface(context),
+      appBar: sectionBar(context, l10n.viewProfile),
       body: _loading || user == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.all(20),
+              padding: sectionInsets(context),
               children: [
                 Row(
                   children: [
@@ -110,7 +113,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                       ),
                       child: Text(
                         user.name.isNotEmpty
-                            ? user.name.substring(0, 1).toUpperCase()
+                            ? user.name.characters.first.toUpperCase()
                             : '?',
                         style: const TextStyle(
                             color: Colors.white,
@@ -166,6 +169,8 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                       style: TextStyle(fontSize: 15, height: 1.5, color: text)),
                 ],
                 const SizedBox(height: 18),
+                SectionIntro(l10n.trustHeading, l10n.trustExplanation, "care"),
+                const SizedBox(height: 12),
                 StreamBuilder<List<RewardModel>>(
                   stream: _ratings,
                   builder: (context, snap) {
@@ -421,7 +426,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
             const SizedBox(height: 4),
             Text(value,
                 style: TextStyle(
-                    fontSize: 17, fontWeight: FontWeight.w800, color: text)),
+                    fontSize: 22, fontWeight: FontWeight.w800, color: text)),
             Text(label,
                 style: TextStyle(fontSize: 11, color: muted),
                 textAlign: TextAlign.center),

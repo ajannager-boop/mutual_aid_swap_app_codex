@@ -1,3 +1,5 @@
+import '../widgets/section_page.dart';
+import '../widgets/elver_feed.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/demo/demo_store.dart';
@@ -30,6 +32,7 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 }
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  bool _onlyUnread = false;
   late Stream<List<AppNotification>> _notifications;
 
   Stream<List<AppNotification>> _watch() =>
@@ -394,13 +397,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final muted = AppColors.mutedOf(context);
     final surface = AppColors.surfaceOf(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(AppLocalizations.of(context)!.notifications),
+      backgroundColor: feedSurface(context),
+      appBar: sectionBar(
+        context,
+        AppLocalizations.of(context)!.notifications,
         actions: [
-          TextButton(
+          IconButton(
+            tooltip: AppLocalizations.of(context)!.markAllRead,
+            icon: const Icon(Icons.done_all_rounded),
             onPressed: () =>
                 ref.read(notificationRepositoryProvider).markAllRead(_uid),
-            child: Text(AppLocalizations.of(context)!.markAllRead),
           ),
           IconButton(
             tooltip: AppLocalizations.of(context)!.clearReadNotifications,
@@ -439,11 +445,26 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               ),
             );
           }
+          final l10n = AppLocalizations.of(context)!;
+          final unread = list.where((n) => !n.read).toList();
+          final visible = _onlyUnread ? unread : list;
           return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: list.length,
+            padding: sectionInsets(context),
+            itemCount: visible.isEmpty ? 2 : visible.length + 1,
             itemBuilder: (ctx, i) {
-              final n = list[i];
+              if (i == 0) {
+                return Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: SectionFilters(
+                        [l10n.categoryAll, l10n.unreadCount(unread.length)],
+                        _onlyUnread ? 1 : 0,
+                        (index) => setState(() => _onlyUnread = index == 1)));
+              }
+              if (visible.isEmpty) {
+                return SectionIntro(
+                    l10n.inboxDone, l10n.noNotificationsHint, 'social');
+              }
+              final n = visible[i - 1];
               final rendered = _render(n);
               return Dismissible(
                 key: ValueKey('notif-${n.id}'),
@@ -464,7 +485,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Material(
-                    color: surface,
+                    color: n.read
+                        ? surface
+                        : Color.alphaBlend(feedOrange.withAlpha(25), surface),
                     borderRadius: BorderRadius.circular(AppRadius.lg),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -528,7 +551,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                           width: 8,
                                           height: 8,
                                           decoration: const BoxDecoration(
-                                            color: AppColors.badgeRed,
+                                            color: feedOrange,
                                             shape: BoxShape.circle,
                                           ),
                                         ),

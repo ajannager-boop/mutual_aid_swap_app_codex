@@ -1,4 +1,11 @@
 {
+  "neighbourTitle": "Mahallene katıl",
+  "neighbourHint": "Semtini ya da bir ilgi alanını ara. Gruba katılmadan önce açıklamasını ve katılım koşullarını incele.",
+  "joinedGroups": "Gruplarım",
+  "exploreGroups": "Keşfet",
+  "inboxDone": "Tüm bildirimleri okudun",
+  "trustHeading": "Değerlendirmeler",
+  "trustExplanation": "Yıldızlar, tamamlanan yardımlardan sonra verilen puanları gösterir. Puan vermek isteğe bağlıdır.",
   "@@locale": "tr",
   "listingStepDetails": "İlan bilgileri",
   "listingStepPlace": "Kategori ve konum",
@@ -181,7 +188,7 @@
   "statusRejected": "Reddedildi",
   "notifications": "Bildirimler",
   "noNotifications": "Henüz bildirim yok",
-  "noNotificationsHint": "İstek ve bağlantı hareketlerinde burada görünür.",
+  "noNotificationsHint": "İlanların ve bağlantılarınla ilgili yeni haberler burada görünür.",
   "timeNow": "şimdi",
   "minutesAgo": "{count} dk önce",
   "@minutesAgo": {

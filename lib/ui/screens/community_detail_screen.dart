@@ -1,3 +1,6 @@
+import '../widgets/section_page.dart';
+import '../widgets/elver_feed.dart';
+import '../widgets/category_art.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -189,8 +192,10 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
       builder: (context, snap) {
         final community = snap.data;
         return Scaffold(
-          appBar: AppBar(
-            title: Text(community?.name ?? l10n.communitiesTitle),
+          backgroundColor: feedSurface(context),
+          appBar: sectionBar(
+            context,
+            community?.name ?? l10n.communitiesTitle,
             actions: [
               if (community != null)
                 FutureBuilder<bool>(
@@ -278,12 +283,12 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     final member = c.isMember(_uid);
     final owner = c.isOwner(_uid);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+      padding: sectionInsets(context),
       children: [
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            gradient: AppColors.heroGradient,
+            color: const Color(0xff105b49),
             borderRadius: BorderRadius.circular(AppRadius.xl),
           ),
           child: Column(
@@ -291,16 +296,13 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.18),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Icon(Icons.groups_rounded,
-                        color: Colors.white, size: 28),
-                  ),
+                  CategoryArt(
+                      c.id == 'demo-community-bikes'
+                          ? 'vehicle'
+                          : c.id == 'demo-community-strijp'
+                              ? 'home_repair'
+                              : 'social',
+                      size: 64),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(

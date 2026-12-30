@@ -1,4 +1,11 @@
 {
+  "neighbourTitle": "Lerne deine Nachbarn kennen",
+  "neighbourHint": "Suche nach Viertel oder Interesse. Erfahre, was eine Gruppe macht und wie du beitreten kannst.",
+  "joinedGroups": "Meine Gruppen",
+  "exploreGroups": "Entdecken",
+  "inboxDone": "Alles gelesen",
+  "trustHeading": "Bewertungen",
+  "trustExplanation": "Die Sterne zeigen Bewertungen nach abgeschlossener Hilfe. Eine Bewertung ist freiwillig.",
   "@@locale": "de",
   "listingStepDetails": "Dein Beitrag",
   "listingStepPlace": "Kategorie und Ort",

@@ -9,6 +9,29 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get neighbourTitle => 'Leer je buren kennen';
+
+  @override
+  String get neighbourHint =>
+      'Zoek op buurt of interesse. Bekijk wat een groep doet en hoe je lid kunt worden.';
+
+  @override
+  String get joinedGroups => 'Mijn groepen';
+
+  @override
+  String get exploreGroups => 'Ontdek';
+
+  @override
+  String get inboxDone => 'Alles is gelezen';
+
+  @override
+  String get trustHeading => 'Beoordelingen';
+
+  @override
+  String get trustExplanation =>
+      'De sterren tonen de scores na afgeronde hulp. Een beoordeling geven is vrijwillig.';
+
+  @override
   String get listingStepDetails => 'Je bericht';
 
   @override

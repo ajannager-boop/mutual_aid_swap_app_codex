@@ -99,6 +99,48 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @neighbourTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Meet your neighbours'**
+  String get neighbourTitle;
+
+  /// No description provided for @neighbourHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by area or interest. Check what a group does and how to join before you decide.'**
+  String get neighbourHint;
+
+  /// No description provided for @joinedGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'My groups'**
+  String get joinedGroups;
+
+  /// No description provided for @exploreGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get exploreGroups;
+
+  /// No description provided for @inboxDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re all caught up'**
+  String get inboxDone;
+
+  /// No description provided for @trustHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Community reviews'**
+  String get trustHeading;
+
+  /// No description provided for @trustExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Stars reflect ratings after completed help. Leaving a rating is optional.'**
+  String get trustExplanation;
+
   /// No description provided for @listingStepDetails.
   ///
   /// In en, this message translates to:

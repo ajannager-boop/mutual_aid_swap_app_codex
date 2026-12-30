@@ -9,6 +9,29 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get neighbourTitle => 'Mahallene katıl';
+
+  @override
+  String get neighbourHint =>
+      'Semtini ya da bir ilgi alanını ara. Gruba katılmadan önce açıklamasını ve katılım koşullarını incele.';
+
+  @override
+  String get joinedGroups => 'Gruplarım';
+
+  @override
+  String get exploreGroups => 'Keşfet';
+
+  @override
+  String get inboxDone => 'Tüm bildirimleri okudun';
+
+  @override
+  String get trustHeading => 'Değerlendirmeler';
+
+  @override
+  String get trustExplanation =>
+      'Yıldızlar, tamamlanan yardımlardan sonra verilen puanları gösterir. Puan vermek isteğe bağlıdır.';
+
+  @override
   String get listingStepDetails => 'İlan bilgileri';
 
   @override
@@ -508,7 +531,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get noNotificationsHint =>
-      'İstek ve bağlantı hareketlerinde burada görünür.';
+      'İlanların ve bağlantılarınla ilgili yeni haberler burada görünür.';
 
   @override
   String get timeNow => 'şimdi';

@@ -1,3 +1,5 @@
+import '../widgets/section_page.dart';
+import '../widgets/elver_feed.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -30,6 +32,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  final _anchors = List.generate(4, (_) => GlobalKey());
   // Futures created once, not per build (loadBlocks previously
   // refetched the block list on every rebuild).
   late final Future<void> _blocksFuture;
@@ -200,12 +203,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final text = AppColors.textOf(context);
+    final l10n = AppLocalizations.of(context)!;
+    final labels = [
+      l10n.settingsAccount,
+      l10n.settingsPreferences,
+      l10n.settingsPrivacySafety,
+      l10n.settingsHelp
+    ];
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)!.settingsTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _section(context, AppLocalizations.of(context)!.settingsAccount),
+      backgroundColor: feedSurface(context),
+      appBar: sectionBar(context, l10n.settingsTitle),
+      body: SingleChildScrollView(
+        padding: sectionInsets(context),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Wrap(spacing: 8, children: [
+            for (var i = 0; i < labels.length; i++)
+              ActionChip(
+                  label: Text(labels[i]),
+                  onPressed: () {
+                    final target = _anchors[i].currentContext;
+                    if (target != null) {
+                      Scrollable.ensureVisible(target,
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeOut);
+                    }
+                  }),
+          ]),
+          _section(context, labels[0], _anchors[0]),
           _tile(
             context,
             Icons.person_rounded,
@@ -233,7 +258,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               '',
               () => _changePassword(context, ref),
             ),
-          _section(context, AppLocalizations.of(context)!.settingsPreferences),
+          _section(context, labels[1], _anchors[1]),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -411,8 +436,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               AppLocalizations.of(context)!.installAppSubtitle,
               () => showInstallSheet(context),
             ),
-          _section(
-              context, AppLocalizations.of(context)!.settingsPrivacySafety),
+          _section(context, labels[2], _anchors[2]),
           _tile(
             context,
             Icons.shield_outlined,
@@ -462,7 +486,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               AppLocalizations.of(context)!.privacyBody,
             );
           }),
-          _section(context, AppLocalizations.of(context)!.settingsHelp),
+          _section(context, labels[3], _anchors[3]),
           _tile(
               context,
               Icons.help_outline_rounded,
@@ -508,7 +532,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             () => _deleteAccount(context, ref),
             danger: true,
           ),
-        ],
+        ]),
       ),
     );
   }
@@ -599,16 +623,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         selected.isEmpty ? null : Locale(selected);
   }
 
-  Widget _section(BuildContext context, String title) {
+  Widget _section(BuildContext context, String title, Key key) {
     return Padding(
+      key: key,
       padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
       child: Text(
-        title.toUpperCase(),
+        title,
         style: TextStyle(
-          fontSize: 11.5,
+          fontSize: 19,
           fontWeight: FontWeight.w800,
-          letterSpacing: 1.1,
-          color: AppColors.mutedOf(context),
+          color: feedForeground(context),
         ),
       ),
     );
@@ -633,7 +657,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
       child: ListTile(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        leading: Icon(icon, color: danger ? dangerColor : AppColors.primary),
+        leading: CircleAvatar(
+            radius: 19,
+            backgroundColor:
+                danger ? const Color(0xffffe3df) : const Color(0xffe0f1e7),
+            child: Icon(icon, size: 20, color: danger ? dangerColor : feedInk)),
         title: Text(
           title,
           style: TextStyle(

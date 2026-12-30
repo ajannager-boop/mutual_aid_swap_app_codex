@@ -1,4 +1,11 @@
 {
+  "neighbourTitle": "Meet your neighbours",
+  "neighbourHint": "Search by area or interest. Check what a group does and how to join before you decide.",
+  "joinedGroups": "My groups",
+  "exploreGroups": "Explore",
+  "inboxDone": "You’re all caught up",
+  "trustHeading": "Community reviews",
+  "trustExplanation": "Stars reflect ratings after completed help. Leaving a rating is optional.",
   "@@locale": "en",
   "listingStepDetails": "Listing details",
   "listingStepPlace": "Category and location",

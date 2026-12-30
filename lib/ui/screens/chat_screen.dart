@@ -688,15 +688,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _complete() async {
-    final commentController = TextEditingController();
+    var comment = "";
+    var selected = 0;
     final stars = await showDialog<int>(
       context: context,
       builder: (ctx) {
         // No pre-selected stars: rating must be an explicit tap,
         // and completing without a rating is a first-class choice.
-        var selected = 0;
         return StatefulBuilder(
           builder: (ctx, setSt) => AlertDialog(
+            scrollable: true,
+            backgroundColor: feedSurface(ctx),
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Text(AppLocalizations.of(ctx)!.completeHelpTitle),
@@ -710,31 +714,35 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         fontSize: 12.5, color: AppColors.mutedOf(ctx))),
                 const SizedBox(height: 10),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: List.generate(5, (i) {
-                    return IconButton(
-                      tooltip: '${i + 1}/5',
-                      icon: Icon(
-                        i < selected
-                            ? Icons.star_rounded
-                            : Icons.star_outline_rounded,
-                        color: AppColors.amberOf(ctx),
-                        size: 30,
-                      ),
-                      onPressed: () => setSt(() => selected = i + 1),
-                    );
+                    return Expanded(
+                        child: Semantics(
+                            selected: selected == i + 1,
+                            child: IconButton(
+                              padding: EdgeInsets.zero,
+                              tooltip: '${i + 1}/5',
+                              icon: Icon(
+                                i < selected
+                                    ? Icons.star_rounded
+                                    : Icons.star_outline_rounded,
+                                color: AppColors.amberOf(ctx),
+                                size: 30,
+                              ),
+                              onPressed: () => setSt(() => selected = i + 1),
+                            )));
                   }),
                 ),
                 const SizedBox(height: 10),
-                TextField(
-                  controller: commentController,
-                  maxLength: 300,
-                  maxLines: 2,
-                  decoration: InputDecoration(
-                    hintText: AppLocalizations.of(ctx)!.ratingCommentHint,
-                    counterText: '',
+                if (selected > 0)
+                  TextField(
+                    onChanged: (v) => comment = v,
+                    maxLength: 300,
+                    maxLines: 2,
+                    decoration: InputDecoration(
+                      hintText: AppLocalizations.of(ctx)!.ratingCommentHint,
+                      counterText: '',
+                    ),
                   ),
-                ),
               ],
             ),
             actions: [
@@ -800,7 +808,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             fromUid: _uid,
             toUid: otherUid,
             stars: stars,
-            comment: commentController.text.trim(),
+            comment: comment.trim(),
           );
     }
     await ref.read(notificationRepositoryProvider).notify(

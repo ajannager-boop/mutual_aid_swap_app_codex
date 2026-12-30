@@ -1043,6 +1043,28 @@ class DemoStore {
       ));
       _persistCommunities();
     }
+    if (!communities.any((c) => c.id == 'demo-community-newcomers')) {
+      communities.add(CommunityModel(
+        id: 'demo-community-newcomers',
+        name: 'Eindhoven Newcomers',
+        areaLabel: 'Eindhoven & Veldhoven',
+        description:
+            'New in town? Find a walking buddy after work, practise Dutch over coffee or try a bike route to Veldhoven together. English welcome.',
+        ownerId: 'seed-demo-2',
+        ownerName: 'Emre K.',
+        moderatorIds: const [],
+        memberIds: const [
+          'seed-demo-2',
+          'seed-demo-4',
+          'seed-demo-7',
+          'seed-demo-8'
+        ],
+        createdAt: now.subtract(const Duration(days: 3)),
+        joinMode: 'open',
+        inviteCode: 'NEW-DEMO-26',
+      ));
+      _persistCommunities();
+    }
     // Persisted seed communities from before join modes/invite
     // codes: top up once (empty invite code marks pre-feature data).
     var toppedUp = false;

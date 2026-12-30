@@ -1,4 +1,11 @@
 {
+  "neighbourTitle": "Leer je buren kennen",
+  "neighbourHint": "Zoek op buurt of interesse. Bekijk wat een groep doet en hoe je lid kunt worden.",
+  "joinedGroups": "Mijn groepen",
+  "exploreGroups": "Ontdek",
+  "inboxDone": "Alles is gelezen",
+  "trustHeading": "Beoordelingen",
+  "trustExplanation": "De sterren tonen de scores na afgeronde hulp. Een beoordeling geven is vrijwillig.",
   "@@locale": "nl",
   "listingStepDetails": "Je bericht",
   "listingStepPlace": "Categorie en locatie",
