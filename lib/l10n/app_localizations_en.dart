@@ -9,6 +9,111 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get demoLadderTitle => 'Need a ladder this weekend';
+
+  @override
+  String get demoLadderBody =>
+      'Could I borrow a sturdy ladder for two hours to clean the gutters? I can cook you dinner in return.';
+
+  @override
+  String get demoWalkTitle => 'Sunday walk in Genneper Parken';
+
+  @override
+  String get demoWalkBody =>
+      'Join us at the main entrance for an easy 5 km walk and coffee afterwards. Dogs welcome!';
+
+  @override
+  String get demoCanalTitle => 'Canal cleanup';
+
+  @override
+  String get demoCanalBody =>
+      'We cleaned up the canal banks together. Thanks to everyone who joined!';
+
+  @override
+  String get demoShelfTitle => 'Help putting up shelves';
+
+  @override
+  String get demoShelfBody =>
+      'I need a hand mounting two shelves in the hallway. Please bring a drill.';
+
+  @override
+  String get demoServeTitle => 'Serving soup at the community centre';
+
+  @override
+  String get demoServeBody =>
+      'On Saturday we’re serving soup to neighbours. Can you help serve or wash up?';
+
+  @override
+  String get demoSofaTitle => 'Help carrying a sofa upstairs';
+
+  @override
+  String get demoSofaBody =>
+      'Can you help me carry a two-seater up to the second floor on Saturday morning? Coffee and lunch are on me.';
+
+  @override
+  String get demoBikeTitle => 'I can fix your bike';
+
+  @override
+  String get demoBikeBody =>
+      'I can fix a flat and adjust brakes or gears on weekends. Bring the parts and I’ll do the work for free.';
+
+  @override
+  String get demoMealTitle => 'Home-cooked meals on Fridays';
+
+  @override
+  String get demoMealBody =>
+      'I cook extra on Fridays. If you’d like a free portion of warm food, send me a message.';
+
+  @override
+  String get demoPracticeTitle => 'Let’s practise Dutch';
+
+  @override
+  String get demoPracticeBody =>
+      'I’m learning Dutch at A2 level. Could we chat for an hour a week? I can help you with German in return.';
+
+  @override
+  String get demoTutorTitle => 'Maths and Turkish tutoring';
+
+  @override
+  String get demoTutorBody =>
+      'I can help primary and lower secondary pupils with maths and Turkish on weekday evenings.';
+
+  @override
+  String get demoSoupTitle => 'Could you bring me some soup?';
+
+  @override
+  String get demoSoupBody =>
+      'I’m ill and can’t go out. Could someone make me some warm soup for dinner?';
+
+  @override
+  String get demoPaintTitle => 'I can help paint a room';
+
+  @override
+  String get demoPaintBody =>
+      'I’m free this weekend to help paint one room. Please provide the paint and supplies.';
+
+  @override
+  String get demoSofaReward => 'Lunch and homemade cake';
+
+  @override
+  String get demoBikeReward => 'A coffee is plenty';
+
+  @override
+  String get demoGroceryReward => 'Travel costs covered';
+
+  @override
+  String get demoPracticeReward => 'German lessons';
+
+  @override
+  String get demoSoupReward => 'Homemade cookies';
+
+  @override
+  String get demoPaintReward => 'Dinner together';
+
+  @override
+  String get demoLadderReward => 'Home-cooked meal';
+
+  @override
   String get feedSlogan => 'Lend a\nhand.';
 
   @override

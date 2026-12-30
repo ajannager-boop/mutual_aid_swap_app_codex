@@ -9,6 +9,111 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get demoLadderTitle => 'Dit weekend een ladder lenen';
+
+  @override
+  String get demoLadderBody =>
+      'Mag ik twee uur een stevige ladder lenen om de dakgoot schoon te maken? Ik kook graag voor je als dank.';
+
+  @override
+  String get demoWalkTitle => 'Zondag wandelen in Genneper Parken';
+
+  @override
+  String get demoWalkBody =>
+      'We starten bij de hoofdingang voor een rustige wandeling van 5 km. Daarna drinken we koffie. Honden mogen mee!';
+
+  @override
+  String get demoCanalTitle => 'Samen de kanaaloever opgeruimd';
+
+  @override
+  String get demoCanalBody =>
+      'We hebben samen de oevers schoongemaakt. Bedankt voor jullie hulp!';
+
+  @override
+  String get demoShelfTitle => 'Hulp bij het ophangen van planken';
+
+  @override
+  String get demoShelfBody =>
+      'Wie kan twee planken in de gang ophangen en een boormachine meenemen?';
+
+  @override
+  String get demoServeTitle => 'Soep uitdelen in het buurthuis';
+
+  @override
+  String get demoServeBody =>
+      'Zaterdag delen we soep uit aan buurtgenoten. Help je mee met uitdelen of afwassen?';
+
+  @override
+  String get demoSofaTitle => 'Hulp bij het tillen van een bank';
+
+  @override
+  String get demoSofaBody =>
+      'Help je zaterdagochtend een tweezitsbank naar de tweede verdieping te tillen? Ik zorg voor koffie en lunch.';
+
+  @override
+  String get demoBikeTitle => 'Ik kan je fiets repareren';
+
+  @override
+  String get demoBikeBody =>
+      'In het weekend plak ik banden en stel ik remmen en versnellingen af. Neem zelf de onderdelen mee, ik help gratis.';
+
+  @override
+  String get demoMealTitle => 'Vrijdag een warme maaltijd';
+
+  @override
+  String get demoMealBody =>
+      'Op vrijdag kook ik wat extra. Stuur me een bericht als je gratis een portie wilt.';
+
+  @override
+  String get demoPracticeTitle => 'Samen Nederlands oefenen';
+
+  @override
+  String get demoPracticeBody =>
+      'Ik leer Nederlands op A2-niveau. Zullen we elke week een uurtje praten? Ik kan je helpen met Duits.';
+
+  @override
+  String get demoTutorTitle => 'Bijles rekenen en Turks';
+
+  @override
+  String get demoTutorBody =>
+      'Op doordeweekse avonden help ik leerlingen van de basisschool en de onderbouw met rekenen en Turks.';
+
+  @override
+  String get demoSoupTitle => 'Wie kan wat soep brengen?';
+
+  @override
+  String get demoSoupBody =>
+      'Ik ben ziek en kan niet naar buiten. Kan iemand vanavond wat warme soep voor me maken?';
+
+  @override
+  String get demoPaintTitle => 'Ik help graag met schilderen';
+
+  @override
+  String get demoPaintBody =>
+      'Dit weekend kan ik helpen een kamer te schilderen. Zorg je zelf voor verf en materiaal?';
+
+  @override
+  String get demoSofaReward => 'Lunch en zelfgebakken taart';
+
+  @override
+  String get demoBikeReward => 'Een kop koffie is genoeg';
+
+  @override
+  String get demoGroceryReward => 'Reiskosten worden vergoed';
+
+  @override
+  String get demoPracticeReward => 'Duitse les';
+
+  @override
+  String get demoSoupReward => 'Zelfgebakken koekjes';
+
+  @override
+  String get demoPaintReward => 'Samen eten';
+
+  @override
+  String get demoLadderReward => 'Zelfgemaakte maaltijd';
+
+  @override
   String get feedSlogan => 'Steek een\nhandje toe.';
 
   @override

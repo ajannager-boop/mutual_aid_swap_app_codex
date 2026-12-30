@@ -1,6 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../core/demo_listing_copy.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../core/demo/demo_store.dart';
@@ -128,20 +130,31 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     final text = AppColors.textOf(context);
     final myUid =
         DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
-    final translateContent =
-        request.ownerId != myUid && DemoStore.instance.translateMessages;
+    final demo = request.sampleCopy(context);
+    final translateContent = demo == null &&
+        request.ownerId != myUid &&
+        DemoStore.instance.translateMessages;
+    final webPhoto = kIsWeb && (request.hasPhoto || isGrocerySample(request));
     final muted = AppColors.mutedOf(context);
     final surface = AppColors.surfaceOf(context);
 
     return Scaffold(
-      backgroundColor: AppColors.isDark(context)
-          ? AppColors.darkBackground
-          : AppColors.background,
+      backgroundColor: kIsWeb
+          ? feedSurface(context)
+          : AppColors.isDark(context)
+              ? AppColors.darkBackground
+              : AppColors.background,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            expandedHeight: 218,
+            expandedHeight: webPhoto ? kToolbarHeight : 218,
             pinned: true,
+            title: webPhoto
+                ? Text(request.isOffer ? l10n.badgeOffer : l10n.feedRequest,
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w700),
+                    overflow: TextOverflow.ellipsis)
+                : null,
             backgroundColor: AppColors.primaryDark,
             foregroundColor: Colors.white,
             actions: [
@@ -183,34 +196,28 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                 onBlocked: () => Navigator.of(context).pop(),
               ),
             ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: Container(
-                decoration: BoxDecoration(
-                  // Brand banner: deep pine standard, category is
-                  // only a subtle icon accent — never a light
-                  // category gradient washing the whole header.
-                  gradient: AppColors.heroGradient,
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    // Brand banner only: the listing photo lives in
-                    // the content as a proper image card — as a
-                    // narrow header it crops meaninglessly.
-                    const Positioned.fill(
-                      child: DecorativePattern(opacity: 0.14),
-                    ),
-                    Hero(
-                      tag: 'req-icon-${request.id}',
-                      child: isGrocerySample(request) && !request.hasPhoto
-                          ? ClipRRect(
-                              borderRadius: BorderRadius.circular(28),
-                              child: Image.asset(
-                                  'assets/illustrations/groceries.jpg',
-                                  width: 132,
-                                  height: 132,
-                                  fit: BoxFit.cover))
-                          : ListingPhoto(
+            flexibleSpace: webPhoto
+                ? null
+                : FlexibleSpaceBar(
+                    background: Container(
+                      decoration: BoxDecoration(
+                        // Brand banner: deep pine standard, category is
+                        // only a subtle icon accent — never a light
+                        // category gradient washing the whole header.
+                        gradient: AppColors.heroGradient,
+                      ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          // Brand banner only: the listing photo lives in
+                          // the content as a proper image card — as a
+                          // narrow header it crops meaninglessly.
+                          const Positioned.fill(
+                            child: DecorativePattern(opacity: 0.14),
+                          ),
+                          Hero(
+                            tag: 'req-icon-${request.id}',
+                            child: ListingPhoto(
                               request: request,
                               width: 132,
                               height: 132,
@@ -218,11 +225,11 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                               fallback:
                                   CategoryArt(request.offerCategory, size: 132),
                             ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-              ),
-            ),
+                  ),
           ),
           SliverToBoxAdapter(
             child: Padding(
@@ -233,6 +240,21 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (webPhoto) ...[
+                    if (request.hasPhoto)
+                      ListingPhotoGallery(request: request)
+                    else
+                      Hero(
+                          tag: 'req-icon-${request.id}',
+                          child: ClipRRect(
+                              borderRadius: BorderRadius.circular(20),
+                              child: AspectRatio(
+                                  aspectRatio: 2.15,
+                                  child: Image.asset(
+                                      'assets/illustrations/groceries.jpg',
+                                      fit: BoxFit.cover)))),
+                    const SizedBox(height: 18),
+                  ],
                   Row(
                     children: [
                       Flexible(
@@ -306,7 +328,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  if (translateContent && !isGrocerySample(request))
+                  if (translateContent)
                     TranslatableText(
                       original: request.title,
                       style: TextStyle(
@@ -318,9 +340,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     )
                   else
                     Text(
-                      isGrocerySample(request)
-                          ? AppLocalizations.of(context)!.demoGroceryTitle
-                          : request.title,
+                      demo?.title ?? request.title,
                       style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w800,
@@ -328,7 +348,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                           height: 1.25),
                     ),
                   const SizedBox(height: 12),
-                  if (translateContent && !isGrocerySample(request))
+                  if (translateContent)
                     TranslatableText(
                       original: request.description,
                       style:
@@ -337,13 +357,11 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     )
                   else
                     Text(
-                      isGrocerySample(request)
-                          ? AppLocalizations.of(context)!.demoGroceryBody
-                          : request.description,
+                      demo?.body ?? request.description,
                       style:
                           TextStyle(fontSize: 15, height: 1.55, color: muted),
                     ),
-                  if (request.hasPhoto) ...[
+                  if (!kIsWeb && request.hasPhoto) ...[
                     const SizedBox(height: 20),
                     ListingPhotoGallery(request: request),
                   ],
@@ -533,8 +551,12 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                               ],
                             )
                           else
-                            _infoRow(Icons.card_giftcard_rounded, l10n.inReturn,
-                                request.rewardNote, text, muted),
+                            _infoRow(
+                                Icons.card_giftcard_rounded,
+                                l10n.inReturn,
+                                demo?.reward ?? request.rewardNote,
+                                text,
+                                muted),
                         ],
                         Divider(height: 26, color: AppColors.borderOf(context)),
                         _infoRow(

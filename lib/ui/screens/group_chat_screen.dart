@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../core/demo_listing_copy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/demo/demo_store.dart';
@@ -822,7 +823,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
         ],
         title: Semantics(
           button: true,
-          label: req.title,
+          label: req.displayTitle(context),
           child: GestureDetector(
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
@@ -832,7 +833,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(req.title,
+                Text(req.displayTitle(context),
                     style: const TextStyle(
                         fontSize: 15, fontWeight: FontWeight.w700),
                     maxLines: 1,

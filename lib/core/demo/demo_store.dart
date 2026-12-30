@@ -446,6 +446,22 @@ class DemoStore {
     var migrated = false;
     for (var i = 0; i < requests.length; i++) {
       final seed = seedCategories[requests[i].id];
+      final r = requests[i];
+      final destination = switch ((r.id, r.ownerId, r.city)) {
+        ('demo-7', 'seed-demo-7', 'Istanbul') => eindhoven,
+        ('demo-8', 'seed-demo-8', 'Berlin') => placeById('nl-rotterdam'),
+        _ => null,
+      };
+      if (destination != null) {
+        requests[i] = r.copyWith(
+          locationLabel: destination.areaLabel,
+          city: destination.city,
+          countryCode: destination.countryCode,
+          latitude: destination.latitude,
+          longitude: destination.longitude,
+        );
+        migrated = true;
+      }
       if (seed != null && requests[i].offerCategory != seed.$1) {
         requests[i] =
             requests[i].copyWith(offerCategory: seed.$1, subcategory: seed.$2);
@@ -1836,8 +1852,7 @@ class DemoStore {
     final eindhoven = placeById('nl-eindhoven')!;
     final amsterdam = placeById('nl-amsterdam')!;
     final utrecht = placeById('nl-utrecht')!;
-    final istanbul = placeById('tr-istanbul')!;
-    final berlin = placeById('de-berlin')!;
+    final rotterdam = placeById('nl-rotterdam')!;
 
     requests.addAll([
       listing(
@@ -1934,7 +1949,7 @@ class DemoStore {
         category: 'food',
         subcategory: 'home_cooking',
         kind: 'request',
-        place: istanbul,
+        place: eindhoven,
         reward: 'Karşılığında ev yapımı kurabiye',
         hoursAgo: 30,
         validDays: 3,
@@ -1948,7 +1963,7 @@ class DemoStore {
         category: 'home_repair',
         subcategory: 'painting',
         kind: 'offer',
-        place: berlin,
+        place: rotterdam,
         reward: 'Ein gemeinsames Abendessen',
         hoursAgo: 40,
         validDays: 10,

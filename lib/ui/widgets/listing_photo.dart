@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../../core/demo_listing_copy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/request_model.dart';
@@ -71,7 +72,7 @@ class _ListingPhotoState extends ConsumerState<ListingPhoto> {
             height: height,
             cacheWidth: cacheWidth,
             fit: widget.fit,
-            semanticLabel: request.title,
+            semanticLabel: request.displayTitle(context),
             errorBuilder: (_, __, ___) => fallback,
           ),
         );
@@ -108,7 +109,7 @@ class _ListingPhotoGalleryState extends ConsumerState<ListingPhotoGallery> {
     Navigator.of(context).push(MaterialPageRoute(
       fullscreenDialog: true,
       builder: (ctx) => _FullscreenGallery(
-        title: widget.request.title,
+        title: widget.request.displayTitle(context),
         photos: photos,
         initialPage: _page,
       ),
@@ -135,7 +136,11 @@ class _ListingPhotoGalleryState extends ConsumerState<ListingPhotoGallery> {
               ClipRRect(
                 borderRadius: BorderRadius.circular(18),
                 child: SizedBox(
-                  height: 260,
+                  height: request.id == 'demo-1' &&
+                          request.sampleCopy(context) != null
+                      ? (MediaQuery.sizeOf(context).width - 40).clamp(0, 760) /
+                          2.5
+                      : 260,
                   child: PageView.builder(
                     controller: _controller,
                     itemCount: photos.length,
@@ -146,7 +151,7 @@ class _ListingPhotoGalleryState extends ConsumerState<ListingPhotoGallery> {
                         photos[i],
                         fit: BoxFit.contain,
                         width: double.infinity,
-                        semanticLabel: request.title,
+                        semanticLabel: request.displayTitle(context),
                         errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                       ),
                     ),

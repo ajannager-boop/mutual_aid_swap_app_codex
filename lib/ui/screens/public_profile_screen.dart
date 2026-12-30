@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/demo_listing_copy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -301,7 +302,7 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
                             child: ListTile(
                               leading: Icon(categoryStyle(r.offerCategory).icon,
                                   color: categoryStyle(r.offerCategory).color),
-                              title: Text(r.title,
+                              title: Text(r.displayTitle(context),
                                   maxLines: 1, overflow: TextOverflow.ellipsis),
                               subtitle: Text(r.subcategory.isEmpty
                                   ? localizedCategory(context, r.offerCategory)

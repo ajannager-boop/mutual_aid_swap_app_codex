@@ -23,8 +23,10 @@ class ElverTopBar extends StatelessWidget {
   final String city;
   final int unread;
   final VoidCallback location, notifications;
+  final VoidCallback? onDemo;
   const ElverTopBar(
       {super.key,
+      this.onDemo,
       required this.city,
       required this.unread,
       required this.location,
@@ -34,16 +36,21 @@ class ElverTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final ink = feedForeground(context);
+    final compact = onDemo != null && MediaQuery.sizeOf(context).width < 380;
     return Row(children: [
-      CustomPaint(size: const Size(40, 34), painter: _Hands(ink)),
+      if (!compact) CustomPaint(size: const Size(40, 34), painter: _Hands(ink)),
       const SizedBox(width: 5),
-      Text('Elver',
-          style: TextStyle(
-              fontSize: 29,
-              height: 1,
-              letterSpacing: -1.55,
-              fontWeight: FontWeight.w900,
-              color: ink)),
+      ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 68),
+          child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('Elver',
+                  style: TextStyle(
+                      fontSize: 29,
+                      height: 1,
+                      letterSpacing: -1.55,
+                      fontWeight: FontWeight.w900,
+                      color: ink)))),
       const SizedBox(width: 9),
       SizedBox(
           height: 24,
@@ -57,9 +64,11 @@ class ElverTopBar extends StatelessWidget {
                     foregroundColor: ink,
                     padding: const EdgeInsets.symmetric(horizontal: 8)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.location_on_rounded,
-                      color: feedOrange, size: 20),
-                  const SizedBox(width: 4),
+                  if (!compact) ...[
+                    const Icon(Icons.location_on_rounded,
+                        color: feedOrange, size: 20),
+                    const SizedBox(width: 4),
+                  ],
                   Flexible(
                       child: Text(city.isEmpty ? t.setMyCity : city,
                           maxLines: 1,
@@ -69,6 +78,30 @@ class ElverTopBar extends StatelessWidget {
                   const Icon(Icons.expand_more_rounded, size: 20),
                 ]),
               ))),
+      if (onDemo != null)
+        Tooltip(
+          message: '${t.demoMode} · ${t.navProfile}',
+          child: InkWell(
+            onTap: onDemo,
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                    color: const Color(0xffffe6c8),
+                    borderRadius: BorderRadius.circular(16)),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  child: Text('Demo',
+                      style: TextStyle(
+                          color: Color(0xff82380a),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13)),
+                ),
+              ),
+            ),
+          ),
+        ),
       IconButton(
           tooltip: t.notifications,
           onPressed: notifications,

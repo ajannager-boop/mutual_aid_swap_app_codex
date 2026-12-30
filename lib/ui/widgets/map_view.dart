@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/demo_listing_copy.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/geo.dart';
@@ -129,7 +130,7 @@ class _ListingMapState extends State<ListingMap> {
                     final style = categoryStyle(r.offerCategory);
                     return ListTile(
                       leading: Icon(style.icon, color: style.color),
-                      title: Text(r.title,
+                      title: Text(r.displayTitle(context),
                           maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text([
                         localizedCategory(ctx, r.offerCategory),
@@ -735,7 +736,8 @@ class _SelectedCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (DemoStore.instance.translateMessages)
+                    if (request.sampleCopy(context) == null &&
+                        DemoStore.instance.translateMessages)
                       TranslatableText(
                         original: request.title,
                         maxLines: 1,
@@ -749,7 +751,7 @@ class _SelectedCard extends StatelessWidget {
                       )
                     else
                       Text(
-                        request.title,
+                        request.displayTitle(context),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

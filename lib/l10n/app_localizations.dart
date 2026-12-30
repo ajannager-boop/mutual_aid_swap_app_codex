@@ -99,6 +99,192 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @demoLadderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Need a ladder this weekend'**
+  String get demoLadderTitle;
+
+  /// No description provided for @demoLadderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Could I borrow a sturdy ladder for two hours to clean the gutters? I can cook you dinner in return.'**
+  String get demoLadderBody;
+
+  /// No description provided for @demoWalkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunday walk in Genneper Parken'**
+  String get demoWalkTitle;
+
+  /// No description provided for @demoWalkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Join us at the main entrance for an easy 5 km walk and coffee afterwards. Dogs welcome!'**
+  String get demoWalkBody;
+
+  /// No description provided for @demoCanalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Canal cleanup'**
+  String get demoCanalTitle;
+
+  /// No description provided for @demoCanalBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We cleaned up the canal banks together. Thanks to everyone who joined!'**
+  String get demoCanalBody;
+
+  /// No description provided for @demoShelfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help putting up shelves'**
+  String get demoShelfTitle;
+
+  /// No description provided for @demoShelfBody.
+  ///
+  /// In en, this message translates to:
+  /// **'I need a hand mounting two shelves in the hallway. Please bring a drill.'**
+  String get demoShelfBody;
+
+  /// No description provided for @demoServeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Serving soup at the community centre'**
+  String get demoServeTitle;
+
+  /// No description provided for @demoServeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'On Saturday we’re serving soup to neighbours. Can you help serve or wash up?'**
+  String get demoServeBody;
+
+  /// No description provided for @demoSofaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help carrying a sofa upstairs'**
+  String get demoSofaTitle;
+
+  /// No description provided for @demoSofaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Can you help me carry a two-seater up to the second floor on Saturday morning? Coffee and lunch are on me.'**
+  String get demoSofaBody;
+
+  /// No description provided for @demoBikeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'I can fix your bike'**
+  String get demoBikeTitle;
+
+  /// No description provided for @demoBikeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'I can fix a flat and adjust brakes or gears on weekends. Bring the parts and I’ll do the work for free.'**
+  String get demoBikeBody;
+
+  /// No description provided for @demoMealTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Home-cooked meals on Fridays'**
+  String get demoMealTitle;
+
+  /// No description provided for @demoMealBody.
+  ///
+  /// In en, this message translates to:
+  /// **'I cook extra on Fridays. If you’d like a free portion of warm food, send me a message.'**
+  String get demoMealBody;
+
+  /// No description provided for @demoPracticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let’s practise Dutch'**
+  String get demoPracticeTitle;
+
+  /// No description provided for @demoPracticeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m learning Dutch at A2 level. Could we chat for an hour a week? I can help you with German in return.'**
+  String get demoPracticeBody;
+
+  /// No description provided for @demoTutorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Maths and Turkish tutoring'**
+  String get demoTutorTitle;
+
+  /// No description provided for @demoTutorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'I can help primary and lower secondary pupils with maths and Turkish on weekday evenings.'**
+  String get demoTutorBody;
+
+  /// No description provided for @demoSoupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could you bring me some soup?'**
+  String get demoSoupTitle;
+
+  /// No description provided for @demoSoupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m ill and can’t go out. Could someone make me some warm soup for dinner?'**
+  String get demoSoupBody;
+
+  /// No description provided for @demoPaintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'I can help paint a room'**
+  String get demoPaintTitle;
+
+  /// No description provided for @demoPaintBody.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m free this weekend to help paint one room. Please provide the paint and supplies.'**
+  String get demoPaintBody;
+
+  /// No description provided for @demoSofaReward.
+  ///
+  /// In en, this message translates to:
+  /// **'Lunch and homemade cake'**
+  String get demoSofaReward;
+
+  /// No description provided for @demoBikeReward.
+  ///
+  /// In en, this message translates to:
+  /// **'A coffee is plenty'**
+  String get demoBikeReward;
+
+  /// No description provided for @demoGroceryReward.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel costs covered'**
+  String get demoGroceryReward;
+
+  /// No description provided for @demoPracticeReward.
+  ///
+  /// In en, this message translates to:
+  /// **'German lessons'**
+  String get demoPracticeReward;
+
+  /// No description provided for @demoSoupReward.
+  ///
+  /// In en, this message translates to:
+  /// **'Homemade cookies'**
+  String get demoSoupReward;
+
+  /// No description provided for @demoPaintReward.
+  ///
+  /// In en, this message translates to:
+  /// **'Dinner together'**
+  String get demoPaintReward;
+
+  /// No description provided for @demoLadderReward.
+  ///
+  /// In en, this message translates to:
+  /// **'Home-cooked meal'**
+  String get demoLadderReward;
+
   /// No description provided for @feedSlogan.
   ///
   /// In en, this message translates to:

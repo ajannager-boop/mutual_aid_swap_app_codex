@@ -38,6 +38,7 @@ flutter:
     - assets/illustrations/categories.png
     - assets/illustrations/street.jpg
     - assets/illustrations/groceries.jpg
+    - assets/illustrations/sofa.jpg
 
 
 dev_dependencies:

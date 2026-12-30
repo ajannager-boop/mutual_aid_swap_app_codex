@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../../core/demo_listing_copy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/status.dart';
@@ -95,7 +96,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(AppLocalizations.of(ctx)!.deleteRequestTitle),
-        content: Text(AppLocalizations.of(ctx)!.deleteRequestBody(r.title)),
+        content: Text(AppLocalizations.of(ctx)!
+            .deleteRequestBody(r.displayTitle(context))),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -589,7 +591,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    r.title,
+                                    r.displayTitle(context),
                                     style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w700,
@@ -617,7 +619,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              r.description,
+                              r.sampleCopy(context)?.body ?? r.description,
                               style: TextStyle(fontSize: 13, color: muted),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,

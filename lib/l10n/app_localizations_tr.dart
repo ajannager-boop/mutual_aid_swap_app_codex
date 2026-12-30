@@ -9,6 +9,111 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get demoLadderTitle => 'Hafta sonu için merdiven arıyorum';
+
+  @override
+  String get demoLadderBody =>
+      'Olukları temizlemek için iki saatliğine sağlam bir merdiven ödünç alabilir miyim? Karşılığında akşam yemeği yapabilirim.';
+
+  @override
+  String get demoWalkTitle => 'Genneper Parken’da pazar yürüyüşü';
+
+  @override
+  String get demoWalkBody =>
+      'Ana girişte buluşup rahat bir tempoda 5 km yürüyeceğiz. Ardından kahve içeceğiz. Köpeğini de getirebilirsin.';
+
+  @override
+  String get demoCanalTitle => 'Kanal kenarını birlikte temizledik';
+
+  @override
+  String get demoCanalBody =>
+      'Kanal kıyısındaki çöpleri topladık. Katılan herkese teşekkürler!';
+
+  @override
+  String get demoShelfTitle => 'Raf montajına yardım';
+
+  @override
+  String get demoShelfBody =>
+      'Koridora iki raf takmak için yardıma ihtiyacım var. Matkap getirebilir misin?';
+
+  @override
+  String get demoServeTitle => 'Mahalle merkezinde çorba dağıtımı';
+
+  @override
+  String get demoServeBody =>
+      'Cumartesi komşularımıza çorba ikram edeceğiz. Servise veya bulaşıklara yardımcı olabilir misin?';
+
+  @override
+  String get demoSofaTitle => 'Koltuk taşımaya yardım';
+
+  @override
+  String get demoSofaBody =>
+      'Cumartesi sabahı ikili koltuğu ikinci kata çıkarmama yardım eder misin? Kahve ve öğle yemeği benden.';
+
+  @override
+  String get demoBikeTitle => 'Bisiklet tamiri yapabilirim';
+
+  @override
+  String get demoBikeBody =>
+      'Hafta sonları patlak lastik tamiri, fren ve vites ayarı yapabilirim. Parçayı sen getir, işçilik benden.';
+
+  @override
+  String get demoMealTitle => 'Cuma günleri ev yemeği paylaşıyorum';
+
+  @override
+  String get demoMealBody =>
+      'Her cuma fazladan yemek pişiriyorum. Ücretsiz bir porsiyon sıcak yemek istersen bana yaz.';
+
+  @override
+  String get demoPracticeTitle => 'Hollandaca konuşma pratiği';
+
+  @override
+  String get demoPracticeBody =>
+      'A2 seviyesinde Hollandaca öğreniyorum. Haftada bir saat sohbet edebilir miyiz? Karşılığında Almanca öğretebilirim.';
+
+  @override
+  String get demoTutorTitle => 'Matematik ve Türkçe dersleri';
+
+  @override
+  String get demoTutorBody =>
+      'İlkokul ve ortaokul öğrencilerine hafta içi akşamları matematik ve Türkçe derslerinde yardımcı olabilirim.';
+
+  @override
+  String get demoSoupTitle => 'Bir kase sıcak çorbaya ihtiyacım var';
+
+  @override
+  String get demoSoupBody =>
+      'Hastayım ve dışarı çıkamıyorum. Akşam için sıcak çorba yapabilecek bir komşum var mı?';
+
+  @override
+  String get demoPaintTitle => 'Oda boyamaya yardım edebilirim';
+
+  @override
+  String get demoPaintBody =>
+      'Bu hafta sonu bir odayı boyamaya yardım edebilirim. Boya ve malzemeleri sen hazırlayabilir misin?';
+
+  @override
+  String get demoSofaReward => 'Öğle yemeği ve ev yapımı kek';
+
+  @override
+  String get demoBikeReward => 'Bir kahve yeterli';
+
+  @override
+  String get demoGroceryReward => 'Yol masrafları karşılanır';
+
+  @override
+  String get demoPracticeReward => 'Almanca dersi';
+
+  @override
+  String get demoSoupReward => 'Ev yapımı kurabiye';
+
+  @override
+  String get demoPaintReward => 'Birlikte akşam yemeği';
+
+  @override
+  String get demoLadderReward => 'Ev yemeği';
+
+  @override
   String get feedSlogan => 'Bir el de\nsen ver.';
 
   @override

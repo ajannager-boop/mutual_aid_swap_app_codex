@@ -17,11 +17,14 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Scaffold(
               body: Column(children: [
-                ElverTopBar(
-                    city: 'Eindhoven',
-                    unread: 2,
-                    location: () => calls.add('location'),
-                    notifications: () => calls.add('bell')),
+                Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: ElverTopBar(
+                        onDemo: () => calls.add('demo'),
+                        city: 'Eindhoven',
+                        unread: 2,
+                        location: () => calls.add('location'),
+                        notifications: () => calls.add('bell'))),
                 const FeedHero(),
                 FeedTabs(selected: 'all', onSelect: calls.add),
               ]),
@@ -42,7 +45,9 @@ void main() {
         await tester.tap(find.byTooltip(t.addRequest));
         await tester.tap(find.text(t.navConnections));
         await tester.tap(find.text('Eindhoven'));
-        expect(calls, ['request', 'offer', 'create', 'tab2', 'location']);
+        await tester.tap(find.text('Demo'));
+        expect(
+            calls, ['request', 'offer', 'create', 'tab2', 'location', 'demo']);
       });
     }
   }

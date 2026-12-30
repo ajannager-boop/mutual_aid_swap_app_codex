@@ -15,6 +15,7 @@ import '../widgets/category_art.dart';
 import '../widgets/listing_photo.dart';
 import '../../core/status.dart';
 import '../../core/demo/demo_store.dart';
+import '../../core/demo_listing_copy.dart';
 import '../../core/listing_discovery.dart';
 import '../../core/translation_service.dart';
 import '../../core/geo.dart';
@@ -830,15 +831,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           (_kindFilter == 'favorites' && _favorites.contains(r.id));
       final matchesCategory =
           _category == 'all' || r.offerCategory == _category;
+      final sample = r.sampleCopy(context);
       final matchesQuery = listingMatchesQuery(
         r,
         _query,
-        translatedTitle: isGrocerySample(r)
-            ? AppLocalizations.of(context)!.demoGroceryTitle
-            : TranslationService.cachedTranslation(r.title, locale),
-        translatedDescription: isGrocerySample(r)
-            ? AppLocalizations.of(context)!.demoGroceryBody
-            : TranslationService.cachedTranslation(r.description, locale),
+        translatedTitle: sample?.title ??
+            TranslationService.cachedTranslation(r.title, locale),
+        translatedDescription: sample?.body ??
+            TranslationService.cachedTranslation(r.description, locale),
         categoryLabel: localizedCategory(context, r.offerCategory),
         skillLabel:
             r.subcategory.isEmpty ? '' : localizedSkill(context, r.subcategory),
@@ -1041,7 +1041,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _visitedTabs.add(i);
       }),
       child: Scaffold(
-        backgroundColor: kIsWeb && _tab == 0
+        backgroundColor: kIsWeb && (_tab == 0 || _tab == 3)
             ? feedSurface(context)
             : isDark
                 ? AppColors.darkBackground
@@ -1199,6 +1199,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: inset),
                     child: ElverTopBar(
+                      onDemo: DemoStore.instance.demoMode
+                          ? () {
+                              setState(() {
+                                _tab = 3;
+                                _visitedTabs.add(3);
+                              });
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                final target = _demoCardKey.currentContext;
+                                if (mounted && target != null) {
+                                  Scrollable.ensureVisible(target,
+                                      alignment: .35);
+                                }
+                              });
+                            }
+                          : null,
                       city: _profile.city.isEmpty
                           ? _profile.locationLabel
                           : _profile.city,
@@ -1276,8 +1291,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               children: [
                 _buildVerifyBanner(),
                 if (!kIsWeb) _buildDemoBanner(),
-                if (kIsWeb && DemoStore.instance.demoMode && _webFiltersOpen)
-                  _buildDemoBanner(),
                 _buildInstallHint(),
                 _buildRecentSearches(),
                 if (kIsWeb && _webFiltersOpen) _webTools(l10n, wide),
@@ -1328,14 +1341,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 else ...[
                   ...List.generate(
                     visibleCount,
-                    (i) => Column(children: [
-                      _animatedCard(i, filtered[i]),
-                      if (kIsWeb &&
-                          i == (visibleCount > 1 ? 1 : 0) &&
-                          DemoStore.instance.demoMode &&
-                          !_webFiltersOpen)
-                        _buildDemoBanner(),
-                    ]),
+                    (i) => _animatedCard(i, filtered[i]),
                   ),
                   if (visibleCount < filtered.length ||
                       ref.read(requestRepositoryProvider).hasMoreRequests)
@@ -2330,11 +2336,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   /// Demo mode: clear sign-up call to action (demo data is sample
   /// data; connecting for real needs an account).
+  final _demoCardKey = GlobalKey();
   Widget _buildDemoBanner() {
     if (!DemoStore.instance.demoMode) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      key: _demoCardKey,
+      margin: kIsWeb
+          ? const EdgeInsets.only(top: 16)
+          : const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.primary
@@ -2353,6 +2363,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               .push(MaterialPageRoute(builder: (_) => const SignupScreen())),
           child: Text(l10n.demoSignUpCta),
         );
+        if (kIsWeb) {
+          final info =
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(Icons.explore_outlined,
+                  size: 20, color: feedForeground(context)),
+              const SizedBox(width: 7),
+              Flexible(
+                  child: Text(l10n.demoMode,
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 17,
+                          color: feedForeground(context)))),
+            ]),
+            const SizedBox(height: 7),
+            Text(l10n.demoBannerBody,
+                style: TextStyle(
+                    fontSize: 14.5,
+                    height: 1.4,
+                    color: AppColors.textOf(context))),
+          ]);
+          if (constraints.maxWidth >= 620 &&
+              MediaQuery.textScalerOf(context).scale(1) <= 1.15) {
+            return Row(children: [
+              Expanded(child: info),
+              const SizedBox(width: 24),
+              cta
+            ]);
+          }
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [info, const SizedBox(height: 12), cta]);
+        }
         if (MediaQuery.textScalerOf(context).scale(1) > 1.15) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2921,12 +2964,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       children: [
                         Semantics(
                           button: true,
-                          label: req?.title ??
+                          label: req?.displayTitle(context) ??
                               AppLocalizations.of(context)!.requestFallback,
                           child: GestureDetector(
                             onTap: () => _openConnectionListing(req),
                             child: Text(
-                              req?.title ??
+                              req?.displayTitle(context) ??
                                   AppLocalizations.of(context)!.requestFallback,
                               style: TextStyle(
                                   fontSize: 15,
@@ -3262,12 +3305,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     else
                       Semantics(
                         button: true,
-                        label: req?.title ??
+                        label: req?.displayTitle(context) ??
                             AppLocalizations.of(context)!.requestFallback,
                         child: GestureDetector(
                           onTap: () => _openConnectionListing(req),
                           child: (req != null &&
                                   req.ownerId != _uid &&
+                                  req.sampleCopy(context) == null &&
                                   DemoStore.instance.translateMessages)
                               ? TranslatableText(
                                   original: req.title,
@@ -3283,7 +3327,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   showLoading: false,
                                 )
                               : Text(
-                                  req?.title ??
+                                  req?.displayTitle(context) ??
                                       AppLocalizations.of(context)!
                                           .requestFallback,
                                   style: TextStyle(
@@ -3576,6 +3620,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ],
           ],
+          if (kIsWeb && DemoStore.instance.demoMode) _buildDemoBanner(),
           if (_profile.city.isEmpty || _profile.skills.isEmpty) ...[
             const SizedBox(height: 16),
             Container(

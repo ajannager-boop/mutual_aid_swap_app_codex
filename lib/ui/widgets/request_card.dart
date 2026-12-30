@@ -3,6 +3,7 @@ import 'listing_photo.dart';
 import 'elver_feed.dart';
 import 'category_art.dart';
 import '../../core/demo/demo_store.dart';
+import '../../core/demo_listing_copy.dart';
 import '../../core/application_flow.dart';
 import '../../core/models/request_model.dart';
 import '../../core/status.dart';
@@ -103,6 +104,7 @@ class RequestCard extends StatelessWidget {
   Widget _editorialHeader(BuildContext context, AppLocalizations t) {
     final ink = feedForeground(context);
     final muted = AppColors.mutedOf(context);
+    final demo = request.sampleCopy(context);
     final sample = isGrocerySample(request);
     final offer = request.isOffer;
     final badge = Container(
@@ -132,7 +134,7 @@ class RequestCard extends StatelessWidget {
                     : Icons.favorite_border_rounded,
                 size: 23));
     Widget copy(String value, TextStyle style) {
-      if (!sample && DemoStore.instance.translateMessages) {
+      if (demo == null && DemoStore.instance.translateMessages) {
         return TranslatableText(
             original: value,
             style: style,
@@ -145,7 +147,7 @@ class RequestCard extends StatelessWidget {
     }
 
     final headline = copy(
-        sample ? t.demoGroceryTitle : request.title,
+        demo?.title ?? request.title,
         TextStyle(
             fontSize: 21,
             fontWeight: FontWeight.w800,
@@ -153,7 +155,7 @@ class RequestCard extends StatelessWidget {
             letterSpacing: -.55,
             color: ink));
     final description = copy(
-        sample ? t.demoGroceryBody : request.description,
+        demo?.body ?? request.description,
         TextStyle(
             fontSize: 14.5, height: 1.34, color: AppColors.textOf(context)));
     return LayoutBuilder(builder: (context, b) {
@@ -224,6 +226,7 @@ class RequestCard extends StatelessWidget {
     final daysLeft = request.expiresAt.difference(DateTime.now()).inDays;
     final l10n = AppLocalizations.of(context)!;
     final daysLabel = daysLeft < 0 ? l10n.expired : l10n.daysLeft(daysLeft + 1);
+    final demo = editorial ? null : request.sampleCopy(context);
     final surface = AppColors.surfaceOf(context);
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
@@ -277,7 +280,8 @@ class RequestCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (DemoStore.instance.translateMessages)
+                            if (demo == null &&
+                                DemoStore.instance.translateMessages)
                               TranslatableText(
                                 original: request.title,
                                 style: titleStyle,
@@ -286,12 +290,13 @@ class RequestCard extends StatelessWidget {
                                 showLoading: false,
                               )
                             else
-                              Text(request.title,
+                              Text(demo?.title ?? request.title,
                                   style: titleStyle,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis),
                             const SizedBox(height: 3),
-                            if (DemoStore.instance.translateMessages)
+                            if (demo == null &&
+                                DemoStore.instance.translateMessages)
                               TranslatableText(
                                 original: request.description,
                                 style: descStyle,
@@ -300,7 +305,7 @@ class RequestCard extends StatelessWidget {
                                 showLoading: false,
                               )
                             else
-                              Text(request.description,
+                              Text(demo?.body ?? request.description,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: descStyle),

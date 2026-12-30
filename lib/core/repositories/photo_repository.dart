@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
+import '../demo/demo_photo.dart';
 import '../demo/demo_store.dart';
 import '../lru_cache.dart';
 
@@ -129,6 +131,11 @@ class DemoPhotoRepository implements PhotoRepository {
     final raw = DemoStore.instance.listingPhotos[requestId] ?? const [];
     final photos = <Uint8List>[];
     for (final entry in raw) {
+      if (requestId == 'demo-1' && entry == demoSofaPhotoBase64) {
+        final data = await rootBundle.load('assets/illustrations/sofa.jpg');
+        photos.add(Uint8List.sublistView(data));
+        continue;
+      }
       try {
         photos.add(base64Decode(entry));
       } catch (_) {}

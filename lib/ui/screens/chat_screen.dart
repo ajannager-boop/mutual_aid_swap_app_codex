@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../core/demo_listing_copy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/status.dart';
@@ -856,7 +857,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ),
             Semantics(
               button: true,
-              label: '${widget.request.title} · ${_statusLine(context)}',
+              label:
+                  '${widget.request.displayTitle(context)} · ${_statusLine(context)}',
               child: GestureDetector(
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
@@ -865,7 +867,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                 ),
                 child: Text(
-                  '${widget.request.title} · ${_statusLine(context)}',
+                  '${widget.request.displayTitle(context)} · ${_statusLine(context)}',
                   style: TextStyle(
                     fontSize: 11,
                     color: AppColors.primaryOf(context),
