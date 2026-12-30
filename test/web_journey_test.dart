@@ -1,3 +1,6 @@
+import 'package:mutual_aid_swap_app/ui/widgets/thread_history.dart';
+import 'package:mutual_aid_swap_app/ui/screens/notifications_screen.dart';
+import 'package:mutual_aid_swap_app/core/models/message_model.dart';
 import 'package:mutual_aid_swap_app/ui/screens/profile_edit_screen.dart';
 import 'package:mutual_aid_swap_app/ui/screens/public_profile_screen.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/neighbour_card.dart';
@@ -150,6 +153,70 @@ void main() {
   });
 
   for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('Chat attachment and name filters at 350px $locale',
+        (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await show(
+          tester,
+          Scaffold(
+              body: ThreadHistory(
+                  uid: 'self',
+                  controller: scroll,
+                  messages: [
+                    MessageModel(
+                        id: '1',
+                        senderId: '1',
+                        senderName: 'Işık',
+                        text: 'Merhaba'),
+                    MessageModel(
+                        id: '2',
+                        senderId: '2',
+                        kind: 'file',
+                        fileName: 'rota.pdf',
+                        text: 'PDF'),
+                    MessageModel(
+                        id: '3', senderId: '2', kind: 'photo', text: 'Photo'),
+                  ],
+                  onSeen: (_) {},
+                  bubble: (ctx, m, _, latest) => Text(m.text))),
+          locale,
+          350);
+      await tester.tap(find.byType(ChoiceChip));
+      await tester.pumpAndSettle();
+      expect(find.text('Merhaba'), findsNothing);
+      expect(find.text('Photo'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.search_rounded));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'rota');
+      await tester.pumpAndSettle();
+      expect(find.text('Photo'), findsNothing);
+      expect(find.text('PDF'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.folder_rounded));
+      await tester.enterText(find.byType(TextField), 'ışık');
+      await tester.pumpAndSettle();
+      expect(find.text('Merhaba'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+    testWidgets('Inbox filters and clear cancellation at 350px $locale',
+        (tester) async {
+      await show(tester, const NotificationsScreen(), locale, 350);
+      final t = AppLocalizations.of(
+          tester.element(find.byType(NotificationsScreen)))!;
+      await tester.tap(find.text(t.inboxChats));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('notif-demo-notif-message')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('notif-demo-notif-application')),
+          findsNothing);
+      await tester.tap(find.byTooltip(t.clearReadNotifications));
+      await tester.pumpAndSettle();
+      expect(find.text(t.inboxClearConfirm), findsOneWidget);
+      await tester.tap(find.text(t.commonCancel));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
     testWidgets('Private draft preview at 350px $locale', (tester) async {
       await show(tester, const ProfileEditScreen(), locale, 350);
       final original = DemoStore.instance.profileName;

@@ -1,3 +1,5 @@
+import '../../core/chat_format.dart';
+import '../../core/demo_listing_copy.dart';
 import '../widgets/section_page.dart';
 import '../widgets/elver_feed.dart';
 import 'package:flutter/material.dart';
@@ -32,7 +34,48 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 }
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
-  bool _onlyUnread = false;
+  int _filter = 0;
+  static const _chats = {
+    NotificationType.messageReceived,
+    NotificationType.groupMessage,
+    NotificationType.chatStarted,
+    NotificationType.chatReopenRequest,
+    NotificationType.chatReopenAccepted,
+    NotificationType.chatReopenDeclined
+  };
+  Future<void> _bulk({required bool clear}) async {
+    final t = AppLocalizations.of(context)!;
+    if (clear) {
+      final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+                  title: Text(t.clearReadNotifications),
+                  content: Text(t.inboxClearConfirm),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: Text(t.commonCancel)),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: Text(t.commonDelete))
+                  ]));
+      if (!mounted || confirmed != true) return;
+    }
+    try {
+      final repo = ref.read(notificationRepositoryProvider);
+      if (clear) {
+        await repo.clearReadNotifications(_uid);
+      } else {
+        await repo.markAllRead(_uid);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(t.actionFailedRetry)));
+      }
+    }
+  }
+
   late Stream<List<AppNotification>> _notifications;
 
   Stream<List<AppNotification>> _watch() =>
@@ -78,6 +121,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (!DemoStore.instance.translateMessages) return;
     final locale = Localizations.localeOf(context).languageCode;
     for (final n in list) {
+      // Seed titles already use the app's four localized listing copies.
+      if (DemoStore.instance.demoMode && n.id.startsWith('demo-notif-')) {
+        continue;
+      }
       if (n.listingTitle.isEmpty || n.actorId == _uid) continue;
       if (_translatedTitles.containsKey(n.id) || !_translating.add(n.id)) {
         continue;
@@ -90,8 +137,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
   }
 
-  String _titleOf(AppNotification n) =>
-      _translatedTitles[n.id] ?? n.listingTitle;
+  String _titleOf(AppNotification n) {
+    if (DemoStore.instance.demoMode && n.id.startsWith('demo-notif-')) {
+      final listing = DemoStore.instance.requests
+          .where((r) => r.id == n.listingId)
+          .firstOrNull;
+      if (listing != null) return listing.displayTitle(context);
+    }
+    return _translatedTitles[n.id] ?? n.listingTitle;
+  }
 
   String get _uid =>
       DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
@@ -326,10 +380,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               .first;
           final app = apps
               .where((a) =>
-                  a.id == n.applicationId ||
-                  (n.applicationId.isEmpty &&
-                      a.requestId == n.listingId &&
-                      a.applicantId == _uid))
+                  a.requestId == n.listingId &&
+                  (a.ownerId == _uid || a.applicantId == _uid) &&
+                  (n.applicationId.isNotEmpty
+                      ? a.id == n.applicationId
+                      : a.applicantId == _uid))
               .firstOrNull;
           if (!mounted) return;
           final groupThread = listing.isGroup &&
@@ -405,15 +460,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           IconButton(
             tooltip: AppLocalizations.of(context)!.markAllRead,
             icon: const Icon(Icons.done_all_rounded),
-            onPressed: () =>
-                ref.read(notificationRepositoryProvider).markAllRead(_uid),
+            onPressed: () => _bulk(clear: false),
           ),
           IconButton(
             tooltip: AppLocalizations.of(context)!.clearReadNotifications,
             icon: const Icon(Icons.cleaning_services_rounded),
-            onPressed: () => ref
-                .read(notificationRepositoryProvider)
-                .clearReadNotifications(_uid),
+            onPressed: () => _bulk(clear: true),
           ),
         ],
       ),
@@ -447,7 +499,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           }
           final l10n = AppLocalizations.of(context)!;
           final unread = list.where((n) => !n.read).toList();
-          final visible = _onlyUnread ? unread : list;
+          final visible = (switch (_filter) {
+            1 => unread,
+            2 => list.where((n) => _chats.contains(n.type)).toList(),
+            _ => [...list]
+          })
+            ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          final now = DateTime.now();
+          ChatDayBucket day(AppNotification n) =>
+              chatDayBucket(n.createdAt.toLocal(), now);
           return ListView.builder(
             padding: sectionInsets(context),
             itemCount: visible.isEmpty ? 2 : visible.length + 1,
@@ -455,132 +515,158 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               if (i == 0) {
                 return Padding(
                     padding: const EdgeInsets.only(bottom: 14),
-                    child: SectionFilters(
-                        [l10n.categoryAll, l10n.unreadCount(unread.length)],
-                        _onlyUnread ? 1 : 0,
-                        (index) => setState(() => _onlyUnread = index == 1)));
+                    child: SectionFilters([
+                      l10n.categoryAll,
+                      l10n.unreadCount(unread.length),
+                      l10n.inboxChats
+                    ], _filter, (index) => setState(() => _filter = index)));
               }
               if (visible.isEmpty) {
                 return SectionIntro(
-                    l10n.inboxDone, l10n.noNotificationsHint, 'social');
+                    _filter == 1 ? l10n.inboxDone : l10n.inboxEmpty,
+                    l10n.noNotificationsHint,
+                    'social');
               }
               final n = visible[i - 1];
               final rendered = _render(n);
-              return Dismissible(
-                key: ValueKey('notif-${n.id}'),
-                direction: DismissDirection.endToStart,
-                background: Container(
-                  alignment: Alignment.centerRight,
-                  padding: const EdgeInsets.only(right: 20),
-                  margin: const EdgeInsets.only(bottom: 10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFC62828),
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                  ),
-                  child: const Icon(Icons.delete_rounded, color: Colors.white),
-                ),
-                onDismissed: (_) => ref
-                    .read(notificationRepositoryProvider)
-                    .deleteNotification(_uid, n.id),
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Material(
-                    color: n.read
-                        ? surface
-                        : Color.alphaBlend(feedOrange.withAlpha(25), surface),
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      onTap: () => _open(n),
-                      onLongPress: () async {
-                        final l10n = AppLocalizations.of(context)!;
-                        final choice = await showModalBottomSheet<String>(
-                          context: context,
-                          builder: (ctx) => SafeArea(
-                            child: ListTile(
-                              leading: const Icon(Icons.delete_rounded,
-                                  color: Color(0xFFC62828)),
-                              title: Text(l10n.deleteNotification),
-                              onTap: () => Navigator.pop(ctx, 'delete'),
-                            ),
-                          ),
-                        );
-                        if (choice == 'delete') {
-                          await ref
-                              .read(notificationRepositoryProvider)
-                              .deleteNotification(_uid, n.id);
-                        }
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                color: AppColors.primary.withOpacity(0.12),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(
-                                rendered.icon,
-                                color: AppColors.primaryOf(context),
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
+              return Column(
+                  key: ValueKey(n.id),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (i == 1 || day(visible[i - 2]) != day(n))
+                      Padding(
+                          padding: const EdgeInsets.only(
+                              top: 4, bottom: 10, left: 3),
+                          child: Text(
+                              switch (day(n)) {
+                                ChatDayBucket.today => l10n.chatToday,
+                                ChatDayBucket.yesterday => l10n.chatYesterday,
+                                _ => l10n.inboxEarlier
+                              },
+                              style: TextStyle(
+                                  color: feedForeground(context),
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800))),
+                    Dismissible(
+                      key: ValueKey('notif-${n.id}'),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 20),
+                        margin: const EdgeInsets.only(bottom: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFC62828),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                        ),
+                        child: const Icon(Icons.delete_rounded,
+                            color: Colors.white),
+                      ),
+                      onDismissed: (_) => ref
+                          .read(notificationRepositoryProvider)
+                          .deleteNotification(_uid, n.id),
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Material(
+                          color: n.read
+                              ? surface
+                              : Color.alphaBlend(
+                                  feedOrange.withAlpha(25), surface),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
+                            onTap: () => _open(n),
+                            onLongPress: () async {
+                              final l10n = AppLocalizations.of(context)!;
+                              final choice = await showModalBottomSheet<String>(
+                                context: context,
+                                builder: (ctx) => SafeArea(
+                                  child: ListTile(
+                                    leading: const Icon(Icons.delete_rounded,
+                                        color: Color(0xFFC62828)),
+                                    title: Text(l10n.deleteNotification),
+                                    onTap: () => Navigator.pop(ctx, 'delete'),
+                                  ),
+                                ),
+                              );
+                              if (choice == 'delete') {
+                                await ref
+                                    .read(notificationRepositoryProvider)
+                                    .deleteNotification(_uid, n.id);
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(14),
+                              child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          rendered.title,
+                                  Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(
+                                      color:
+                                          AppColors.primary.withOpacity(0.12),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(
+                                      rendered.icon,
+                                      color: AppColors.primaryOf(context),
+                                      size: 20,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                rendered.title,
+                                                style: TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: text,
+                                                ),
+                                              ),
+                                            ),
+                                            if (!n.read)
+                                              Container(
+                                                width: 8,
+                                                height: 8,
+                                                decoration: const BoxDecoration(
+                                                  color: feedOrange,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          rendered.body,
                                           style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w700,
-                                            color: text,
-                                          ),
+                                              fontSize: 13,
+                                              color: muted,
+                                              height: 1.3),
                                         ),
-                                      ),
-                                      if (!n.read)
-                                        Container(
-                                          width: 8,
-                                          height: 8,
-                                          decoration: const BoxDecoration(
-                                            color: feedOrange,
-                                            shape: BoxShape.circle,
-                                          ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          _time(n.createdAt),
+                                          style: TextStyle(
+                                              fontSize: 11, color: muted),
                                         ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    rendered.body,
-                                    style: TextStyle(
-                                        fontSize: 13,
-                                        color: muted,
-                                        height: 1.3),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    _time(n.createdAt),
-                                    style:
-                                        TextStyle(fontSize: 11, color: muted),
+                                      ],
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-              );
+                    )
+                  ]);
             },
           );
         },

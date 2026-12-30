@@ -16,7 +16,7 @@ import '../../core/application_flow.dart';
 import '../../core/connections_logic.dart';
 import '../../core/rate_limiter.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/chat_format.dart';
+import '../widgets/thread_history.dart';
 import '../widgets/translatable_text.dart';
 import '../widgets/chat_bits.dart';
 import '../widgets/presence_bits.dart';
@@ -388,7 +388,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
+          0,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
         );
@@ -1045,7 +1045,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       stream: _messages,
                       builder: (context, snap) {
                         final list = snap.data ?? const <MessageModel>[];
-                        _markSeen(list);
+
                         if (snap.hasError && list.isEmpty) {
                           return ErrorState(onRetry: _retry);
                         }
@@ -1058,17 +1058,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             ),
                           );
                         }
-                        final separators = chatSeparators(
-                            list.map((m) => m.createdAt).toList(),
-                            DateTime.now());
-                        return ListView.builder(
+
+                        return ThreadHistory(
+                          uid: _uid,
+                          messages: list,
                           controller: _scrollController,
-                          padding: const EdgeInsets.all(16),
-                          itemCount: list.length,
-                          itemBuilder: (context, i) {
-                            final m = list[i];
+                          onSeen: _markSeen,
+                          bubble: (context, m, separator, isLatest) {
                             final mine = m.senderId == _uid;
-                            final separator = separators[i];
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -1171,7 +1168,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                 ),
                                 if (DemoStore.instance.presenceEnabled &&
                                     mine &&
-                                    i == list.length - 1)
+                                    isLatest)
                                   SeenLine(
                                     seenBy: seenByCount(
                                         _presence, _uid, m.createdAt),

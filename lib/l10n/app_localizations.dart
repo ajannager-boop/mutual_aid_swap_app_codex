@@ -99,6 +99,66 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @threadFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chat'**
+  String get threadFind;
+
+  /// No description provided for @threadMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments'**
+  String get threadMedia;
+
+  /// No description provided for @threadLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to latest message'**
+  String get threadLatest;
+
+  /// No description provided for @threadSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search messages, people or files'**
+  String get threadSearchHint;
+
+  /// No description provided for @connectionLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, listing or last message'**
+  String get connectionLookup;
+
+  /// No description provided for @inboxChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get inboxChats;
+
+  /// No description provided for @inboxEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get inboxEarlier;
+
+  /// No description provided for @inboxClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all read notifications? This cannot be undone.'**
+  String get inboxClearConfirm;
+
+  /// No description provided for @inboxEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching results'**
+  String get inboxEmpty;
+
+  /// No description provided for @inboxEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the filter to see your other connections.'**
+  String get inboxEmptyHint;
+
   /// No description provided for @profilePreview.
   ///
   /// In en, this message translates to:

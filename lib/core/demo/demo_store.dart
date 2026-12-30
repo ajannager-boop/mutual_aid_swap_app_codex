@@ -982,9 +982,7 @@ class DemoStore {
       });
       _saveString('demo_reports', jsonEncode(reports));
     }
-    // Seeded warnings: one on a reported owner (moderation count
-    // chip) and one on the demo user with its inbox notification,
-    // so the warned-user view is reachable in demo too.
+    // Keep moderation examples in the demo history.
     if (!warnings.any((w) => w.id == 'demo-warning-1')) {
       warnings.addAll([
         WarningEntry(
@@ -1006,21 +1004,15 @@ class DemoStore {
         ),
       ]);
       _persistWarnings();
-      if (!notifications.any((n) => n.id == 'demo-notif-warning')) {
-        notifications.insert(
-            0,
-            AppNotification(
-              id: 'demo-notif-warning',
-              type: NotificationType.adminWarning,
-              actorId: 'demo-admin',
-              actorName: 'Elver',
-              warningReason: 'no_show',
-              createdAt: now.subtract(const Duration(days: 1)),
-            ));
-        _persistNotifications();
-      }
     }
-    if (notifications.isEmpty) {
+    // Older installs started with only a fictional no-show warning.
+    // Replace that sample once. Never repopulate a cleared inbox.
+    final oldSample = notifications.length == 1 &&
+        notifications.single.id == 'demo-notif-warning';
+    if (oldSample ||
+        (notifications.isEmpty &&
+            _prefs?.containsKey('demo_notifications') != true)) {
+      if (oldSample) notifications.removeAt(0);
       notifications.addAll([
         AppNotification(
           id: 'demo-notif-application',

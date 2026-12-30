@@ -9,6 +9,37 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get threadFind => 'Zoek in gesprek';
+
+  @override
+  String get threadMedia => 'Bijlagen';
+
+  @override
+  String get threadLatest => 'Naar laatste bericht';
+
+  @override
+  String get threadSearchHint => 'Zoek bericht, naam of bestand';
+
+  @override
+  String get connectionLookup => 'Naam, oproep of laatste bericht';
+
+  @override
+  String get inboxChats => 'Gesprekken';
+
+  @override
+  String get inboxEarlier => 'Eerder';
+
+  @override
+  String get inboxClearConfirm =>
+      'Alle gelezen meldingen verwijderen? Dit kan niet ongedaan worden gemaakt.';
+
+  @override
+  String get inboxEmpty => 'Geen resultaten voor dit filter';
+
+  @override
+  String get inboxEmptyHint => 'Wis het filter om je andere contacten te zien.';
+
+  @override
   String get profilePreview => 'Profielvoorbeeld';
 
   @override

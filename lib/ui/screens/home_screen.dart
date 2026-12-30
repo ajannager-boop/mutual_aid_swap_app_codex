@@ -79,6 +79,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final List<ApplicationModel> _applications = [];
   String _connFilter = ApplicationStatus.active;
   bool _connFilterTouched = false;
+  final _connectionQuery = TextEditingController();
+  bool _onlyUnreadThreads = false;
+  void _clearConnectionSearch() {
+    _connectionQuery.clear();
+    _onlyUnreadThreads = false;
+    _connVisibleCount = PageSizes.connectionsReveal;
+    _connAutoLoadsUsed = 0;
+  }
+
   final Set<String> _expandedConnGroups = {};
   StreamSubscription<List<RequestModel>>? _reqSub;
   StreamSubscription<List<ApplicationModel>>? _appSub;
@@ -867,6 +876,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _searchFocus.dispose();
     _feedScroll.dispose();
     _connScroll.dispose();
+    _connectionQuery.dispose();
     super.dispose();
   }
 
@@ -1057,11 +1067,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => NotificationsScreen(
-          onOpenListing: (id) {
-            final request = _requestById(id);
-            if (request != null) _openDetail(request);
+          onOpenListing: (id) async {
+            try {
+              final request = _requestById(id) ??
+                  await ref.read(requestRepositoryProvider).getRequest(id);
+              if (mounted) _openConnectionListing(request);
+            } catch (_) {
+              if (mounted) _openConnectionListing(null);
+            }
           },
           onOpenConnections: (bucket) => setState(() {
+            _clearConnectionSearch();
             _tab = 2;
             _visitedTabs.add(2);
             _connFilter = bucket;
@@ -2989,9 +3005,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             (counts['waiting'] ?? 0) > 0)
         ? 'waiting'
         : _connFilter;
-    final filtered = apps
-        .where((a) => connectionBucket(a.status) == effectiveFilter)
-        .toList();
+    final query = foldForSearch(_connectionQuery.text.trim());
+    final searching = query.isNotEmpty || _onlyUnreadThreads;
+    final filtered = apps.where((a) {
+      if (!searching) return connectionBucket(a.status) == effectiveFilter;
+      if (_onlyUnreadThreads && _threadUnread(_threadKeyFor(a)) == 0) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      final req = _requestById(a.requestId);
+      _resolveApplicantName(a);
+      return [
+        req?.displayTitle(context),
+        req?.ownerName,
+        _nameCache[a.applicantId],
+        _previewLine(a)
+      ].any((s) => s != null && foldForSearch(s).contains(query));
+    }).toList();
     final groups = groupByListing(filtered, (a) => a.requestId);
     final groupIds = groups.keys.toList();
     _connFilteredCount = groupIds.length;
@@ -3024,8 +3054,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         : 20.0;
 
     Widget chip(String bucket, String label) {
-      final selected = effectiveFilter == bucket;
+      final selected = !searching && effectiveFilter == bucket;
       void choose() => setState(() {
+            _clearConnectionSearch();
             _connFilter = bucket;
             _connFilterTouched = true;
             _connVisibleCount = PageSizes.connectionsReveal;
@@ -3079,10 +3110,54 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Column(
       children: [
-        if (kIsWeb)
+        if (kIsWeb &&
+            MediaQuery.sizeOf(context).height -
+                    MediaQuery.viewInsetsOf(context).bottom <
+                480)
+          const SizedBox.shrink()
+        else if (kIsWeb)
           const ConnectionsCover()
         else
           _plainHeader(l10n.navConnections, l10n.connectionsSubtitle),
+        if (kIsWeb)
+          Padding(
+              padding: EdgeInsets.symmetric(horizontal: inset),
+              child: Row(children: [
+                Expanded(
+                    child: TextField(
+                        controller: _connectionQuery,
+                        onChanged: (_) => setState(() {
+                              _connVisibleCount = PageSizes.connectionsReveal;
+                            }),
+                        decoration: InputDecoration(
+                            isDense: true,
+                            hintText: l10n.connectionLookup,
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            suffixIcon: _connectionQuery.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: l10n.clearSearch,
+                                    icon: const Icon(Icons.close),
+                                    onPressed: () =>
+                                        setState(_connectionQuery.clear))))),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                    tooltip: l10n.unreadCount(_totalUnread),
+                    isSelected: _onlyUnreadThreads,
+                    style: _onlyUnreadThreads
+                        ? IconButton.styleFrom(
+                            backgroundColor: feedInk,
+                            foregroundColor: Colors.white)
+                        : null,
+                    onPressed: () => setState(() {
+                          _onlyUnreadThreads = !_onlyUnreadThreads;
+                          _connVisibleCount = PageSizes.connectionsReveal;
+                        }),
+                    icon: Badge(
+                        isLabelVisible: _totalUnread > 0,
+                        label: Text('$_totalUnread'),
+                        child: const Icon(Icons.mark_chat_unread_outlined)))
+              ])),
         Padding(
           padding: EdgeInsets.fromLTRB(inset, kIsWeb ? 14 : 4, inset, 4),
           // Wrap, not Row: at large text scales the three chips
@@ -3109,16 +3184,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: _appsError && apps.isEmpty
               ? ErrorState(onRetry: _retryApplications)
               : filtered.isEmpty
-                  ? Center(
-                      child: EmptyState(
-                        icon: Icons.handshake_outlined,
-                        title: l10n.noConnectionsYet,
-                        hint: l10n.noConnectionsHint,
-                        actionLabel: l10n.browseListings,
-                        actionIcon: Icons.explore_rounded,
-                        onAction: () => setState(() => _tab = 0),
-                      ),
-                    )
+                  ? searching
+                      ? SingleChildScrollView(
+                          child: EmptyState(
+                              icon: Icons.manage_search_rounded,
+                              title: l10n.inboxEmpty,
+                              hint: l10n.inboxEmptyHint,
+                              actionLabel: l10n.clearSearch,
+                              onAction: () => setState(_clearConnectionSearch)))
+                      : Center(
+                          child: EmptyState(
+                            icon: Icons.handshake_outlined,
+                            title: l10n.noConnectionsYet,
+                            hint: l10n.noConnectionsHint,
+                            actionLabel: l10n.browseListings,
+                            actionIcon: Icons.explore_rounded,
+                            onAction: () => setState(() => _tab = 0),
+                          ),
+                        )
                   : ListView.builder(
                       controller: _connScroll,
                       padding: EdgeInsets.fromLTRB(

@@ -9,6 +9,38 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get threadFind => 'Chat durchsuchen';
+
+  @override
+  String get threadMedia => 'Anhänge';
+
+  @override
+  String get threadLatest => 'Zur neuesten Nachricht';
+
+  @override
+  String get threadSearchHint => 'Nachricht, Name oder Datei suchen';
+
+  @override
+  String get connectionLookup => 'Name, Anzeige oder letzte Nachricht';
+
+  @override
+  String get inboxChats => 'Chats';
+
+  @override
+  String get inboxEarlier => 'Früher';
+
+  @override
+  String get inboxClearConfirm =>
+      'Alle gelesenen Mitteilungen löschen? Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get inboxEmpty => 'Keine passenden Ergebnisse';
+
+  @override
+  String get inboxEmptyHint =>
+      'Lösche den Filter, um deine anderen Kontakte zu sehen.';
+
+  @override
   String get profilePreview => 'Profilvorschau';
 
   @override

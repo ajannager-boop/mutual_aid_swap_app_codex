@@ -9,6 +9,38 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get threadFind => 'Sohbette ara';
+
+  @override
+  String get threadMedia => 'Ekler';
+
+  @override
+  String get threadLatest => 'Son mesaja git';
+
+  @override
+  String get threadSearchHint => 'Mesaj, kişi veya dosya ara';
+
+  @override
+  String get connectionLookup => 'Kişi, ilan veya son mesaj';
+
+  @override
+  String get inboxChats => 'Sohbetler';
+
+  @override
+  String get inboxEarlier => 'Daha önce';
+
+  @override
+  String get inboxClearConfirm =>
+      'Tüm okunmuş bildirimler silinsin mi? Bu işlem geri alınamaz.';
+
+  @override
+  String get inboxEmpty => 'Bu filtrede sonuç yok';
+
+  @override
+  String get inboxEmptyHint =>
+      'Diğer bağlantılarını görmek için filtreyi temizle.';
+
+  @override
   String get profilePreview => 'Profil önizlemesi';
 
   @override

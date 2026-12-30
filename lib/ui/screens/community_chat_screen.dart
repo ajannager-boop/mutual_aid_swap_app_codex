@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/chat_format.dart';
+import '../widgets/thread_history.dart';
 import '../../core/connections_logic.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/models/community_model.dart';
@@ -139,7 +139,7 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
+          0,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
         );
@@ -248,7 +248,7 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                               m.senderId == _uid ||
                               !DemoStore.instance.isBlocked(m.senderId))
                           .toList();
-                      _markSeen(list);
+
                       if (snap.hasError && list.isEmpty) {
                         return ErrorState(
                             onRetry: () =>
@@ -264,22 +264,19 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                           ),
                         );
                       }
-                      final separators = chatSeparators(
-                          list.map((m) => m.createdAt).toList(),
-                          DateTime.now());
+
                       return Column(
                         children: [
                           if (pinned.isNotEmpty)
                             _pinnedBanner(context, pinned.last),
                           Expanded(
-                            child: ListView.builder(
+                            child: ThreadHistory(
+                              uid: _uid,
+                              messages: list,
                               controller: _scrollController,
-                              padding: const EdgeInsets.all(16),
-                              itemCount: list.length,
-                              itemBuilder: (ctx, i) {
-                                final m = list[i];
+                              onSeen: _markSeen,
+                              bubble: (ctx, m, separator, isLatest) {
                                 final mine = m.senderId == _uid;
-                                final separator = separators[i];
                                 return Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,

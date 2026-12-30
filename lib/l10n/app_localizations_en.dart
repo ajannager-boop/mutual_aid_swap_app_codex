@@ -9,6 +9,38 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get threadFind => 'Search chat';
+
+  @override
+  String get threadMedia => 'Attachments';
+
+  @override
+  String get threadLatest => 'Go to latest message';
+
+  @override
+  String get threadSearchHint => 'Search messages, people or files';
+
+  @override
+  String get connectionLookup => 'Name, listing or last message';
+
+  @override
+  String get inboxChats => 'Chats';
+
+  @override
+  String get inboxEarlier => 'Earlier';
+
+  @override
+  String get inboxClearConfirm =>
+      'Delete all read notifications? This cannot be undone.';
+
+  @override
+  String get inboxEmpty => 'No matching results';
+
+  @override
+  String get inboxEmptyHint =>
+      'Clear the filter to see your other connections.';
+
+  @override
   String get profilePreview => 'Profile preview';
 
   @override
