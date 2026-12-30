@@ -9,6 +9,36 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get mapExplore => 'Umgebung erkunden';
+
+  @override
+  String get mapCities => 'Alle Orte';
+
+  @override
+  String get mapFit => 'Alle Markierungen anzeigen';
+
+  @override
+  String get mapFocus => 'Auf Karte zeigen';
+
+  @override
+  String get mapApply => 'Karte durchsuchen';
+
+  @override
+  String get mapShared => 'Diese Filter gelten auch für die Startseite.';
+
+  @override
+  String get mapAreaOnly => 'Hier suchen';
+
+  @override
+  String get mapNoPin => 'Ort unbekannt';
+
+  @override
+  String get mapClearLocal => 'Kartenauswahl löschen';
+
+  @override
+  String get mapNextDays => 'Nächste 7 Tage';
+
+  @override
   String get threadFind => 'Chat durchsuchen';
 
   @override

@@ -1,3 +1,6 @@
+import 'package:intl/intl.dart';
+import '../../core/event_time.dart';
+import '../../core/map_discovery.dart';
 import 'package:flutter/material.dart';
 import '../../core/demo_listing_copy.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -27,6 +30,8 @@ class ListingMap extends StatefulWidget {
   final double centerLng;
   final String centerLabel;
   final bool feedFiltered;
+  final VoidCallback? loadMore, clearFeed;
+  final bool loadingMore;
 
   const ListingMap({
     super.key,
@@ -36,6 +41,9 @@ class ListingMap extends StatefulWidget {
     required this.centerLng,
     required this.centerLabel,
     this.feedFiltered = false,
+    this.loadMore,
+    this.clearFeed,
+    this.loadingMore = false,
   });
 
   @override
@@ -62,15 +70,315 @@ class _ListingMapState extends State<ListingMap> {
 
   double get _initialZoom => _hasCenter ? 12 : 3;
 
-  List<RequestModel> get _visible => widget.feedFiltered
-      ? widget.requests
-      : widget.requests
+  MapPeriod _period = MapPeriod.all;
+  String _city = '';
+  bool _available = false;
+  LatLngBounds? _area;
+  final _results = ScrollController();
+  @override
+  void dispose() {
+    _results.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(ListingMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.centerLat != widget.centerLat ||
+        oldWidget.centerLng != widget.centerLng) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _recenter();
+      });
+    }
+  }
+
+  bool get _local =>
+      _area != null || _city.isNotEmpty || _period != MapPeriod.all;
+  List<RequestModel> get _visible {
+    if (!widget.feedFiltered) {
+      return widget.requests
           .where((r) => _kind == 'all' || r.kind == _kind)
           .toList();
+    }
+    final list = discoverOnMap(widget.requests,
+        now: DateTime.now(),
+        period: _period,
+        city: _city,
+        available: _available);
+    if (_area != null) {
+      list.removeWhere((r) {
+        final p = _pinPoint(r);
+        return p == null || !_area!.contains(p);
+      });
+    }
+    return list;
+  }
+
+  void _fit(List<RequestModel> list) {
+    final points = list.map(_pinPoint).whereType<LatLng>().toList();
+    if (points.isEmpty) return;
+    if (points.every((p) => p == points.first)) {
+      _controller.move(points.first, 14);
+      return;
+    }
+    _controller.fitCamera(CameraFit.coordinates(
+        coordinates: points,
+        padding: const EdgeInsets.fromLTRB(40, 70, 78, 50),
+        maxZoom: 15,
+        minZoom: 3));
+  }
+
+  void _change(VoidCallback update, {bool fit = true}) {
+    setState(() {
+      _selected = null;
+      update();
+    });
+    if (_results.hasClients) _results.jumpTo(0);
+    if (fit) _fit(_visible);
+  }
+
+  void _clearLocal() => _change(() {
+        _city = '';
+        _period = MapPeriod.all;
+        _available = false;
+        _area = null;
+      });
+  void _focus(RequestModel r) {
+    final p = _pinPoint(r);
+    if (p == null) return;
+    _controller.move(p, 15);
+    setState(() => _selected = r);
+  }
+
+  Widget _tools(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final cities = widget.requests
+        .map((r) => r.city.trim())
+        .where((c) => c.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+    final options = {'', ...cities};
+    return SizedBox(
+        height: 52,
+        child: Row(children: [
+          if (_local)
+            IconButton(
+                tooltip: t.mapClearLocal,
+                onPressed: _clearLocal,
+                icon: const Icon(Icons.restart_alt_rounded)),
+          PopupMenuButton<String>(
+              tooltip: t.mapCities,
+              onSelected: (v) => _change(() {
+                    _city = v;
+                    _area = null;
+                  }),
+              itemBuilder: (_) => [
+                    for (final city in options)
+                      CheckedPopupMenuItem(
+                          value: city,
+                          checked: _city == city,
+                          child: Text(city.isEmpty ? t.mapCities : city))
+                  ],
+              child: MediaQuery.sizeOf(context).width < 700
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 10),
+                      child: Row(children: [
+                        Icon(Icons.location_on_rounded,
+                            color: _city.isEmpty
+                                ? feedOrange
+                                : AppColors.primaryOf(context)),
+                        if (_city.isNotEmpty)
+                          ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 64),
+                              child:
+                                  Text(_city, overflow: TextOverflow.ellipsis)),
+                        const Icon(Icons.expand_more, size: 17)
+                      ]))
+                  : Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 9),
+                      decoration: BoxDecoration(
+                          color: _city.isEmpty
+                              ? AppColors.surfaceOf(context)
+                              : feedInk,
+                          borderRadius: BorderRadius.circular(20)),
+                      child: Row(children: [
+                        const Icon(Icons.location_on_rounded,
+                            size: 17, color: feedOrange),
+                        const SizedBox(width: 4),
+                        Text(_city.isEmpty ? t.mapCities : _city,
+                            style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: _city.isEmpty
+                                    ? feedForeground(context)
+                                    : Colors.white)),
+                        Icon(Icons.expand_more_rounded,
+                            size: 18,
+                            color: _city.isEmpty
+                                ? feedForeground(context)
+                                : Colors.white)
+                      ]))),
+          const SizedBox(width: 7),
+          Expanded(
+              child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(children: [
+                    for (final entry in [
+                      (MapPeriod.events, t.eventsTitle),
+                      (MapPeriod.week, t.mapNextDays)
+                    ])
+                      Padding(
+                          padding: const EdgeInsets.only(right: 7),
+                          child: FilterChip(
+                              showCheckmark: false,
+                              avatar: Icon(
+                                  entry.$1 == MapPeriod.events
+                                      ? Icons.event_outlined
+                                      : Icons.date_range_rounded,
+                                  size: 17,
+                                  color: _period == entry.$1
+                                      ? Colors.white
+                                      : AppColors.primaryOf(context)),
+                              selectedColor: feedInk,
+                              label: Text(entry.$2,
+                                  style: TextStyle(
+                                      color: _period == entry.$1
+                                          ? Colors.white
+                                          : feedForeground(context))),
+                              selected: _period == entry.$1,
+                              onSelected: (yes) => _change(() {
+                                    _period = yes ? entry.$1 : MapPeriod.all;
+                                    if (!yes) _available = false;
+                                  }, fit: _area == null))),
+                    if (_period != MapPeriod.all)
+                      FilterChip(
+                          label: Text(t.eventsAvailable),
+                          selected: _available,
+                          onSelected: (v) => _change(() => _available = v,
+                              fit: _area == null)),
+                  ]))),
+          IconButton(
+              tooltip: t.mapFit,
+              onPressed: () => _change(() => _area = null),
+              icon: const Icon(Icons.zoom_out_map_rounded))
+        ]));
+  }
+
+  String _summary(BuildContext ctx, RequestModel r) {
+    final t = AppLocalizations.of(ctx)!;
+    final when = r.isGroup ? eventStart(r.description) : null;
+    final place = r.city.isNotEmpty ? r.city : r.locationLabel;
+    return [
+      if (r.isGroup)
+        when == null
+            ? t.eventUndated
+            : DateFormat.MMMd(t.localeName).add_Hm().format(when)
+      else
+        localizedCategory(ctx, r.offerCategory),
+      if (place.isNotEmpty) place,
+      if (_pinPoint(r) == null) t.mapNoPin,
+      if (r.isGroup && r.capacity > 0)
+        r.isFull
+            ? t.groupFull
+            : '${t.eventFree} · ${r.capacity - r.acceptedCount}'
+    ].join(' · ');
+  }
+
+  Widget _rows(BuildContext ctx, List<RequestModel> list,
+      {bool modal = false}) {
+    final t = AppLocalizations.of(ctx)!;
+    void run(VoidCallback action) {
+      if (modal) Navigator.pop(ctx);
+      action();
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Text(t.mapListingsCount(list.length),
+              style: TextStyle(
+                  color: feedForeground(ctx),
+                  fontWeight: FontWeight.w900,
+                  fontSize: 19))),
+      Expanded(
+          child: ListView.builder(
+              controller: modal ? null : _results,
+              primary: false,
+              padding: const EdgeInsets.fromLTRB(6, 0, 6, 12),
+              itemCount: list.length + 1,
+              itemBuilder: (_, i) {
+                if (i == list.length) {
+                  return Column(children: [
+                    if (list.isEmpty)
+                      Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Text(_period == MapPeriod.all
+                              ? t.mapNoListings
+                              : t.eventEmpty)),
+                    if (_local)
+                      TextButton(
+                          onPressed: () => run(_clearLocal),
+                          child: Text(t.mapClearLocal)),
+                    if (widget.clearFeed != null)
+                      TextButton(
+                          onPressed: () => run(widget.clearFeed!),
+                          child: Text(t.clearAllFilters)),
+                    if (widget.loadMore != null)
+                      OutlinedButton(
+                          onPressed: widget.loadingMore
+                              ? null
+                              : () => run(widget.loadMore!),
+                          child: Text(t.arrivalMore))
+                  ]);
+                }
+                final r = list[i];
+                return Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Material(
+                        color: _selected?.id == r.id
+                            ? Color.alphaBlend(feedOrange.withAlpha(38),
+                                AppColors.surfaceOf(ctx))
+                            : AppColors.surfaceOf(ctx),
+                        borderRadius: BorderRadius.circular(18),
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                            contentPadding:
+                                const EdgeInsets.only(left: 10, right: 4),
+                            leading: _MapArt(r),
+                            title: Text(r.displayTitle(ctx),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: feedForeground(ctx),
+                                    fontSize: 15)),
+                            subtitle: Text(_summary(ctx, r),
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.mutedOf(ctx))),
+                            trailing: _pinPoint(r) == null
+                                ? null
+                                : IconButton(
+                                    tooltip: t.mapFocus,
+                                    icon: Icon(
+                                        _selected?.id == r.id
+                                            ? Icons.location_on
+                                            : Icons.location_on_outlined,
+                                        color: AppColors.primaryOf(ctx)),
+                                    onPressed: () => run(() => _focus(r))),
+                            onTap: () => run(() => widget.onTapRequest(r)))));
+              }))
+    ]);
+  }
 
   /// Null when the listing has no usable coordinates: such pins
   /// are skipped rather than dumped on a default city.
-  LatLng? _pinPoint(RequestModel r) {
+  LatLng? _areaCentre(RequestModel r) {
     double? lat = r.latitude;
     double? lng = r.longitude;
     if (lat == null || lng == null || (lat == 0 && lng == 0)) {
@@ -79,7 +387,16 @@ class _ListingMapState extends State<ListingMap> {
       lat = place.latitude;
       lng = place.longitude;
     }
-    final approx = approximatePoint(r.id, lat, lng);
+    if (!lat.isFinite || !lng.isFinite || lat.abs() > 90 || lng.abs() > 180) {
+      return null;
+    }
+    return LatLng(lat, lng);
+  }
+
+  LatLng? _pinPoint(RequestModel r) {
+    final centre = _areaCentre(r);
+    if (centre == null) return null;
+    final approx = approximatePoint(r.id, centre.latitude, centre.longitude);
     return LatLng(approx.lat, approx.lng);
   }
 
@@ -90,6 +407,7 @@ class _ListingMapState extends State<ListingMap> {
     _controller.rotate(0);
     setState(() {
       _selected = null;
+      _area = null;
       _zoom = _initialZoom;
       _rotation = 0;
     });
@@ -110,61 +428,41 @@ class _ListingMapState extends State<ListingMap> {
   /// Screen-reader / list alternative to the pins: every visible
   /// listing as a tappable row.
   void _showList(List<RequestModel> visible) {
-    final l10n = AppLocalizations.of(context)!;
     showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: ConstrainedBox(
-          constraints:
-              BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.7),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text(l10n.mapListingsCount(visible.length),
-                    style: const TextStyle(
-                        fontSize: 17, fontWeight: FontWeight.w800)),
-              ),
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: visible.length,
-                  itemBuilder: (_, i) {
-                    final r = visible[i];
-                    final style = categoryStyle(r.offerCategory);
-                    return ListTile(
-                      leading: widget.feedFiltered
-                          ? _MapArt(r)
-                          : Icon(style.icon, color: style.color),
-                      title: Text(r.displayTitle(context),
-                          maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text([
-                        localizedCategory(ctx, r.offerCategory),
-                        if (r.city.isNotEmpty) r.city,
-                      ].join(' · ')),
-                      onTap: () {
-                        Navigator.of(ctx).pop();
-                        widget.onTapRequest(r);
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+        context: context,
+        showDragHandle: true,
+        useSafeArea: true,
+        isScrollControlled: true,
+        backgroundColor: feedSurface(context),
+        builder: (ctx) => SafeArea(
+            child: SizedBox(
+                height: MediaQuery.sizeOf(ctx).height * .74,
+                child: _rows(ctx, visible, modal: true))));
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final visible = _visible;
+    if (!widget.feedFiltered) return _canvas(context, visible, false);
+    return LayoutBuilder(builder: (context, box) {
+      final wide = box.maxWidth >= 825;
+      return Column(children: [
+        if (box.maxHeight > 265) _tools(context),
+        Expanded(
+            child:
+                Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: _canvas(context, visible, wide)),
+          if (wide) ...[
+            const SizedBox(width: 12),
+            SizedBox(width: 350, child: _rows(context, visible))
+          ]
+        ]))
+      ]);
+    });
+  }
+
+  Widget _canvas(BuildContext context, List<RequestModel> visible, bool wide) {
+    final l10n = AppLocalizations.of(context)!;
     final selected = visible.where((r) => r.id == _selected?.id).firstOrNull;
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
@@ -174,6 +472,13 @@ class _ListingMapState extends State<ListingMap> {
             mapController: _controller,
             options: MapOptions(
               initialCenter: _center,
+              onMapReady: () {
+                if (widget.feedFiltered && !_hasCenter && visible.isNotEmpty) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _fit(visible);
+                  });
+                }
+              },
               initialZoom: _initialZoom,
               minZoom: 3,
               maxZoom: 18,
@@ -312,8 +617,7 @@ class _ListingMapState extends State<ListingMap> {
                           ),
                           selected: selected?.id == cluster.items.single.id,
                           child: GestureDetector(
-                            onTap: () => setState(
-                                () => _selected = cluster.items.single),
+                            onTap: () => _focus(cluster.items.single),
                             child: _Pin(
                               request: cluster.items.single,
                               selected: selected?.id == cluster.items.single.id,
@@ -337,23 +641,43 @@ class _ListingMapState extends State<ListingMap> {
                 right: 68,
                 child: Align(
                     alignment: Alignment.centerLeft,
-                    child: Tooltip(
-                        message: l10n.mapListView,
-                        child: FilledButton.icon(
-                          onPressed: () => _showList(visible),
+                    child: Wrap(spacing: 6, runSpacing: 4, children: [
+                      if (!wide)
+                        FilledButton.icon(
+                            onPressed: () => _showList(visible),
+                            style: FilledButton.styleFrom(
+                                backgroundColor: feedInk,
+                                foregroundColor: Colors.white,
+                                elevation: 3,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 11)),
+                            icon: const Icon(Icons.format_list_bulleted_rounded,
+                                size: 18),
+                            label: Text(l10n.mapListingsCount(visible.length),
+                                overflow: TextOverflow.ellipsis)),
+                      FilledButton.icon(
                           style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xff105b49),
-                              foregroundColor: Colors.white,
+                              backgroundColor: _area == null
+                                  ? AppColors.surfaceOf(context)
+                                  : feedInk,
+                              foregroundColor: _area == null
+                                  ? feedForeground(context)
+                                  : Colors.white,
                               elevation: 3,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 12)),
-                          icon: const Icon(Icons.format_list_bulleted_rounded,
-                              size: 20),
-                          label: Text(l10n.mapListingsCount(visible.length),
-                              overflow: TextOverflow.ellipsis,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w800)),
-                        ))))
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 11)),
+                          onPressed: () => _change(
+                              () => _area = _area == null
+                                  ? _controller.camera.visibleBounds
+                                  : null,
+                              fit: false),
+                          icon: Icon(
+                              _area == null
+                                  ? Icons.crop_free_rounded
+                                  : Icons.close,
+                              size: 17),
+                          label: Text(l10n.mapAreaOnly))
+                    ])))
           else
             Positioned(
               top: 12,
@@ -464,7 +788,7 @@ class _ListingMapState extends State<ListingMap> {
               left: 16,
               // Leave the right button column uncovered.
               right: 68,
-              top: 64,
+              top: widget.feedFiltered && !wide ? 110 : 64,
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -490,12 +814,13 @@ class _ListingMapState extends State<ListingMap> {
                               height: 1.35,
                               color: AppColors.textOf(context))),
                     ),
-                    TextButton(
+                    IconButton(
+                      tooltip: l10n.commonRetry,
                       onPressed: () => setState(() {
                         _tileError = false;
                         _tileEpoch++;
                       }),
-                      child: Text(l10n.commonRetry),
+                      icon: const Icon(Icons.refresh_rounded),
                     ),
                   ],
                 ),
@@ -546,18 +871,18 @@ class _ListingMapState extends State<ListingMap> {
               child: _SelectedCard(
                 illustrated: widget.feedFiltered,
                 request: selected,
-                distanceKm: _hasCenter && _pinPoint(selected) != null
+                distanceKm: _hasCenter && _areaCentre(selected) != null
                     ? haversineKm(
                         _center.latitude,
                         _center.longitude,
-                        _pinPoint(selected)!.latitude,
-                        _pinPoint(selected)!.longitude,
+                        _areaCentre(selected)!.latitude,
+                        _areaCentre(selected)!.longitude,
                       )
                     : null,
                 onTap: () => widget.onTapRequest(selected),
               ),
             )
-          else if (widget.centerLabel.isNotEmpty)
+          else if (widget.feedFiltered || widget.centerLabel.isNotEmpty)
             Positioned(
               left: 12,
               right: 52,
@@ -579,7 +904,13 @@ class _ListingMapState extends State<ListingMap> {
                         const SizedBox(width: 6),
                         Flexible(
                             child: Text(
-                          '${widget.centerLabel} · ${l10n.mapApproximateArea}',
+                          [
+                            if (widget.centerLabel.isNotEmpty &&
+                                _city.isEmpty &&
+                                _area == null)
+                              widget.centerLabel,
+                            l10n.mapApproximateArea
+                          ].join(' · '),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -606,8 +937,11 @@ class _Pin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = categoryStyle(request.offerCategory);
-    final color =
-        request.isOffer ? const Color(0xff105b49) : const Color(0xffb7480e);
+    final color = request.isGroup
+        ? const Color(0xff644691)
+        : request.isOffer
+            ? const Color(0xff105b49)
+            : const Color(0xffb7480e);
     final size = selected ? 46.0 : 40.0;
     return Center(
       child: AnimatedContainer(
@@ -626,7 +960,8 @@ class _Pin extends StatelessWidget {
             ),
           ],
         ),
-        child: Icon(style.icon, color: Colors.white, size: selected ? 23 : 20),
+        child: Icon(request.isGroup ? Icons.event_rounded : style.icon,
+            color: Colors.white, size: selected ? 23 : 20),
       ),
     );
   }
@@ -778,6 +1113,7 @@ class _SelectedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final style = categoryStyle(request.offerCategory);
+    final start = request.isGroup ? eventStart(request.description) : null;
     final location = request.countryCode.isNotEmpty
         ? '${request.city}, ${request.countryCode}'
         : request.locationLabel;
@@ -840,13 +1176,21 @@ class _SelectedCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       [
-                        request.isOffer
-                            ? l10n.filterOffers
-                            : l10n.filterRequests,
-                        localizedCategory(context, request.offerCategory),
+                        if (request.isGroup)
+                          start == null
+                              ? l10n.eventUndated
+                              : DateFormat.MMMd(l10n.localeName)
+                                  .add_Hm()
+                                  .format(start)
+                        else
+                          request.isOffer
+                              ? l10n.filterOffers
+                              : l10n.filterRequests,
+                        if (!request.isGroup)
+                          localizedCategory(context, request.offerCategory),
                         if (location.isNotEmpty) location,
-                        if (distanceKm != null)
-                          l10n.mapDistanceKm(distanceKm!.toStringAsFixed(1)),
+                        if (distanceKm != null && distanceKm! >= 0.1)
+                          '≈ ${l10n.mapDistanceKm(distanceKm!.toStringAsFixed(1))}',
                       ].join(' · '),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,

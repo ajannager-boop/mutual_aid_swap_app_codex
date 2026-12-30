@@ -9,6 +9,36 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get mapExplore => 'Explore nearby';
+
+  @override
+  String get mapCities => 'All cities';
+
+  @override
+  String get mapFit => 'Fit all pins';
+
+  @override
+  String get mapFocus => 'Show on map';
+
+  @override
+  String get mapApply => 'Search map';
+
+  @override
+  String get mapShared => 'These filters also apply to your home feed.';
+
+  @override
+  String get mapAreaOnly => 'Search this area';
+
+  @override
+  String get mapNoPin => 'Location unavailable';
+
+  @override
+  String get mapClearLocal => 'Clear map selection';
+
+  @override
+  String get mapNextDays => 'Next 7 days';
+
+  @override
   String get threadFind => 'Search chat';
 
   @override

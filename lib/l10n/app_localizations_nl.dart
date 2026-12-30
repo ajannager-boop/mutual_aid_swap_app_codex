@@ -9,6 +9,36 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get mapExplore => 'Ontdek de buurt';
+
+  @override
+  String get mapCities => 'Alle plaatsen';
+
+  @override
+  String get mapFit => 'Alle markeringen tonen';
+
+  @override
+  String get mapFocus => 'Toon op de kaart';
+
+  @override
+  String get mapApply => 'Zoek op de kaart';
+
+  @override
+  String get mapShared => 'Deze filters gelden ook voor je startpagina.';
+
+  @override
+  String get mapAreaOnly => 'Zoek in dit gebied';
+
+  @override
+  String get mapNoPin => 'Locatie onbekend';
+
+  @override
+  String get mapClearLocal => 'Kaartselectie wissen';
+
+  @override
+  String get mapNextDays => 'Komende 7 dagen';
+
+  @override
   String get threadFind => 'Zoek in gesprek';
 
   @override

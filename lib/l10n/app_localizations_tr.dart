@@ -9,6 +9,36 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get mapExplore => 'Çevreni keşfet';
+
+  @override
+  String get mapCities => 'Tüm şehirler';
+
+  @override
+  String get mapFit => 'Tüm işaretleri göster';
+
+  @override
+  String get mapFocus => 'Haritada göster';
+
+  @override
+  String get mapApply => 'Haritada ara';
+
+  @override
+  String get mapShared => 'Bu filtreler ana sayfadaki ilanlara da uygulanır.';
+
+  @override
+  String get mapAreaOnly => 'Bu alanda ara';
+
+  @override
+  String get mapNoPin => 'Konum belirtilmemiş';
+
+  @override
+  String get mapClearLocal => 'Harita seçimini temizle';
+
+  @override
+  String get mapNextDays => 'Önümüzdeki 7 gün';
+
+  @override
   String get threadFind => 'Sohbette ara';
 
   @override

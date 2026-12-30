@@ -2897,10 +2897,107 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  Future<void> _mapFilters() async {
+    final t = AppLocalizations.of(context)!;
+    String search = _query, category = _category;
+    int? radius = _radiusKm;
+    bool favorites = _kindFilter == 'favorites',
+        communities = _myCommunitiesOnly;
+    final apply = await showModalBottomSheet<bool>(
+        context: context,
+        useSafeArea: true,
+        showDragHandle: true,
+        isScrollControlled: true,
+        backgroundColor: feedSurface(context),
+        constraints: const BoxConstraints(maxWidth: 620),
+        builder: (ctx) => StatefulBuilder(
+            builder: (ctx, update) => SafeArea(
+                child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                        20, 0, 20, 20 + MediaQuery.viewInsetsOf(ctx).bottom),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(children: [
+                            Expanded(
+                                child: Text(t.webFilters,
+                                    style: TextStyle(
+                                        fontSize: 23,
+                                        color: feedForeground(ctx),
+                                        fontWeight: FontWeight.w900))),
+                            CloseButton(onPressed: () => Navigator.pop(ctx))
+                          ]),
+                          Text(t.mapShared),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                              initialValue: search,
+                              onChanged: (value) => search = value,
+                              decoration: InputDecoration(
+                                  prefixIcon: const Icon(Icons.search_rounded),
+                                  hintText: t.feedSearch)),
+                          const SizedBox(height: 12),
+                          Wrap(spacing: 6, children: [
+                            for (final km in <int?>[null, 5, 25, 50, 100])
+                              ChoiceChip(
+                                  label: Text(km == null
+                                      ? t.radiusAll
+                                      : t.radiusKm(km)),
+                                  selected: radius == km,
+                                  onSelected: km != null && !_hasProfileLocation
+                                      ? null
+                                      : (_) => update(() => radius = km))
+                          ]),
+                          if (!_hasProfileLocation) Text(t.radiusNeedsLocation),
+                          const Divider(height: 24),
+                          Wrap(spacing: 6, runSpacing: 3, children: [
+                            for (final cat in ['all', ...kCategories])
+                              ChoiceChip(
+                                  avatar: cat == 'all'
+                                      ? null
+                                      : Icon(categoryStyle(cat).icon, size: 16),
+                                  label: Text(localizedCategory(ctx, cat)),
+                                  selected: category == cat,
+                                  onSelected: (_) =>
+                                      update(() => category = cat))
+                          ]),
+                          SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(t.favorites),
+                              secondary:
+                                  const Icon(Icons.favorite_border_rounded),
+                              value: favorites,
+                              onChanged: (v) => update(() => favorites = v)),
+                          SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(t.myCommunitiesFilter),
+                              secondary: const Icon(Icons.groups_outlined),
+                              value: communities,
+                              onChanged: (v) => update(() => communities = v)),
+                          FilledButton.icon(
+                              icon: const Icon(Icons.map_outlined),
+                              label: Text(t.mapApply),
+                              onPressed: () => Navigator.pop(ctx, true))
+                        ])))));
+    if (!mounted || apply != true) return;
+    _debounce?.cancel();
+    _searchController.text = search.trim();
+    setState(() {
+      _query = search.trim().toLowerCase();
+      _radiusKm = radius;
+      _category = category;
+      _myCommunitiesOnly = communities;
+      _kindFilter = favorites
+          ? 'favorites'
+          : _kindFilter == 'favorites'
+              ? 'all'
+              : _kindFilter;
+    });
+  }
+
   Widget _buildMap() {
     final t = AppLocalizations.of(context)!;
     final inset = kIsWeb
-        ? ((MediaQuery.sizeOf(context).width - 1000) / 2)
+        ? ((MediaQuery.sizeOf(context).width - 1220) / 2)
             .clamp(12.0, double.infinity)
         : 20.0;
     return Column(
@@ -2911,9 +3008,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: Column(children: [
               Row(children: [
                 Expanded(
-                    child: Text(t.navMap,
+                    child: Text(t.mapExplore,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontSize: 28,
+                            fontSize: 24,
                             letterSpacing: -.8,
                             fontWeight: FontWeight.w800,
                             color: feedForeground(context)))),
@@ -2928,14 +3027,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       icon: const Icon(Icons.filter_alt_off_rounded)),
                 IconButton(
                     tooltip: t.webFilters,
-                    onPressed: () {
-                      setState(() {
-                        _tab = 0;
-                        _visitedTabs.add(0);
-                        _webFiltersOpen = true;
-                      });
-                      if (_feedScroll.hasClients) _feedScroll.jumpTo(0);
-                    },
+                    onPressed: _mapFilters,
                     icon: CustomPaint(
                         size: const Size.square(24),
                         painter: FeedFilterIcon(feedForeground(context)))),
@@ -2956,6 +3048,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 inset, kIsWeb ? 2 : 20, inset, kIsWeb ? 12 : 20),
             child: ListingMap(
               feedFiltered: kIsWeb,
+              loadMore: ref.read(requestRepositoryProvider).hasMoreRequests
+                  ? _loadMoreFeed
+                  : null,
+              loadingMore: _loadingMoreFeed,
+              clearFeed: _filtersActive ? _clearAllFilters : null,
               // Same filtered set as the feed (kind/category/search/
               // radius/favorites), so the map never shows listings
               // the user just filtered out.

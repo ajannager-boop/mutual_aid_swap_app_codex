@@ -99,6 +99,66 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @mapExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore nearby'**
+  String get mapExplore;
+
+  /// No description provided for @mapCities.
+  ///
+  /// In en, this message translates to:
+  /// **'All cities'**
+  String get mapCities;
+
+  /// No description provided for @mapFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit all pins'**
+  String get mapFit;
+
+  /// No description provided for @mapFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on map'**
+  String get mapFocus;
+
+  /// No description provided for @mapApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Search map'**
+  String get mapApply;
+
+  /// No description provided for @mapShared.
+  ///
+  /// In en, this message translates to:
+  /// **'These filters also apply to your home feed.'**
+  String get mapShared;
+
+  /// No description provided for @mapAreaOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Search this area'**
+  String get mapAreaOnly;
+
+  /// No description provided for @mapNoPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Location unavailable'**
+  String get mapNoPin;
+
+  /// No description provided for @mapClearLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear map selection'**
+  String get mapClearLocal;
+
+  /// No description provided for @mapNextDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Next 7 days'**
+  String get mapNextDays;
+
   /// No description provided for @threadFind.
   ///
   /// In en, this message translates to:
