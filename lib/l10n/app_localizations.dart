@@ -99,6 +99,48 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @feedSlogan.
+  ///
+  /// In en, this message translates to:
+  /// **'Lend a\nhand.'**
+  String get feedSlogan;
+
+  /// No description provided for @feedSubheading.
+  ///
+  /// In en, this message translates to:
+  /// **'Help your neighbours.'**
+  String get feedSubheading;
+
+  /// No description provided for @feedSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search listings'**
+  String get feedSearch;
+
+  /// No description provided for @feedRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get feedRequests;
+
+  /// No description provided for @feedRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Help request'**
+  String get feedRequest;
+
+  /// No description provided for @demoGroceryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help with groceries'**
+  String get demoGroceryTitle;
+
+  /// No description provided for @demoGroceryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Could you pick up groceries for my mother on Thursday afternoon?'**
+  String get demoGroceryBody;
+
   /// No description provided for @webHeadline.
   ///
   /// In en, this message translates to:

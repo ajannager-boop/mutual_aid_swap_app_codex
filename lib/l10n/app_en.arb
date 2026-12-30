@@ -1,5 +1,12 @@
 {
   "@@locale": "en",
+  "feedSlogan": "Lend a\nhand.",
+  "feedSubheading": "Help your neighbours.",
+  "feedSearch": "Search listings",
+  "feedRequests": "Requests",
+  "feedRequest": "Help request",
+  "demoGroceryTitle": "Help with groceries",
+  "demoGroceryBody": "Could you pick up groceries for my mother on Thursday afternoon?",
   "webHeadline": "Neighbours helping neighbours",
   "webAsk": "Ask for help",
   "webOffer": "Offer help",

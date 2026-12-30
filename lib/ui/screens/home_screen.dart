@@ -9,7 +9,7 @@ import '../../core/pagination.dart';
 import '../../core/install_prompt.dart';
 import '../../core/saved_search.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import '../widgets/neighbourhood_banner.dart';
+import '../widgets/elver_feed.dart';
 import '../widgets/community_headers.dart';
 import '../widgets/category_art.dart';
 import '../widgets/listing_photo.dart';
@@ -833,9 +833,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final matchesQuery = listingMatchesQuery(
         r,
         _query,
-        translatedTitle: TranslationService.cachedTranslation(r.title, locale),
-        translatedDescription:
-            TranslationService.cachedTranslation(r.description, locale),
+        translatedTitle: isGrocerySample(r)
+            ? AppLocalizations.of(context)!.demoGroceryTitle
+            : TranslationService.cachedTranslation(r.title, locale),
+        translatedDescription: isGrocerySample(r)
+            ? AppLocalizations.of(context)!.demoGroceryBody
+            : TranslationService.cachedTranslation(r.description, locale),
         categoryLabel: localizedCategory(context, r.offerCategory),
         skillLabel:
             r.subcategory.isEmpty ? '' : localizedSkill(context, r.subcategory),
@@ -880,6 +883,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           distanceKm: _distanceKm,
           matchScore: (r) => scores[r.id] ?? 0,
         ));
+    // Keep the two example card formats together in the unfiltered demo.
+    if (kIsWeb &&
+        DemoStore.instance.demoMode &&
+        !_filtersActive &&
+        _sort == 'new' &&
+        list.isNotEmpty &&
+        isGrocerySample(list.first)) {
+      final bike = list.indexWhere((r) => r.id == 'demo-2');
+      if (bike > 1) list.insert(1, list.removeAt(bike));
+    }
     _filteredCache = list;
     _filteredCacheKey = cacheKey;
     return list;
@@ -1028,8 +1041,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _visitedTabs.add(i);
       }),
       child: Scaffold(
-        backgroundColor:
-            isDark ? AppColors.darkBackground : AppColors.background,
+        backgroundColor: kIsWeb && _tab == 0
+            ? feedSurface(context)
+            : isDark
+                ? AppColors.darkBackground
+                : AppColors.background,
         body: SafeArea(
           bottom: false,
           child: IndexedStack(
@@ -1054,47 +1070,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ],
           ),
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() {
-            _tab = i;
-            _visitedTabs.add(i);
-          }),
-          backgroundColor: AppColors.surfaceOf(context),
-          indicatorColor: AppColors.primary.withOpacity(0.16),
-          destinations: [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded, color: AppColors.primary),
-              label: l10n.navHome,
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.map_outlined),
-              selectedIcon: Icon(Icons.map_rounded, color: AppColors.primary),
-              label: l10n.navMap,
-            ),
-            NavigationDestination(
-              icon: Badge(
-                isLabelVisible: _totalUnread > 0,
-                label: Text('$_totalUnread'),
-                child: const Icon(Icons.handshake_outlined),
+        bottomNavigationBar: kIsWeb
+            ? FeedNavigation(
+                tab: _tab,
+                unread: _totalUnread,
+                select: (i) => setState(() {
+                      _tab = i;
+                      _visitedTabs.add(i);
+                    }),
+                create: _chooseWebListing)
+            : NavigationBar(
+                selectedIndex: _tab,
+                onDestinationSelected: (i) => setState(() {
+                  _tab = i;
+                  _visitedTabs.add(i);
+                }),
+                backgroundColor: AppColors.surfaceOf(context),
+                indicatorColor: AppColors.primary.withOpacity(0.16),
+                destinations: [
+                  NavigationDestination(
+                    icon: Icon(Icons.home_outlined),
+                    selectedIcon:
+                        Icon(Icons.home_rounded, color: AppColors.primary),
+                    label: l10n.navHome,
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.map_outlined),
+                    selectedIcon:
+                        Icon(Icons.map_rounded, color: AppColors.primary),
+                    label: l10n.navMap,
+                  ),
+                  NavigationDestination(
+                    icon: Badge(
+                      isLabelVisible: _totalUnread > 0,
+                      label: Text('$_totalUnread'),
+                      child: const Icon(Icons.handshake_outlined),
+                    ),
+                    selectedIcon: Badge(
+                      isLabelVisible: _totalUnread > 0,
+                      label: Text('$_totalUnread'),
+                      child: const Icon(Icons.handshake_rounded,
+                          color: AppColors.primary),
+                    ),
+                    label: l10n.navConnections,
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.person_outline_rounded),
+                    selectedIcon:
+                        Icon(Icons.person_rounded, color: AppColors.primary),
+                    label: l10n.navProfile,
+                  ),
+                ],
               ),
-              selectedIcon: Badge(
-                isLabelVisible: _totalUnread > 0,
-                label: Text('$_totalUnread'),
-                child: const Icon(Icons.handshake_rounded,
-                    color: AppColors.primary),
-              ),
-              label: l10n.navConnections,
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded),
-              selectedIcon:
-                  Icon(Icons.person_rounded, color: AppColors.primary),
-              label: l10n.navProfile,
-            ),
-          ],
-        ),
         floatingActionButton: _tab == 0 && !kIsWeb
             ? FloatingActionButton.extended(
                 elevation: 2,
@@ -1142,7 +1169,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final width = MediaQuery.sizeOf(context).width;
     final wide = kIsWeb && width >= 940;
     final inset =
-        kIsWeb ? ((width - 1060) / 2).clamp(18.0, double.infinity) : 20.0;
+        kIsWeb ? ((width - 940) / 2).clamp(13.0, double.infinity) : 20.0;
     final l10n = AppLocalizations.of(context)!;
     return RefreshIndicator(
       onRefresh: () async {
@@ -1167,38 +1194,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             SliverPersistentHeader(
               pinned: true,
               delegate: _StickySearchDelegate(
-                extent: 64,
-                background: AppColors.primaryDark,
+                extent: 56,
+                background: feedSurface(context),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: inset),
-                  child: Row(children: [
-                    const BrandMark(size: 34),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                        child: Text('Elver',
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontSize: 21,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ))),
-                    _webAddButton(width - 240),
-                    const SizedBox(width: 12),
-                    _bellButton(38),
-                    const SizedBox(width: 10),
-                    _avatarButton(38),
-                  ]),
-                ),
+                    padding: EdgeInsets.symmetric(horizontal: inset),
+                    child: ElverTopBar(
+                      city: _profile.city.isEmpty
+                          ? _profile.locationLabel
+                          : _profile.city,
+                      unread: _unread,
+                      notifications: _openNotifications,
+                      location: () => Navigator.of(context)
+                          .push(MaterialPageRoute(
+                              builder: (_) => const ProfileEditScreen()))
+                          .then((_) => _loadProfile()),
+                    )),
               ),
             ),
             SliverToBoxAdapter(
-                child: NeighbourhoodBanner(
-              location: _profile.city.isEmpty
-                  ? _profile.locationLabel
-                  : _profile.city,
-              ask: _showAddDialog,
-              offer: () => _showAddDialog(offer: true),
-            )),
+                child: Center(
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 940),
+                        child: const FeedHero()))),
           ] else
             // Collapsing hero: full banner at the top, shrinks to a
             // compact logo + bell + avatar bar while browsing.
@@ -1220,15 +1237,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           SliverPersistentHeader(
             pinned: true,
             delegate: _StickySearchDelegate(
-              extent: (wide ? 78.0 : 132.0) +
+              extent: (wide
+                      ? 74.0
+                      : kIsWeb
+                          ? 114.0
+                          : 132.0) +
                   ((MediaQuery.textScalerOf(context).scale(1) - 1) * 44)
                       .clamp(0.0, 26.0)
                       .ceilToDouble(),
-              background: AppColors.isDark(context)
-                  ? AppColors.darkBackground
-                  : AppColors.background,
+              background: kIsWeb
+                  ? feedSurface(context)
+                  : AppColors.isDark(context)
+                      ? AppColors.darkBackground
+                      : AppColors.background,
               child: Padding(
-                padding: EdgeInsets.fromLTRB(inset, 10, inset, 8),
+                padding: EdgeInsets.fromLTRB(
+                    inset, kIsWeb ? 5 : 10, inset, kIsWeb ? 2 : 8),
                 child: wide
                     ? Row(children: [
                         Expanded(child: _buildSearchField()),
@@ -1239,7 +1263,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _buildSearchField(),
-                          const SizedBox(height: 8),
+                          SizedBox(height: kIsWeb ? 3 : 8),
                           _buildKindFilter(),
                         ],
                       ),
@@ -1252,9 +1276,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               children: [
                 _buildVerifyBanner(),
                 if (!kIsWeb) _buildDemoBanner(),
+                if (kIsWeb && DemoStore.instance.demoMode && _webFiltersOpen)
+                  _buildDemoBanner(),
                 _buildInstallHint(),
                 _buildRecentSearches(),
-                if (kIsWeb) _webTools(l10n, wide),
+                if (kIsWeb && _webFiltersOpen) _webTools(l10n, wide),
                 if (!kIsWeb || _webFiltersOpen) ...[
                   const SizedBox(height: 12),
                   _buildCategoryChips(),
@@ -1263,7 +1289,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   const SizedBox(height: 8),
                   _buildCommunitiesRow(),
                 ],
-                if (_filtersActive) ...[
+                if (_filtersActive &&
+                    (!kIsWeb ||
+                        _webFiltersOpen ||
+                        _category != "all" ||
+                        _radiusKm != null ||
+                        _myCommunitiesOnly ||
+                        _kindFilter == "favorites")) ...[
                   const SizedBox(height: 6),
                   Align(
                     alignment: Alignment.centerLeft,
@@ -1282,9 +1314,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                 ],
-                SizedBox(height: kIsWeb ? 9 : 14),
-                _buildSectionTitle(filtered.length),
-                const SizedBox(height: 6),
+                if (!kIsWeb || _webFiltersOpen) ...[
+                  const SizedBox(height: 10),
+                  _buildSectionTitle(filtered.length),
+                  const SizedBox(height: 6),
+                ],
                 if (_loading)
                   ...List.generate(3, (_) => const ShimmerCard())
                 else if (_feedError && _allRequests.isEmpty)
@@ -1294,7 +1328,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 else ...[
                   ...List.generate(
                     visibleCount,
-                    (i) => _animatedCard(i, filtered[i]),
+                    (i) => Column(children: [
+                      _animatedCard(i, filtered[i]),
+                      if (kIsWeb &&
+                          i == (visibleCount > 1 ? 1 : 0) &&
+                          DemoStore.instance.demoMode &&
+                          !_webFiltersOpen)
+                        _buildDemoBanner(),
+                    ]),
                   ),
                   if (visibleCount < filtered.length ||
                       ref.read(requestRepositoryProvider).hasMoreRequests)
@@ -1589,106 +1630,70 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  Future<void> _chooseWebListing() async {
+    final t = AppLocalizations.of(context)!;
+    final offer = await showModalBottomSheet<bool>(
+        context: context,
+        showDragHandle: true,
+        useSafeArea: true,
+        constraints: const BoxConstraints(maxWidth: 560),
+        builder: (ctx) => SafeArea(
+            child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  for (final option in [
+                    (false, t.webAsk, Icons.front_hand_rounded),
+                    (true, t.webOffer, Icons.volunteer_activism_rounded)
+                  ])
+                    Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: ListTile(
+                            tileColor: AppColors.softOf(ctx),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16)),
+                            leading: Icon(option.$3,
+                                color: AppColors.primaryOf(ctx)),
+                            title: Text(option.$2,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700)),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () => Navigator.pop(ctx, option.$1))),
+                ]))));
+    if (offer != null && mounted) await _showAddDialog(offer: offer);
+  }
+
+  void _webFilterToggle() {
+    final opening = !_webFiltersOpen;
+    setState(() => _webFiltersOpen = opening);
+    if (opening && _feedScroll.hasClients && _feedScroll.offset > 0) {
+      _feedScroll.jumpTo(0);
+    }
+  }
+
   Widget _webTools(AppLocalizations t, bool wide) {
-    final selected =
-        _category != 'all' || _radiusKm != null || _myCommunitiesOnly;
-    final demo = DemoStore.instance.demoMode;
-    final filters = Wrap(
+    final canSave = _query.isNotEmpty ||
+        _category != 'all' ||
+        (_kindFilter != 'all' && _kindFilter != 'favorites') ||
+        _radiusKm != null;
+    return Wrap(
         spacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           FilterChip(
-            avatar: Icon(Icons.sort_rounded,
-                size: 18, color: AppColors.primaryOf(context)),
-            selectedColor: AppColors.primary,
-            checkmarkColor: Colors.white,
-            label: Text(t.webFilters,
-                style: TextStyle(
-                    color: _webFiltersOpen || selected
-                        ? Colors.white
-                        : AppColors.textOf(context))),
-            selected: _webFiltersOpen || selected,
-            onSelected: (_) =>
-                setState(() => _webFiltersOpen = !_webFiltersOpen),
-          ),
-          if (!_webFiltersOpen)
-            TextButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const CommunitiesScreen())),
-              icon: const Icon(Icons.groups_outlined, size: 20),
-              label: Text(t.communitiesTitle),
-            ),
+              label: Text(t.favorites),
+              avatar: const Icon(Icons.favorite_border_rounded, size: 17),
+              selected: _kindFilter == 'favorites',
+              onSelected: (v) =>
+                  setState(() => _kindFilter = v ? 'favorites' : 'all')),
+          TextButton.icon(
+              onPressed: _openSavedSearches,
+              icon: const Icon(Icons.bookmarks_outlined, size: 18),
+              label: Text(t.savedSearches)),
+          TextButton.icon(
+              onPressed: canSave ? _saveCurrentSearch : null,
+              icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+              label: Text(t.saveSearch)),
         ]);
-    final signup = Container(
-      padding: const EdgeInsets.only(left: 12, right: 4),
-      decoration: BoxDecoration(
-          color: AppColors.primaryOf(context).withOpacity(.09),
-          borderRadius: BorderRadius.circular(14)),
-      child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.explore_outlined,
-                color: AppColors.primaryOf(context), size: 18),
-            const SizedBox(width: 6),
-            Flexible(
-                child: Text(t.webDemo,
-                    style: TextStyle(
-                        color: AppColors.textOf(context), fontSize: 13))),
-            Flexible(
-                flex: 2,
-                child: TextButton(
-                    onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const SignupScreen())),
-                    child: Text(t.demoSignUpCta,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w700, fontSize: 13)))),
-          ]),
-    );
-    if (!demo) return Align(alignment: Alignment.centerLeft, child: filters);
-    if (wide) {
-      return Row(children: [
-        Expanded(child: filters),
-        Flexible(child: Align(alignment: Alignment.centerRight, child: signup))
-      ]);
-    }
-    return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [signup, const SizedBox(height: 4), filters]);
-  }
-
-  Widget _webAddButton(double available) {
-    final label = AppLocalizations.of(context)!.addRequest;
-    final compact = available < MediaQuery.textScalerOf(context).scale(125);
-    return Tooltip(
-      message: label,
-      child: FilledButton(
-        onPressed: _showAddDialog,
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.accent,
-          foregroundColor: const Color(0xFF07231F),
-          minimumSize: const Size(44, 40),
-          padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.add_rounded, size: 21),
-            if (!compact) ...[
-              const SizedBox(width: 6),
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: available - 55),
-                child:
-                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
   }
 
   Widget _plainHeader(String title, String subtitle) {
@@ -1946,7 +1951,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               });
             },
             decoration: InputDecoration(
-              hintText: l10n.searchRequestsHint,
+              hintText: kIsWeb ? l10n.feedSearch : l10n.searchRequestsHint,
+              filled: kIsWeb ? true : null,
+              fillColor: kIsWeb
+                  ? (AppColors.isDark(context)
+                      ? AppColors.darkSurface
+                      : const Color(0xfff0ebe4))
+                  : null,
+              enabledBorder: kIsWeb
+                  ? OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(13),
+                      borderSide: BorderSide.none)
+                  : null,
               hintStyle: TextStyle(color: muted),
               prefixIcon: Icon(Icons.search_rounded, color: muted),
               suffixIcon: _query.isNotEmpty
@@ -1962,17 +1978,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
         ),
-        IconButton(
-          tooltip: l10n.saveSearch,
-          icon: Icon(Icons.bookmark_add_outlined,
-              color: canSave ? AppColors.primary : muted),
-          onPressed: canSave ? _saveCurrentSearch : null,
-        ),
-        IconButton(
-          tooltip: l10n.savedSearches,
-          icon: Icon(Icons.bookmarks_outlined, color: muted),
-          onPressed: _openSavedSearches,
-        ),
+        if (kIsWeb) ...[
+          const SizedBox(width: 8),
+          IconButton.filled(
+              tooltip: l10n.webFilters,
+              style: IconButton.styleFrom(
+                  backgroundColor: _webFiltersOpen
+                      ? AppColors.primary
+                      : AppColors.isDark(context)
+                          ? AppColors.darkSurface
+                          : const Color(0xfff0ebe4),
+                  foregroundColor:
+                      _webFiltersOpen ? Colors.white : feedForeground(context),
+                  minimumSize: const Size.square(48),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13))),
+              onPressed: _webFilterToggle,
+              icon: const Icon(Icons.tune_rounded)),
+        ] else ...[
+          IconButton(
+            tooltip: l10n.saveSearch,
+            icon: Icon(Icons.bookmark_add_outlined,
+                color: canSave ? AppColors.primary : muted),
+            onPressed: canSave ? _saveCurrentSearch : null,
+          ),
+          IconButton(
+            tooltip: l10n.savedSearches,
+            icon: Icon(Icons.bookmarks_outlined, color: muted),
+            onPressed: _openSavedSearches,
+          ),
+        ],
       ],
     );
   }
@@ -2023,6 +2058,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _buildKindFilter() {
+    if (kIsWeb) {
+      return FeedTabs(
+          selected: _kindFilter,
+          onSelect: (v) {
+            setState(() => _kindFilter = v);
+            if (_feedScroll.hasClients && _feedScroll.offset > 265) {
+              _feedScroll.jumpTo(0);
+            }
+          });
+    }
     final l10n = AppLocalizations.of(context)!;
     final options = <(String, String, IconData)>[
       ('all', l10n.categoryAll, Icons.grid_view_rounded),
@@ -2434,6 +2479,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         );
       },
       child: RequestCard(
+        editorial: kIsWeb,
         request: r,
         matchLabel: _matchLabel(r),
         distanceLabel: _distanceKm(r) == null

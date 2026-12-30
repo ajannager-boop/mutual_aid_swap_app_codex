@@ -9,6 +9,28 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get feedSlogan => 'Bir el de\nsen ver.';
+
+  @override
+  String get feedSubheading => 'Mahallende yardımlaş.';
+
+  @override
+  String get feedSearch => 'İlanlarda ara';
+
+  @override
+  String get feedRequests => 'Yardım istekleri';
+
+  @override
+  String get feedRequest => 'Yardım isteği';
+
+  @override
+  String get demoGroceryTitle => 'Market alışverişine yardım';
+
+  @override
+  String get demoGroceryBody =>
+      'Annem için perşembe öğleden sonra alışveriş yapabilir misin?';
+
+  @override
   String get webHeadline => 'Mahallende yardımlaş';
 
   @override

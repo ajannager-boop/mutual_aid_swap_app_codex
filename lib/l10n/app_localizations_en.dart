@@ -9,6 +9,28 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get feedSlogan => 'Lend a\nhand.';
+
+  @override
+  String get feedSubheading => 'Help your neighbours.';
+
+  @override
+  String get feedSearch => 'Search listings';
+
+  @override
+  String get feedRequests => 'Requests';
+
+  @override
+  String get feedRequest => 'Help request';
+
+  @override
+  String get demoGroceryTitle => 'Help with groceries';
+
+  @override
+  String get demoGroceryBody =>
+      'Could you pick up groceries for my mother on Thursday afternoon?';
+
+  @override
   String get webHeadline => 'Neighbours helping neighbours';
 
   @override

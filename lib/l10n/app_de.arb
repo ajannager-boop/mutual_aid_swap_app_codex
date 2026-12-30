@@ -1,5 +1,12 @@
 {
   "@@locale": "de",
+  "feedSlogan": "Hilf mit.",
+  "feedSubheading": "Hilfe in deiner Nähe.",
+  "feedSearch": "Anzeigen suchen",
+  "feedRequests": "Hilfegesuche",
+  "feedRequest": "Hilfegesuch",
+  "demoGroceryTitle": "Hilfe beim Einkauf",
+  "demoGroceryBody": "Wer kann am Donnerstagnachmittag für meine Mutter einkaufen?",
   "webHeadline": "Nachbarn helfen Nachbarn",
   "webAsk": "Hilfe suchen",
   "webOffer": "Hilfe anbieten",

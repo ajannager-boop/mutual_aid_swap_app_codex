@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mutual_aid_swap_app/l10n/app_localizations.dart';
-import 'package:mutual_aid_swap_app/ui/widgets/neighbourhood_banner.dart';
+import 'package:mutual_aid_swap_app/ui/widgets/elver_feed.dart';
 
 void main() {
   for (final locale in AppLocalizations.supportedLocales) {
@@ -16,20 +16,33 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Scaffold(
-              body: NeighbourhoodBanner(
-            location: 'Eindhoven',
-            ask: () => calls.add('request'),
-            offer: () => calls.add('offer'),
-          )),
+              body: Column(children: [
+                ElverTopBar(
+                    city: 'Eindhoven',
+                    unread: 2,
+                    location: () => calls.add('location'),
+                    notifications: () => calls.add('bell')),
+                const FeedHero(),
+                FeedTabs(selected: 'all', onSelect: calls.add),
+              ]),
+              bottomNavigationBar: FeedNavigation(
+                  tab: 0,
+                  unread: 1,
+                  select: (i) => calls.add('tab$i'),
+                  create: () => calls.add('create'))),
         ));
         await tester.pumpAndSettle();
-        final t = AppLocalizations.of(
-            tester.element(find.byType(NeighbourhoodBanner)))!;
-        expect(find.text(t.webHeadline), findsOneWidget);
+        final t = AppLocalizations.of(tester.element(find.byType(FeedHero)))!;
+        expect(find.text(t.feedSlogan), findsOneWidget);
+        expect(
+            tester.getSize(find.byType(FeedNavigation)).height, lessThan(90));
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text(t.webAsk));
-        await tester.tap(find.text(t.webOffer));
-        expect(calls, ['request', 'offer']);
+        await tester.tap(find.text(t.feedRequests));
+        await tester.tap(find.text(t.filterOffers));
+        await tester.tap(find.byTooltip(t.addRequest));
+        await tester.tap(find.text(t.navConnections));
+        await tester.tap(find.text('Eindhoven'));
+        expect(calls, ['request', 'offer', 'create', 'tab2', 'location']);
       });
     }
   }

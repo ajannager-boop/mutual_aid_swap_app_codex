@@ -9,6 +9,28 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get feedSlogan => 'Steek een\nhandje toe.';
+
+  @override
+  String get feedSubheading => 'Help elkaar in de buurt.';
+
+  @override
+  String get feedSearch => 'Zoek advertenties';
+
+  @override
+  String get feedRequests => 'Hulpvragen';
+
+  @override
+  String get feedRequest => 'Hulpvraag';
+
+  @override
+  String get demoGroceryTitle => 'Boodschappen voor mijn moeder';
+
+  @override
+  String get demoGroceryBody =>
+      'Mijn moeder (78) heeft hulp nodig met de wekelijkse boodschappen op donderdagmiddag.';
+
+  @override
   String get webHeadline => 'Buren helpen buren';
 
   @override

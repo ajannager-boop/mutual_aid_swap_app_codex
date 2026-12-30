@@ -1,5 +1,12 @@
 {
   "@@locale": "tr",
+  "feedSlogan": "Bir el de\nsen ver.",
+  "feedSubheading": "Mahallende yardımlaş.",
+  "feedSearch": "İlanlarda ara",
+  "feedRequests": "Yardım istekleri",
+  "feedRequest": "Yardım isteği",
+  "demoGroceryTitle": "Market alışverişine yardım",
+  "demoGroceryBody": "Annem için perşembe öğleden sonra alışveriş yapabilir misin?",
   "webHeadline": "Mahallende yardımlaş",
   "webAsk": "Yardım iste",
   "webOffer": "Yardım teklif et",

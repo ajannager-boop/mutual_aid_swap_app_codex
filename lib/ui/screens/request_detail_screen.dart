@@ -17,6 +17,7 @@ import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/category_style.dart';
 import '../widgets/category_art.dart';
+import '../widgets/elver_feed.dart';
 import '../widgets/decorative_pattern.dart';
 import '../widgets/listing_photo.dart';
 import '../widgets/safety_menu.dart';
@@ -201,13 +202,22 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     ),
                     Hero(
                       tag: 'req-icon-${request.id}',
-                      child: ListingPhoto(
-                        request: request,
-                        width: 132,
-                        height: 132,
-                        borderRadius: 28,
-                        fallback: CategoryArt(request.offerCategory, size: 132),
-                      ),
+                      child: isGrocerySample(request) && !request.hasPhoto
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(28),
+                              child: Image.asset(
+                                  'assets/illustrations/groceries.jpg',
+                                  width: 132,
+                                  height: 132,
+                                  fit: BoxFit.cover))
+                          : ListingPhoto(
+                              request: request,
+                              width: 132,
+                              height: 132,
+                              borderRadius: 28,
+                              fallback:
+                                  CategoryArt(request.offerCategory, size: 132),
+                            ),
                     ),
                   ],
                 ),
@@ -296,7 +306,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  if (translateContent)
+                  if (translateContent && !isGrocerySample(request))
                     TranslatableText(
                       original: request.title,
                       style: TextStyle(
@@ -308,7 +318,9 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     )
                   else
                     Text(
-                      request.title,
+                      isGrocerySample(request)
+                          ? AppLocalizations.of(context)!.demoGroceryTitle
+                          : request.title,
                       style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w800,
@@ -316,7 +328,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                           height: 1.25),
                     ),
                   const SizedBox(height: 12),
-                  if (translateContent)
+                  if (translateContent && !isGrocerySample(request))
                     TranslatableText(
                       original: request.description,
                       style:
@@ -325,7 +337,9 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     )
                   else
                     Text(
-                      request.description,
+                      isGrocerySample(request)
+                          ? AppLocalizations.of(context)!.demoGroceryBody
+                          : request.description,
                       style:
                           TextStyle(fontSize: 15, height: 1.55, color: muted),
                     ),

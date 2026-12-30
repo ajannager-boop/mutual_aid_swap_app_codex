@@ -9,6 +9,28 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get feedSlogan => 'Hilf mit.';
+
+  @override
+  String get feedSubheading => 'Hilfe in deiner Nähe.';
+
+  @override
+  String get feedSearch => 'Anzeigen suchen';
+
+  @override
+  String get feedRequests => 'Hilfegesuche';
+
+  @override
+  String get feedRequest => 'Hilfegesuch';
+
+  @override
+  String get demoGroceryTitle => 'Hilfe beim Einkauf';
+
+  @override
+  String get demoGroceryBody =>
+      'Wer kann am Donnerstagnachmittag für meine Mutter einkaufen?';
+
+  @override
   String get webHeadline => 'Nachbarn helfen Nachbarn';
 
   @override

@@ -36,6 +36,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/illustrations/categories.png
+    - assets/illustrations/street.jpg
+    - assets/illustrations/groceries.jpg
 
 
 dev_dependencies:

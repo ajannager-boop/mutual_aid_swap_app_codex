@@ -1,5 +1,12 @@
 {
   "@@locale": "nl",
+  "feedSlogan": "Steek een\nhandje toe.",
+  "feedSubheading": "Help elkaar in de buurt.",
+  "feedSearch": "Zoek advertenties",
+  "feedRequests": "Hulpvragen",
+  "feedRequest": "Hulpvraag",
+  "demoGroceryTitle": "Boodschappen voor mijn moeder",
+  "demoGroceryBody": "Mijn moeder (78) heeft hulp nodig met de wekelijkse boodschappen op donderdagmiddag.",
   "webHeadline": "Buren helpen buren",
   "webAsk": "Vraag hulp",
   "webOffer": "Bied hulp aan",

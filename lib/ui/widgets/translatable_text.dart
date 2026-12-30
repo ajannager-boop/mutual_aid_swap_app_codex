@@ -198,6 +198,31 @@ class _TranslatableTextState extends State<TranslatableText> {
               ],
             ),
           )
+        else if (translated == null && _showOutcomeHint && !widget.showLoading)
+          Tooltip(
+            message: _outcome == TranslationOutcome.offline
+                ? l10n.translationOffline
+                : l10n.translationFailed,
+            child: TextButton.icon(
+              onPressed: () {
+                final code = _targetCode;
+                if (code != null) _load(code);
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primaryOf(context),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                minimumSize: const Size(44, 36),
+              ),
+              icon: Icon(
+                _outcome == TranslationOutcome.offline
+                    ? Icons.cloud_off_outlined
+                    : Icons.translate_rounded,
+                size: 16,
+              ),
+              label: Text(l10n.translationRetry,
+                  style: const TextStyle(fontSize: 12)),
+            ),
+          )
         else if (translated == null && _showOutcomeHint)
           Padding(
             padding: const EdgeInsets.only(top: 3),
