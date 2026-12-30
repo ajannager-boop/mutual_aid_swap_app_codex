@@ -9,6 +9,35 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get feedPersonal => 'For you';
+
+  @override
+  String get feedInterests => 'My interests';
+
+  @override
+  String get feedInterestTitle => 'What interests you?';
+
+  @override
+  String get feedInterestBody =>
+      'See nearby listings and matches for your interests, skills and open requests first. Other listings stay visible.';
+
+  @override
+  String get feedInterestStorage => 'Your choices are saved in this browser.';
+
+  @override
+  String get feedTopicMatch => 'Your interest';
+
+  @override
+  String get feedNearbyMatch => 'Nearby';
+
+  @override
+  String get feedFeatured => 'Featured';
+
+  @override
+  String get feedPreferenceError =>
+      'Your preferences apply this session but could not be saved in the browser.';
+
+  @override
   String get eventDownload => 'Download calendar file';
 
   @override

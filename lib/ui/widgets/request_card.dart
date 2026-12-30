@@ -456,8 +456,7 @@ class RequestCard extends StatelessWidget {
                     if (!showInterestButton && _liveStatus)
                       _chip(context, _statusIcon, _statusLabel(l10n),
                           AppColors.primary),
-                    if (matchLabel != null &&
-                        (!editorial || !DemoStore.instance.demoMode))
+                    if (matchLabel != null)
                       _chip(context, Icons.auto_awesome_rounded, matchLabel!,
                           AppColors.primary),
                   ]);

@@ -18,6 +18,8 @@ import '../widgets/listing_photo.dart';
 import '../../core/status.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/demo_listing_copy.dart';
+import '../../core/feed_personalization.dart';
+import '../widgets/feed_interests.dart';
 import '../../core/listing_discovery.dart';
 import '../../core/translation_service.dart';
 import '../../core/geo.dart';
@@ -118,6 +120,68 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String _kindFilter = 'all'; // all | request | offer
   String _query = '';
   String _sort = 'new';
+  Set<String> _interests = {};
+  Map<String, FeedRank> _ranks = {};
+  int _preferenceVersion = 0;
+  String get _preferenceKey => 'elver_feed_v1_$_uid';
+
+  Future<void> _readFeedPreferences() async {
+    final key = _preferenceKey;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted || key != _preferenceKey || _preferenceVersion != 0) return;
+      final saved = prefs.getStringList(key);
+      if (saved == null || saved.isEmpty) return;
+      if (!{
+        'new',
+        'personal',
+        'distance',
+        'soon',
+        if (DemoStore.instance.demoMode) 'featured'
+      }.contains(saved.first)) {
+        return;
+      }
+      setState(() {
+        _sort = saved.first;
+        _interests = saved.skip(1).where(kCategories.contains).toSet();
+        _filteredCache = null;
+      });
+    } catch (_) {/* Keep the default order if storage is unavailable. */}
+  }
+
+  Future<void> _selectOrder(String order, {Set<String>? topics}) async {
+    final version = ++_preferenceVersion;
+    setState(() {
+      _sort = order;
+      if (topics != null) _interests = topics;
+      _filteredCache = null;
+    });
+    if (!kIsWeb) return;
+    if (_feedScroll.hasClients && _feedScroll.offset > 265) {
+      _feedScroll.jumpTo(0);
+    }
+    final key = _preferenceKey;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted || version != _preferenceVersion || key != _preferenceKey) {
+        return;
+      }
+      if (await prefs.setStringList(key, [order, ..._interests])) return;
+    } catch (_) {/* Apply the choice for this session. */}
+    if (mounted && version == _preferenceVersion) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppLocalizations.of(context)!.feedPreferenceError)));
+    }
+  }
+
+  Future<void> _chooseInterests() async {
+    final choices = await showDialog<Set<String>>(
+        context: context, builder: (_) => FeedInterests(initial: _interests));
+    if (choices != null && mounted) {
+      await _selectOrder('personal', topics: choices);
+    }
+  }
+
   Timer? _debounce;
   int? _radiusKm;
   bool _verifyBannerDismissed = false;
@@ -365,6 +429,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _feedScroll.addListener(_onFeedScroll);
     _connScroll.addListener(_onConnScroll);
     _loadRecentSearches();
+    if (kIsWeb) {
+      if (DemoStore.instance.demoMode) _sort = 'featured';
+      _readFeedPreferences();
+    }
     _searchFocus.addListener(() {
       if (!mounted) return;
       // Leaving the field commits the typed query as a recent
@@ -766,7 +834,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _category != 'all' ||
       _radiusKm != null ||
       _myCommunitiesOnly ||
-      _sort != 'new';
+      (!kIsWeb && _sort != 'new');
 
   void _clearAllFilters() {
     _debounce?.cancel();
@@ -777,7 +845,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _category = 'all';
       _radiusKm = null;
       _myCommunitiesOnly = false;
-      _sort = 'new';
+      if (!kIsWeb) _sort = 'new';
     });
   }
 
@@ -894,7 +962,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return 0;
     }
 
-    final scores = {for (final r in list) r.id: matchScore(r)};
+    final personal = kIsWeb && _sort == 'personal';
+    _ranks = {};
+    if (personal) {
+      final ranking = FeedPersonalization(
+          uid: _uid,
+          skills: _profile.skills,
+          interests: _interests,
+          openRequests: _openRequests);
+      _ranks = {for (final r in list) r.id: ranking.rank(r, _distanceKm(r))};
+    }
+    final scores = {
+      for (final r in list)
+        r.id: personal
+            ? _ranks[r.id]!.score
+            : !kIsWeb
+                ? matchScore(r)
+                : 0
+    };
     list.sort((a, b) => compareListings(
           a,
           b,
@@ -906,9 +991,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (kIsWeb &&
         DemoStore.instance.demoMode &&
         !_filtersActive &&
-        _sort == 'new' &&
-        list.isNotEmpty &&
-        isGrocerySample(list.first)) {
+        _sort == 'featured' &&
+        list.isNotEmpty) {
+      final grocery = list.indexWhere(isGrocerySample);
+      if (grocery > 0) list.insert(0, list.removeAt(grocery));
       final bike = list.indexWhere((r) => r.id == 'demo-2');
       if (bike > 1) list.insert(1, list.removeAt(bike));
     }
@@ -934,6 +1020,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String? _matchLabel(RequestModel r) {
     if (r.ownerId == _uid) return null;
     final l10n = AppLocalizations.of(context)!;
+    if (kIsWeb) {
+      return switch (_ranks[r.id]?.reason) {
+        FeedReason.skill => l10n.matchesYourSkills,
+        FeedReason.request => l10n.matchesYourRequest,
+        FeedReason.interest =>
+          '${l10n.feedTopicMatch} · ${localizedCategory(context, r.offerCategory)}',
+        FeedReason.nearby => l10n.feedNearbyMatch,
+        null => null,
+      };
+    }
     if (!r.isOffer && skillsCoverCategory(_profile.skills, r.offerCategory)) {
       return l10n.matchesYourSkills;
     }
@@ -1477,11 +1573,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ],
                   ),
                 ],
-                if (!kIsWeb || _webFiltersOpen) ...[
-                  const SizedBox(height: 10),
-                  _buildSectionTitle(filtered.length),
-                  const SizedBox(height: 6),
-                ],
+                if (!kIsWeb) const SizedBox(height: 10),
+                _buildSectionTitle(filtered.length),
+                const SizedBox(height: 6),
                 if (visibleCount < 2 && spotlight != null) spotlight,
                 if (_loading)
                   ...List.generate(3, (_) => const ShimmerCard())
@@ -1912,6 +2006,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final text = AppColors.textOf(context);
     final l10n = AppLocalizations.of(context)!;
     final sortOptions = <(String, String, IconData)>[
+      if (kIsWeb && DemoStore.instance.demoMode)
+        ('featured', l10n.feedFeatured, Icons.star_outline_rounded),
+      if (kIsWeb) ('personal', l10n.feedPersonal, Icons.auto_awesome_rounded),
       ('new', l10n.sortNewest, Icons.new_releases_outlined),
       ('soon', l10n.sortEndingSoon, Icons.hourglass_bottom_rounded),
       ('distance', l10n.sortDistance, Icons.near_me_outlined),
@@ -1920,41 +2017,61 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         orElse: () => sortOptions.first);
     return Row(
       children: [
-        Expanded(
-          child: Row(
-            children: [
-              Flexible(
-                child: Text(
-                  l10n.activeRequests,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w700, color: text),
+        if (kIsWeb)
+          Expanded(
+              child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _chooseInterests,
+                    style: TextButton.styleFrom(
+                        foregroundColor: feedForeground(context),
+                        padding: const EdgeInsets.symmetric(horizontal: 6)),
+                    icon: const Icon(Icons.auto_awesome_rounded,
+                        color: feedOrange, size: 17),
+                    label: Text(
+                        _interests.isEmpty
+                            ? l10n.feedInterests
+                            : '${l10n.feedInterests} (${_interests.length})',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 13)),
+                  )))
+        else
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    l10n.activeRequests,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w700, color: text),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.14),
-                  borderRadius: BorderRadius.circular(8),
+                const SizedBox(width: 8),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '$count',
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryOf(context)),
+                  ),
                 ),
-                child: Text(
-                  '$count',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryOf(context)),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
         const SizedBox(width: 8),
         PopupMenuButton<String>(
           tooltip: l10n.sortTooltip,
           initialValue: _sort,
-          onSelected: (v) => setState(() => _sort = v),
+          onSelected: (v) => _selectOrder(v),
           itemBuilder: (_) => [
             for (final o in sortOptions)
               PopupMenuItem(

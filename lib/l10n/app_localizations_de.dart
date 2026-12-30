@@ -9,6 +9,36 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get feedPersonal => 'Für dich';
+
+  @override
+  String get feedInterests => 'Interessen';
+
+  @override
+  String get feedInterestTitle => 'Was interessiert dich?';
+
+  @override
+  String get feedInterestBody =>
+      'Beiträge in der Nähe und passende Anzeigen zu deinen Interessen, Fähigkeiten und offenen Anfragen erscheinen zuerst. Alle anderen bleiben sichtbar.';
+
+  @override
+  String get feedInterestStorage =>
+      'Deine Auswahl wird in diesem Browser gespeichert.';
+
+  @override
+  String get feedTopicMatch => 'Dein Interesse';
+
+  @override
+  String get feedNearbyMatch => 'In der Nähe';
+
+  @override
+  String get feedFeatured => 'Empfohlen';
+
+  @override
+  String get feedPreferenceError =>
+      'Deine Auswahl gilt für diese Sitzung. Speichern im Browser war nicht möglich.';
+
+  @override
   String get eventDownload => 'Kalenderdatei herunterladen';
 
   @override

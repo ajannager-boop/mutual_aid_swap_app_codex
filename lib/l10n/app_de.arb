@@ -1,4 +1,13 @@
 {
+  "feedPersonal": "Für dich",
+  "feedInterests": "Interessen",
+  "feedInterestTitle": "Was interessiert dich?",
+  "feedInterestBody": "Beiträge in der Nähe und passende Anzeigen zu deinen Interessen, Fähigkeiten und offenen Anfragen erscheinen zuerst. Alle anderen bleiben sichtbar.",
+  "feedInterestStorage": "Deine Auswahl wird in diesem Browser gespeichert.",
+  "feedTopicMatch": "Dein Interesse",
+  "feedNearbyMatch": "In der Nähe",
+  "feedFeatured": "Empfohlen",
+  "feedPreferenceError": "Deine Auswahl gilt für diese Sitzung. Speichern im Browser war nicht möglich.",
   "eventDownload": "Kalenderdatei herunterladen",
   "eventImportHint": "Der Kalendereintrag meldet dich nicht an. Änderungen werden nicht automatisch übernommen.",
   "eventDownloadError": "Die Kalenderdatei konnte nicht heruntergeladen werden.",

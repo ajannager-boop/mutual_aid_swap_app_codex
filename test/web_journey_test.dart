@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:mutual_aid_swap_app/core/feed_personalization.dart';
+import 'package:mutual_aid_swap_app/ui/widgets/feed_interests.dart';
 import 'package:mutual_aid_swap_app/core/event_calendar.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/event_details.dart';
 import 'package:mutual_aid_swap_app/ui/screens/events_screen.dart';
@@ -119,7 +121,60 @@ void main() {
         isNull);
   });
 
+  test(
+      'Personal ranking respects specific skills, needs, distance and capacity',
+      () {
+    final requests = DemoStore.instance.requests;
+    final language = requests.firstWhere((r) => r.id == 'demo-5');
+    final coffee = requests.firstWhere((r) => r.id == 'demo-arrival-coffee');
+    final games = requests.firstWhere((r) => r.id == 'demo-games');
+    final rank = FeedPersonalization(
+        uid: 'me',
+        interests: {'social'},
+        skills: ['math'],
+        openRequests: [language.copyWith(ownerId: 'me')]);
+    expect(rank.rank(language, null).reason, isNull);
+    expect(rank.rank(language.copyWith(subcategory: 'math'), null).reason,
+        FeedReason.skill);
+    expect(rank.rank(coffee, 4).reason, FeedReason.request);
+    expect(
+        rank.rank(coffee.copyWith(subcategory: 'math'), null).reason, isNull);
+    expect(rank.rank(games, 1).reason, FeedReason.interest);
+    expect(rank.rank(games, 1).score, greaterThan(rank.rank(games, 12).score));
+    expect(rank.rank(games.copyWith(ownerId: 'me'), 1).score, 0);
+    expect(rank.rank(games.copyWith(capacity: 1), 1).score, 0);
+    expect(rank.rank(language, 4).reason, FeedReason.nearby);
+  });
+
   for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('Interest picker saves only confirmed selections $locale',
+        (tester) async {
+      Set<String>? saved;
+      final initial = {'food'};
+      await show(
+          tester,
+          Scaffold(
+              body: Builder(
+                  builder: (context) => TextButton(
+                      onPressed: () async {
+                        saved = await showDialog<Set<String>>(
+                            context: context,
+                            builder: (_) => FeedInterests(initial: initial));
+                      },
+                      child: const Text('Choose')))),
+          locale,
+          350);
+      await tester.tap(find.text('Choose'));
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(FeedInterests));
+      final t = AppLocalizations.of(context)!;
+      await tester.tap(find.text(localizedCategory(context, 'home_repair')));
+      await tester.pumpAndSettle();
+      expect(initial, {'food'});
+      await tester.tap(find.text('${t.feedPersonal} · ${t.commonSave}'));
+      await tester.pumpAndSettle();
+      expect(saved, {'food', 'home_repair'});
+    });
     testWidgets('Calendar appears only on scheduled upcoming events $locale',
         (tester) async {
       final r =

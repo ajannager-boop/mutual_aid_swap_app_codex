@@ -9,6 +9,35 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get feedPersonal => 'Sana göre';
+
+  @override
+  String get feedInterests => 'İlgi alanlarım';
+
+  @override
+  String get feedInterestTitle => 'Nelerle ilgileniyorsun?';
+
+  @override
+  String get feedInterestBody =>
+      'Seçtiğin konular, becerilerin, açık yardım isteklerin ve yakınındaki ilanlar öne çıkar. Diğer ilanlar görünmeye devam eder.';
+
+  @override
+  String get feedInterestStorage => 'Seçimlerin bu tarayıcıda saklanır.';
+
+  @override
+  String get feedTopicMatch => 'İlgi alanın';
+
+  @override
+  String get feedNearbyMatch => 'Yakınında';
+
+  @override
+  String get feedFeatured => 'Öne çıkanlar';
+
+  @override
+  String get feedPreferenceError =>
+      'Tercihlerin bu oturumda geçerli. Tarayıcıya kaydedilemedi.';
+
+  @override
   String get eventDownload => 'Takvim dosyasını indir';
 
   @override

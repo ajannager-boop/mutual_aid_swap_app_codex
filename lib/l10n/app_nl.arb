@@ -1,4 +1,13 @@
 {
+  "feedPersonal": "Voor jou",
+  "feedInterests": "Mijn interesses",
+  "feedInterestTitle": "Wat vind je interessant?",
+  "feedInterestBody": "Je ziet eerst oproepen in de buurt en berichten die passen bij je interesses, vaardigheden en open vragen. De rest blijft zichtbaar.",
+  "feedInterestStorage": "Je keuzes worden in deze browser bewaard.",
+  "feedTopicMatch": "Jouw interesse",
+  "feedNearbyMatch": "In de buurt",
+  "feedFeatured": "Uitgelicht",
+  "feedPreferenceError": "Je keuzes gelden voor deze sessie. Opslaan in de browser is niet gelukt.",
   "eventDownload": "Agendabestand downloaden",
   "eventImportHint": "Dit is geen aanmelding. Wijzigingen komen niet automatisch in je agenda.",
   "eventDownloadError": "Het agendabestand kon niet worden gedownload.",

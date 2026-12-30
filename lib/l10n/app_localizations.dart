@@ -99,6 +99,60 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @feedPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'For you'**
+  String get feedPersonal;
+
+  /// No description provided for @feedInterests.
+  ///
+  /// In en, this message translates to:
+  /// **'My interests'**
+  String get feedInterests;
+
+  /// No description provided for @feedInterestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What interests you?'**
+  String get feedInterestTitle;
+
+  /// No description provided for @feedInterestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'See nearby listings and matches for your interests, skills and open requests first. Other listings stay visible.'**
+  String get feedInterestBody;
+
+  /// No description provided for @feedInterestStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choices are saved in this browser.'**
+  String get feedInterestStorage;
+
+  /// No description provided for @feedTopicMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Your interest'**
+  String get feedTopicMatch;
+
+  /// No description provided for @feedNearbyMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby'**
+  String get feedNearbyMatch;
+
+  /// No description provided for @feedFeatured.
+  ///
+  /// In en, this message translates to:
+  /// **'Featured'**
+  String get feedFeatured;
+
+  /// No description provided for @feedPreferenceError.
+  ///
+  /// In en, this message translates to:
+  /// **'Your preferences apply this session but could not be saved in the browser.'**
+  String get feedPreferenceError;
+
   /// No description provided for @eventDownload.
   ///
   /// In en, this message translates to:

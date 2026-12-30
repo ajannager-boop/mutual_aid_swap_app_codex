@@ -9,6 +9,35 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get feedPersonal => 'Voor jou';
+
+  @override
+  String get feedInterests => 'Mijn interesses';
+
+  @override
+  String get feedInterestTitle => 'Wat vind je interessant?';
+
+  @override
+  String get feedInterestBody =>
+      'Je ziet eerst oproepen in de buurt en berichten die passen bij je interesses, vaardigheden en open vragen. De rest blijft zichtbaar.';
+
+  @override
+  String get feedInterestStorage => 'Je keuzes worden in deze browser bewaard.';
+
+  @override
+  String get feedTopicMatch => 'Jouw interesse';
+
+  @override
+  String get feedNearbyMatch => 'In de buurt';
+
+  @override
+  String get feedFeatured => 'Uitgelicht';
+
+  @override
+  String get feedPreferenceError =>
+      'Je keuzes gelden voor deze sessie. Opslaan in de browser is niet gelukt.';
+
+  @override
   String get eventDownload => 'Agendabestand downloaden';
 
   @override

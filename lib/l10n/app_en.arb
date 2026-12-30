@@ -1,4 +1,13 @@
 {
+  "feedPersonal": "For you",
+  "feedInterests": "My interests",
+  "feedInterestTitle": "What interests you?",
+  "feedInterestBody": "See nearby listings and matches for your interests, skills and open requests first. Other listings stay visible.",
+  "feedInterestStorage": "Your choices are saved in this browser.",
+  "feedTopicMatch": "Your interest",
+  "feedNearbyMatch": "Nearby",
+  "feedFeatured": "Featured",
+  "feedPreferenceError": "Your preferences apply this session but could not be saved in the browser.",
   "eventDownload": "Download calendar file",
   "eventImportHint": "Adding this to your calendar won’t request a place. Changes won’t sync automatically.",
   "eventDownloadError": "Could not download the calendar file.",

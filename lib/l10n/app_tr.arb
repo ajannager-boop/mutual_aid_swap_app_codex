@@ -1,4 +1,13 @@
 {
+  "feedPersonal": "Sana göre",
+  "feedInterests": "İlgi alanlarım",
+  "feedInterestTitle": "Nelerle ilgileniyorsun?",
+  "feedInterestBody": "Seçtiğin konular, becerilerin, açık yardım isteklerin ve yakınındaki ilanlar öne çıkar. Diğer ilanlar görünmeye devam eder.",
+  "feedInterestStorage": "Seçimlerin bu tarayıcıda saklanır.",
+  "feedTopicMatch": "İlgi alanın",
+  "feedNearbyMatch": "Yakınında",
+  "feedFeatured": "Öne çıkanlar",
+  "feedPreferenceError": "Tercihlerin bu oturumda geçerli. Tarayıcıya kaydedilemedi.",
   "eventDownload": "Takvim dosyasını indir",
   "eventImportHint": "Takvime eklemek katılım isteği göndermez. Değişiklikler otomatik güncellenmez.",
   "eventDownloadError": "Takvim dosyası indirilemedi.",
