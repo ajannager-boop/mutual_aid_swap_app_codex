@@ -19,6 +19,28 @@ typedef DemoCopy = ({String title, String body, String reward});
 
 DemoCopy? demoListingCopy(RequestModel r, AppLocalizations t) {
   switch (r.id) {
+    case 'demo-arrival-coffee':
+      if (r.title != 'Dutch over coffee' ||
+          r.description !=
+              'Let’s practise Dutch for half an hour at a café in Strijp on Tuesday evening. Beginners welcome.') {
+        return null;
+      }
+      return (
+        title: t.demoCoffeeTitle,
+        body: t.demoCoffeeBody,
+        reward: r.rewardNote
+      );
+    case 'demo-arrival-tools':
+      if (r.title != 'Borrow tools for your furniture' ||
+          r.description !=
+              'Putting together a desk or a bookcase? Borrow my Allen keys and screwdrivers for the weekend.') {
+        return null;
+      }
+      return (
+        title: t.demoToolsTitle,
+        body: t.demoToolsBody,
+        reward: r.rewardNote
+      );
     case 'demo-own':
       if (r.title != 'Looking for a ladder this weekend' ||
           r.description !=

@@ -9,6 +9,45 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get arrivalWelcome => 'Neu in der Stadt?';
+
+  @override
+  String get arrivalWeek => 'Deine erste Woche';
+
+  @override
+  String get arrivalLanguage => 'Sprachen üben';
+
+  @override
+  String get arrivalHome => 'Haus & Leihen';
+
+  @override
+  String get arrivalBike => 'Fahrrad';
+
+  @override
+  String get arrivalSocial => 'Leute treffen';
+
+  @override
+  String get demoCoffeeTitle => 'Niederländisch beim Kaffee';
+
+  @override
+  String get demoCoffeeBody =>
+      'Üben wir am Dienstagabend eine halbe Stunde Niederländisch in einem Café in Strijp. Anfänger sind willkommen.';
+
+  @override
+  String get demoToolsTitle => 'Werkzeug zum Ausleihen';
+
+  @override
+  String get demoToolsBody =>
+      'Du baust ein Regal oder einen Schreibtisch auf? Leih dir meine Inbusschlüssel und Schraubendreher fürs Wochenende aus.';
+
+  @override
+  String get arrivalEmpty =>
+      'Hier gibt es noch keine offenen Anzeigen. Erstelle eine oder entdecke Gruppen in deiner Nähe.';
+
+  @override
+  String get arrivalMore => 'Mehr Anzeigen laden';
+
+  @override
   String get feedTopics => 'Häufige Kategorien';
 
   @override

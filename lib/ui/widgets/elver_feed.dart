@@ -117,10 +117,11 @@ class ElverTopBar extends StatelessWidget {
 
 class ElverWordmark extends StatelessWidget {
   final double size;
-  const ElverWordmark({super.key, this.size = 30});
+  final Color? color;
+  const ElverWordmark({super.key, this.size = 30, this.color});
   @override
   Widget build(BuildContext context) {
-    final ink = feedForeground(context);
+    final ink = color ?? feedForeground(context);
     return FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(mainAxisSize: MainAxisSize.min, children: [

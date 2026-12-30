@@ -9,6 +9,45 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get arrivalWelcome => 'Şehre yeni mi taşındın?';
+
+  @override
+  String get arrivalWeek => 'İlk haftan için öneriler';
+
+  @override
+  String get arrivalLanguage => 'Dil pratiği';
+
+  @override
+  String get arrivalHome => 'Ev ve eşya';
+
+  @override
+  String get arrivalBike => 'Bisiklet';
+
+  @override
+  String get arrivalSocial => 'Tanışma';
+
+  @override
+  String get demoCoffeeTitle => 'Kahve eşliğinde Hollandaca';
+
+  @override
+  String get demoCoffeeBody =>
+      'Salı akşamı Strijp’te bir kafede yarım saat Hollandaca konuşalım. Başlangıç seviyesindeysen de katılabilirsin.';
+
+  @override
+  String get demoToolsTitle => 'Montaj için alet ödünç verebilirim';
+
+  @override
+  String get demoToolsBody =>
+      'Kitaplık veya masa kuracaksan alyan ve tornavida setimi hafta sonu için ödünç alabilirsin.';
+
+  @override
+  String get arrivalEmpty =>
+      'Bu konuda açık ilan görünmüyor. İlk ilanı sen açabilir veya mahalle gruplarına göz atabilirsin.';
+
+  @override
+  String get arrivalMore => 'Daha fazla ilan yükle';
+
+  @override
   String get feedTopics => 'Öne çıkan konular';
 
   @override

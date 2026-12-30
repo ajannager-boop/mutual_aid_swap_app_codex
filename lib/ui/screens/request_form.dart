@@ -27,11 +27,13 @@ import '../widgets/place_picker.dart';
 class RequestFormDialog extends ConsumerStatefulWidget {
   final RequestModel? existing;
   final bool startWithOffer;
+  final String? initialSkill;
   final bool guided;
   const RequestFormDialog(
       {super.key,
       this.existing,
       this.startWithOffer = false,
+      this.initialSkill,
       this.guided = kIsWeb});
   @override
   ConsumerState<RequestFormDialog> createState() => _RequestFormDialogState();
@@ -124,8 +126,13 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     _title = TextEditingController(text: e?.title ?? '');
     _desc = TextEditingController(text: e?.description ?? '');
     _reward = TextEditingController(text: e?.rewardNote ?? '');
-    _category = e?.offerCategory ?? kCategories.first;
-    _subcategory = e?.subcategory ?? '';
+    _category = e?.offerCategory ??
+        kSkillCategory[widget.initialSkill] ??
+        kCategories.first;
+    _subcategory = e?.subcategory ??
+        (kSkillCategory.containsKey(widget.initialSkill)
+            ? widget.initialSkill!
+            : '');
     _capacity = e?.capacity ?? 1;
     _groupActivity = e?.isGroup ?? false;
     _repeatWeekly = e?.repeatWeekly ?? false;

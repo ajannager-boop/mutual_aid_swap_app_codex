@@ -215,6 +215,7 @@ class NeighbourhoodPanel extends StatelessWidget {
         primary: false,
         padding: const EdgeInsets.only(top: 22, bottom: 24),
         children: [
+          if (spotlight != null) spotlight!,
           if (shown.isNotEmpty)
             card([
               Padding(
@@ -245,7 +246,6 @@ class NeighbourhoodPanel extends StatelessWidget {
                     onTap: () => onCategory(key == category ? 'all' : key)),
               const SizedBox(height: 10),
             ]),
-          if (spotlight != null) spotlight!,
           card([
             link(t.communitiesTitle, Icons.groups_outlined, onCommunities),
             link(

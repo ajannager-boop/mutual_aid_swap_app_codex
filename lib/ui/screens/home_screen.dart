@@ -48,6 +48,7 @@ import '../widgets/shimmer_card.dart';
 import '../widgets/live_name.dart';
 import '../widgets/tab_back_scope.dart';
 import 'chat_screen.dart';
+import 'arrival_screen.dart';
 import 'communities_screen.dart';
 import 'community_detail_screen.dart';
 import 'group_chat_screen.dart';
@@ -863,7 +864,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           (dist != null && dist <= _radiusKm!);
       final matchesCommunity =
           !_myCommunitiesOnly || _myCommunityIds.contains(r.communityId);
-      if (!matchesKind || !matchesQuery || !matchesRadius || !matchesCommunity) {
+      if (!matchesKind ||
+          !matchesQuery ||
+          !matchesRadius ||
+          !matchesCommunity) {
         return false;
       }
       if (kIsWeb) {
@@ -1082,6 +1086,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  Widget? _arrivalEntry() {
+    if (_profile.city.trim().isEmpty) return _spotlight();
+    return ArrivalEntry(
+        city: _profile.city,
+        country: _profile.countryCode,
+        group: _spotlight());
+  }
+
   Widget? _spotlight() {
     final city = _profile.city.trim().toLowerCase();
     if (city.isEmpty) return null;
@@ -1130,7 +1142,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         onCommunities: () => Navigator.of(context).push(
                             MaterialPageRoute(
                                 builder: (_) => const CommunitiesScreen())),
-                        spotlight: _spotlight(),
+                        spotlight: _arrivalEntry(),
                       )),
                 ]))));
   }
@@ -1291,8 +1303,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             !_desktop &&
             !_filtersActive &&
             !_webFiltersOpen &&
-            filtered.length >= 2
-        ? _spotlight()
+            !_loading &&
+            !_feedError
+        ? _arrivalEntry()
         : null;
     final inset = _desktop
         ? 0.0
@@ -1464,6 +1477,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   _buildSectionTitle(filtered.length),
                   const SizedBox(height: 6),
                 ],
+                if (visibleCount < 2 && spotlight != null) spotlight,
                 if (_loading)
                   ...List.generate(3, (_) => const ShimmerCard())
                 else if (_feedError && _allRequests.isEmpty)

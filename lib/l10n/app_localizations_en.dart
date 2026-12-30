@@ -9,6 +9,45 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get arrivalWelcome => 'New in town?';
+
+  @override
+  String get arrivalWeek => 'Your first week';
+
+  @override
+  String get arrivalLanguage => 'Language practice';
+
+  @override
+  String get arrivalHome => 'Home & sharing';
+
+  @override
+  String get arrivalBike => 'Cycling';
+
+  @override
+  String get arrivalSocial => 'Meet people';
+
+  @override
+  String get demoCoffeeTitle => 'Dutch over coffee';
+
+  @override
+  String get demoCoffeeBody =>
+      'Let’s practise Dutch for half an hour at a café in Strijp on Tuesday evening. Beginners welcome.';
+
+  @override
+  String get demoToolsTitle => 'Borrow tools for your furniture';
+
+  @override
+  String get demoToolsBody =>
+      'Putting together a desk or a bookcase? Borrow my Allen keys and screwdrivers for the weekend.';
+
+  @override
+  String get arrivalEmpty =>
+      'No open listings here yet. Start one or explore neighbourhood groups.';
+
+  @override
+  String get arrivalMore => 'Load more listings';
+
+  @override
   String get feedTopics => 'Top categories';
 
   @override

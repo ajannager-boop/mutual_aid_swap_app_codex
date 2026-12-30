@@ -491,6 +491,46 @@ class DemoStore {
         migrated = true;
       }
     }
+    for (final sample in [
+      (
+        'coffee',
+        'seed-demo-5',
+        'Jonas B.',
+        'Dutch over coffee',
+        'Let’s practise Dutch for half an hour at a café in Strijp on Tuesday evening. Beginners welcome.',
+        'education',
+        'conversation_practice'
+      ),
+      (
+        'tools',
+        'seed-demo-2',
+        'Emre K.',
+        'Borrow tools for your furniture',
+        'Putting together a desk or a bookcase? Borrow my Allen keys and screwdrivers for the weekend.',
+        'home_repair',
+        'furniture_assembly'
+      ),
+    ]) {
+      final id = 'demo-arrival-${sample.$1}';
+      if (requests.any((r) => r.id == id)) continue;
+      requests.add(RequestModel(
+          id: id,
+          ownerId: sample.$2,
+          ownerName: sample.$3,
+          title: sample.$4,
+          description: sample.$5,
+          offerCategory: sample.$6,
+          subcategory: sample.$7,
+          kind: 'offer',
+          locationLabel: eindhoven.areaLabel,
+          city: eindhoven.city,
+          countryCode: eindhoven.countryCode,
+          latitude: eindhoven.latitude,
+          longitude: eindhoven.longitude,
+          createdAt: now.subtract(const Duration(hours: 26)),
+          expiresAt: now.add(const Duration(days: 14))));
+      migrated = true;
+    }
     if (migrated) _persistRequests();
     // Demo photo for the sofa listing (also for persisted installs).
     listingPhotos.putIfAbsent('demo-1', () => [demoSofaPhotoBase64]);

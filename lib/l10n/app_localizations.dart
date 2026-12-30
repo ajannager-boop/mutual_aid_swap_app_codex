@@ -99,6 +99,78 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @arrivalWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'New in town?'**
+  String get arrivalWelcome;
+
+  /// No description provided for @arrivalWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first week'**
+  String get arrivalWeek;
+
+  /// No description provided for @arrivalLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language practice'**
+  String get arrivalLanguage;
+
+  /// No description provided for @arrivalHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home & sharing'**
+  String get arrivalHome;
+
+  /// No description provided for @arrivalBike.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycling'**
+  String get arrivalBike;
+
+  /// No description provided for @arrivalSocial.
+  ///
+  /// In en, this message translates to:
+  /// **'Meet people'**
+  String get arrivalSocial;
+
+  /// No description provided for @demoCoffeeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dutch over coffee'**
+  String get demoCoffeeTitle;
+
+  /// No description provided for @demoCoffeeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Let’s practise Dutch for half an hour at a café in Strijp on Tuesday evening. Beginners welcome.'**
+  String get demoCoffeeBody;
+
+  /// No description provided for @demoToolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Borrow tools for your furniture'**
+  String get demoToolsTitle;
+
+  /// No description provided for @demoToolsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Putting together a desk or a bookcase? Borrow my Allen keys and screwdrivers for the weekend.'**
+  String get demoToolsBody;
+
+  /// No description provided for @arrivalEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No open listings here yet. Start one or explore neighbourhood groups.'**
+  String get arrivalEmpty;
+
+  /// No description provided for @arrivalMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more listings'**
+  String get arrivalMore;
+
   /// No description provided for @feedTopics.
   ///
   /// In en, this message translates to:

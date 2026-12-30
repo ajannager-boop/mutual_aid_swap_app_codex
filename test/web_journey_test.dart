@@ -1,3 +1,5 @@
+import 'package:mutual_aid_swap_app/ui/screens/arrival_screen.dart';
+import 'package:mutual_aid_swap_app/ui/screens/invite_screen.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/neighbourhood_feed.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/elver_feed.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/category_style.dart';
@@ -53,7 +55,44 @@ void main() {
     expect(initialDestination(), isA<LoginScreen>());
   });
 
+  for (final theme in [ThemeData.light(), ThemeData.dark()]) {
+    testWidgets('Readable invitation logo in ${theme.brightness}',
+        (tester) async {
+      await show(tester, Theme(data: theme, child: const InviteScreen()),
+          const Locale('tr'), 360);
+      final logo = find.descendant(
+          of: find.byType(ElverWordmark), matching: find.text('Elver'));
+      final fg = tester.widget<Text>(logo).style!.color!.computeLuminance();
+      final bg = tester
+          .widget<Scaffold>(find.byType(Scaffold).first)
+          .backgroundColor!
+          .computeLuminance();
+      expect(fg > bg ? (fg + .05) / (bg + .05) : (bg + .05) / (fg + .05),
+          greaterThanOrEqualTo(4.5));
+    });
+  }
+
   for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('Arrival guide filters by city and topic $locale',
+        (tester) async {
+      DemoStore.instance.demoMode = true;
+      await show(tester, const ArrivalScreen(city: 'Eindhoven', country: 'NL'),
+          locale, 350);
+      final t =
+          AppLocalizations.of(tester.element(find.byType(ArrivalScreen)))!;
+      expect(find.text('Dutch over coffee'), findsOneWidget);
+      expect(find.text('Dutch conversation practice'), findsNothing);
+      await tester.tap(find.text(t.arrivalHome));
+      await tester.pumpAndSettle();
+      expect(find.text('Borrow tools for your furniture'), findsOneWidget);
+      await tester.tap(find.text(t.arrivalBike));
+      await tester.pumpAndSettle();
+      expect(find.text('Bisiklet tamiri yapabilirim'), findsOneWidget);
+      await tester.tap(find.text(t.arrivalSocial));
+      await tester.pumpAndSettle();
+      expect(
+          find.text('Sunday walking group in Genneper Parken'), findsOneWidget);
+    });
     testWidgets('Desktop menu and neighbourhood shortcuts $locale',
         (tester) async {
       var selected = -1;

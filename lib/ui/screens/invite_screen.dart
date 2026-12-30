@@ -6,7 +6,8 @@ import '../../core/invite.dart';
 import '../../core/models/community_model.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
-import '../widgets/app_logo.dart';
+import '../widgets/elver_feed.dart';
+import '../widgets/section_page.dart';
 import '../widgets/platform_card.dart';
 
 /// Invite friends: a QR code of the landing link (scan to open
@@ -26,7 +27,8 @@ class InviteScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final url = inviteUrl();
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.inviteFriends)),
+      backgroundColor: feedSurface(context),
+      appBar: sectionBar(context, l10n.inviteFriends),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -37,15 +39,16 @@ class InviteScreen extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: AppLogo(size: 64)),
-                  const SizedBox(height: 16),
+                  const Center(child: ElverWordmark(size: 40)),
+                  const SizedBox(height: 12),
                   Text(
                     l10n.inviteSubtitle,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textOf(context),
+                      fontSize: 17,
+                      height: 1.35,
+                      fontWeight: FontWeight.w700,
+                      color: feedForeground(context),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -77,8 +80,8 @@ class InviteScreen extends StatelessWidget {
                   Text(
                     l10n.inviteQrHint,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                        fontSize: 12.5, color: AppColors.mutedOf(context)),
+                    style:
+                        TextStyle(fontSize: 14, color: feedForeground(context)),
                   ),
                   const SizedBox(height: 8),
                   SelectableText(
@@ -100,6 +103,8 @@ class InviteScreen extends StatelessWidget {
                     icon: const Icon(Icons.share_rounded, size: 18),
                     label: Text(l10n.inviteFriends),
                     style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xff105b49),
+                      foregroundColor: Colors.white,
                       minimumSize: const Size.fromHeight(50),
                     ),
                   ),
@@ -140,7 +145,8 @@ class CommunityPosterScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final url = communityInviteUrl(community.id, inviteCode);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.posterTitle)),
+      backgroundColor: feedSurface(context),
+      appBar: sectionBar(context, l10n.posterTitle),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -150,14 +156,15 @@ class CommunityPosterScreen extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(28, 32, 28, 32),
                 decoration: BoxDecoration(
-                  gradient: AppColors.heroGradient,
+                  color: const Color(0xff105b49),
                   borderRadius: BorderRadius.circular(28),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Center(child: AppLogo(size: 56)),
+                    const Center(
+                        child: ElverWordmark(size: 36, color: Colors.white)),
                     const SizedBox(height: 18),
                     Text(
                       l10n.posterHeadline,
