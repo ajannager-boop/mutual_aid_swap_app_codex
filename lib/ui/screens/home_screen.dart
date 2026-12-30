@@ -1090,7 +1090,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ],
         ),
-        floatingActionButton: _tab == 0
+        floatingActionButton: _tab == 0 && !kIsWeb
             ? FloatingActionButton.extended(
                 elevation: 2,
                 highlightElevation: 2,
@@ -1371,6 +1371,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         final t = ((expanded - constraints.maxHeight) / (expanded - collapsed))
             .clamp(0.0, 1.0);
         final heroOpacity = (1 - t * 1.6).clamp(0.0, 1.0);
+        final actionSpace = 96.0 * (t * 2).clamp(0.0, 1.0);
         return ClipRRect(
           borderRadius:
               BorderRadius.vertical(bottom: Radius.circular(28 - 12 * t)),
@@ -1525,11 +1526,53 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                 ),
+                // Keep the web action off the listing cards. Make room for
+                // the bell and profile as they move into the compact bar.
+                if (kIsWeb)
+                  Positioned(
+                    top: 12,
+                    right: 20 + actionSpace,
+                    child:
+                        _webAddButton(constraints.maxWidth - 150 - actionSpace),
+                  ),
               ],
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _webAddButton(double available) {
+    final label = AppLocalizations.of(context)!.addRequest;
+    final compact = available < MediaQuery.textScalerOf(context).scale(125);
+    return Tooltip(
+      message: label,
+      child: FilledButton(
+        onPressed: _showAddDialog,
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.accent,
+          foregroundColor: const Color(0xFF07231F),
+          minimumSize: const Size(44, 40),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.add_rounded, size: 21),
+            if (!compact) ...[
+              const SizedBox(width: 6),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: available - 55),
+                child:
+                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -2134,9 +2177,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               .push(MaterialPageRoute(builder: (_) => const SignupScreen())),
           child: Text(l10n.demoSignUpCta),
         );
-        // Large font scales squeeze the text into a column of
-        // single words beside the button; stack instead.
-        if (MediaQuery.textScalerOf(context).scale(1) > 1.15) {
+        if ((kIsWeb && constraints.maxWidth < 480) ||
+            MediaQuery.textScalerOf(context).scale(1) > 1.15) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [body, const SizedBox(height: 10), cta],
