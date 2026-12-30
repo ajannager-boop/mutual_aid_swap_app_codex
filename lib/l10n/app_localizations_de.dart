@@ -9,6 +9,47 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get profilePreview => 'Profilvorschau';
+
+  @override
+  String get profileIntro => 'Stell dich vor';
+
+  @override
+  String get profilePrivacy =>
+      'Deine Karte zeigt deinen Namen, deine Stadt und was du selbst teilst. Lass Adresse und Telefonnummer aus deiner Bio heraus.';
+
+  @override
+  String get skillSearch => 'Fähigkeiten suchen';
+
+  @override
+  String get profileNoMatch => 'Keine Treffer';
+
+  @override
+  String get memberSearch => 'Mitglieder suchen';
+
+  @override
+  String get demoNeighbour => 'Demoprofil';
+
+  @override
+  String get bikeBio =>
+      'Am Wochenende repariere ich Fahrräder. Wenn du dein Rad selbst warten lernen möchtest, machen wir das zusammen.';
+
+  @override
+  String get coffeeBio =>
+      'Ich organisiere Kaffeetreffen und Spieleabende, um Leute aus der Nachbarschaft kennenzulernen.';
+
+  @override
+  String get walkBio =>
+      'Bei uns geht jeder im eigenen Tempo. Beim ersten Spaziergang kann ich dich am Eingang abholen.';
+
+  @override
+  String get shopBio =>
+      'Meine Nachbarn und ich teilen uns die Einkäufe für meine Familie. Meist schreibe ich auf Englisch oder Niederländisch.';
+
+  @override
+  String get publicPosts => 'Öffentliche Anzeigen';
+
+  @override
   String get feedPersonal => 'Für dich';
 
   @override

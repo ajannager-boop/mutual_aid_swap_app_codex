@@ -99,6 +99,78 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @profilePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile preview'**
+  String get profilePreview;
+
+  /// No description provided for @profileIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Introduce yourself'**
+  String get profileIntro;
+
+  /// No description provided for @profilePrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your card shows your name, city and what you choose to share. Leave your address and phone number out of your bio.'**
+  String get profilePrivacy;
+
+  /// No description provided for @skillSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search skills'**
+  String get skillSearch;
+
+  /// No description provided for @profileNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches found'**
+  String get profileNoMatch;
+
+  /// No description provided for @memberSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search members'**
+  String get memberSearch;
+
+  /// No description provided for @demoNeighbour.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo profile'**
+  String get demoNeighbour;
+
+  /// No description provided for @bikeBio.
+  ///
+  /// In en, this message translates to:
+  /// **'I fix bikes at weekends. If you want to learn to look after your own bike, we can work on it together.'**
+  String get bikeBio;
+
+  /// No description provided for @coffeeBio.
+  ///
+  /// In en, this message translates to:
+  /// **'I host coffee meetups and games nights to meet people in the neighbourhood.'**
+  String get coffeeBio;
+
+  /// No description provided for @walkBio.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone walks at their own pace in our group. I can meet you at the entrance on your first walk.'**
+  String get walkBio;
+
+  /// No description provided for @shopBio.
+  ///
+  /// In en, this message translates to:
+  /// **'My neighbours and I share grocery runs for my family. I usually write in English or Dutch.'**
+  String get shopBio;
+
+  /// No description provided for @publicPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Public listings'**
+  String get publicPosts;
+
   /// No description provided for @feedPersonal.
   ///
   /// In en, this message translates to:

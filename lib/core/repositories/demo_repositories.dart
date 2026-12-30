@@ -544,6 +544,18 @@ class DemoUserRepository implements UserRepository {
     return UserModel(
       uid: uid,
       name: first.ownerName,
+      languages: switch (uid) {
+        'seed-demo-2' || 'seed-demo-group' => const ['tr', 'en'],
+        'seed-demo-3' || 'seed-demo-5' => const ['nl', 'en'],
+        _ => const <String>[]
+      },
+      skills: owned
+          .where((r) =>
+              r.isOffer && !r.isCommunityOnly && r.subcategory.isNotEmpty)
+          .map((r) => r.subcategory)
+          .toSet()
+          .take(12)
+          .toList(),
       email: '',
       locationLabel: first.locationLabel,
       countryCode: first.countryCode,

@@ -1,3 +1,5 @@
+import '../../core/demo/demo_store.dart';
+import 'public_profile_screen.dart';
 import '../widgets/section_page.dart';
 import '../widgets/elver_feed.dart';
 import '../widgets/category_art.dart';
@@ -53,6 +55,9 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
   String? _inviteCodeCache;
   String _namesKey = '';
   Future<Map<String, String>>? _namesFuture;
+  String _memberQuery = '';
+  int _memberLimit = 50;
+  final _resolvedNames = <String, String>{};
   // Streams created once: demo async* streams are
   // single-subscription, so recreating them in build() and
   // resubscribing on every rebuild can double-listen and throw
@@ -164,12 +169,12 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
 
   Future<Map<String, String>> _memberNames(CommunityModel c) async {
     final repo = ref.read(userRepositoryProvider);
-    final names = <String, String>{};
-    // Bounded: names for the first 50 members (owner first).
+    final names = _resolvedNames;
+    // Resolve only newly revealed rows, in batches of 50.
     final ids = [
       c.ownerId,
       ...c.memberIds.where((id) => id != c.ownerId),
-    ].take(50);
+    ].take(_memberLimit).where((id) => !names.containsKey(id));
     await Future.wait(ids.map((id) async {
       try {
         final user = await repo.getUser(id);
@@ -459,8 +464,10 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
         _sectionHeader(context, l10n.communityListings),
         _buildListings(context, c),
         const SizedBox(height: 22),
-        _sectionHeader(context, l10n.communityMembersTitle),
-        _buildMembers(context, c),
+        if (member) ...[
+          _sectionHeader(context, l10n.communityMembersTitle),
+          _buildMembers(context, c)
+        ],
       ],
     );
   }
@@ -1285,7 +1292,7 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
   Widget _buildMembers(BuildContext context, CommunityModel c) {
     final l10n = AppLocalizations.of(context)!;
     final muted = AppColors.mutedOf(context);
-    final key = c.memberIds.join(',');
+    final key = '${c.ownerId}|$_memberLimit|${c.memberIds.join(',')}';
     if (key != _namesKey) {
       _namesKey = key;
       _namesFuture = _memberNames(c);
@@ -1294,10 +1301,13 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
       future: _namesFuture,
       builder: (context, snap) {
         final names = snap.data ?? const <String, String>{};
-        final ids = [
-          c.ownerId,
-          ...c.memberIds.where((id) => id != c.ownerId),
-        ];
+        final all = [c.ownerId, ...c.memberIds.where((id) => id != c.ownerId)];
+        final ids = all
+            .take(_memberLimit)
+            .where((id) =>
+                _memberQuery.isEmpty ||
+                (names[id] ?? '').toLowerCase().contains(_memberQuery))
+            .toList();
         return Container(
           decoration: BoxDecoration(
             color: AppColors.surfaceOf(context),
@@ -1306,15 +1316,35 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
           ),
           child: Column(
             children: [
+              if (all.length > 3)
+                Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: TextField(
+                        onChanged: (value) => setState(
+                            () => _memberQuery = value.trim().toLowerCase()),
+                        decoration: InputDecoration(
+                            labelText: l10n.memberSearch,
+                            prefixIcon: const Icon(Icons.search_rounded)))),
+              if (snap.connectionState == ConnectionState.waiting)
+                const LinearProgressIndicator()
+              else if (ids.isEmpty)
+                Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(l10n.profileNoMatch)),
               for (var i = 0; i < ids.length; i++) ...[
                 if (i > 0)
                   Divider(height: 1, color: AppColors.borderOf(context)),
                 ListTile(
+                  onTap: DemoStore.instance.isBlocked(ids[i])
+                      ? null
+                      : () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => PublicProfileScreen(
+                              uid: ids[i], fallbackName: names[ids[i]] ?? ''))),
                   leading: CircleAvatar(
                     backgroundColor: AppColors.primary
                         .withOpacity(AppColors.isDark(context) ? 0.25 : 0.12),
                     child: Text(
-                      (names[ids[i]] ?? '?').substring(0, 1).toUpperCase(),
+                      (names[ids[i]] ?? '?').characters.first.toUpperCase(),
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: AppColors.primaryOf(context),
@@ -1366,9 +1396,18 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
                             ),
                           ],
                         )
-                      : null,
+                      : DemoStore.instance.isBlocked(ids[i])
+                          ? null
+                          : const Icon(Icons.chevron_right_rounded),
                 ),
               ],
+              if (all.length > _memberLimit)
+                TextButton(
+                    onPressed: snap.connectionState == ConnectionState.waiting
+                        ? null
+                        : () => setState(() => _memberLimit += 50),
+                    child: Text(l10n.feedShowMore(
+                        (all.length - _memberLimit).clamp(1, 50).toInt())))
             ],
           ),
         );

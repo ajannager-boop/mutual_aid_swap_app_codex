@@ -9,6 +9,47 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get profilePreview => 'Profielvoorbeeld';
+
+  @override
+  String get profileIntro => 'Stel jezelf voor';
+
+  @override
+  String get profilePrivacy =>
+      'Op je kaart staan je naam, woonplaats en wat je zelf deelt. Zet geen adres of telefoonnummer in je bio.';
+
+  @override
+  String get skillSearch => 'Zoek een vaardigheid';
+
+  @override
+  String get profileNoMatch => 'Geen resultaten';
+
+  @override
+  String get memberSearch => 'Zoek een lid';
+
+  @override
+  String get demoNeighbour => 'Demoprofiel';
+
+  @override
+  String get bikeBio =>
+      'In het weekend repareer ik fietsen. Wil je zelf je fiets leren onderhouden? Dan doen we het samen.';
+
+  @override
+  String get coffeeBio =>
+      'Ik organiseer koffieochtenden en spelletjesavonden om buurtgenoten te leren kennen.';
+
+  @override
+  String get walkBio =>
+      'In onze groep loopt iedereen op eigen tempo. Loop je voor het eerst mee? Dan wacht ik bij de ingang op je.';
+
+  @override
+  String get shopBio =>
+      'Mijn buren en ik doen samen boodschappen voor mijn familie. Ik schrijf meestal in het Engels of Nederlands.';
+
+  @override
+  String get publicPosts => 'Openbare oproepen';
+
+  @override
   String get feedPersonal => 'Voor jou';
 
   @override

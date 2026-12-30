@@ -1,3 +1,6 @@
+import 'package:mutual_aid_swap_app/ui/screens/profile_edit_screen.dart';
+import 'package:mutual_aid_swap_app/ui/screens/public_profile_screen.dart';
+import 'package:mutual_aid_swap_app/ui/widgets/neighbour_card.dart';
 import 'dart:convert';
 import 'package:mutual_aid_swap_app/core/feed_personalization.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/feed_interests.dart';
@@ -147,6 +150,31 @@ void main() {
   });
 
   for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('Private draft preview at 350px $locale', (tester) async {
+      await show(tester, const ProfileEditScreen(), locale, 350);
+      final original = DemoStore.instance.profileName;
+      await tester.enterText(find.byType(TextField).first, 'Ada Test');
+      await tester.tap(find.byIcon(Icons.visibility_outlined));
+      await tester.pumpAndSettle();
+      expect(tester.widget<NeighbourCard>(find.byType(NeighbourCard)).name,
+          'Ada Test');
+      expect(DemoStore.instance.profileName, original);
+      expect(tester.takeException(), isNull);
+    });
+    testWidgets('Neighbour identity and listings at 350px $locale',
+        (tester) async {
+      await show(
+          tester, const PublicProfileScreen(uid: 'seed-demo-2'), locale, 350);
+      final card = tester.widget<NeighbourCard>(find.byType(NeighbourCard));
+      expect(card.demo, isTrue);
+      expect(card.languages, contains('tr'));
+      expect(card.bio, isNotEmpty);
+      expect(find.byIcon(Icons.verified_rounded), findsNothing);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -450));
+      await tester.pumpAndSettle();
+      expect(find.byType(ListTile), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
     testWidgets('Interest picker saves only confirmed selections $locale',
         (tester) async {
       Set<String>? saved;

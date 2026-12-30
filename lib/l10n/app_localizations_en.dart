@@ -9,6 +9,47 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get profilePreview => 'Profile preview';
+
+  @override
+  String get profileIntro => 'Introduce yourself';
+
+  @override
+  String get profilePrivacy =>
+      'Your card shows your name, city and what you choose to share. Leave your address and phone number out of your bio.';
+
+  @override
+  String get skillSearch => 'Search skills';
+
+  @override
+  String get profileNoMatch => 'No matches found';
+
+  @override
+  String get memberSearch => 'Search members';
+
+  @override
+  String get demoNeighbour => 'Demo profile';
+
+  @override
+  String get bikeBio =>
+      'I fix bikes at weekends. If you want to learn to look after your own bike, we can work on it together.';
+
+  @override
+  String get coffeeBio =>
+      'I host coffee meetups and games nights to meet people in the neighbourhood.';
+
+  @override
+  String get walkBio =>
+      'Everyone walks at their own pace in our group. I can meet you at the entrance on your first walk.';
+
+  @override
+  String get shopBio =>
+      'My neighbours and I share grocery runs for my family. I usually write in English or Dutch.';
+
+  @override
+  String get publicPosts => 'Public listings';
+
+  @override
   String get feedPersonal => 'For you';
 
   @override

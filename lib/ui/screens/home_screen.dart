@@ -3981,7 +3981,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ],
           ],
           if (kIsWeb && DemoStore.instance.demoMode) _buildDemoBanner(),
-          if (_profile.city.isEmpty || _profile.skills.isEmpty) ...[
+          if (_profile.city.isEmpty ||
+              _profile.skills.isEmpty ||
+              _profile.languages.isEmpty ||
+              _profile.bio.trim().isEmpty) ...[
             const SizedBox(height: 16),
             Container(
               width: double.infinity,
@@ -3999,9 +4002,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           fontWeight: FontWeight.w800,
                           color: text)),
                   const SizedBox(height: 4),
-                  Text(AppLocalizations.of(context)!.profileCompleteBody,
-                      style: TextStyle(
-                          fontSize: 12.5, color: muted, height: 1.35)),
+                  for (final item in [
+                    (t.location, _profile.city.isNotEmpty),
+                    (t.bioLabel, _profile.bio.trim().isNotEmpty),
+                    (t.languagesLabel, _profile.languages.isNotEmpty),
+                    (t.skillsLabel, _profile.skills.isNotEmpty)
+                  ])
+                    Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Row(children: [
+                          Icon(
+                              item.$2
+                                  ? Icons.check_circle_rounded
+                                  : Icons.circle_outlined,
+                              size: 17,
+                              color: item.$2
+                                  ? AppColors.primaryOf(context)
+                                  : muted),
+                          const SizedBox(width: 8),
+                          Expanded(
+                              child: Text(item.$1,
+                                  style: TextStyle(
+                                      color: item.$2 ? muted : text,
+                                      fontSize: 13)))
+                        ])),
                   const SizedBox(height: 8),
                   FilledButton(
                     onPressed: () => Navigator.of(context)

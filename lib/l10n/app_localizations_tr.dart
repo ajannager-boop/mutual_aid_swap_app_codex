@@ -9,6 +9,47 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get profilePreview => 'Profil önizlemesi';
+
+  @override
+  String get profileIntro => 'Komşuların seni tanısın';
+
+  @override
+  String get profilePrivacy =>
+      'Profil kartında yalnızca adın, şehrin ve paylaşmayı seçtiğin bilgiler görünür. Biyografine adres veya telefon numarası yazma.';
+
+  @override
+  String get skillSearch => 'Beceri ara';
+
+  @override
+  String get profileNoMatch => 'Eşleşme bulunamadı';
+
+  @override
+  String get memberSearch => 'Üyelerde ara';
+
+  @override
+  String get demoNeighbour => 'Demo profili';
+
+  @override
+  String get bikeBio =>
+      'Hafta sonları bisiklet tamir ediyorum. Kendi bisikletine bakım yapmayı öğrenmek istersen birlikte çalışabiliriz.';
+
+  @override
+  String get coffeeBio =>
+      'Mahallede yeni insanlarla tanışmak için kahve buluşmaları ve oyun akşamları düzenliyorum.';
+
+  @override
+  String get walkBio =>
+      'Yürüyüş grubumuzda herkes kendi hızında yürüyebilir. İlk kez katılıyorsan seni girişte karşılayabilirim.';
+
+  @override
+  String get shopBio =>
+      'Ailem için alışverişi komşularımla paylaşıyorum. Genelde İngilizce veya Hollandaca yazışıyorum.';
+
+  @override
+  String get publicPosts => 'Herkese açık ilanlar';
+
+  @override
   String get feedPersonal => 'Sana göre';
 
   @override
