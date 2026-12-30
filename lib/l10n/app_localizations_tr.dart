@@ -9,6 +9,60 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get eventsTitle => 'Etkinlikler';
+
+  @override
+  String get eventsWelcome => 'Mahallede buluşalım';
+
+  @override
+  String get eventsIntro =>
+      'Bir gruba katıl veya komşularını kendi etkinliğine davet et.';
+
+  @override
+  String get eventsAvailable => 'Yer var';
+
+  @override
+  String get eventsMine => 'Katıldıklarım';
+
+  @override
+  String get eventCreate => 'Etkinlik oluştur';
+
+  @override
+  String get eventSchedule => 'Tarih ve saat ekle';
+
+  @override
+  String get eventLocal => 'Etkinliğin yapıldığı yerin saati';
+
+  @override
+  String get eventUndated => 'Tarih belirtilmedi';
+
+  @override
+  String get eventGoing => 'Katılıyorsun';
+
+  @override
+  String get eventEmpty => 'Bu seçimde etkinlik yok';
+
+  @override
+  String get eventFree => 'Boş yer';
+
+  @override
+  String get eventInvalid => 'Gelecekte ve ilan süresi içinde bir saat seç.';
+
+  @override
+  String get demoRideTitle => 'Şehir parkında bisiklet turu';
+
+  @override
+  String get demoRideBody =>
+      'Stadswandelpark girişinde buluşup yarım saat rahat tempoda pedal çevirelim.';
+
+  @override
+  String get demoGamesTitle => 'Strijp’te kutu oyunları';
+
+  @override
+  String get demoGamesBody =>
+      'Başlangıç için kısa oyunlar seçelim. Oyunları ben getiriyorum. İngilizce ve Hollandaca oynayabiliriz.';
+
+  @override
   String get practiceHint =>
       'Hangi dilde, hangi seviyede ve ne sıklıkta pratik yapmak istiyorsun?';
 

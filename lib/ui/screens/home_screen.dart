@@ -49,6 +49,7 @@ import '../widgets/live_name.dart';
 import '../widgets/tab_back_scope.dart';
 import 'chat_screen.dart';
 import 'invite_screen.dart';
+import 'events_screen.dart';
 import 'arrival_screen.dart';
 import 'communities_screen.dart';
 import 'community_detail_screen.dart';
@@ -1086,6 +1087,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _visitedTabs.add(index);
     });
   }
+
+  void _openEvents() => Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => EventsScreen(uid: _uid, city: _profile.city)));
 
   Widget? _arrivalEntry() {
     if (_profile.city.trim().isEmpty) return _spotlight();
@@ -2134,6 +2138,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
         if (kIsWeb) ...[
           const SizedBox(width: 8),
+          IconButton(
+              tooltip: l10n.eventsTitle,
+              onPressed: _openEvents,
+              style: IconButton.styleFrom(
+                  backgroundColor: const Color(0xffffe7cd),
+                  foregroundColor: feedInk,
+                  minimumSize: const Size.square(46),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13))),
+              icon: const Icon(Icons.calendar_month_rounded)),
+          const SizedBox(width: 6),
           Tooltip(
             message: l10n.webFilters,
             child: Semantics(
@@ -3979,6 +3994,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               MaterialPageRoute(builder: (_) => const MyRequestsScreen()),
             );
           }),
+          if (kIsWeb)
+            _profileTile(
+                Icons.calendar_month_rounded, t.eventsTitle, _openEvents),
           if (kIsWeb)
             _profileTile(Icons.qr_code_2_rounded, t.inviteFriends, () {
               Navigator.of(context).push(

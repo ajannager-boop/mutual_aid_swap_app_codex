@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'demo/demo_store.dart';
 import '../l10n/app_localizations.dart';
+import 'event_time.dart';
 import 'models/request_model.dart';
 
 extension DemoPresentation on RequestModel {
@@ -19,6 +20,26 @@ typedef DemoCopy = ({String title, String body, String reward});
 
 DemoCopy? demoListingCopy(RequestModel r, AppLocalizations t) {
   switch (r.id) {
+    case 'demo-ride':
+    case 'demo-games':
+      final ride = r.id == 'demo-ride';
+      final start = eventStart(r.description);
+      if (start == null ||
+          r.title !=
+              (ride
+                  ? 'A bike ride in the city park'
+                  : 'Board games in Strijp') ||
+          eventBody(r.description) !=
+              (ride
+                  ? 'Meet at the entrance to Stadswandelpark for an easy half-hour ride.'
+                  : 'Let’s start with a few short games. I’ll bring them. We can play in English and Dutch.')) {
+        return null;
+      }
+      return (
+        title: ride ? t.demoRideTitle : t.demoGamesTitle,
+        body: eventStamp(start) + (ride ? t.demoRideBody : t.demoGamesBody),
+        reward: r.rewardNote
+      );
     case 'demo-arrival-coffee':
       if (r.title != 'Dutch over coffee' ||
           r.description !=

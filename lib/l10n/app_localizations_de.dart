@@ -9,6 +9,61 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get eventsTitle => 'Aktivitäten';
+
+  @override
+  String get eventsWelcome => 'Triff deine Nachbarn';
+
+  @override
+  String get eventsIntro =>
+      'Mach in einer Gruppe mit oder lade Nachbarn zu einer eigenen Aktivität ein.';
+
+  @override
+  String get eventsAvailable => 'Freie Plätze';
+
+  @override
+  String get eventsMine => 'Meine Termine';
+
+  @override
+  String get eventCreate => 'Aktivität erstellen';
+
+  @override
+  String get eventSchedule => 'Datum und Uhrzeit hinzufügen';
+
+  @override
+  String get eventLocal => 'Ortszeit am Treffpunkt';
+
+  @override
+  String get eventUndated => 'Kein Termin angegeben';
+
+  @override
+  String get eventGoing => 'Du bist dabei';
+
+  @override
+  String get eventEmpty => 'Keine passenden Aktivitäten';
+
+  @override
+  String get eventFree => 'Freie Plätze';
+
+  @override
+  String get eventInvalid =>
+      'Wähle einen zukünftigen Termin vor Ablauf der Anzeige.';
+
+  @override
+  String get demoRideTitle => 'Radtour im Stadtpark';
+
+  @override
+  String get demoRideBody =>
+      'Wir treffen uns am Eingang des Stadswandelparks und radeln eine halbe Stunde gemütlich zusammen.';
+
+  @override
+  String get demoGamesTitle => 'Brettspiele in Strijp';
+
+  @override
+  String get demoGamesBody =>
+      'Wir beginnen mit kurzen Spielen. Ich bringe sie mit. Wir können auf Englisch und Niederländisch spielen.';
+
+  @override
   String get practiceHint =>
       'Welche Sprache, welches Niveau und wie oft möchtest du üben?';
 

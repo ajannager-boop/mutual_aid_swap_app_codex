@@ -1,3 +1,5 @@
+import 'package:mutual_aid_swap_app/ui/screens/events_screen.dart';
+import 'package:mutual_aid_swap_app/core/event_time.dart';
 import 'package:mutual_aid_swap_app/core/listing_draft.dart';
 import 'package:mutual_aid_swap_app/ui/screens/arrival_screen.dart';
 import 'package:mutual_aid_swap_app/ui/screens/invite_screen.dart';
@@ -73,7 +75,38 @@ void main() {
     });
   }
 
+  test('Event descriptions preserve local date and reject invalid dates', () {
+    final date = DateTime(2028, 2, 29, 18, 30);
+    final text = '${eventStamp(date)}Meet at the park';
+    expect(eventStart(text), date);
+    expect(eventBody(text), 'Meet at the park');
+    expect(eventStart('2027-02-29 · 18:30\nInvalid'), isNull);
+    expect(eventStart('Next Sunday'), isNull);
+  });
+
   for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('Events show dates, participation and creation $locale',
+        (tester) async {
+      DemoStore.instance.demoMode = true;
+      await show(
+          tester,
+          const EventsScreen(uid: DemoStore.demoUid, city: 'Eindhoven'),
+          locale,
+          360);
+      final t = AppLocalizations.of(tester.element(find.byType(EventsScreen)))!;
+      expect(find.text('A bike ride in the city park'), findsOneWidget);
+      expect(find.text('${t.eventFree} · 4'), findsOneWidget);
+      await tester.tap(find.text(t.eventsMine));
+      await tester.pumpAndSettle();
+      expect(find.text('A bike ride in the city park'), findsNothing);
+      expect(find.text(t.eventGoing), findsOneWidget);
+      await tester.tap(find.text(t.eventCreate));
+      await tester.pumpAndSettle();
+      expect(find.byType(RequestFormDialog), findsOneWidget);
+      expect(find.text(t.walkHint), findsNothing);
+      expect(find.text(t.eventSchedule), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
     testWidgets('Arrival guide filters by city and topic $locale',
         (tester) async {
       DemoStore.instance.demoMode = true;

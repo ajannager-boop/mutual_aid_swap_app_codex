@@ -99,6 +99,108 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @eventsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get eventsTitle;
+
+  /// No description provided for @eventsWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Meet your neighbours'**
+  String get eventsWelcome;
+
+  /// No description provided for @eventsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a group or invite neighbours to an activity of your own.'**
+  String get eventsIntro;
+
+  /// No description provided for @eventsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Places available'**
+  String get eventsAvailable;
+
+  /// No description provided for @eventsMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My events'**
+  String get eventsMine;
+
+  /// No description provided for @eventCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create event'**
+  String get eventCreate;
+
+  /// No description provided for @eventSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Add date and time'**
+  String get eventSchedule;
+
+  /// No description provided for @eventLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local time at the venue'**
+  String get eventLocal;
+
+  /// No description provided for @eventUndated.
+  ///
+  /// In en, this message translates to:
+  /// **'Date not specified'**
+  String get eventUndated;
+
+  /// No description provided for @eventGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Going'**
+  String get eventGoing;
+
+  /// No description provided for @eventEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No events match this selection'**
+  String get eventEmpty;
+
+  /// No description provided for @eventFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Places left'**
+  String get eventFree;
+
+  /// No description provided for @eventInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a future time before the listing expires.'**
+  String get eventInvalid;
+
+  /// No description provided for @demoRideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A bike ride in the city park'**
+  String get demoRideTitle;
+
+  /// No description provided for @demoRideBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Meet at the entrance to Stadswandelpark for an easy half-hour ride.'**
+  String get demoRideBody;
+
+  /// No description provided for @demoGamesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Board games in Strijp'**
+  String get demoGamesTitle;
+
+  /// No description provided for @demoGamesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Let’s start with a few short games. I’ll bring them. We can play in English and Dutch.'**
+  String get demoGamesBody;
+
   /// No description provided for @practiceHint.
   ///
   /// In en, this message translates to:

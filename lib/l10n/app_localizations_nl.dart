@@ -9,6 +9,61 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get eventsTitle => 'Activiteiten';
+
+  @override
+  String get eventsWelcome => 'Ontmoet je buren';
+
+  @override
+  String get eventsIntro =>
+      'Sluit je aan bij een groep of nodig je buren uit voor je eigen activiteit.';
+
+  @override
+  String get eventsAvailable => 'Plek vrij';
+
+  @override
+  String get eventsMine => 'Mijn activiteiten';
+
+  @override
+  String get eventCreate => 'Activiteit maken';
+
+  @override
+  String get eventSchedule => 'Datum en tijd toevoegen';
+
+  @override
+  String get eventLocal => 'Lokale tijd op de locatie';
+
+  @override
+  String get eventUndated => 'Geen datum opgegeven';
+
+  @override
+  String get eventGoing => 'Je doet mee';
+
+  @override
+  String get eventEmpty => 'Geen activiteiten gevonden';
+
+  @override
+  String get eventFree => 'Vrije plekken';
+
+  @override
+  String get eventInvalid =>
+      'Kies een tijd in de toekomst voordat de oproep verloopt.';
+
+  @override
+  String get demoRideTitle => 'Fietsen in het stadspark';
+
+  @override
+  String get demoRideBody =>
+      'We spreken af bij de ingang van het Stadswandelpark voor een rustig fietstochtje van een halfuur.';
+
+  @override
+  String get demoGamesTitle => 'Bordspellen in Strijp';
+
+  @override
+  String get demoGamesBody =>
+      'We beginnen met korte spellen. Ik neem ze mee. We kunnen in het Engels en Nederlands spelen.';
+
+  @override
   String get practiceHint =>
       'Welke taal, welk niveau en hoe vaak wil je oefenen?';
 

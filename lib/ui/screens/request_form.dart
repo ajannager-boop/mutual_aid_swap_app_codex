@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/constants.dart';
+import '../../core/event_time.dart';
 import '../../core/listing_draft.dart';
 import '../../core/listing_templates.dart';
 import '../../core/demo/demo_store.dart';
@@ -27,12 +28,14 @@ import '../widgets/place_picker.dart';
 class RequestFormDialog extends ConsumerStatefulWidget {
   final RequestModel? existing;
   final bool startWithOffer;
+  final bool event;
   final String? initialSkill;
   final bool guided;
   const RequestFormDialog(
       {super.key,
       this.existing,
       this.startWithOffer = false,
+      this.event = false,
       this.initialSkill,
       this.guided = kIsWeb});
   @override
@@ -107,6 +110,62 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     _moveTo(_step + 1);
   }
 
+  DateTime? _date;
+  String get _stamp =>
+      _groupActivity && _date != null ? eventStamp(_date!) : '';
+  String get _description => _stamp + _desc.text.trim();
+
+  Widget _scheduleField(AppLocalizations t) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+              child: OutlinedButton.icon(
+                  onPressed: _pickDate,
+                  icon: const Icon(Icons.calendar_today_rounded),
+                  label:
+                      Text(_date == null ? t.eventSchedule : _stamp.trim()))),
+          if (_date != null)
+            IconButton(
+                tooltip: t.commonClose,
+                icon: const Icon(Icons.close),
+                onPressed: () => setState(() => _date = null)),
+        ]),
+        Text(t.eventLocal),
+      ]);
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final last =
+        widget.existing?.expiresAt ?? now.add(Duration(days: _validDays));
+    if (last.isBefore(now)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.eventInvalid)));
+      return;
+    }
+    final day = await showDatePicker(
+        context: context,
+        firstDate: now,
+        lastDate: last,
+        initialDate:
+            _date != null && _date!.isAfter(now) && _date!.isBefore(last)
+                ? _date
+                : now);
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(
+        context: context,
+        initialTime: _date == null
+            ? const TimeOfDay(hour: 18, minute: 0)
+            : TimeOfDay.fromDateTime(_date!));
+    if (time == null || !mounted) return;
+    final start =
+        DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    if (!start.isAfter(DateTime.now()) || start.isAfter(last)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.eventInvalid)));
+      return;
+    }
+    setState(() => _date = start);
+  }
+
   bool get _isNew => widget.existing == null;
   late final String _draftKey;
   String get _initialSkill => kSkillCategory.containsKey(widget.initialSkill)
@@ -130,18 +189,22 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     // Keep the original general draft accessible from the main create button.
     final uid =
         DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
-    _draftKey = _initialSkill.isEmpty
-        ? kListingDraftPrefsKey
-        : '${kListingDraftPrefsKey}_arrival_${uid}_$_initialSkill';
+    _draftKey = widget.event
+        ? '${kListingDraftPrefsKey}_event_$uid'
+        : _initialSkill.isEmpty
+            ? kListingDraftPrefsKey
+            : '${kListingDraftPrefsKey}_arrival_${uid}_$_initialSkill';
     _title = TextEditingController(text: e?.title ?? '');
-    _desc = TextEditingController(text: e?.description ?? '');
+    _date = e?.isGroup == true ? eventStart(e!.description) : null;
+    _desc = TextEditingController(
+        text: _date == null ? e?.description ?? '' : eventBody(e!.description));
     _reward = TextEditingController(text: e?.rewardNote ?? '');
     _category = e?.offerCategory ??
         kSkillCategory[widget.initialSkill] ??
-        kCategories.first;
+        (widget.event ? 'social' : kCategories.first);
     _subcategory = e?.subcategory ?? _initialSkill;
-    _capacity = e?.capacity ?? 1;
-    _groupActivity = e?.isGroup ?? false;
+    _capacity = e?.capacity ?? (widget.event ? 6 : 1);
+    _groupActivity = e?.isGroup ?? widget.event;
     _repeatWeekly = e?.repeatWeekly ?? false;
     _kind = e?.kind ?? (widget.startWithOffer ? 'offer' : 'request');
     _communityId = e?.communityId ?? '';
@@ -245,7 +308,9 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     }
     setState(() {
       _title.text = draft.title;
-      _desc.text = draft.description;
+      _date = draft.groupActivity ? eventStart(draft.description) : null;
+      _desc.text =
+          _date == null ? draft.description : eventBody(draft.description);
       _reward.text = draft.rewardNote;
       _kind = draft.kind;
       if (kCategories.contains(draft.category)) {
@@ -276,7 +341,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
 
   ListingDraft _currentDraft() => ListingDraft(
         title: _title.text,
-        description: _desc.text,
+        description: _stamp + _desc.text,
         rewardNote: _reward.text,
         category: _category,
         subcategory: _subcategory,
@@ -324,10 +389,12 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
       _desc.clear();
       _reward.clear();
       _kind = widget.startWithOffer ? 'offer' : 'request';
-      _category = kSkillCategory[_initialSkill] ?? kCategories.first;
+      _category = kSkillCategory[_initialSkill] ??
+          (widget.event ? 'social' : kCategories.first);
       _subcategory = _initialSkill;
-      _capacity = 1;
-      _groupActivity = false;
+      _capacity = widget.event ? 6 : 1;
+      _date = null;
+      _groupActivity = widget.event;
       _repeatWeekly = false;
       _validDays = defaultValidDaysFor(_kind);
       _photos = [];
@@ -497,6 +564,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
       _category = template.category;
       _subcategory = template.subcategory;
       _title.text = template.title(l10n);
+      _date = null;
       _desc.text = template.description(l10n);
       _capacity = template.capacity;
       _groupActivity = template.groupActivity;
@@ -516,6 +584,19 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
         _place == null) {
       // Inline errors under the fields say exactly what is short.
       setState(() => _submitAttempted = true);
+      return;
+    }
+    if (_groupActivity &&
+        _date != null &&
+        (!_date!.isAfter(DateTime.now()) ||
+            _date!.isAfter(widget.existing?.expiresAt ??
+                DateTime.now().add(Duration(days: _validDays))))) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.eventInvalid)));
+      return;
+    }
+    if (_description.characters.length > 2000) {
+      _moveTo(0);
       return;
     }
     final place = _place!;
@@ -551,7 +632,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
           // bytes may not have loaded yet).
           photoCount: _photosTouched ? _photos.length : existing.photoCount,
           title: _title.text.trim(),
-          description: _desc.text.trim(),
+          description: _description,
           offerCategory: _category,
           subcategory: _subcategory,
           kind: _kind,
@@ -591,7 +672,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
               ownerId: uid,
               ownerName: name,
               title: _title.text.trim(),
-              description: _desc.text.trim(),
+              description: _description,
               offerCategory: _category,
               subcategory: _subcategory,
               kind: _kind,
@@ -618,7 +699,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
           // them onto the already-created listing.
           await repo.updateRequest(created.copyWith(
             title: _title.text.trim(),
-            description: _desc.text.trim(),
+            description: _description,
             offerCategory: _category,
             subcategory: _subcategory,
             kind: _kind,
@@ -704,9 +785,12 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                   child: Text(
                     isEdit
                         ? AppLocalizations.of(context)!.editListingTitle
-                        : (_kind == 'offer'
-                            ? AppLocalizations.of(context)!.newOfferTitle
-                            : AppLocalizations.of(context)!.newRequestTitle),
+                        : widget.event
+                            ? t.eventCreate
+                            : (_kind == 'offer'
+                                ? AppLocalizations.of(context)!.newOfferTitle
+                                : AppLocalizations.of(context)!
+                                    .newRequestTitle),
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
@@ -798,7 +882,9 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                           ),
                         ),
                       ],
-                      if (_isNew) ...[
+                      if (_guided && widget.event && !_repeatWeekly)
+                        _scheduleField(t),
+                      if (_isNew && !widget.event) ...[
                         const SizedBox(height: 14),
                         SizedBox(
                           width: double.infinity,
@@ -938,7 +1024,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                       TextField(
                         controller: _desc,
                         maxLines: 3,
-                        maxLength: 2000,
+                        maxLength: 2000 - _stamp.length,
                         onChanged: (_) => setState(() => _descTouched = true),
                         decoration: InputDecoration(
                           labelText: AppLocalizations.of(context)!
@@ -948,7 +1034,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                             'furniture_assembly' => t.assemblyHint,
                             'bike_repair' => t.bikeHint,
                             'walking_buddy' => t.walkHint,
-                            _ => t.eventDateInTextHint,
+                            _ => widget.event ? null : t.eventDateInTextHint,
                           },
                           helperMaxLines: 3,
                           prefixIcon: Icon(Icons.notes_rounded,
@@ -1196,7 +1282,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                                         fontSize: 18,
                                         color: feedForeground(context))),
                                 const SizedBox(height: 4),
-                                Text(_desc.text.trim(),
+                                Text(_description,
                                     maxLines: 3,
                                     overflow: TextOverflow.ellipsis),
                                 const SizedBox(height: 8),
@@ -1399,7 +1485,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         value: _groupActivity,
-                        onChanged: _selectionLocked
+                        onChanged: widget.event || _selectionLocked
                             ? null
                             : (v) => setState(() => _groupActivity = v),
                         title:
@@ -1428,7 +1514,11 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                           ),
                         ),
                       ),
-                      if (_kind == 'offer' || _groupActivity)
+                      if (_groupActivity && !_repeatWeekly) ...[
+                        _scheduleField(t),
+                      ],
+                      if ((_kind == 'offer' || _groupActivity) &&
+                          _stamp.isEmpty)
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           value: _repeatWeekly,

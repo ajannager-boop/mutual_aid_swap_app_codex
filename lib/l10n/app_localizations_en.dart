@@ -9,6 +9,60 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get eventsTitle => 'Events';
+
+  @override
+  String get eventsWelcome => 'Meet your neighbours';
+
+  @override
+  String get eventsIntro =>
+      'Join a group or invite neighbours to an activity of your own.';
+
+  @override
+  String get eventsAvailable => 'Places available';
+
+  @override
+  String get eventsMine => 'My events';
+
+  @override
+  String get eventCreate => 'Create event';
+
+  @override
+  String get eventSchedule => 'Add date and time';
+
+  @override
+  String get eventLocal => 'Local time at the venue';
+
+  @override
+  String get eventUndated => 'Date not specified';
+
+  @override
+  String get eventGoing => 'Going';
+
+  @override
+  String get eventEmpty => 'No events match this selection';
+
+  @override
+  String get eventFree => 'Places left';
+
+  @override
+  String get eventInvalid => 'Choose a future time before the listing expires.';
+
+  @override
+  String get demoRideTitle => 'A bike ride in the city park';
+
+  @override
+  String get demoRideBody =>
+      'Meet at the entrance to Stadswandelpark for an easy half-hour ride.';
+
+  @override
+  String get demoGamesTitle => 'Board games in Strijp';
+
+  @override
+  String get demoGamesBody =>
+      'Let’s start with a few short games. I’ll bring them. We can play in English and Dutch.';
+
+  @override
   String get practiceHint =>
       'Which language, what level and how often would you like to practise?';
 

@@ -5,6 +5,7 @@ import 'demo_photo.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../event_time.dart';
 import '../application_flow.dart';
 import '../deleted_listings.dart';
 import '../categories.dart';
@@ -529,6 +530,37 @@ class DemoStore {
           longitude: eindhoven.longitude,
           createdAt: now.subtract(const Duration(hours: 26)),
           expiresAt: now.add(const Duration(days: 14))));
+      migrated = true;
+    }
+    for (final ride in [true, false]) {
+      final id = ride ? 'demo-ride' : 'demo-games';
+      if (requests.any((r) => r.id == id)) continue;
+      final start = DateTime(
+          now.year, now.month, now.day + (ride ? 2 : 4), ride ? 10 : 19, 30);
+      final owner = ride ? 'seed-demo-2' : 'seed-demo-5';
+      requests.add(RequestModel(
+          id: id,
+          ownerId: owner,
+          ownerName: ride ? 'Emre K.' : 'Jonas B.',
+          title:
+              ride ? 'A bike ride in the city park' : 'Board games in Strijp',
+          description: eventStamp(start) +
+              (ride
+                  ? 'Meet at the entrance to Stadswandelpark for an easy half-hour ride.'
+                  : 'Let’s start with a few short games. I’ll bring them. We can play in English and Dutch.'),
+          offerCategory: 'social',
+          subcategory: ride ? 'cycling_tour' : 'board_games',
+          kind: 'offer',
+          locationLabel: eindhoven.areaLabel,
+          city: eindhoven.city,
+          countryCode: eindhoven.countryCode,
+          latitude: eindhoven.latitude,
+          longitude: eindhoven.longitude,
+          groupActivity: true,
+          capacity: ride ? 6 : 4,
+          participants: [owner, 'seed-demo-4', 'seed-demo-8'],
+          createdAt: now.subtract(const Duration(hours: 32)),
+          expiresAt: start));
       migrated = true;
     }
     if (migrated) _persistRequests();
