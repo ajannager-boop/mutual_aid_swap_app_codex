@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
-import '../widgets/elver_feed.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -12,6 +10,28 @@ import 'home_screen.dart';
 import 'language_select_screen.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
+
+/// Choose once at startup, before the first web frame replaces the HTML loader.
+Widget initialDestination() {
+  final store = DemoStore.instance;
+  if (!store.languageChosen) {
+    // Fresh install only: existing users were migrated to
+    // languageChosen=true and never see this screen.
+    return const LanguageSelectScreen();
+  } else if (!store.onboardingSeen) {
+    return const OnboardingScreen();
+  } else {
+    var loggedIn = store.demoMode;
+    if (!loggedIn) {
+      try {
+        loggedIn = FirebaseAuth.instance.currentUser != null;
+      } catch (_) {
+        loggedIn = false;
+      }
+    }
+    return loggedIn ? const HomeScreen() : const LoginScreen();
+  }
+}
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -38,31 +58,9 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _decide() async {
-    if (kIsWeb) {
-      await WidgetsBinding.instance.endOfFrame;
-    } else {
-      await Future.delayed(const Duration(milliseconds: 1600));
-    }
+    await Future.delayed(const Duration(milliseconds: 1600));
     if (!mounted) return;
-    final store = DemoStore.instance;
-    Widget next;
-    if (!store.languageChosen) {
-      // Fresh install only: existing users were migrated to
-      // languageChosen=true and never see this screen.
-      next = const LanguageSelectScreen();
-    } else if (!store.onboardingSeen) {
-      next = const OnboardingScreen();
-    } else {
-      var loggedIn = store.demoMode;
-      if (!loggedIn) {
-        try {
-          loggedIn = FirebaseAuth.instance.currentUser != null;
-        } catch (_) {
-          loggedIn = false;
-        }
-      }
-      next = loggedIn ? const HomeScreen() : const LoginScreen();
-    }
+    final next = initialDestination();
     _navigator?.pushReplacement(
       MaterialPageRoute(builder: (_) => next),
     );
@@ -70,11 +68,6 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (kIsWeb) {
-      return Scaffold(
-          backgroundColor: feedSurface(context),
-          body: const Center(child: ElverWordmark(size: 44)));
-    }
     return Scaffold(
       body: Container(
         width: double.infinity,

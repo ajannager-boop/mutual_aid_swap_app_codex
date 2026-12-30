@@ -23,18 +23,18 @@ class ProfileCover extends StatelessWidget {
     final t = AppLocalizations.of(context)!;
     return LayoutBuilder(builder: (context, box) {
       final wide = box.maxWidth >= 660;
-      final size = wide ? 80.0 : 56.0;
+      final size = wide ? 80.0 : 58.0;
       return ClipRRect(
         borderRadius: BorderRadius.circular(26),
         child: DecoratedBox(
-          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+          decoration: const BoxDecoration(color: Color(0xff0a4438)),
           child: Stack(children: [
             Positioned(
-                right: wide ? 18 : 0,
+                right: wide ? 12 : -6,
                 bottom: 0,
                 child: CustomPaint(
                     size:
-                        Size(wide ? 316 : box.maxWidth * .43, wide ? 136 : 74),
+                        Size(wide ? 300 : box.maxWidth * .46, wide ? 130 : 70),
                     painter: const NeighbourhoodStreet())),
             Padding(
               padding: EdgeInsets.all(wide ? 28 : 18),
@@ -48,7 +48,7 @@ class ProfileCover extends StatelessWidget {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: const Color(0xffffd795),
+                              color: const Color(0xffffdfbc),
                               border:
                                   Border.all(color: Colors.white, width: 3)),
                           child: Text(
@@ -62,14 +62,15 @@ class ProfileCover extends StatelessWidget {
                       const SizedBox(width: 14),
                       Expanded(
                           child: Padding(
-                              padding: EdgeInsets.only(right: wide ? 302 : 0),
+                              padding: EdgeInsets.only(right: wide ? 274 : 0),
                               child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(name,
                                         style: TextStyle(
                                             color: Colors.white,
-                                            fontSize: wide ? 26 : 21,
+                                            fontSize: wide ? 28 : 22,
+                                            letterSpacing: -.5,
                                             fontWeight: FontWeight.w800,
                                             height: 1.15)),
                                     if (location.isNotEmpty)
@@ -116,7 +117,7 @@ class ProfileCover extends StatelessWidget {
                     const SizedBox(height: 18),
                     ConstrainedBox(
                         constraints: BoxConstraints(
-                            maxWidth: wide ? 260 : box.maxWidth * .54),
+                            maxWidth: wide ? 260 : box.maxWidth * .49),
                         child: FilledButton.icon(
                             onPressed: onEdit,
                             icon: const Icon(Icons.edit_rounded, size: 17),
@@ -124,7 +125,8 @@ class ProfileCover extends StatelessWidget {
                             style: FilledButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 14, vertical: 10),
-                                backgroundColor: AppColors.accent,
+                                shape: const StadiumBorder(),
+                                backgroundColor: feedPaper,
                                 foregroundColor: AppColors.primaryDark))),
                   ]),
             ),

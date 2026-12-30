@@ -963,6 +963,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                                     else
                                       TranslatableText(
                                         original: m.text,
+                                        messageId: m.id,
                                         style: TextStyle(
                                             color: text,
                                             fontSize: 14,

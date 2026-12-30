@@ -1133,6 +1133,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                               TranslatableText(
                                                 key: ValueKey('tr-${m.id}'),
                                                 original: m.text,
+                                                messageId: m.id,
                                                 style: TextStyle(
                                                   fontSize: 14,
                                                   height: 1.35,

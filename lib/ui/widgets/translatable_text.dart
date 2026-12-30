@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../core/demo/demo_store.dart';
+import '../../core/web_translator.dart';
 
 import '../../core/locale_provider.dart';
 import '../../core/theme/app_theme.dart';
@@ -18,6 +21,7 @@ class TranslatableText extends StatefulWidget {
   final TextStyle style;
   final Color mutedColor;
   final int? maxLines;
+  final String? messageId;
 
   /// Cards hide the "Translating…" line to avoid layout jitter;
   /// the original text simply swaps when the translation lands.
@@ -29,6 +33,7 @@ class TranslatableText extends StatefulWidget {
     required this.style,
     required this.mutedColor,
     this.maxLines,
+    this.messageId,
     this.showLoading = true,
   });
 
@@ -77,7 +82,9 @@ class _TranslatableTextState extends State<TranslatableText> {
     super.didUpdateWidget(oldWidget);
     // Recycled list item with new text: retranslate instead of
     // showing the previous item's translation.
-    if (oldWidget.original != widget.original && _targetCode != null) {
+    if ((oldWidget.original != widget.original ||
+            oldWidget.messageId != widget.messageId) &&
+        _targetCode != null) {
       _result = null;
       _outcome = null;
       _showOriginal = false;
@@ -90,8 +97,32 @@ class _TranslatableTextState extends State<TranslatableText> {
     final original = widget.original;
     bool stale() =>
         !mounted || generation != _generation || _targetCode != code;
-    setState(() => _loading = true);
-    var attempt = await TranslationService.translateDetailed(original, code);
+    final webChat = kIsWeb && widget.messageId != null;
+    setState(() {
+      _loading = !webChat;
+      _result = null;
+      _outcome = null;
+      _showOriginal = false;
+    });
+    String? source;
+    if (webChat) {
+      if (DemoStore.instance.demoMode) {
+        source = demoMessageLanguage(widget.messageId!);
+      }
+      if (source == null &&
+          original.trim().length > 1 &&
+          webCanDetectForTranslation()) {
+        try {
+          source = await webDetectLanguage(original) ?? 'und';
+        } catch (_) {
+          // Let the service handle the unavailable/offline state.
+        }
+      }
+      if (stale() || source == code || source == 'und') return;
+      if (source != null) setState(() => _loading = true);
+    }
+    var attempt = await TranslationService.translateDetailed(original, code,
+        sourceCode: source);
     var result = attempt.result;
     // First attempt done: drop the "Translating…" line even if we
     // keep retrying below, so same-language text does not sit under
@@ -117,7 +148,8 @@ class _TranslatableTextState extends State<TranslatableText> {
       }
       await Future<void>.delayed(delay);
       if (stale()) return;
-      attempt = await TranslationService.translateDetailed(original, code);
+      attempt = await TranslationService.translateDetailed(original, code,
+          sourceCode: source);
       result = attempt.result;
     }
     if (stale()) return;

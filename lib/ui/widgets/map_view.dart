@@ -9,6 +9,9 @@ import '../../core/places.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import 'category_style.dart';
+import 'category_art.dart';
+import 'elver_feed.dart';
+import 'listing_photo.dart';
 import 'translatable_text.dart';
 import '../../core/demo/demo_store.dart';
 
@@ -23,6 +26,7 @@ class ListingMap extends StatefulWidget {
   final double centerLat;
   final double centerLng;
   final String centerLabel;
+  final bool feedFiltered;
 
   const ListingMap({
     super.key,
@@ -31,6 +35,7 @@ class ListingMap extends StatefulWidget {
     required this.centerLat,
     required this.centerLng,
     required this.centerLabel,
+    this.feedFiltered = false,
   });
 
   @override
@@ -57,8 +62,11 @@ class _ListingMapState extends State<ListingMap> {
 
   double get _initialZoom => _hasCenter ? 12 : 3;
 
-  List<RequestModel> get _visible =>
-      widget.requests.where((r) => _kind == 'all' || r.kind == _kind).toList();
+  List<RequestModel> get _visible => widget.feedFiltered
+      ? widget.requests
+      : widget.requests
+          .where((r) => _kind == 'all' || r.kind == _kind)
+          .toList();
 
   /// Null when the listing has no usable coordinates: such pins
   /// are skipped rather than dumped on a default city.
@@ -129,7 +137,9 @@ class _ListingMapState extends State<ListingMap> {
                     final r = visible[i];
                     final style = categoryStyle(r.offerCategory);
                     return ListTile(
-                      leading: Icon(style.icon, color: style.color),
+                      leading: widget.feedFiltered
+                          ? _MapArt(r)
+                          : Icon(style.icon, color: style.color),
                       title: Text(r.displayTitle(context),
                           maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text([
@@ -295,7 +305,7 @@ class _ListingMapState extends State<ListingMap> {
                         child: Semantics(
                           button: true,
                           label: l10n.mapPinLabel(
-                            cluster.items.single.title,
+                            cluster.items.single.displayTitle(context),
                             cluster.items.single.city.isNotEmpty
                                 ? cluster.items.single.city
                                 : cluster.items.single.locationLabel,
@@ -320,104 +330,134 @@ class _ListingMapState extends State<ListingMap> {
               ),
             ],
           ),
-          Positioned(
-            top: 12,
-            left: 12,
-            right: 12,
-            child: Row(
-              children: [
-                _KindChip(
-                  label: l10n.categoryAll,
-                  selected: _kind == 'all',
-                  onTap: () => setState(() => _kind = 'all'),
-                ),
-                const SizedBox(width: 8),
-                _KindChip(
-                  label: l10n.filterRequests,
-                  selected: _kind == 'request',
-                  onTap: () => setState(() => _kind = 'request'),
-                ),
-                const SizedBox(width: 8),
-                _KindChip(
-                  label: l10n.filterOffers,
-                  selected: _kind == 'offer',
-                  onTap: () => setState(() => _kind = 'offer'),
-                ),
-                const Spacer(),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceOf(context).withOpacity(0.95),
-                    borderRadius: BorderRadius.circular(999),
+          if (widget.feedFiltered)
+            Positioned(
+                top: 10,
+                left: 10,
+                right: 68,
+                child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Tooltip(
+                        message: l10n.mapListView,
+                        child: FilledButton.icon(
+                          onPressed: () => _showList(visible),
+                          style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xff105b49),
+                              foregroundColor: Colors.white,
+                              elevation: 3,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 12)),
+                          icon: const Icon(Icons.format_list_bulleted_rounded,
+                              size: 20),
+                          label: Text(l10n.mapListingsCount(visible.length),
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w800)),
+                        ))))
+          else
+            Positioned(
+              top: 12,
+              left: 12,
+              right: 12,
+              child: Row(
+                children: [
+                  _KindChip(
+                    label: l10n.categoryAll,
+                    selected: _kind == 'all',
+                    onTap: () => setState(() => _kind = 'all'),
                   ),
-                  child: Text(
-                    l10n.mapListingsCount(visible.length),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textOf(context),
+                  const SizedBox(width: 8),
+                  _KindChip(
+                    label: l10n.filterRequests,
+                    selected: _kind == 'request',
+                    onTap: () => setState(() => _kind = 'request'),
+                  ),
+                  const SizedBox(width: 8),
+                  _KindChip(
+                    label: l10n.filterOffers,
+                    selected: _kind == 'offer',
+                    onTap: () => setState(() => _kind = 'offer'),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceOf(context).withOpacity(0.95),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      l10n.mapListingsCount(visible.length),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textOf(context),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           Positioned(
             right: 12,
-            top: 64,
-            child: Column(
-              children: [
-                // Compass is always visible (dimmed at north,
-                // highlighted when rotated) so users can find the
-                // reset-north action before they need it.
-                _MapButton(
-                  icon: Icons.navigation_rounded,
-                  tooltip: l10n.mapResetNorth,
-                  onTap: _resetNorth,
-                  iconRotationDeg: -_rotation,
-                  highlighted: _rotation.abs() > 0.5,
-                  dimmed: _rotation.abs() <= 0.5,
-                ),
-                const SizedBox(height: 8),
-                _MapButton(
-                  icon: _rotationLocked
-                      ? Icons.lock_rounded
-                      : Icons.lock_open_rounded,
-                  tooltip: _rotationLocked
-                      ? l10n.mapUnlockRotation
-                      : l10n.mapLockRotation,
-                  onTap: _toggleRotationLock,
-                  highlighted: _rotationLocked,
-                ),
-                const SizedBox(height: 8),
-                _MapButton(
-                  icon: Icons.my_location_rounded,
-                  tooltip: l10n.mapYourArea,
-                  onTap: _recenter,
-                ),
-                const SizedBox(height: 8),
-                _MapButton(
-                  icon: Icons.add_rounded,
-                  tooltip: l10n.mapZoomIn,
-                  onTap: () => _controller.move(_controller.camera.center,
-                      (_controller.camera.zoom + 1).clamp(3, 18)),
-                ),
-                const SizedBox(height: 8),
-                _MapButton(
-                  icon: Icons.remove_rounded,
-                  tooltip: l10n.mapZoomOut,
-                  onTap: () => _controller.move(_controller.camera.center,
-                      (_controller.camera.zoom - 1).clamp(3, 18)),
-                ),
-                const SizedBox(height: 8),
-                _MapButton(
-                  icon: Icons.list_rounded,
-                  tooltip: l10n.mapListView,
-                  onTap: () => _showList(visible),
-                ),
-              ],
-            ),
+            top: widget.feedFiltered ? 12 : 64,
+            bottom: 42,
+            child: SingleChildScrollView(
+                primary: false,
+                child: Column(
+                  children: [
+                    // Compass is always visible (dimmed at north,
+                    // highlighted when rotated) so users can find the
+                    // reset-north action before they need it.
+                    _MapButton(
+                      icon: Icons.navigation_rounded,
+                      tooltip: l10n.mapResetNorth,
+                      onTap: _resetNorth,
+                      iconRotationDeg: -_rotation,
+                      highlighted: _rotation.abs() > 0.5,
+                      dimmed: _rotation.abs() <= 0.5,
+                    ),
+                    const SizedBox(height: 8),
+                    _MapButton(
+                      icon: _rotationLocked
+                          ? Icons.lock_rounded
+                          : Icons.lock_open_rounded,
+                      tooltip: _rotationLocked
+                          ? l10n.mapUnlockRotation
+                          : l10n.mapLockRotation,
+                      onTap: _toggleRotationLock,
+                      highlighted: _rotationLocked,
+                    ),
+                    const SizedBox(height: 8),
+                    _MapButton(
+                      icon: Icons.my_location_rounded,
+                      tooltip: l10n.mapYourArea,
+                      onTap: _recenter,
+                    ),
+                    const SizedBox(height: 8),
+                    _MapButton(
+                      icon: Icons.add_rounded,
+                      tooltip: l10n.mapZoomIn,
+                      onTap: () => _controller.move(_controller.camera.center,
+                          (_controller.camera.zoom + 1).clamp(3, 18)),
+                    ),
+                    const SizedBox(height: 8),
+                    _MapButton(
+                      icon: Icons.remove_rounded,
+                      tooltip: l10n.mapZoomOut,
+                      onTap: () => _controller.move(_controller.camera.center,
+                          (_controller.camera.zoom - 1).clamp(3, 18)),
+                    ),
+                    if (!widget.feedFiltered) ...[
+                      const SizedBox(height: 8),
+                      _MapButton(
+                        icon: Icons.list_rounded,
+                        tooltip: l10n.mapListView,
+                        onTap: () => _showList(visible),
+                      ),
+                    ],
+                  ],
+                )),
           ),
           if (_tileError)
             Positioned(
@@ -504,6 +544,7 @@ class _ListingMapState extends State<ListingMap> {
               right: 12,
               bottom: 24,
               child: _SelectedCard(
+                illustrated: widget.feedFiltered,
                 request: selected,
                 distanceKm: _hasCenter && _pinPoint(selected) != null
                     ? haversineKm(
@@ -519,31 +560,37 @@ class _ListingMapState extends State<ListingMap> {
           else if (widget.centerLabel.isNotEmpty)
             Positioned(
               left: 12,
+              right: 52,
               bottom: 24,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceOf(context).withOpacity(0.95),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.privacy_tip_outlined,
-                        size: 14, color: AppColors.primary),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${widget.centerLabel} · ${l10n.mapApproximateArea}',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textOf(context),
-                      ),
+              child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceOf(context).withOpacity(0.95),
+                      borderRadius: BorderRadius.circular(999),
                     ),
-                  ],
-                ),
-              ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.privacy_tip_outlined,
+                            size: 14, color: AppColors.primary),
+                        const SizedBox(width: 6),
+                        Flexible(
+                            child: Text(
+                          '${widget.centerLabel} · ${l10n.mapApproximateArea}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textOf(context),
+                          ),
+                        )),
+                      ],
+                    ),
+                  )),
             ),
         ],
       ),
@@ -559,7 +606,8 @@ class _Pin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = categoryStyle(request.offerCategory);
-    final color = request.isOffer ? const Color(0xFFBF360C) : style.color;
+    final color =
+        request.isOffer ? const Color(0xff105b49) : const Color(0xffb7480e);
     final size = selected ? 46.0 : 40.0;
     return Center(
       child: AnimatedContainer(
@@ -690,11 +738,37 @@ class _MapButton extends StatelessWidget {
   }
 }
 
+class _MapArt extends StatelessWidget {
+  const _MapArt(this.request);
+  final RequestModel request;
+  @override
+  Widget build(BuildContext context) {
+    final fallback = CategoryArt(request.offerCategory, size: 52);
+    if (request.hasPhoto) {
+      return ListingPhoto(
+          request: request,
+          width: 52,
+          height: 52,
+          borderRadius: 13,
+          fallback: fallback);
+    }
+    if (isGrocerySample(request)) {
+      return ClipRRect(
+          borderRadius: BorderRadius.circular(13),
+          child: Image.asset('assets/illustrations/groceries.jpg',
+              width: 52, height: 52, fit: BoxFit.cover));
+    }
+    return fallback;
+  }
+}
+
 class _SelectedCard extends StatelessWidget {
+  final bool illustrated;
   final RequestModel request;
   final double? distanceKm;
   final VoidCallback onTap;
   const _SelectedCard({
+    required this.illustrated,
     required this.request,
     required this.distanceKm,
     required this.onTap,
@@ -718,19 +792,22 @@ class _SelectedCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: style.gradient,
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+              if (illustrated)
+                _MapArt(request)
+              else
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: style.gradient,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  borderRadius: BorderRadius.circular(14),
+                  child: Icon(style.icon, color: Colors.white, size: 24),
                 ),
-                child: Icon(style.icon, color: Colors.white, size: 24),
-              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

@@ -46,7 +46,12 @@ abstract final class TranslationService {
       (await translateDetailed(text, targetCode)).result;
 
   static Future<TranslationAttempt> translateDetailed(
-      String text, String targetCode) {
+      String text, String targetCode,
+      {String? sourceCode}) {
+    if (sourceCode == targetCode) {
+      return Future.value(
+          const TranslationAttempt(null, TranslationOutcome.sameLanguage));
+    }
     final trimmed = text.trim();
     if (trimmed.length < 2 || !trimmed.contains(RegExp(r'[A-Za-zÀ-ÿ]'))) {
       return Future.value(
@@ -60,7 +65,7 @@ abstract final class TranslationService {
     return _inFlight.putIfAbsent(key, () async {
       try {
         final attempt = kIsWeb
-            ? await _webAttempt(trimmed, targetCode)
+            ? await _webAttempt(trimmed, targetCode, sourceCode)
                 .timeout(const Duration(seconds: 90))
             : await _translate(trimmed, targetCode)
                 .timeout(const Duration(seconds: 90));
@@ -83,8 +88,9 @@ abstract final class TranslationService {
   }
 
   static Future<TranslationAttempt> _webAttempt(
-      String text, String targetCode) async {
-    final (pair, outcome) = await webTranslateDetailed(text, targetCode);
+      String text, String targetCode, String? sourceCode) async {
+    final (pair, outcome) =
+        await webTranslateDetailed(text, targetCode, sourceCode: sourceCode);
     return TranslationAttempt(
         pair == null ? null : TranslationResult(pair.$1, pair.$2), outcome);
   }

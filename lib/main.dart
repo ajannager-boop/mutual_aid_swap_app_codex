@@ -119,6 +119,8 @@ class MyApp extends ConsumerStatefulWidget {
 }
 
 class _MyAppState extends ConsumerState<MyApp> {
+  late final Widget _start =
+      kIsWeb ? initialDestination() : const SplashScreen();
   // Theme/locale/demo providers seed themselves from DemoStore.
   // Mutating them here in initState crashed splash navigation on
   // every launch with a persisted dark theme (2026-12-25).
@@ -141,7 +143,7 @@ class _MyAppState extends ConsumerState<MyApp> {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: mode,
-      home: const SplashScreen(),
+      home: _start,
     );
   }
 }

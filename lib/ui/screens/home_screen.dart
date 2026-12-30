@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/deep_link.dart';
+import '../../core/locale_provider.dart' show languageNativeNames;
 import '../../core/expiry_sweep.dart';
 import '../../core/pagination.dart';
 import '../../core/install_prompt.dart';
@@ -1041,7 +1042,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _visitedTabs.add(i);
       }),
       child: Scaffold(
-        backgroundColor: kIsWeb && _tab != 1
+        backgroundColor: kIsWeb
             ? feedSurface(context)
             : isDark
                 ? AppColors.darkBackground
@@ -2602,16 +2603,64 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _buildMap() {
+    final t = AppLocalizations.of(context)!;
+    final inset = kIsWeb
+        ? ((MediaQuery.sizeOf(context).width - 1000) / 2)
+            .clamp(12.0, double.infinity)
+        : 20.0;
     return Column(
       children: [
-        _plainHeader(
-          AppLocalizations.of(context)!.nearbyRequests,
-          AppLocalizations.of(context)!.nearbyRequestsHint,
-        ),
+        if (kIsWeb)
+          Padding(
+            padding: EdgeInsets.fromLTRB(inset, 10, inset, 4),
+            child: Column(children: [
+              Row(children: [
+                Expanded(
+                    child: Text(t.navMap,
+                        style: TextStyle(
+                            fontSize: 28,
+                            letterSpacing: -.8,
+                            fontWeight: FontWeight.w800,
+                            color: feedForeground(context)))),
+                if (_kindFilter == 'favorites')
+                  Flexible(
+                      child:
+                          Text(t.favorites, overflow: TextOverflow.ellipsis)),
+                if (_filtersActive)
+                  IconButton(
+                      tooltip: t.clearAllFilters,
+                      onPressed: _clearAllFilters,
+                      icon: const Icon(Icons.filter_alt_off_rounded)),
+                IconButton(
+                    tooltip: t.webFilters,
+                    onPressed: () {
+                      setState(() {
+                        _tab = 0;
+                        _visitedTabs.add(0);
+                        _webFiltersOpen = true;
+                      });
+                      if (_feedScroll.hasClients) _feedScroll.jumpTo(0);
+                    },
+                    icon: CustomPaint(
+                        size: const Size.square(24),
+                        painter: FeedFilterIcon(feedForeground(context)))),
+              ]),
+              FeedTabs(
+                  selected: _kindFilter,
+                  onSelect: (kind) => setState(() => _kindFilter = kind)),
+            ]),
+          )
+        else
+          _plainHeader(
+            AppLocalizations.of(context)!.nearbyRequests,
+            AppLocalizations.of(context)!.nearbyRequestsHint,
+          ),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.fromLTRB(
+                inset, kIsWeb ? 2 : 20, inset, kIsWeb ? 12 : 20),
             child: ListingMap(
+              feedFiltered: kIsWeb,
               // Same filtered set as the feed (kind/category/search/
               // radius/favorites), so the map never shows listings
               // the user just filtered out.
@@ -3532,6 +3581,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       padding: EdgeInsets.fromLTRB(inset, kIsWeb ? 14 : 20, inset, 40),
       child: Column(
         children: [
+          if (kIsWeb) ...[
+            Row(children: [
+              Expanded(
+                  child: Text(t.navProfile,
+                      style: TextStyle(
+                          fontSize: 28,
+                          letterSpacing: -.8,
+                          fontWeight: FontWeight.w800,
+                          color: feedForeground(context)))),
+              IconButton(
+                  tooltip: t.notifications,
+                  onPressed: _openNotifications,
+                  icon: Badge(
+                      isLabelVisible: _unread > 0,
+                      backgroundColor: feedOrange,
+                      label: Text('$_unread'),
+                      child: const Icon(Icons.notifications_none_rounded,
+                          size: 26))),
+              IconButton(
+                  tooltip: t.settingsTitle,
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const SettingsScreen())),
+                  icon: const Icon(Icons.settings_outlined, size: 25)),
+            ]),
+            const SizedBox(height: 8),
+          ],
           if (kIsWeb)
             ProfileCover(
               name: _displayName.isEmpty ? t.userFallback : _displayName,
@@ -3709,7 +3784,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 for (final lang in _profile.languages)
                   Chip(
                       avatar: const Icon(Icons.language_rounded, size: 16),
-                      label: Text(lang.toUpperCase())),
+                      label: Text(languageNativeNames[lang.toLowerCase()] ??
+                          lang.toUpperCase())),
               ]),
           ] else if (_profile.skills.isNotEmpty) ...[
             const SizedBox(height: 14),
@@ -3758,14 +3834,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               MaterialPageRoute(builder: (_) => const CommunitiesScreen()),
             );
           }),
-          _profileTile(Icons.notifications_rounded,
-              AppLocalizations.of(context)!.notifications, _openNotifications),
-          _profileTile(Icons.settings_rounded,
-              AppLocalizations.of(context)!.settingsTitle, () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SettingsScreen()),
-            );
-          }),
+          if (!kIsWeb)
+            _profileTile(
+                Icons.notifications_rounded,
+                AppLocalizations.of(context)!.notifications,
+                _openNotifications),
+          if (!kIsWeb)
+            _profileTile(Icons.settings_rounded,
+                AppLocalizations.of(context)!.settingsTitle, () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              );
+            }),
           _profileTile(Icons.logout_rounded,
               AppLocalizations.of(context)!.logOut, _logout),
         ],
@@ -3774,7 +3854,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _profileTags(String title, List<Widget> tags) => Padding(
-        padding: const EdgeInsets.only(top: 18),
+        padding: const EdgeInsets.only(top: 16),
         child: Align(
             alignment: Alignment.centerLeft,
             child: Column(
@@ -3786,7 +3866,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         fontWeight: FontWeight.w800,
                         color: AppColors.textOf(context))),
                 const SizedBox(height: 6),
-                Wrap(spacing: 6, runSpacing: 4, children: tags),
+                ChipTheme(
+                    data: ChipTheme.of(context).copyWith(
+                      backgroundColor: AppColors.isDark(context)
+                          ? AppColors.darkSurface
+                          : const Color(0xffebe9dc),
+                      shape: const StadiumBorder(),
+                      side: BorderSide.none,
+                      labelStyle: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: feedForeground(context)),
+                    ),
+                    child: Wrap(spacing: 8, runSpacing: 4, children: tags)),
               ],
             )),
       );
@@ -3797,6 +3889,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: BoxDecoration(
         color: AppColors.surfaceOf(context),
+        border: kIsWeb ? Border.all(color: AppColors.borderOf(context)) : null,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -3831,6 +3924,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _profileTile(IconData icon, String label, VoidCallback onTap) {
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
+    if (kIsWeb && icon == Icons.logout_rounded) {
+      return Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+              onPressed: onTap,
+              icon: Icon(icon, size: 20),
+              label: Text(label),
+              style: TextButton.styleFrom(foregroundColor: muted)));
+    }
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(

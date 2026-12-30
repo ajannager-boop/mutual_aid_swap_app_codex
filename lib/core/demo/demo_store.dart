@@ -26,6 +26,29 @@ import '../expiry_sweep.dart';
 
 export '../models/notification_model.dart';
 
+/// Only predefined demo messages have an explicit language. Never assume
+/// the sender's preferred language is the language of a real message.
+String? demoMessageLanguage(String id) => switch (id) {
+      'demo-msg-0' ||
+      'demo-msg-0b' ||
+      'demo-msg-1' ||
+      'demo-msg-2' ||
+      'demo-msg-3' ||
+      'demo-msg-done-1' ||
+      'demo-msg-done-2' ||
+      'demo-msg-done-3' ||
+      'demo-gm-1' =>
+        'tr',
+      'demo-msg-chat-1' ||
+      'demo-gm-2' ||
+      'demo-gm-own-1' ||
+      'demo-cmsg-pin' ||
+      'demo-cmsg-1' ||
+      'demo-cmsg-bike-1' =>
+        'en',
+      _ => null,
+    };
+
 /// Demo modu + yerel kalıcılık deposu. Tüm veriler SharedPreferences'ta saklanır.
 class DemoStore {
   DemoStore._();

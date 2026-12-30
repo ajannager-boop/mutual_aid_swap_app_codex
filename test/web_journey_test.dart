@@ -9,6 +9,10 @@ import 'package:mutual_aid_swap_app/ui/screens/language_select_screen.dart';
 import 'package:mutual_aid_swap_app/ui/screens/login_screen.dart';
 import 'package:mutual_aid_swap_app/ui/screens/signup_screen.dart';
 import 'package:mutual_aid_swap_app/ui/screens/request_form.dart';
+import 'package:mutual_aid_swap_app/ui/screens/splash_screen.dart';
+import 'package:mutual_aid_swap_app/ui/screens/home_screen.dart';
+import 'package:mutual_aid_swap_app/ui/screens/onboarding_screen.dart';
+import 'package:mutual_aid_swap_app/ui/widgets/community_headers.dart';
 
 void main() {
   setUp(() async {
@@ -32,7 +36,38 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  test('startup selects one destination from persisted choices', () {
+    final store = DemoStore.instance;
+    store.languageChosen = false;
+    expect(initialDestination(), isA<LanguageSelectScreen>());
+    store.languageChosen = true;
+    store.onboardingSeen = false;
+    expect(initialDestination(), isA<OnboardingScreen>());
+    store.onboardingSeen = true;
+    expect(initialDestination(), isA<HomeScreen>());
+    store.demoMode = false;
+    expect(initialDestination(), isA<LoginScreen>());
+  });
+
   for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('Narrow profile and edit action $locale', (tester) async {
+      var edited = false;
+      await show(
+          tester,
+          Scaffold(
+              body: ProfileCover(
+            name: 'Sanne van den Berg',
+            location: 'Strijp, Eindhoven',
+            email: 'sanne@example.org',
+            verified: true,
+            onEdit: () => edited = true,
+          )),
+          locale,
+          320);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byIcon(Icons.edit_rounded));
+      expect(edited, isTrue);
+    });
     testWidgets('Account screens $locale', (tester) async {
       for (final width in [320.0, 1100.0]) {
         for (final page in const [

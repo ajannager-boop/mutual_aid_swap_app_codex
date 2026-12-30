@@ -3,6 +3,7 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
 import 'locale_provider.dart';
+import 'lru_cache.dart';
 import 'online_status.dart';
 import 'translation_status.dart';
 
@@ -13,6 +14,9 @@ import 'translation_status.dart';
 final Map<String, JSObject> _translators = {};
 final Map<String, Future<JSObject?>> _translatorCreations = {};
 JSObject? _detector;
+Future<JSObject?>? _creatingDetector;
+final _languages = LruCache<String, String>(maxEntries: 160);
+final _pendingDetection = <String, Future<String?>>{};
 
 JSObject _options(Map<String, String> values) {
   final obj = JSObject();
@@ -60,24 +64,51 @@ Future<void> _waitForActivation() async {
   }
 }
 
-Future<String?> _detectLanguage(String text) async {
-  final factory = globalContext.getProperty('LanguageDetector'.toJS);
-  if (factory == null || factory.isUndefinedOrNull) return null;
-  if (_detector == null) {
-    // Only a model download needs a user gesture. When the detector
-    // model is already on the device, create immediately so the
-    // first page load translates without waiting for a tap.
+bool webCanDetectForTranslation() =>
+    globalContext.getProperty('Translator'.toJS) is JSObject &&
+    globalContext.getProperty('LanguageDetector'.toJS) is JSObject;
+
+Future<String?> webDetectLanguage(String text) {
+  final key = text.trim();
+  final cached = _languages.get(key);
+  if (cached != null) return Future.value(cached);
+  return _pendingDetection.putIfAbsent(key, () async {
+    try {
+      final source =
+          await _detectLanguage(key).timeout(const Duration(seconds: 15));
+      final code = source?.toLowerCase().split('-').first;
+      if (code != null && code != 'und' && key.length <= 2048) {
+        _languages.put(key, code);
+      }
+      return code;
+    } finally {
+      _pendingDetection.remove(key);
+    }
+  });
+}
+
+Future<JSObject?> _createDetector(JSObject factory) async {
+  try {
     String? availability;
     try {
-      availability = _string(
-          await _await((factory as JSObject).callMethod('availability'.toJS)));
+      availability =
+          _string(await _await(factory.callMethod('availability'.toJS)));
     } catch (_) {}
+    if (availability == 'unavailable') return null;
     if (availability != 'available' && availability != 'readily') {
       await _waitForActivation();
     }
-    _detector = await _await((factory as JSObject).callMethod('create'.toJS))
-        as JSObject?;
+    return await _await(factory.callMethod('create'.toJS)) as JSObject?;
+  } finally {
+    _creatingDetector = null;
   }
+}
+
+Future<String?> _detectLanguage(String text) async {
+  final factory = globalContext.getProperty('LanguageDetector'.toJS);
+  if (factory == null || factory.isUndefinedOrNull) return null;
+  _detector ??=
+      await (_creatingDetector ??= _createDetector(factory as JSObject));
   if (_detector == null) return null;
   final results = await _await(_detector!.callMethod('detect'.toJS, text.toJS));
   if (results is! JSArray || results.length == 0) return null;
@@ -349,7 +380,8 @@ Future<(String, String)?> webTranslate(String text, String targetCode) async =>
 /// so the UI can show offline/unavailable/retry states only when
 /// they are real (never for same-language text).
 Future<((String, String)?, TranslationOutcome)> webTranslateDetailed(
-    String text, String targetCode) async {
+    String text, String targetCode,
+    {String? sourceCode}) async {
   unawaited(_maybeRunDiag());
   try {
     final factory = globalContext.getProperty('Translator'.toJS);
@@ -358,7 +390,7 @@ Future<((String, String)?, TranslationOutcome)> webTranslateDetailed(
           const TranslationStatus(TranslationPhase.unavailable));
       return (null, TranslationOutcome.unavailable);
     }
-    final source = await _detectLanguage(text);
+    final source = sourceCode ?? await webDetectLanguage(text);
     if (source == null || source == 'und') {
       return (null, TranslationOutcome.undetected);
     }

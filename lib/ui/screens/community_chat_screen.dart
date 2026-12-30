@@ -424,6 +424,7 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                                                 else
                                                   TranslatableText(
                                                     original: m.text,
+                                                    messageId: m.id,
                                                     style: TextStyle(
                                                         color: text,
                                                         fontSize: 14,
@@ -538,6 +539,7 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                 else
                   TranslatableText(
                     original: m.text,
+                    messageId: m.id,
                     style: TextStyle(
                         fontSize: 13.5,
                         height: 1.4,
