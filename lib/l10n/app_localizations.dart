@@ -99,6 +99,30 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @eventDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download calendar file'**
+  String get eventDownload;
+
+  /// No description provided for @eventImportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding this to your calendar won’t request a place. Changes won’t sync automatically.'**
+  String get eventImportHint;
+
+  /// No description provided for @eventDownloadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not download the calendar file.'**
+  String get eventDownloadError;
+
+  /// No description provided for @eventStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time has passed'**
+  String get eventStarted;
+
   /// No description provided for @eventsTitle.
   ///
   /// In en, this message translates to:

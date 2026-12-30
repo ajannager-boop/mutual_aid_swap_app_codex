@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../core/event_time.dart';
+import '../widgets/event_details.dart';
 import '../../core/demo_listing_copy.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -131,6 +133,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     final myUid =
         DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
     final demo = request.sampleCopy(context);
+    final event = kIsWeb && request.isGroup;
+    final description = demo?.body ?? request.description;
     final translateContent = demo == null &&
         request.ownerId != myUid &&
         DemoStore.instance.translateMessages;
@@ -147,10 +151,15 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            expandedHeight: webPhoto ? kToolbarHeight : 218,
+            expandedHeight: webPhoto || event ? kToolbarHeight : 218,
             pinned: true,
-            title: webPhoto
-                ? Text(request.isOffer ? l10n.badgeOffer : l10n.feedRequest,
+            title: webPhoto || event
+                ? Text(
+                    event
+                        ? l10n.groupActivity
+                        : request.isOffer
+                            ? l10n.badgeOffer
+                            : l10n.feedRequest,
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w700),
                     overflow: TextOverflow.ellipsis)
@@ -196,7 +205,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                 onBlocked: () => Navigator.of(context).pop(),
               ),
             ],
-            flexibleSpace: webPhoto
+            flexibleSpace: webPhoto || event
                 ? null
                 : FlexibleSpaceBar(
                     background: Container(
@@ -348,16 +357,19 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                           height: 1.25),
                     ),
                   const SizedBox(height: 12),
+                  if (event)
+                    EventDetails(
+                        request: request, title: demo?.title ?? request.title),
                   if (translateContent)
                     TranslatableText(
-                      original: request.description,
+                      original: event ? eventBody(description) : description,
                       style:
                           TextStyle(fontSize: 15, height: 1.55, color: muted),
                       mutedColor: muted,
                     )
                   else
                     Text(
-                      demo?.body ?? request.description,
+                      event ? eventBody(description) : description,
                       style:
                           TextStyle(fontSize: 15, height: 1.55, color: muted),
                     ),

@@ -9,6 +9,19 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get eventDownload => 'Download calendar file';
+
+  @override
+  String get eventImportHint =>
+      'Adding this to your calendar won’t request a place. Changes won’t sync automatically.';
+
+  @override
+  String get eventDownloadError => 'Could not download the calendar file.';
+
+  @override
+  String get eventStarted => 'Start time has passed';
+
+  @override
   String get eventsTitle => 'Events';
 
   @override

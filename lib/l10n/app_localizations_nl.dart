@@ -9,6 +9,20 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get eventDownload => 'Agendabestand downloaden';
+
+  @override
+  String get eventImportHint =>
+      'Dit is geen aanmelding. Wijzigingen komen niet automatisch in je agenda.';
+
+  @override
+  String get eventDownloadError =>
+      'Het agendabestand kon niet worden gedownload.';
+
+  @override
+  String get eventStarted => 'De starttijd is voorbij';
+
+  @override
   String get eventsTitle => 'Activiteiten';
 
   @override

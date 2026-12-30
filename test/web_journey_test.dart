@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:mutual_aid_swap_app/core/event_calendar.dart';
+import 'package:mutual_aid_swap_app/ui/widgets/event_details.dart';
 import 'package:mutual_aid_swap_app/ui/screens/events_screen.dart';
 import 'package:mutual_aid_swap_app/core/event_time.dart';
 import 'package:mutual_aid_swap_app/core/listing_draft.dart';
@@ -84,7 +87,59 @@ void main() {
     expect(eventStart('Next Sunday'), isNull);
   });
 
+  test('Calendar handles Dutch venue times, Unicode and private events', () {
+    final r =
+        DemoStore.instance.requests.firstWhere((r) => r.id == 'demo-ride');
+    final now = DateTime(2027, 1, 1);
+    final start = DateTime(2027, 7, 10, 19, 30);
+    final event = r.copyWith(
+        description: '${eventStamp(start)}Secret text', expiresAt: start);
+    final title =
+        'Strijp, spel; café \nATTENDEE:test ${List.filled(50, '🚲').join()}';
+    final data = eventCalendar(event, title: title, now: now)!;
+    expect(data, contains('DTSTART;TZID=Europe/Amsterdam:20270710T193000'));
+    expect(data, contains('URL:'));
+    expect(data, isNot(contains('Secret text')));
+    expect(data, isNot(contains('\r\nATTENDEE:')));
+    expect(data.replaceAll('\r\n ', ''),
+        contains(r'Strijp\, spel\; café \nATTENDEE:test'));
+    for (final line in data.split('\r\n')) {
+      expect(utf8.encode(line).length, lessThanOrEqualTo(75));
+    }
+    expect(
+        eventCalendar(
+            event.copyWith(communityId: 'group', visibility: 'community'),
+            title: title,
+            now: now),
+        isNot(contains('URL:')));
+    expect(eventCalendar(event, title: title, now: start), isNull);
+    expect(
+        eventCalendar(event.copyWith(description: 'No date'),
+            title: title, now: now),
+        isNull);
+  });
+
   for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('Calendar appears only on scheduled upcoming events $locale',
+        (tester) async {
+      final r =
+          DemoStore.instance.requests.firstWhere((r) => r.id == 'demo-ride');
+      await show(
+          tester,
+          Scaffold(body: EventDetails(request: r, title: r.title)),
+          locale,
+          320);
+      final t = AppLocalizations.of(tester.element(find.byType(EventDetails)))!;
+      expect(find.text(t.eventDownload), findsOneWidget);
+      await show(
+          tester,
+          Scaffold(
+              body: EventDetails(
+                  request: r.copyWith(description: 'Undated'), title: r.title)),
+          locale,
+          320);
+      expect(find.text(t.eventDownload), findsNothing);
+    });
     testWidgets('Events show dates, participation and creation $locale',
         (tester) async {
       DemoStore.instance.demoMode = true;

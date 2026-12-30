@@ -1,4 +1,8 @@
 {
+  "eventDownload": "Kalenderdatei herunterladen",
+  "eventImportHint": "Der Kalendereintrag meldet dich nicht an. Änderungen werden nicht automatisch übernommen.",
+  "eventDownloadError": "Die Kalenderdatei konnte nicht heruntergeladen werden.",
+  "eventStarted": "Die Startzeit ist vorbei",
   "eventsTitle": "Aktivitäten",
   "eventsWelcome": "Triff deine Nachbarn",
   "eventsIntro": "Mach in einer Gruppe mit oder lade Nachbarn zu einer eigenen Aktivität ein.",

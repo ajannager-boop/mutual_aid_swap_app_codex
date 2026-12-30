@@ -1,4 +1,8 @@
 {
+  "eventDownload": "Takvim dosyasını indir",
+  "eventImportHint": "Takvime eklemek katılım isteği göndermez. Değişiklikler otomatik güncellenmez.",
+  "eventDownloadError": "Takvim dosyası indirilemedi.",
+  "eventStarted": "Başlangıç saati geçti",
   "eventsTitle": "Etkinlikler",
   "eventsWelcome": "Mahallede buluşalım",
   "eventsIntro": "Bir gruba katıl veya komşularını kendi etkinliğine davet et.",

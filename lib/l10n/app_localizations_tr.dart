@@ -9,6 +9,19 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get eventDownload => 'Takvim dosyasını indir';
+
+  @override
+  String get eventImportHint =>
+      'Takvime eklemek katılım isteği göndermez. Değişiklikler otomatik güncellenmez.';
+
+  @override
+  String get eventDownloadError => 'Takvim dosyası indirilemedi.';
+
+  @override
+  String get eventStarted => 'Başlangıç saati geçti';
+
+  @override
   String get eventsTitle => 'Etkinlikler';
 
   @override

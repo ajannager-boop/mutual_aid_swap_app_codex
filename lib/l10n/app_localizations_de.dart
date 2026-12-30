@@ -9,6 +9,20 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get eventDownload => 'Kalenderdatei herunterladen';
+
+  @override
+  String get eventImportHint =>
+      'Der Kalendereintrag meldet dich nicht an. Änderungen werden nicht automatisch übernommen.';
+
+  @override
+  String get eventDownloadError =>
+      'Die Kalenderdatei konnte nicht heruntergeladen werden.';
+
+  @override
+  String get eventStarted => 'Die Startzeit ist vorbei';
+
+  @override
   String get eventsTitle => 'Aktivitäten';
 
   @override

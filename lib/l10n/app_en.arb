@@ -1,4 +1,8 @@
 {
+  "eventDownload": "Download calendar file",
+  "eventImportHint": "Adding this to your calendar won’t request a place. Changes won’t sync automatically.",
+  "eventDownloadError": "Could not download the calendar file.",
+  "eventStarted": "Start time has passed",
   "eventsTitle": "Events",
   "eventsWelcome": "Meet your neighbours",
   "eventsIntro": "Join a group or invite neighbours to an activity of your own.",
