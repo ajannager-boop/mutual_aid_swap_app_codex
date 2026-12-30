@@ -10,6 +10,9 @@ import '../../core/install_prompt.dart';
 import '../../core/saved_search.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../widgets/neighbourhood_banner.dart';
+import '../widgets/community_headers.dart';
+import '../widgets/category_art.dart';
+import '../widgets/listing_photo.dart';
 import '../../core/status.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/listing_discovery.dart';
@@ -2585,37 +2588,90 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         : groupIds.length;
     final connHasMore = connVisible < groupIds.length ||
         ref.read(applicationRepositoryProvider).hasMoreApplications;
+    final inset = kIsWeb
+        ? ((MediaQuery.sizeOf(context).width - 840) / 2)
+            .clamp(14.0, double.infinity)
+        : 20.0;
 
     Widget chip(String bucket, String label) {
       final selected = effectiveFilter == bucket;
+      void choose() => setState(() {
+            _connFilter = bucket;
+            _connFilterTouched = true;
+            _connVisibleCount = PageSizes.connectionsReveal;
+            _connAutoLoadsUsed = 0;
+          });
+      if (kIsWeb) {
+        return Expanded(
+            child: Semantics(
+                selected: selected,
+                button: true,
+                child: Material(
+                  color: selected
+                      ? AppColors.primary
+                      : AppColors.surfaceOf(context),
+                  borderRadius: BorderRadius.circular(15),
+                  child: InkWell(
+                    onTap: choose,
+                    borderRadius: BorderRadius.circular(15),
+                    child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 9, horizontal: 3),
+                        child:
+                            Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text('${counts[bucket] ?? 0}',
+                              style: TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w800,
+                                  color: selected
+                                      ? Colors.white
+                                      : AppColors.primaryOf(context))),
+                          Text(label,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: selected
+                                      ? Colors.white
+                                      : AppColors.textOf(context))),
+                        ])),
+                  ),
+                )));
+      }
       return ChoiceChip(
         label: Text('$label (${counts[bucket] ?? 0})'),
         selected: selected,
-        onSelected: (_) => setState(() {
-          _connFilter = bucket;
-          _connFilterTouched = true;
-          _connVisibleCount = PageSizes.connectionsReveal;
-          _connAutoLoadsUsed = 0;
-        }),
+        onSelected: (_) => choose(),
       );
     }
 
     return Column(
       children: [
-        _plainHeader(l10n.navConnections, l10n.connectionsSubtitle),
+        if (kIsWeb)
+          const ConnectionsCover()
+        else
+          _plainHeader(l10n.navConnections, l10n.connectionsSubtitle),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+          padding: EdgeInsets.fromLTRB(inset, kIsWeb ? 14 : 4, inset, 4),
           // Wrap, not Row: at large text scales the three chips
           // overflow a fixed row (seen at font_scale 1.3).
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              chip(ApplicationStatus.active, l10n.connFilterActive),
-              chip('waiting', l10n.connFilterWaiting),
-              chip('finished', l10n.connFilterFinished),
-            ],
-          ),
+          child: kIsWeb
+              ? Row(children: [
+                  chip(ApplicationStatus.active, l10n.connFilterActive),
+                  const SizedBox(width: 8),
+                  chip('waiting', l10n.connFilterWaiting),
+                  const SizedBox(width: 8),
+                  chip('finished', l10n.connFilterFinished),
+                ])
+              : Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    chip(ApplicationStatus.active, l10n.connFilterActive),
+                    chip('waiting', l10n.connFilterWaiting),
+                    chip('finished', l10n.connFilterFinished),
+                  ],
+                ),
         ),
         Expanded(
           child: _appsError && apps.isEmpty
@@ -2633,7 +2689,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     )
                   : ListView.builder(
                       controller: _connScroll,
-                      padding: const EdgeInsets.all(20),
+                      padding: EdgeInsets.fromLTRB(
+                          inset, kIsWeb ? 10 : 20, inset, 20),
                       itemCount: connVisible + (connHasMore ? 1 : 0),
                       itemBuilder: (ctx, i) {
                         if (i >= connVisible) {
@@ -2740,6 +2797,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// One listing with several people: collapsible header with
   /// title, per-status counts and summed unread badge; expanded
   /// shows the person rows with their existing actions.
+  Widget _connectionCover(RequestModel? req) {
+    final art = CategoryArt(req?.offerCategory ?? 'other', size: 54);
+    if (req == null || !req.hasPhoto) return art;
+    return ListingPhoto(
+        request: req, width: 54, height: 54, borderRadius: 12, fallback: art);
+  }
+
   Widget _connectionGroup(String requestId, List<ApplicationModel> rows) {
     final req = _requestById(requestId);
     final style = categoryStyle(req?.offerCategory ?? 'other');
@@ -2775,19 +2839,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: style.gradient,
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                  if (kIsWeb)
+                    _connectionCover(req)
+                  else
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: style.gradient,
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      borderRadius: BorderRadius.circular(14),
+                      child: Icon(style.icon, color: Colors.white, size: 22),
                     ),
-                    child: Icon(style.icon, color: Colors.white, size: 22),
-                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -3027,6 +3094,63 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         statusLabel = app.status;
         statusColor = muted;
     }
+    final below = kIsWeb &&
+        (MediaQuery.sizeOf(context).width < 700 ||
+            MediaQuery.textScalerOf(context).scale(1) > 1.15);
+    final actions = <Widget>[
+      if (app.status == ApplicationStatus.chatting ||
+          app.status == ApplicationStatus.active ||
+          app.status == 'completed' ||
+          (app.status == ApplicationStatus.waitlisted &&
+              (_threadMessages[_threadKeyFor(app)]?.isNotEmpty ?? false)))
+        FilledButton.tonal(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.pill)),
+          ),
+          onPressed: req == null
+              ? null
+              : () => (req.isGroup &&
+                      app.status != ApplicationStatus.chatting &&
+                      app.status != ApplicationStatus.waitlisted)
+                  ? Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => GroupChatScreen(request: req)))
+                  : _openChat(app),
+          child: Text(app.status == 'completed' &&
+                  app.chatReopenState != ChatReopenState.open
+              ? AppLocalizations.of(context)!.chatArchiveOpen
+              : (req?.isGroup == true &&
+                      app.status != ApplicationStatus.chatting &&
+                      app.status != ApplicationStatus.waitlisted)
+                  ? AppLocalizations.of(context)!.groupChat
+                  : AppLocalizations.of(context)!.chat),
+        )
+      else if ((app.status == ApplicationStatus.pending ||
+              app.status == ApplicationStatus.waitlisted) &&
+          app.ownerId == _uid)
+        FilledButton.tonal(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.pill)),
+          ),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => MyRequestsScreen(focusListingId: app.requestId))),
+          child: Text(AppLocalizations.of(context)!.reviewInterest),
+        )
+      else if (app.status == ApplicationStatus.pending ||
+          app.status == ApplicationStatus.waitlisted)
+        Chip(
+          avatar: const Icon(Icons.hourglass_top_rounded, size: 15),
+          label: Text(
+            AppLocalizations.of(context)!.waitingForAcceptance,
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+    ];
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
@@ -3040,19 +3164,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         children: [
           Row(
             children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: style.gradient,
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+              if (kIsWeb)
+                _connectionCover(req)
+              else
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: style.gradient,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  borderRadius: BorderRadius.circular(14),
+                  child: Icon(style.icon, color: Colors.white, size: 22),
                 ),
-                child: Icon(style.icon, color: Colors.white, size: 22),
-              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -3113,39 +3240,71 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                     const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: statusColor.withOpacity(0.14),
-                            borderRadius: BorderRadius.circular(8),
+                    if (kIsWeb)
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 5,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                                color: statusColor.withOpacity(.11),
+                                borderRadius: BorderRadius.circular(8)),
+                            child: Text(statusLabel,
+                                style: TextStyle(
+                                    color: statusColor,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12)),
                           ),
-                          child: Text(
-                            statusLabel,
-                            style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: statusColor),
+                          if (!grouped)
+                            LiveNameText(
+                                uid: app.applicantId == _uid
+                                    ? (req?.ownerId ?? '')
+                                    : app.applicantId,
+                                fallback: app.applicantId == _uid
+                                    ? (req?.ownerName ?? '')
+                                    : (_nameCache[app.applicantId] ?? ''),
+                                style: TextStyle(fontSize: 13, color: muted),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis),
+                        ],
+                      )
+                    else
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: statusColor.withOpacity(0.14),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              statusLabel,
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: statusColor),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: LiveNameText(
-                            uid: app.applicantId == _uid
-                                ? (req?.ownerId ?? '')
-                                : app.applicantId,
-                            fallback: app.applicantId == _uid
-                                ? (req?.ownerName ?? '')
-                                : (_nameCache[app.applicantId] ?? ''),
-                            style: TextStyle(fontSize: 12, color: muted),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: LiveNameText(
+                              uid: app.applicantId == _uid
+                                  ? (req?.ownerId ?? '')
+                                  : app.applicantId,
+                              fallback: app.applicantId == _uid
+                                  ? (req?.ownerName ?? '')
+                                  : (_nameCache[app.applicantId] ?? ''),
+                              style: TextStyle(fontSize: 12, color: muted),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
@@ -3204,70 +3363,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              if (app.status == ApplicationStatus.chatting ||
-                  app.status == ApplicationStatus.active ||
-                  app.status == 'completed' ||
-                  (app.status == ApplicationStatus.waitlisted &&
-                      (_threadMessages[_threadKeyFor(app)]?.isNotEmpty ??
-                          false)))
-                FilledButton.tonal(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.pill)),
-                  ),
-                  onPressed: req == null
-                      ? null
-                      : () => (req.isGroup &&
-                              app.status != ApplicationStatus.chatting &&
-                              app.status != ApplicationStatus.waitlisted)
-                          ? Navigator.of(context).push(MaterialPageRoute(
-                              builder: (_) => GroupChatScreen(request: req)))
-                          : _openChat(app),
-                  child: Text(app.status == 'completed' &&
-                          app.chatReopenState != ChatReopenState.open
-                      ? AppLocalizations.of(context)!.chatArchiveOpen
-                      : (req?.isGroup == true &&
-                              app.status != ApplicationStatus.chatting &&
-                              app.status != ApplicationStatus.waitlisted)
-                          ? AppLocalizations.of(context)!.groupChat
-                          : AppLocalizations.of(context)!.chat),
-                )
-              else if ((app.status == ApplicationStatus.pending ||
-                      app.status == ApplicationStatus.waitlisted) &&
-                  app.ownerId == _uid)
-                FilledButton.tonal(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.pill)),
-                  ),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) =>
-                          MyRequestsScreen(focusListingId: app.requestId))),
-                  child: Text(AppLocalizations.of(context)!.reviewInterest),
-                )
-              else if (app.status == ApplicationStatus.pending ||
-                  app.status == ApplicationStatus.waitlisted)
-                Chip(
-                  avatar: const Icon(Icons.hourglass_top_rounded, size: 15),
-                  label: Text(
-                    AppLocalizations.of(context)!.waitingForAcceptance,
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
+              if (!below) ...actions,
             ],
           ),
-          if (app.applicantId == _uid && canWithdraw(app.status))
-            TextButton.icon(
-              onPressed: () => _withdraw(app),
-              icon: const Icon(Icons.undo_rounded, size: 16),
-              label: Text(app.status == ApplicationStatus.active
-                  ? AppLocalizations.of(context)!.giveUpSpot
-                  : AppLocalizations.of(context)!.withdrawInterest),
-            ),
+          if (below || (app.applicantId == _uid && canWithdraw(app.status)))
+            Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  if (app.applicantId == _uid && canWithdraw(app.status))
+                    TextButton.icon(
+                      onPressed: () => _withdraw(app),
+                      icon: const Icon(Icons.undo_rounded, size: 16),
+                      label: Text(app.status == ApplicationStatus.active
+                          ? AppLocalizations.of(context)!.giveUpSpot
+                          : AppLocalizations.of(context)!.withdrawInterest),
+                    ),
+                  if (below) ...actions,
+                ]),
         ],
       ),
     );
@@ -3303,84 +3418,104 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
     final rating = _profile.rating;
+    final t = AppLocalizations.of(context)!;
+    final inset = kIsWeb
+        ? ((MediaQuery.sizeOf(context).width - 840) / 2)
+            .clamp(14.0, double.infinity)
+        : 20.0;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+      padding: EdgeInsets.fromLTRB(inset, kIsWeb ? 14 : 20, inset, 40),
       child: Column(
         children: [
-          Container(
-            width: 88,
-            height: 88,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              gradient: AppColors.heroGradient,
-              shape: BoxShape.circle,
+          if (kIsWeb)
+            ProfileCover(
+              name: _displayName.isEmpty ? t.userFallback : _displayName,
+              email: _displayEmail,
+              location: _profile.locationLabel,
+              verified: !DemoStore.instance.demoMode &&
+                  (_profile.emailVerified ||
+                      (currentFirebaseUser()?.emailVerified ?? false)),
+              onEdit: () => Navigator.of(context)
+                  .push(MaterialPageRoute(
+                      builder: (_) => const ProfileEditScreen()))
+                  .then((_) => _loadProfile()),
+            )
+          else ...[
+            Container(
+              width: 88,
+              height: 88,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                gradient: AppColors.heroGradient,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                _profile.name.isNotEmpty ? _profile.name.substring(0, 1) : 'E',
+                style: const TextStyle(
+                    fontSize: 34,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white),
+              ),
             ),
-            child: Text(
-              _profile.name.isNotEmpty ? _profile.name.substring(0, 1) : 'E',
-              style: const TextStyle(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            _displayName.isEmpty
-                ? AppLocalizations.of(context)!.userFallback
-                : _displayName,
-            style: TextStyle(
-                fontSize: 20, fontWeight: FontWeight.w700, color: text),
-          ),
-          const SizedBox(height: 4),
-          if (_displayEmail.isNotEmpty)
+            const SizedBox(height: 14),
             Text(
-              _displayEmail,
-              style: TextStyle(fontSize: 13, color: muted),
+              _displayName.isEmpty
+                  ? AppLocalizations.of(context)!.userFallback
+                  : _displayName,
+              style: TextStyle(
+                  fontSize: 20, fontWeight: FontWeight.w700, color: text),
             ),
-          if (_profile.locationLabel.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.location_on_outlined, size: 14, color: muted),
-                const SizedBox(width: 4),
-                Text(_profile.locationLabel,
-                    style: TextStyle(fontSize: 12, color: muted)),
-              ],
+            const SizedBox(height: 4),
+            if (_displayEmail.isNotEmpty)
+              Text(
+                _displayEmail,
+                style: TextStyle(fontSize: 13, color: muted),
+              ),
+            if (_profile.locationLabel.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.location_on_outlined, size: 14, color: muted),
+                  const SizedBox(width: 4),
+                  Text(_profile.locationLabel,
+                      style: TextStyle(fontSize: 12, color: muted)),
+                ],
+              ),
+            ],
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute(
+                      builder: (_) => const ProfileEditScreen()))
+                  .then((_) => _loadProfile()),
+              icon: const Icon(Icons.edit_rounded, size: 18),
+              label: Text(AppLocalizations.of(context)!.editProfile),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryOf(context),
+                side: BorderSide(color: AppColors.primaryOf(context)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
             ),
-          ],
-          const SizedBox(height: 14),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.of(context)
-                .push(MaterialPageRoute(
-                    builder: (_) => const ProfileEditScreen()))
-                .then((_) => _loadProfile()),
-            icon: const Icon(Icons.edit_rounded, size: 18),
-            label: Text(AppLocalizations.of(context)!.editProfile),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primaryOf(context),
-              side: BorderSide(color: AppColors.primaryOf(context)),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-            ),
-          ),
-          if (!DemoStore.instance.demoMode &&
-              (_profile.emailVerified ||
-                  (currentFirebaseUser()?.emailVerified ?? false))) ...[
-            const SizedBox(height: 8),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.verified_rounded,
-                    size: 15, color: AppColors.primaryOf(context)),
-                const SizedBox(width: 5),
-                Text(AppLocalizations.of(context)!.verifiedBadge,
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryOf(context))),
-              ],
-            ),
+            if (!DemoStore.instance.demoMode &&
+                (_profile.emailVerified ||
+                    (currentFirebaseUser()?.emailVerified ?? false))) ...[
+              const SizedBox(height: 8),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.verified_rounded,
+                      size: 15, color: AppColors.primaryOf(context)),
+                  const SizedBox(width: 5),
+                  Text(AppLocalizations.of(context)!.verifiedBadge,
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryOf(context))),
+                ],
+              ),
+            ],
           ],
           if (_profile.city.isEmpty || _profile.skills.isEmpty) ...[
             const SizedBox(height: 16),
@@ -3420,12 +3555,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Row(
             children: [
               Expanded(
-                  child: _profileStat('${stats.interests}',
-                      AppLocalizations.of(context)!.statInterests)),
+                  child: _profileStat('${stats.interests}', t.statInterests,
+                      Icons.favorite_rounded)),
               const SizedBox(width: 10),
               Expanded(
-                  child: _profileStat('${stats.helps}',
-                      AppLocalizations.of(context)!.statHelps)),
+                  child: _profileStat('${stats.helps}', t.statHelps,
+                      Icons.volunteer_activism_rounded)),
               const SizedBox(width: 10),
               Expanded(
                 child: StreamBuilder(
@@ -3440,7 +3575,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ? '${avg.toStringAsFixed(1)}${list.isEmpty ? '' : ' (${list.length})'}'
                         : '—';
                     return _profileStat(
-                        label, AppLocalizations.of(context)!.statRating);
+                        label, t.statRating, Icons.star_rounded);
                   },
                 ),
               ),
@@ -3452,7 +3587,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13.5, height: 1.45, color: muted)),
           ],
-          if (_profile.skills.isNotEmpty) ...[
+          if (kIsWeb) ...[
+            if (_profile.skills.isNotEmpty)
+              _profileTags(t.skillsLabel, [
+                for (final skill in _profile.skills)
+                  Chip(
+                      avatar: Icon(
+                          categoryStyle(kSkillCategory[skill] ?? skill).icon,
+                          size: 16,
+                          color: AppColors.primaryOf(context)),
+                      label: Text(localizedSkill(context, skill))),
+              ]),
+            if (_profile.languages.isNotEmpty)
+              _profileTags(t.languagesLabel, [
+                for (final lang in _profile.languages)
+                  Chip(
+                      avatar: const Icon(Icons.language_rounded, size: 16),
+                      label: Text(lang.toUpperCase())),
+              ]),
+          ] else if (_profile.skills.isNotEmpty) ...[
             const SizedBox(height: 14),
             Wrap(
               alignment: WrapAlignment.center,
@@ -3514,7 +3667,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _profileStat(String value, String label) {
+  Widget _profileTags(String title, List<Widget> tags) => Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: Align(
+            alignment: Alignment.centerLeft,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textOf(context))),
+                const SizedBox(height: 6),
+                Wrap(spacing: 6, runSpacing: 4, children: tags),
+              ],
+            )),
+      );
+
+  Widget _profileStat(String value, String label, IconData icon) {
     final muted = AppColors.mutedOf(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -3524,15 +3695,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       child: Column(
         children: [
+          if (kIsWeb) ...[
+            Icon(icon,
+                size: 22,
+                color: icon == Icons.star_rounded
+                    ? AppColors.amber
+                    : icon == Icons.favorite_rounded
+                        ? const Color(0xffe36b58)
+                        : AppColors.primaryOf(context)),
+            const SizedBox(height: 4),
+          ],
           Text(
             value,
+            textAlign: TextAlign.center,
             style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primaryOf(context)),
           ),
           const SizedBox(height: 2),
-          Text(label, style: TextStyle(fontSize: 12, color: muted)),
+          Text(label,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: muted)),
         ],
       ),
     );

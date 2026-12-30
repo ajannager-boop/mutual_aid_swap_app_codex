@@ -60,7 +60,7 @@ class NeighbourhoodBanner extends StatelessWidget {
               size: wide
                   ? Size((width * .43).clamp(270.0, 445.0), 180)
                   : Size(width * .46, 100),
-              painter: const _Street(),
+              painter: const NeighbourhoodStreet(),
             ),
           ),
           Padding(
@@ -114,8 +114,8 @@ class NeighbourhoodBanner extends StatelessWidget {
 }
 
 /// An original canal-side streetscape drawn on a 460 by 190 grid.
-class _Street extends CustomPainter {
-  const _Street();
+class NeighbourhoodStreet extends CustomPainter {
+  const NeighbourhoodStreet();
   @override
   void paint(Canvas canvas, Size size) {
     final scale = (size.width / 460).clamp(0.0, size.height / 190);
@@ -252,5 +252,5 @@ class _Street extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Street oldDelegate) => false;
+  bool shouldRepaint(NeighbourhoodStreet oldDelegate) => false;
 }
