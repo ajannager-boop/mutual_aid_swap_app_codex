@@ -16,6 +16,7 @@ import '../../core/models/reward_model.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/category_style.dart';
+import '../widgets/category_art.dart';
 import '../widgets/decorative_pattern.dart';
 import '../widgets/listing_photo.dart';
 import '../widgets/safety_menu.dart';
@@ -138,7 +139,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            expandedHeight: 240,
+            expandedHeight: 218,
             pinned: true,
             backgroundColor: AppColors.primaryDark,
             foregroundColor: Colors.white,
@@ -200,18 +201,12 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     ),
                     Hero(
                       tag: 'req-icon-${request.id}',
-                      child: Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(28),
-                          border: Border.all(
-                            color: AppColors.amber.withOpacity(0.55),
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Icon(style.icon, size: 52, color: Colors.white),
+                      child: ListingPhoto(
+                        request: request,
+                        width: 132,
+                        height: 132,
+                        borderRadius: 28,
+                        fallback: CategoryArt(request.offerCategory, size: 132),
                       ),
                     ),
                   ],
@@ -221,7 +216,10 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.symmetric(
+                  vertical: 22,
+                  horizontal: ((MediaQuery.sizeOf(context).width - 760) / 2)
+                      .clamp(20.0, double.infinity)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

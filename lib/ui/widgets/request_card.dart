@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'listing_photo.dart';
+import 'category_art.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/application_flow.dart';
 import '../../core/models/request_model.dart';
@@ -106,8 +107,13 @@ class RequestCard extends StatelessWidget {
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
     final titleStyle = TextStyle(
-        fontSize: 16.5, fontWeight: FontWeight.w800, height: 1.25, color: text);
-    final descStyle = TextStyle(fontSize: 13.5, color: muted, height: 1.4);
+        fontSize: 18,
+        fontWeight: FontWeight.w800,
+        height: 1.2,
+        letterSpacing: -.25,
+        color: text);
+    final descStyle = TextStyle(fontSize: 14, color: muted, height: 1.4);
+    final cover = MediaQuery.sizeOf(context).width >= 740 ? 94.0 : 64.0;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -133,23 +139,11 @@ class RequestCard extends StatelessWidget {
                       tag: 'req-icon-${request.id}',
                       child: ListingPhoto(
                         request: request,
-                        width: 50,
-                        height: 50,
-                        borderRadius: 15,
-                        fallback: Container(
-                          width: 50,
-                          height: 50,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: style.gradient,
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                          child:
-                              Icon(style.icon, color: Colors.white, size: 25),
-                        ),
+                        width: cover,
+                        height: cover,
+                        borderRadius: cover * .22,
+                        fallback:
+                            CategoryArt(request.offerCategory, size: cover),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -348,7 +342,7 @@ class RequestCard extends StatelessWidget {
                       children: [
                         chips,
                         const SizedBox(height: 10),
-                        Align(alignment: Alignment.centerRight, child: button),
+                        SizedBox(width: double.infinity, child: button),
                       ],
                     );
                   }

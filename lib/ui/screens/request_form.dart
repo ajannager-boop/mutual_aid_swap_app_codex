@@ -19,6 +19,7 @@ import '../../core/taxonomy.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/category_style.dart';
+import '../widgets/category_art.dart';
 import '../widgets/place_picker.dart';
 
 class RequestFormDialog extends ConsumerStatefulWidget {
@@ -632,10 +633,13 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     return PopScope(
       canPop: !_busy,
       child: Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
+        constraints: const BoxConstraints(maxWidth: 620),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         backgroundColor: AppColors.surfaceOf(context),
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding:
+              EdgeInsets.all(MediaQuery.sizeOf(context).width < 420 ? 14 : 24),
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -643,18 +647,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: AppColors.softOf(context),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        isEdit ? Icons.edit_rounded : Icons.add_rounded,
-                        color: AppColors.primary,
-                      ),
-                    ),
+                    CategoryArt(_category, size: 54),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -665,7 +658,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                                 : AppLocalizations.of(context)!
                                     .newRequestTitle),
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 20,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textOf(context),
                         ),
@@ -800,14 +793,19 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(option.$3,
-                                        size: 17,
-                                        color: _kind == option.$1
-                                            ? AppColors.primary
-                                            : AppColors.mutedOf(context)),
-                                    const SizedBox(width: 7),
-                                    Text(
+                                    if (MediaQuery.sizeOf(context).width >=
+                                        460) ...[
+                                      Icon(option.$3,
+                                          size: 17,
+                                          color: _kind == option.$1
+                                              ? AppColors.primary
+                                              : AppColors.mutedOf(context)),
+                                      const SizedBox(width: 7),
+                                    ],
+                                    Flexible(
+                                        child: Text(
                                       option.$2,
+                                      textAlign: TextAlign.center,
                                       style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w700,
@@ -815,7 +813,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                                             ? AppColors.primary
                                             : AppColors.mutedOf(context),
                                       ),
-                                    ),
+                                    )),
                                   ],
                                 ),
                               ),
