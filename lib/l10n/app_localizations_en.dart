@@ -9,6 +9,46 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get coverImage => 'Cover';
+
+  @override
+  String get makeCover => 'Set as cover';
+
+  @override
+  String get photoAdvice =>
+      'The first photo appears on your listing. Check for personal details like addresses and faces.';
+
+  @override
+  String get photoReadError =>
+      'Could not load photos. Your existing photos will be kept.';
+
+  @override
+  String get photoSkip =>
+      'Some photos could not be added. Choose up to 4 photos, 300 KB each and 700 KB in total.';
+
+  @override
+  String get photoRestore => 'Undo removal';
+
+  @override
+  String get listingPreview => 'Listing preview';
+
+  @override
+  String get reviewQueue => 'Needs a reply';
+
+  @override
+  String get priorListings => 'Past';
+
+  @override
+  String get moreActivity => 'Load older listings and applications';
+
+  @override
+  String get noReviewItems => 'No applications waiting for a reply';
+
+  @override
+  String get photoDraftNote =>
+      'Drafts save text. If you close this screen you’ll need to select the photos again.';
+
+  @override
   String get mapExplore => 'Explore nearby';
 
   @override

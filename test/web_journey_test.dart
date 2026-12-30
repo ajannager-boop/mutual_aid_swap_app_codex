@@ -1,3 +1,6 @@
+import 'package:flutter/services.dart';
+import 'package:mutual_aid_swap_app/ui/widgets/listing_gallery_editor.dart';
+import 'package:mutual_aid_swap_app/ui/screens/my_requests_screen.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/thread_history.dart';
 import 'package:mutual_aid_swap_app/ui/screens/notifications_screen.dart';
 import 'package:mutual_aid_swap_app/core/models/message_model.dart';
@@ -152,7 +155,95 @@ void main() {
     expect(rank.rank(language, 4).reason, FeedReason.nearby);
   });
 
+  test('A community draft restores the audience and neighbourhood', () {
+    const d = ListingDraft(
+        title: 'Lend a bike',
+        communityId: 'strijp',
+        communityName: 'Strijp',
+        visibility: 'community',
+        areaLabel: 'Strijp, Eindhoven');
+    final restored = ListingDraft.decode(d.encode())!;
+    expect(restored.communityId, 'strijp');
+    expect(restored.visibility, 'community');
+    expect(restored.areaLabel, d.areaLabel);
+    expect(
+        ListingDraft.decode('{"title":"Test","communityId":"c"}')!.visibility,
+        'community');
+    expect(
+        ListingDraft.decode(
+                const ListingDraft(title: 'Test', visibility: 'public')
+                    .encode())!
+            .visibility,
+        'public');
+  });
+  testWidgets(
+      'Switch cover, remove and undo without modifying the original list',
+      (tester) async {
+    final bytes = await rootBundle.load('assets/illustrations/groceries.jpg');
+    final original = [bytes.buffer.asUint8List(), bytes.buffer.asUint8List()];
+    var current = original;
+    await show(
+        tester,
+        Scaffold(
+            body: StatefulBuilder(
+                builder: (context, update) => ListingGalleryEditor(
+                    photos: current,
+                    pick: () {},
+                    change: (v) => update(() => current = v),
+                    busy: false,
+                    isNew: true))),
+        const Locale('tr'),
+        350);
+    await tester.tap(find.byType(Image).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.star_outline_rounded));
+    await tester.pumpAndSettle();
+    expect(current.first, same(original.last));
+    await tester.tap(find.byIcon(Icons.delete_outline_rounded));
+    await tester.pumpAndSettle();
+    expect(current.length, 1);
+    await tester.tap(find.byIcon(Icons.undo));
+    await tester.pumpAndSettle();
+    expect(current.first, same(original.last));
+    expect(original.length, 2);
+  });
   for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('Owner reply queue at 350px $locale', (tester) async {
+      final store = DemoStore.instance;
+      final translate = store.translateMessages;
+      store.translateMessages = false;
+      addTearDown(() => store.translateMessages = translate);
+      await show(tester, const MyRequestsScreen(), locale, 350);
+      final t =
+          AppLocalizations.of(tester.element(find.byType(MyRequestsScreen)))!;
+      await tester.tap(find.text(t.reviewQueue));
+      await tester.pumpAndSettle();
+      expect(find.text(t.startChat), findsWidgets);
+      expect(find.text(t.statusPending), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+    testWidgets('Offer preview and audience at 350px $locale', (tester) async {
+      await show(
+          tester,
+          const RequestFormDialog(guided: true, startWithOffer: true),
+          locale,
+          350);
+      final t =
+          AppLocalizations.of(tester.element(find.byType(RequestFormDialog)))!;
+      await tester.enterText(find.byType(TextField).first, 'Bike repair');
+      await tester.enterText(find.byType(TextField).at(1),
+          'I can repair your bicycle this Saturday.');
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.text(t.commonNext));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text(t.listingPreview), findsOneWidget);
+      expect(find.text(t.visibilityPublic), findsOneWidget);
+      await tester.tap(find.byTooltip(t.listingStepDetails));
+      await tester.pumpAndSettle();
+      expect(find.text('Bike repair'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
     testWidgets('Chat attachment and name filters at 350px $locale',
         (tester) async {
       final scroll = ScrollController();

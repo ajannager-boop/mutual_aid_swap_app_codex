@@ -9,6 +9,46 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get coverImage => 'Kapak';
+
+  @override
+  String get makeCover => 'Kapak yap';
+
+  @override
+  String get photoAdvice =>
+      'İlk fotoğraf ilanda görünür. Adres ve yüz gibi kişisel ayrıntıları kontrol et.';
+
+  @override
+  String get photoReadError =>
+      'Fotoğraf yüklenemedi. Mevcut fotoğrafların korunacak.';
+
+  @override
+  String get photoSkip =>
+      'Bazı fotoğraflar eklenemedi. En fazla 4 fotoğraf, fotoğraf başına 300 KB ve toplam 700 KB seçebilirsin.';
+
+  @override
+  String get photoRestore => 'Kaldırmayı geri al';
+
+  @override
+  String get listingPreview => 'İlan önizlemesi';
+
+  @override
+  String get reviewQueue => 'Yanıt bekleyenler';
+
+  @override
+  String get priorListings => 'Geçmiş';
+
+  @override
+  String get moreActivity => 'Daha eski ilan ve başvuruları yükle';
+
+  @override
+  String get noReviewItems => 'Yanıt bekleyen başvuru yok';
+
+  @override
+  String get photoDraftNote =>
+      'Taslak metni kaydeder. Bu ekranı kapatırsan fotoğrafları yeniden seçmen gerekir.';
+
+  @override
   String get mapExplore => 'Çevreni keşfet';
 
   @override

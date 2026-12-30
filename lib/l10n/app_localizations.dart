@@ -99,6 +99,78 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @coverImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get coverImage;
+
+  /// No description provided for @makeCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as cover'**
+  String get makeCover;
+
+  /// No description provided for @photoAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'The first photo appears on your listing. Check for personal details like addresses and faces.'**
+  String get photoAdvice;
+
+  /// No description provided for @photoReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load photos. Your existing photos will be kept.'**
+  String get photoReadError;
+
+  /// No description provided for @photoSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Some photos could not be added. Choose up to 4 photos, 300 KB each and 700 KB in total.'**
+  String get photoSkip;
+
+  /// No description provided for @photoRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo removal'**
+  String get photoRestore;
+
+  /// No description provided for @listingPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Listing preview'**
+  String get listingPreview;
+
+  /// No description provided for @reviewQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a reply'**
+  String get reviewQueue;
+
+  /// No description provided for @priorListings.
+  ///
+  /// In en, this message translates to:
+  /// **'Past'**
+  String get priorListings;
+
+  /// No description provided for @moreActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Load older listings and applications'**
+  String get moreActivity;
+
+  /// No description provided for @noReviewItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No applications waiting for a reply'**
+  String get noReviewItems;
+
+  /// No description provided for @photoDraftNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts save text. If you close this screen you’ll need to select the photos again.'**
+  String get photoDraftNote;
+
   /// No description provided for @mapExplore.
   ///
   /// In en, this message translates to:

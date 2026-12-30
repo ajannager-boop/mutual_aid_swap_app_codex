@@ -1,3 +1,5 @@
+import '../widgets/listing_gallery_editor.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -58,7 +60,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
   // so an edit submit never wipes photos it could not load.
   List<Uint8List> _photos = [];
   bool _photosTouched = false;
-  bool _photoLoaded = false;
+  bool _readingPhotos = false, _photoError = false, _picking = false;
   int _capacity = 1;
   bool _groupActivity = false;
   // Optional community tag: only communities the poster joined.
@@ -186,13 +188,13 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
   void initState() {
     super.initState();
     final e = widget.existing;
-    // Keep the original general draft accessible from the main create button.
+    // Keep drafts scoped to the signed-in account, including the general form.
     final uid =
         DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
     _draftKey = widget.event
         ? '${kListingDraftPrefsKey}_event_$uid'
         : _initialSkill.isEmpty
-            ? kListingDraftPrefsKey
+            ? '${kListingDraftPrefsKey}_general_$uid'
             : '${kListingDraftPrefsKey}_arrival_${uid}_$_initialSkill';
     _title = TextEditingController(text: e?.title ?? '');
     _date = e?.isGroup == true ? eventStart(e!.description) : null;
@@ -211,6 +213,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     _communityName = e?.communityName ?? '';
     _visibility = e?.visibility ?? 'community';
     _loadJoinedCommunities();
+    if (e != null && e.hasPhoto) _loadExistingPhoto();
     // No silent default city: a new listing starts with the
     // profile city only when one is really set (demo profile, or
     // the signed-in profile loaded below); otherwise the user
@@ -323,6 +326,13 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
       _capacity = draft.capacity;
       _groupActivity = draft.groupActivity;
       _repeatWeekly = draft.repeatWeekly;
+      _communityId = draft.communityId;
+      _communityName = _joinedCommunities
+              .where((c) => c.id == _communityId)
+              .firstOrNull
+              ?.name ??
+          draft.communityName;
+      _visibility = draft.visibility;
       _validDays = validDayOptionsFor(_kind).contains(draft.validDays)
           ? draft.validDays
           : defaultValidDaysFor(_kind);
@@ -332,7 +342,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
           countryCode: draft.countryCode,
           latitude: draft.latitude,
           longitude: draft.longitude,
-          label: draft.city,
+          label: draft.areaLabel.isEmpty ? draft.city : draft.areaLabel,
         );
       }
       _draftRestored = true;
@@ -351,6 +361,10 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
         validDays: _validDays,
         repeatWeekly: _repeatWeekly,
         city: _place?.city ?? '',
+        areaLabel: _place?.areaLabel ?? '',
+        communityId: _communityId,
+        communityName: _communityName,
+        visibility: _visibility,
         countryCode: _place?.countryCode ?? '',
         latitude: _place?.latitude,
         longitude: _place?.longitude,
@@ -400,6 +414,9 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
       _photos = [];
       _photosTouched = false;
       _createdListing = null;
+      _communityId = '';
+      _communityName = '';
+      _visibility = 'community';
       _place = (DemoStore.instance.demoMode &&
               DemoStore.instance.profileCity.isNotEmpty)
           ? placeFromStored(
@@ -436,42 +453,98 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
 
   Future<void> _loadExistingPhoto() async {
     final e = widget.existing;
-    if (e == null || !e.hasPhoto || _photoLoaded) return;
-    _photoLoaded = true;
-    final photos = await ref.read(photoRepositoryProvider).getPhotos(e.id);
-    if (photos.isNotEmpty && mounted && !_photosTouched) {
-      setState(() => _photos = photos);
+    if (e == null || !e.hasPhoto || _readingPhotos) return;
+    setState(() {
+      _readingPhotos = true;
+      _photoError = false;
+    });
+    try {
+      final photos = await ref.read(photoRepositoryProvider).getPhotos(e.id);
+      if (!mounted) return;
+      setState(() {
+        if (photos.length < e.photoCount) {
+          _photoError = true;
+        } else {
+          _photos = List.of(photos);
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => _photoError = true);
+    } finally {
+      if (mounted) setState(() => _readingPhotos = false);
     }
   }
 
   Future<void> _pickPhoto() async {
-    if (_photos.length >= kMaxListingPhotos) return;
-    // Recompress on pick: caps size for Firestore and strips EXIF.
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1200,
-      maxHeight: 1200,
-      imageQuality: 72,
-    );
-    if (picked == null) return;
-    final bytes = await picked.readAsBytes();
-    if (!mounted) return;
-    final l10n = AppLocalizations.of(context)!;
-    if (bytes.length > 300000) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.photoTooLarge)));
+    if (_picking ||
+        _busy ||
+        _readingPhotos ||
+        _photoError ||
+        _photos.length >= kMaxListingPhotos) {
       return;
     }
-    final total = _photos.fold(0, (sum, b) => sum + b.length) + bytes.length;
-    if (total > kMaxListingPhotosBytes) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.photosTotalTooLarge)));
-      return;
+    final t = AppLocalizations.of(context)!;
+    setState(() => _picking = true);
+    try {
+      final remaining = kMaxListingPhotos - _photos.length;
+      final picker = ImagePicker();
+      final files = <XFile>[];
+      if (kIsWeb && remaining > 1) {
+        files.addAll(await picker.pickMultiImage(
+            maxWidth: 1200,
+            maxHeight: 1200,
+            imageQuality: 72,
+            requestFullMetadata: false));
+      } else {
+        final file = await picker.pickImage(
+            source: ImageSource.gallery,
+            maxWidth: 1200,
+            maxHeight: 1200,
+            imageQuality: 72,
+            requestFullMetadata: false);
+        if (file != null) files.add(file);
+      }
+      if (!mounted || files.isEmpty) return;
+      final next = [..._photos];
+      var total = next.fold<int>(0, (n, b) => n + b.length);
+      bool skipped = files.length > remaining;
+      for (final f in files.take(remaining)) {
+        try {
+          final bytes = await f.readAsBytes();
+          if (!mounted) return;
+          if (bytes.isEmpty ||
+              bytes.length > 300000 ||
+              total + bytes.length > kMaxListingPhotosBytes ||
+              next.any((b) => listEquals(b, bytes))) {
+            skipped = true;
+            continue;
+          }
+          final image = await decodeImageFromList(bytes);
+          image.dispose();
+          total += bytes.length;
+          next.add(bytes);
+        } catch (_) {
+          skipped = true;
+        }
+      }
+      if (!mounted) return;
+      if (next.length != _photos.length) {
+        setState(() {
+          _photos = next;
+          _photosTouched = true;
+        });
+      }
+      if (skipped) _snackPhoto(t.photoSkip);
+    } catch (_) {
+      if (mounted) _snackPhoto(t.actionFailedRetry);
+    } finally {
+      if (mounted) setState(() => _picking = false);
     }
-    setState(() {
-      _photos = [..._photos, bytes];
-      _photosTouched = true;
-    });
+  }
+
+  void _snackPhoto(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Template picker: ready-made common requests/offers. Tapping
@@ -577,8 +650,108 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
         .showSnackBar(SnackBar(content: Text(l10n.templateAppliedSnack)));
   }
 
+  Widget _review(AppLocalizations t) {
+    final restricted = _communityId.isNotEmpty && _visibility == 'community';
+    return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+            color: feedSurface(context),
+            border: Border.all(color: AppColors.borderOf(context)),
+            borderRadius: BorderRadius.circular(20)),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(
+                child: Text(t.listingPreview,
+                    style: TextStyle(
+                        color: AppColors.primaryOf(context),
+                        fontWeight: FontWeight.w800))),
+            IconButton(
+                tooltip: t.listingStepDetails,
+                onPressed: _busy ? null : () => _moveTo(0),
+                icon: const Icon(Icons.edit_outlined, size: 20))
+          ]),
+          if (_photos.isNotEmpty)
+            Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: ClipRRect(
+                    borderRadius: BorderRadius.circular(15),
+                    child: Image.memory(_photos.first,
+                        height: 152, fit: BoxFit.cover))),
+          Row(children: [
+            if (_photos.isEmpty) ...[
+              CategoryArt(_category, size: 54),
+              const SizedBox(width: 10)
+            ],
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(
+                      [
+                        _kind == 'offer' ? t.filterOffers : t.filterRequests,
+                        t.durationDays(_validDays)
+                      ].join(' · '),
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.mutedOf(context))),
+                  Text(_title.text.trim(),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 18,
+                          color: feedForeground(context),
+                          height: 1.25))
+                ]))
+          ]),
+          const SizedBox(height: 8),
+          Text(_description, style: const TextStyle(height: 1.4)),
+          if (_reward.text.trim().isNotEmpty)
+            Text(_reward.text.trim(),
+                style: const TextStyle(fontWeight: FontWeight.w600)),
+          const Divider(height: 22),
+          Row(children: [
+            const Icon(Icons.location_on_outlined, size: 18),
+            const SizedBox(width: 6),
+            Expanded(
+                child: Text([
+              _place?.areaLabel ?? '',
+              _subcategory.isEmpty
+                  ? localizedCategory(context, _category)
+                  : localizedSkill(context, _subcategory)
+            ].join(' · '))),
+            IconButton(
+                tooltip: t.listingStepPlace,
+                onPressed: _busy ? null : () => _moveTo(1),
+                icon: const Icon(Icons.edit_outlined, size: 19))
+          ]),
+          Row(children: [
+            Icon(restricted ? Icons.lock_outline : Icons.public_rounded,
+                size: 18),
+            const SizedBox(width: 6),
+            Expanded(
+                child: Text(
+                    [
+                      restricted
+                          ? t.visibilityCommunityOnly
+                          : t.visibilityPublic,
+                      if (_communityName.isNotEmpty) _communityName
+                    ].join(' · '),
+                    style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primaryOf(context))))
+          ])
+        ]));
+  }
+
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context)!;
+    if (_busy || _picking) return;
+    if (_isNew &&
+        _communityId.isNotEmpty &&
+        !_joinedCommunities.any((c) => c.id == _communityId)) {
+      _snackPhoto(l10n.listingCommunityHint);
+      await _loadJoinedCommunities();
+      return;
+    }
     if (!isListingTitleValid(_title.text) ||
         !isListingDescriptionValid(_desc.text) ||
         _place == null) {
@@ -667,7 +840,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
         // Retry-safe: if a previous submit created the listing
         // but the photo upload failed, reuse that listing instead
         // of creating a duplicate.
-        final created = _createdListing ??
+        var created = _createdListing ??
             await repo.createRequest(
               ownerId: uid,
               ownerName: name,
@@ -694,10 +867,15 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
             );
         final reused = _createdListing != null;
         _createdListing = created;
+        if (!reused) {
+          // A retry is only for the already published listing.
+          _published = true;
+          await _clearDraft();
+        }
         if (reused) {
           // Fields may have been edited between attempts; sync
           // them onto the already-created listing.
-          await repo.updateRequest(created.copyWith(
+          created = created.copyWith(
             title: _title.text.trim(),
             description: _description,
             offerCategory: _category,
@@ -714,7 +892,11 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
             communityId: _communityId,
             communityName: _communityId.isEmpty ? '' : _communityName,
             visibility: _communityId.isEmpty ? 'public' : _visibility,
-          ));
+            repeatWeekly: _repeatWeekly && (_kind == 'offer' || _groupActivity),
+            repeatDays: _validDays,
+          );
+          await repo.updateRequest(created);
+          _createdListing = created;
         }
         if (_photos.isNotEmpty) {
           try {
@@ -1058,114 +1240,26 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Builder(builder: (ctx) {
-                        _loadExistingPhoto();
-                        final l10n = AppLocalizations.of(ctx)!;
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.photosLabel,
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.mutedOf(ctx)),
-                            ),
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                for (var i = 0; i < _photos.length; i++)
-                                  Stack(
-                                    children: [
-                                      Semantics(
-                                        button: true,
-                                        label:
-                                            '${l10n.photoGalleryLabel} ${i + 1}',
-                                        child: GestureDetector(
-                                          // Tap a photo to make it the cover
-                                          // (first photo = card image).
-                                          onTap: i == 0
-                                              ? null
-                                              : () => setState(() {
-                                                    final picked =
-                                                        _photos.removeAt(i);
-                                                    _photos = [
-                                                      picked,
-                                                      ..._photos
-                                                    ];
-                                                    _photosTouched = true;
-                                                  }),
-                                          child: ClipRRect(
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                            child: Image.memory(_photos[i],
-                                                width: 64,
-                                                height: 64,
-                                                fit: BoxFit.cover),
-                                          ),
-                                        ),
-                                      ),
-                                      if (i == 0)
-                                        Positioned(
-                                          left: 4,
-                                          bottom: 4,
-                                          child: Container(
-                                            padding: const EdgeInsets.all(3),
-                                            decoration: BoxDecoration(
-                                              color: Colors.black54,
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                            ),
-                                            child: const Icon(
-                                                Icons.star_rounded,
-                                                color: AppColors.amber,
-                                                size: 14),
-                                          ),
-                                        ),
-                                      Positioned(
-                                        right: 0,
-                                        top: 0,
-                                        child: Semantics(
-                                          button: true,
-                                          label: l10n.removePhoto,
-                                          child: GestureDetector(
-                                            onTap: () => setState(() {
-                                              _photos = [..._photos]
-                                                ..removeAt(i);
-                                              _photosTouched = true;
-                                            }),
-                                            child: Container(
-                                              padding: const EdgeInsets.all(3),
-                                              decoration: const BoxDecoration(
-                                                color: Colors.black54,
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: const Icon(
-                                                  Icons.close_rounded,
-                                                  color: Colors.white,
-                                                  size: 14),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                if (_photos.length < kMaxListingPhotos)
-                                  OutlinedButton.icon(
-                                    onPressed: _pickPhoto,
-                                    icon: const Icon(
-                                        Icons.photo_library_rounded,
-                                        size: 18),
-                                    label: Text(l10n.addPhoto),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        );
-                      }),
+                      if (_readingPhotos)
+                        const LinearProgressIndicator()
+                      else if (_photoError)
+                        Column(children: [
+                          Text(t.photoReadError),
+                          TextButton.icon(
+                              onPressed: _loadExistingPhoto,
+                              icon: const Icon(Icons.refresh),
+                              label: Text(t.commonRetry))
+                        ])
+                      else
+                        ListingGalleryEditor(
+                            photos: _photos,
+                            isNew: _isNew,
+                            busy: _picking || _busy,
+                            pick: _pickPhoto,
+                            change: (next) => setState(() {
+                                  _photos = next;
+                                  _photosTouched = true;
+                                })),
                     ],
                     if (!_guided || _step == 1) ...[
                       const SizedBox(height: 14),
@@ -1261,38 +1355,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                       ),
                     ],
                     if (!_guided || _step == 2) ...[
-                      if (_guided)
-                        Container(
-                          width: double.infinity,
-                          margin: const EdgeInsets.only(top: 10, bottom: 10),
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                              color: feedSurface(context),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                  color: AppColors.borderOf(context))),
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(_title.text.trim(),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 18,
-                                        color: feedForeground(context))),
-                                const SizedBox(height: 4),
-                                Text(_description,
-                                    maxLines: 3,
-                                    overflow: TextOverflow.ellipsis),
-                                const SizedBox(height: 8),
-                                Text(
-                                    '${localizedCategory(context, _category)} · ${_place?.areaLabel ?? ''}',
-                                    style: TextStyle(
-                                        color: AppColors.primaryOf(context),
-                                        fontWeight: FontWeight.w600)),
-                              ]),
-                        ),
+                      if (_guided) _review(t),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         isExpanded: true,
@@ -1391,73 +1454,73 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                         ),
                       ],
                       const SizedBox(height: 12),
-                      Row(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                          Text(
+                            _kind == 'offer'
+                                ? AppLocalizations.of(context)!
+                                    .capacityOfferLabel
+                                : AppLocalizations.of(context)!
+                                    .capacityNeedLabel,
+                            style: TextStyle(
+                                color: AppColors.textOf(context),
+                                fontWeight: FontWeight.w600),
+                          ),
+                          Text(
+                            _capacity == 0
+                                ? AppLocalizations.of(context)!
+                                    .capacityUnlimitedHint
+                                : AppLocalizations.of(context)!.capacityHint,
+                            style: TextStyle(
+                                fontSize: 11.5,
+                                color: AppColors.mutedOf(context)),
+                          ),
+                          Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                Text(
-                                  _kind == 'offer'
-                                      ? AppLocalizations.of(context)!
-                                          .capacityOfferLabel
-                                      : AppLocalizations.of(context)!
-                                          .capacityNeedLabel,
-                                  style: TextStyle(
-                                      color: AppColors.textOf(context),
-                                      fontWeight: FontWeight.w600),
+                                if (_kind == 'offer')
+                                  ChoiceChip(
+                                    avatar: const Icon(
+                                        Icons.all_inclusive_rounded,
+                                        size: 16),
+                                    label: Text(AppLocalizations.of(context)!
+                                        .capacityUnlimited),
+                                    selected: _capacity == 0,
+                                    onSelected: _selectionLocked
+                                        ? null
+                                        : (v) => setState(
+                                            () => _capacity = v ? 0 : 1),
+                                  ),
+                                IconButton(
+                                  tooltip: AppLocalizations.of(context)!
+                                      .decreaseCapacity,
+                                  onPressed:
+                                      (!_selectionLocked && _capacity > 1)
+                                          ? () => setState(() => _capacity--)
+                                          : null,
+                                  icon: const Icon(
+                                      Icons.remove_circle_outline_rounded,
+                                      color: AppColors.primary),
                                 ),
-                                Text(
-                                  _capacity == 0
-                                      ? AppLocalizations.of(context)!
-                                          .capacityUnlimitedHint
-                                      : AppLocalizations.of(context)!
-                                          .capacityHint,
-                                  style: TextStyle(
-                                      fontSize: 11.5,
-                                      color: AppColors.mutedOf(context)),
+                                Text(_capacity == 0 ? '∞' : '$_capacity',
+                                    style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textOf(context))),
+                                IconButton(
+                                  tooltip: AppLocalizations.of(context)!
+                                      .increaseCapacity,
+                                  onPressed: (!_selectionLocked &&
+                                          _capacity >= 1 &&
+                                          _capacity < 20)
+                                      ? () => setState(() => _capacity++)
+                                      : null,
+                                  icon: const Icon(
+                                      Icons.add_circle_outline_rounded,
+                                      color: AppColors.primary),
                                 ),
-                              ],
-                            ),
-                          ),
-                          if (_kind == 'offer')
-                            ChoiceChip(
-                              avatar: const Icon(Icons.all_inclusive_rounded,
-                                  size: 16),
-                              label: Text(AppLocalizations.of(context)!
-                                  .capacityUnlimited),
-                              selected: _capacity == 0,
-                              onSelected: _selectionLocked
-                                  ? null
-                                  : (v) =>
-                                      setState(() => _capacity = v ? 0 : 1),
-                            ),
-                          IconButton(
-                            tooltip:
-                                AppLocalizations.of(context)!.decreaseCapacity,
-                            onPressed: (!_selectionLocked && _capacity > 1)
-                                ? () => setState(() => _capacity--)
-                                : null,
-                            icon: const Icon(
-                                Icons.remove_circle_outline_rounded,
-                                color: AppColors.primary),
-                          ),
-                          Text(_capacity == 0 ? '∞' : '$_capacity',
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textOf(context))),
-                          IconButton(
-                            tooltip:
-                                AppLocalizations.of(context)!.increaseCapacity,
-                            onPressed: (!_selectionLocked &&
-                                    _capacity >= 1 &&
-                                    _capacity < 20)
-                                ? () => setState(() => _capacity++)
-                                : null,
-                            icon: const Icon(Icons.add_circle_outline_rounded,
-                                color: AppColors.primary),
-                          ),
+                              ]),
                         ],
                       ),
                       if (_selectionLocked)
@@ -1554,7 +1617,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton(
-                    onPressed: _busy
+                    onPressed: _busy || _picking
                         ? null
                         : next
                             ? _advance

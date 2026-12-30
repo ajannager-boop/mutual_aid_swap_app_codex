@@ -1,3 +1,7 @@
+import '../widgets/elver_feed.dart';
+import '../widgets/section_page.dart';
+import '../widgets/category_art.dart';
+import '../widgets/listing_photo.dart';
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +17,7 @@ import '../../core/deleted_listings.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
-import '../widgets/category_style.dart';
+
 import '../widgets/empty_state.dart';
 import '../widgets/translatable_text.dart';
 import 'public_profile_screen.dart';
@@ -39,9 +43,41 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   Future<String> _nameFutureOf(String uid) =>
       _nameFutures.putIfAbsent(uid, () => _nameOf(uid));
   String _bucket = ApplicationStatus.active; // active | expired | all
-  late final StreamSubscription<List<RequestModel>> _reqSub;
-  late final StreamSubscription<List<ApplicationModel>> _appSub;
-  bool _loadError = false;
+  late StreamSubscription<List<RequestModel>> _reqSub;
+  late StreamSubscription<List<ApplicationModel>> _appSub;
+  bool _loadError = false,
+      _loadingMore = false,
+      _received = false,
+      _applicationsReady = false;
+  String? _focus;
+  Future<void> _more() async {
+    if (_loadingMore) return;
+    final requests = ref.read(requestRepositoryProvider);
+    final applications = ref.read(applicationRepositoryProvider);
+    setState(() => _loadingMore = true);
+    try {
+      await Future.wait([
+        if (requests.hasMoreRequests) requests.loadMoreRequests(),
+        if (applications.hasMoreApplications)
+          applications.loadMoreApplications(_uid)
+      ]);
+    } catch (_) {
+      if (mounted) _snack(AppLocalizations.of(context)!.actionFailedRetry);
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
+
+  void _retry() {
+    _reqSub.cancel();
+    _appSub.cancel();
+    setState(() {
+      _loadError = false;
+      _received = false;
+      _applicationsReady = false;
+    });
+    _listen();
+  }
 
   String get _uid {
     if (DemoStore.instance.demoMode) return DemoStore.demoUid;
@@ -55,10 +91,16 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   @override
   void initState() {
     super.initState();
+    _focus = widget.focusListingId;
+    _listen();
+  }
+
+  void _listen() {
     _reqSub =
         ref.read(requestRepositoryProvider).watchRequests().listen((list) {
       if (mounted) {
         setState(() {
+          _received = true;
           _all
             ..clear()
             ..addAll(list.where((r) => !DeletedListings.contains(r.id)));
@@ -73,6 +115,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
         .listen((list) {
       if (mounted) {
         setState(() {
+          _applicationsReady = true;
           _apps
             ..clear()
             ..addAll(list);
@@ -157,6 +200,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   Future<String> _nameOf(String uid) async {
     final cached = _names[uid];
     if (cached != null) return cached;
+    final fallback = AppLocalizations.of(context)!.userFallback;
     var name = '';
     if (!DemoStore.instance.demoMode) {
       try {
@@ -168,7 +212,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       name = switch (uid) {
         'seed-demo-7' => 'Ayşe K.',
         'seed-demo-5' => 'Jonas B.',
-        _ => uid.length > 8 ? uid.substring(0, 8) : uid,
+        _ => fallback,
       };
     }
     _names[uid] = name;
@@ -445,491 +489,493 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   Widget build(BuildContext context) {
     final mineAll = _all.where((r) => r.ownerId == _uid).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    final mine = mineAll.where((r) {
-      final kindOk = _kind == 'all' || r.kind == _kind;
-      final bucketOk = switch (_bucket) {
-        ApplicationStatus.active => r.isOpen && !r.isExpired,
-        'expired' => _isExpiredListing(r) ||
-            r.status == 'closed' ||
-            r.status == 'completed',
-        _ => true,
-      };
-      // A focused listing (from a notification) is always visible
-      // even if the current bucket/kind filter would hide it.
-      if (r.id == widget.focusListingId) return true;
-      return kindOk && bucketOk;
-    }).toList()
-      ..sort((a, b) => (b.id == widget.focusListingId ? 1 : 0)
-          .compareTo(a.id == widget.focusListingId ? 1 : 0));
+    final t = AppLocalizations.of(context)!;
+    final pending = <String, int>{};
+    for (final a in _apps) {
+      if (a.ownerId == _uid && a.status == ApplicationStatus.pending) {
+        pending.update(a.requestId, (n) => n + 1, ifAbsent: () => 1);
+      }
+    }
+    bool active(RequestModel r) => r.isOpen && !r.isExpired;
+    final scoped =
+        mineAll.where((r) => _kind == 'all' || r.kind == _kind).toList();
+    final activeCount = scoped.where(active).length;
+    final replies =
+        scoped.where(active).fold<int>(0, (n, r) => n + (pending[r.id] ?? 0));
+    final mine = scoped
+        .where((r) =>
+            r.id == _focus ||
+            switch (_bucket) {
+              'pending' => active(r) && pending.containsKey(r.id),
+              'expired' => !active(r),
+              ApplicationStatus.active => active(r),
+              _ => true,
+            })
+        .toList();
+    final focusIndex = mine.indexWhere((r) => r.id == _focus);
+    if (focusIndex > 0) {
+      final top = mine.removeAt(focusIndex);
+      mine.insert(0, top);
+    }
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
     final surface = AppColors.surfaceOf(context);
+    final hasMore = ref.read(requestRepositoryProvider).hasMoreRequests ||
+        ref.read(applicationRepositoryProvider).hasMoreApplications;
+    void create() => showDialog<bool>(
+        context: context,
+        builder: (_) => RequestFormDialog(startWithOffer: _kind == 'offer'));
+    final buckets = [
+      (ApplicationStatus.active, t.activeTab, activeCount),
+      ('pending', t.reviewQueue, replies),
+      ('expired', t.priorListings, scoped.length - activeCount)
+    ];
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)!.myRequests)),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
+      backgroundColor: feedSurface(context),
+      appBar: sectionBar(context, t.myRequests, actions: [
+        IconButton(
+            tooltip: t.addRequest,
+            onPressed: create,
+            icon: const Icon(Icons.add_circle_rounded,
+                color: feedOrange, size: 30))
+      ]),
+      body: ListView.builder(
+        padding: sectionInsets(context),
+        itemCount: mine.length + 2,
+        itemBuilder: (ctx, i) {
+          if (i == 0) {
+            return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (final b in buckets)
+                      Expanded(
+                          child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 2),
+                              child: Material(
+                                  color: _bucket == b.$1 ? feedInk : surface,
+                                  borderRadius: BorderRadius.circular(18),
+                                  child: InkWell(
+                                      borderRadius: BorderRadius.circular(18),
+                                      onTap: () => setState(() {
+                                            _focus = null;
+                                            _bucket = b.$1;
+                                          }),
+                                      child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 4, vertical: 10),
+                                          child: Column(children: [
+                                            Text('${b.$3}',
+                                                style: TextStyle(
+                                                    fontSize: 23,
+                                                    fontWeight: FontWeight.w900,
+                                                    color: _bucket == b.$1
+                                                        ? Colors.white
+                                                        : b.$1 == 'pending' &&
+                                                                replies > 0
+                                                            ? const Color(
+                                                                0xffbb4a00)
+                                                            : text)),
+                                            Text(b.$2,
+                                                textAlign: TextAlign.center,
+                                                style: TextStyle(
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 12,
+                                                    color: _bucket == b.$1
+                                                        ? Colors.white
+                                                        : text))
+                                          ]))))))
+                  ]),
+                  const SizedBox(height: 8),
+                  SectionFilters(
+                      [t.categoryAll, t.myRequestsTab, t.myOffersTab],
+                      ['all', 'request', 'offer'].indexOf(_kind),
+                      (v) => setState(() {
+                            _focus = null;
+                            _kind = ['all', 'request', 'offer'][v];
+                          })),
+                  if (_loadError)
+                    TextButton.icon(
+                        onPressed: _retry,
+                        icon: const Icon(Icons.refresh),
+                        label: Text(t.commonRetry))
+                  else if (!_received || !_applicationsReady)
+                    const LinearProgressIndicator(),
+                  if (_focus != null && focusIndex < 0 && _received)
+                    Text(hasMore ? t.moreActivity : t.requestNoLongerAvailable),
+                  const SizedBox(height: 12)
+                ]);
+          }
+          if (i > mine.length) {
+            return Column(children: [
+              if (mine.isEmpty && _received && !_loadError)
+                EmptyState(
+                    icon: Icons.inbox_outlined,
+                    title: _bucket == 'pending'
+                        ? t.noReviewItems
+                        : mineAll.isEmpty
+                            ? t.noRequestsYet
+                            : t.inboxEmpty,
+                    actionLabel:
+                        mineAll.isEmpty ? t.addRequest : t.clearAllFilters,
+                    onAction: mineAll.isEmpty
+                        ? create
+                        : () => setState(() {
+                              _bucket = ApplicationStatus.active;
+                              _kind = 'all';
+                              _focus = null;
+                            })),
+              if (hasMore)
+                OutlinedButton.icon(
+                    onPressed: _loadingMore ? null : _more,
+                    icon: const Icon(Icons.expand_more),
+                    label: Text(t.moreActivity))
+            ]);
+          }
+          final r = mine[i - 1];
+          final art = CategoryArt(r.offerCategory, size: 52);
+          final incoming = _apps
+              .where((a) => a.requestId == r.id && a.ownerId == _uid)
+              .toList()
+            ..sort((a, b) {
+              int rank(String s) => switch (s) {
+                    ApplicationStatus.pending => 0,
+                    ApplicationStatus.chatting => 1,
+                    ApplicationStatus.waitlisted => 2,
+                    ApplicationStatus.active => 3,
+                    'completed' => 4,
+                    _ => 5,
+                  };
+              final byRank = rank(a.status).compareTo(rank(b.status));
+              return byRank != 0 ? byRank : b.createdAt.compareTo(a.createdAt);
+            });
+          final listingFull = r.isFull ||
+              r.capacity > 0 &&
+                  incoming
+                          .where((a) => a.status == ApplicationStatus.active)
+                          .length >=
+                      r.capacity;
+          final effectiveStatus = _isExpiredListing(r) ? 'expired' : r.status;
+          final color = _statusColor(effectiveStatus);
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: surface,
+              borderRadius: BorderRadius.circular(18),
+              border: r.id == _focus
+                  ? Border.all(color: AppColors.primary, width: 2)
+                  : null,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final o in [
-                  (
-                    ApplicationStatus.active,
-                    AppLocalizations.of(context)!.activeTab
+                Row(
+                  children: [
+                    if (r.hasPhoto)
+                      ListingPhoto(
+                          request: r,
+                          width: 52,
+                          height: 52,
+                          borderRadius: 14,
+                          fallback: art)
+                    else
+                      art,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        r.displayTitle(context),
+                        style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: text),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: color.withOpacity(0.14),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        _statusLabel(effectiveStatus),
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: color),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  r.sampleCopy(context)?.body ?? r.description,
+                  style: TextStyle(fontSize: 13, color: muted),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (r.isGroup) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(Icons.groups_rounded, size: 16, color: muted),
+                      const SizedBox(width: 6),
+                      Flexible(
+                          child: Text(
+                        r.isUnlimited
+                            ? '${incoming.where((a) => a.status == ApplicationStatus.active).length}/∞ · ${AppLocalizations.of(context)!.capacityUnlimited}'
+                            : AppLocalizations.of(context)!.participantsOf(
+                                incoming
+                                    .where((a) =>
+                                        a.status == ApplicationStatus.active)
+                                    .length,
+                                r.capacity,
+                              ),
+                        style: TextStyle(fontSize: 12, color: muted),
+                      )),
+                      const SizedBox(width: 4),
+                      TextButton.icon(
+                        onPressed: () =>
+                            Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => GroupChatScreen(request: r),
+                        )),
+                        icon: const Icon(Icons.forum_rounded, size: 16),
+                        label: Text(AppLocalizations.of(context)!.groupChat),
+                      ),
+                    ],
                   ),
-                  ('expired', AppLocalizations.of(context)!.expired),
-                  ('all', AppLocalizations.of(context)!.categoryAll),
-                ])
-                  ChoiceChip(
-                    label: Text(o.$2),
-                    selected: _bucket == o.$1,
-                    onSelected: (_) => setState(() => _bucket = o.$1),
+                ],
+                if (incoming.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    AppLocalizations.of(context)!.incomingInterests(
+                        _bucket == 'pending'
+                            ? (pending[r.id] ?? 0)
+                            : incoming.length),
+                    style: TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w700, color: text),
                   ),
-                const SizedBox(width: 8),
-                for (final o in [
-                  ('all', AppLocalizations.of(context)!.categoryAll),
-                  ('request', AppLocalizations.of(context)!.myRequestsTab),
-                  ('offer', AppLocalizations.of(context)!.myOffersTab),
-                ])
-                  ChoiceChip(
-                    label: Text(o.$2),
-                    selected: _kind == o.$1,
-                    onSelected: (_) => setState(() => _kind = o.$1),
-                  ),
+                  ...incoming
+                      .where((a) =>
+                          _bucket != 'pending' ||
+                          a.status == ApplicationStatus.pending)
+                      .map((a) {
+                    final l10n = AppLocalizations.of(context)!;
+                    final statusText = switch (a.status) {
+                      ApplicationStatus.pending => l10n.statusPending,
+                      ApplicationStatus.chatting => l10n.statusChatting,
+                      ApplicationStatus.waitlisted => l10n.waitlisted,
+                      ApplicationStatus.active => l10n.statusActive,
+                      'completed' => l10n.completed,
+                      ApplicationStatus.notSelected => l10n.statusNotSelected,
+                      ApplicationStatus.rejected => l10n.statusRejected,
+                      ApplicationStatus.withdrawn => l10n.statusWithdrawn,
+                      ApplicationStatus.removed =>
+                        l10n.notifParticipantRemovedTitle,
+                      _ => a.status,
+                    };
+                    return Container(
+                      margin: const EdgeInsets.only(top: 10),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                          color: a.status == ApplicationStatus.pending
+                              ? Color.alphaBlend(
+                                  feedOrange.withAlpha(23), surface)
+                              : feedSurface(context),
+                          borderRadius: BorderRadius.circular(16)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.person_rounded,
+                                  size: 16, color: muted),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: InkWell(
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => PublicProfileScreen(
+                                        uid: a.applicantId,
+                                        fallbackName:
+                                            _names[a.applicantId] ?? '',
+                                      ),
+                                    ),
+                                  ),
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Padding(
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 4),
+                                    child: FutureBuilder<String>(
+                                      future: _nameFutureOf(a.applicantId),
+                                      builder: (ctx, snap) => Text(
+                                        snap.data ?? '…',
+                                        style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: text,
+                                            decoration:
+                                                TextDecoration.underline,
+                                            decorationColor:
+                                                AppColors.borderOf(context)),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: AppColors.softOf(context),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(statusText,
+                                    style:
+                                        TextStyle(fontSize: 11, color: muted)),
+                              ),
+                            ],
+                          ),
+                          if (a.intro.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 3, left: 22),
+                              child: DemoStore.instance.translateMessages
+                                  ? TranslatableText(
+                                      original: a.intro,
+                                      style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: muted,
+                                          height: 1.35),
+                                      mutedColor: muted,
+                                    )
+                                  : Text(a.intro,
+                                      style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: muted,
+                                          height: 1.35)),
+                            ),
+                          Wrap(
+                            spacing: 4,
+                            children: [
+                              if (active(r) &&
+                                  (a.status == ApplicationStatus.pending ||
+                                      a.status == ApplicationStatus.waitlisted))
+                                TextButton.icon(
+                                  onPressed: () => _startChat(a),
+                                  icon: const Icon(
+                                      Icons.chat_bubble_outline_rounded,
+                                      size: 16),
+                                  label: Text(l10n.startChat),
+                                ),
+                              if (a.status == ApplicationStatus.chatting ||
+                                  a.status == ApplicationStatus.active ||
+                                  a.status == 'completed')
+                                TextButton.icon(
+                                  onPressed: () => _openAppChat(a),
+                                  icon: Icon(
+                                      a.status == 'completed' &&
+                                              a.chatReopenState !=
+                                                  ChatReopenState.open
+                                          ? Icons.inventory_2_outlined
+                                          : Icons.chat_bubble_rounded,
+                                      size: 16),
+                                  label: Text(a.status == 'completed' &&
+                                          a.chatReopenState !=
+                                              ChatReopenState.open
+                                      ? l10n.chatArchiveOpen
+                                      : l10n.chat),
+                                ),
+                              if (a.status == ApplicationStatus.pending ||
+                                  a.status == ApplicationStatus.chatting ||
+                                  a.status == ApplicationStatus.waitlisted)
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size(0, 44),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 18),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                            AppRadius.pill)),
+                                  ),
+                                  onPressed: listingFull || !active(r)
+                                      ? null
+                                      : () => _select(a),
+                                  child: Text(listingFull
+                                      ? l10n.groupFull
+                                      : l10n.selectPerson),
+                                ),
+                              if (a.status == ApplicationStatus.pending ||
+                                  a.status == ApplicationStatus.chatting ||
+                                  a.status == ApplicationStatus.waitlisted)
+                                TextButton(
+                                  onPressed: () => _reject(a),
+                                  child: Text(l10n.commonReject),
+                                ),
+                              if (a.status == ApplicationStatus.active)
+                                TextButton(
+                                  onPressed: () => _removeSelected(a),
+                                  child: Text(l10n.removeSelected),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+                const SizedBox(height: 8),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  children: [
+                    if (_isExpiredListing(r) || r.status == 'closed')
+                      FilledButton.icon(
+                        onPressed: () => _republish(r),
+                        icon: const Icon(Icons.refresh_rounded, size: 16),
+                        label: Text(AppLocalizations.of(context)!.republish),
+                      ),
+                    if (r.status == 'open' && !r.isExpired) ...[
+                      if (r.isGroup)
+                        TextButton.icon(
+                          onPressed: () => _cancelEvent(r),
+                          icon: const Icon(Icons.event_busy_rounded, size: 16),
+                          label:
+                              Text(AppLocalizations.of(context)!.cancelEvent),
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFFC62828),
+                          ),
+                        ),
+                      TextButton.icon(
+                        onPressed: () => _close(r),
+                        icon: const Icon(Icons.lock_outline_rounded, size: 16),
+                        label: Text(AppLocalizations.of(context)!.commonClose),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => showDialog<bool>(
+                          context: context,
+                          builder: (_) => RequestFormDialog(existing: r),
+                        ),
+                        icon: const Icon(Icons.edit_rounded, size: 16),
+                        label: Text(AppLocalizations.of(context)!.commonEdit),
+                      ),
+                    ],
+                    TextButton.icon(
+                      onPressed: () => _delete(r),
+                      icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                      label: Text(AppLocalizations.of(context)!.commonDelete),
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFFC62828),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
-          ),
-          Expanded(
-            child: mine.isEmpty
-                ? Center(
-                    child: EmptyState(
-                      icon: _loadError
-                          ? Icons.cloud_off_outlined
-                          : Icons.inbox_outlined,
-                      title: _loadError
-                          ? AppLocalizations.of(context)!.errorStateTitle
-                          : AppLocalizations.of(context)!.noRequestsYet,
-                      hint: _loadError
-                          ? AppLocalizations.of(context)!.errorStateHint
-                          : AppLocalizations.of(context)!.noRequestsYetHint,
-                      actionLabel: _loadError
-                          ? AppLocalizations.of(context)!.commonRetry
-                          : AppLocalizations.of(context)!.addRequest,
-                      actionIcon: _loadError
-                          ? Icons.refresh_rounded
-                          : Icons.add_rounded,
-                      onAction: _loadError
-                          ? () => setState(() => _loadError = false)
-                          : () => showDialog<bool>(
-                                context: context,
-                                builder: (_) => const RequestFormDialog(),
-                              ),
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: mine.length,
-                    itemBuilder: (ctx, i) {
-                      final r = mine[i];
-                      final style = categoryStyle(r.offerCategory);
-                      final incoming = _apps
-                          .where(
-                              (a) => a.requestId == r.id && a.ownerId == _uid)
-                          .toList()
-                        ..sort((a, b) {
-                          int rank(String s) => switch (s) {
-                                ApplicationStatus.pending => 0,
-                                ApplicationStatus.chatting => 1,
-                                ApplicationStatus.waitlisted => 2,
-                                ApplicationStatus.active => 3,
-                                'completed' => 4,
-                                _ => 5,
-                              };
-                          final byRank =
-                              rank(a.status).compareTo(rank(b.status));
-                          return byRank != 0
-                              ? byRank
-                              : b.createdAt.compareTo(a.createdAt);
-                        });
-                      final listingFull = r.capacity > 0 &&
-                          incoming
-                                  .where((a) =>
-                                      a.status == ApplicationStatus.active)
-                                  .length >=
-                              r.capacity;
-                      final effectiveStatus =
-                          _isExpiredListing(r) ? 'expired' : r.status;
-                      final color = _statusColor(effectiveStatus);
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: surface,
-                          borderRadius: BorderRadius.circular(18),
-                          border: r.id == widget.focusListingId
-                              ? Border.all(color: AppColors.primary, width: 2)
-                              : null,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 42,
-                                  height: 42,
-                                  decoration: BoxDecoration(
-                                    gradient:
-                                        LinearGradient(colors: style.gradient),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Icon(style.icon,
-                                      color: Colors.white, size: 20),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    r.displayTitle(context),
-                                    style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        color: text),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: color.withOpacity(0.14),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    _statusLabel(effectiveStatus),
-                                    style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        color: color),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              r.sampleCopy(context)?.body ?? r.description,
-                              style: TextStyle(fontSize: 13, color: muted),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            if (r.isGroup) ...[
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  Icon(Icons.groups_rounded,
-                                      size: 16, color: muted),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    r.isUnlimited
-                                        ? '${incoming.where((a) => a.status == ApplicationStatus.active).length}/∞ · ${AppLocalizations.of(context)!.capacityUnlimited}'
-                                        : AppLocalizations.of(context)!
-                                            .participantsOf(
-                                            incoming
-                                                .where((a) =>
-                                                    a.status ==
-                                                    ApplicationStatus.active)
-                                                .length,
-                                            r.capacity,
-                                          ),
-                                    style:
-                                        TextStyle(fontSize: 12, color: muted),
-                                  ),
-                                  const Spacer(),
-                                  TextButton.icon(
-                                    onPressed: () => Navigator.of(context)
-                                        .push(MaterialPageRoute(
-                                      builder: (_) =>
-                                          GroupChatScreen(request: r),
-                                    )),
-                                    icon: const Icon(Icons.forum_rounded,
-                                        size: 16),
-                                    label: Text(AppLocalizations.of(context)!
-                                        .groupChat),
-                                  ),
-                                ],
-                              ),
-                            ],
-                            if (incoming.isNotEmpty) ...[
-                              const SizedBox(height: 10),
-                              Text(
-                                AppLocalizations.of(context)!
-                                    .incomingInterests(incoming.length),
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: text),
-                              ),
-                              ...incoming.map((a) {
-                                final l10n = AppLocalizations.of(context)!;
-                                final statusText = switch (a.status) {
-                                  ApplicationStatus.pending =>
-                                    l10n.statusPending,
-                                  ApplicationStatus.chatting =>
-                                    l10n.statusChatting,
-                                  ApplicationStatus.waitlisted =>
-                                    l10n.waitlisted,
-                                  ApplicationStatus.active => l10n.statusActive,
-                                  'completed' => l10n.completed,
-                                  ApplicationStatus.notSelected =>
-                                    l10n.statusNotSelected,
-                                  ApplicationStatus.rejected =>
-                                    l10n.statusRejected,
-                                  ApplicationStatus.withdrawn =>
-                                    l10n.statusWithdrawn,
-                                  ApplicationStatus.removed =>
-                                    l10n.notifParticipantRemovedTitle,
-                                  _ => a.status,
-                                };
-                                return Padding(
-                                  padding: const EdgeInsets.only(top: 10),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Icon(Icons.person_rounded,
-                                              size: 16, color: muted),
-                                          const SizedBox(width: 6),
-                                          Expanded(
-                                            child: InkWell(
-                                              onTap: () =>
-                                                  Navigator.of(context).push(
-                                                MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      PublicProfileScreen(
-                                                    uid: a.applicantId,
-                                                    fallbackName:
-                                                        _names[a.applicantId] ??
-                                                            '',
-                                                  ),
-                                                ),
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                              child: Padding(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        vertical: 4),
-                                                child: FutureBuilder<String>(
-                                                  future: _nameFutureOf(
-                                                      a.applicantId),
-                                                  builder: (ctx, snap) => Text(
-                                                    snap.data ?? '…',
-                                                    style: TextStyle(
-                                                        fontSize: 13,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        color: text,
-                                                        decoration:
-                                                            TextDecoration
-                                                                .underline,
-                                                        decorationColor:
-                                                            AppColors.borderOf(
-                                                                context)),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 8, vertical: 3),
-                                            decoration: BoxDecoration(
-                                              color: AppColors.softOf(context),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                            ),
-                                            child: Text(statusText,
-                                                style: TextStyle(
-                                                    fontSize: 11,
-                                                    color: muted)),
-                                          ),
-                                        ],
-                                      ),
-                                      if (a.intro.isNotEmpty)
-                                        Padding(
-                                          padding: const EdgeInsets.only(
-                                              top: 3, left: 22),
-                                          child: DemoStore
-                                                  .instance.translateMessages
-                                              ? TranslatableText(
-                                                  original: a.intro,
-                                                  style: TextStyle(
-                                                      fontSize: 12.5,
-                                                      color: muted,
-                                                      height: 1.35),
-                                                  mutedColor: muted,
-                                                )
-                                              : Text(a.intro,
-                                                  style: TextStyle(
-                                                      fontSize: 12.5,
-                                                      color: muted,
-                                                      height: 1.35)),
-                                        ),
-                                      Wrap(
-                                        spacing: 4,
-                                        children: [
-                                          if (a.status ==
-                                                  ApplicationStatus.pending ||
-                                              a.status ==
-                                                  ApplicationStatus.waitlisted)
-                                            TextButton.icon(
-                                              onPressed: () => _startChat(a),
-                                              icon: const Icon(
-                                                  Icons
-                                                      .chat_bubble_outline_rounded,
-                                                  size: 16),
-                                              label: Text(l10n.startChat),
-                                            ),
-                                          if (a.status ==
-                                                  ApplicationStatus.chatting ||
-                                              a.status ==
-                                                  ApplicationStatus.active ||
-                                              a.status == 'completed')
-                                            TextButton.icon(
-                                              onPressed: () => _openAppChat(a),
-                                              icon: Icon(
-                                                  a.status == 'completed' &&
-                                                          a.chatReopenState !=
-                                                              ChatReopenState
-                                                                  .open
-                                                      ? Icons
-                                                          .inventory_2_outlined
-                                                      : Icons
-                                                          .chat_bubble_rounded,
-                                                  size: 16),
-                                              label: Text(a.status ==
-                                                          'completed' &&
-                                                      a.chatReopenState !=
-                                                          ChatReopenState.open
-                                                  ? l10n.chatArchiveOpen
-                                                  : l10n.chat),
-                                            ),
-                                          if (a.status ==
-                                                  ApplicationStatus.pending ||
-                                              a.status ==
-                                                  ApplicationStatus.chatting ||
-                                              a.status ==
-                                                  ApplicationStatus.waitlisted)
-                                            FilledButton(
-                                              style: FilledButton.styleFrom(
-                                                minimumSize: const Size(0, 44),
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 18),
-                                                shape: RoundedRectangleBorder(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            AppRadius.pill)),
-                                              ),
-                                              onPressed: listingFull
-                                                  ? null
-                                                  : () => _select(a),
-                                              child: Text(listingFull
-                                                  ? l10n.groupFull
-                                                  : l10n.selectPerson),
-                                            ),
-                                          if (a.status ==
-                                                  ApplicationStatus.pending ||
-                                              a.status ==
-                                                  ApplicationStatus.chatting ||
-                                              a.status ==
-                                                  ApplicationStatus.waitlisted)
-                                            TextButton(
-                                              onPressed: () => _reject(a),
-                                              child: Text(l10n.commonReject),
-                                            ),
-                                          if (a.status ==
-                                              ApplicationStatus.active)
-                                            TextButton(
-                                              onPressed: () =>
-                                                  _removeSelected(a),
-                                              child: Text(l10n.removeSelected),
-                                            ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }),
-                            ],
-                            const SizedBox(height: 8),
-                            Wrap(
-                              alignment: WrapAlignment.end,
-                              children: [
-                                if (_isExpiredListing(r) ||
-                                    r.status == 'closed')
-                                  FilledButton.icon(
-                                    onPressed: () => _republish(r),
-                                    icon: const Icon(Icons.refresh_rounded,
-                                        size: 16),
-                                    label: Text(AppLocalizations.of(context)!
-                                        .republish),
-                                  ),
-                                if (r.status == 'open' && !r.isExpired) ...[
-                                  if (r.isGroup)
-                                    TextButton.icon(
-                                      onPressed: () => _cancelEvent(r),
-                                      icon: const Icon(Icons.event_busy_rounded,
-                                          size: 16),
-                                      label: Text(AppLocalizations.of(context)!
-                                          .cancelEvent),
-                                      style: TextButton.styleFrom(
-                                        foregroundColor:
-                                            const Color(0xFFC62828),
-                                      ),
-                                    ),
-                                  TextButton.icon(
-                                    onPressed: () => _close(r),
-                                    icon: const Icon(Icons.lock_outline_rounded,
-                                        size: 16),
-                                    label: Text(AppLocalizations.of(context)!
-                                        .commonClose),
-                                  ),
-                                  TextButton.icon(
-                                    onPressed: () => showDialog<bool>(
-                                      context: context,
-                                      builder: (_) =>
-                                          RequestFormDialog(existing: r),
-                                    ),
-                                    icon: const Icon(Icons.edit_rounded,
-                                        size: 16),
-                                    label: Text(AppLocalizations.of(context)!
-                                        .commonEdit),
-                                  ),
-                                ],
-                                TextButton.icon(
-                                  onPressed: () => _delete(r),
-                                  icon: const Icon(Icons.delete_outline_rounded,
-                                      size: 16),
-                                  label: Text(AppLocalizations.of(context)!
-                                      .commonDelete),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: const Color(0xFFC62828),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }

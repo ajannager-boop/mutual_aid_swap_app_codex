@@ -9,6 +9,46 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get coverImage => 'Omslag';
+
+  @override
+  String get makeCover => 'Als omslag';
+
+  @override
+  String get photoAdvice =>
+      'De eerste foto staat bij je oproep. Controleer of er adressen of gezichten zichtbaar zijn.';
+
+  @override
+  String get photoReadError =>
+      'Foto’s laden mislukt. Je bestaande foto’s blijven bewaard.';
+
+  @override
+  String get photoSkip =>
+      'Sommige foto’s zijn niet toegevoegd. Kies maximaal 4 foto’s van elk 300 KB en samen 700 KB.';
+
+  @override
+  String get photoRestore => 'Verwijderen ongedaan maken';
+
+  @override
+  String get listingPreview => 'Voorbeeld van je oproep';
+
+  @override
+  String get reviewQueue => 'Te beantwoorden';
+
+  @override
+  String get priorListings => 'Eerder';
+
+  @override
+  String get moreActivity => 'Oudere oproepen en reacties laden';
+
+  @override
+  String get noReviewItems => 'Er wachten geen reacties op antwoord';
+
+  @override
+  String get photoDraftNote =>
+      'Je concept bewaart tekst. Als je dit scherm sluit, moet je de foto’s opnieuw kiezen.';
+
+  @override
   String get mapExplore => 'Ontdek de buurt';
 
   @override

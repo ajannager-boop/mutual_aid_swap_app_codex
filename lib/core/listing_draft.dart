@@ -30,6 +30,7 @@ class ListingDraft {
   final bool repeatWeekly;
   final String city;
   final String countryCode;
+  final String communityId, communityName, visibility, areaLabel;
   final double? latitude;
   final double? longitude;
 
@@ -46,6 +47,10 @@ class ListingDraft {
     this.repeatWeekly = false,
     this.city = '',
     this.countryCode = '',
+    this.communityId = '',
+    this.communityName = '',
+    this.visibility = 'community',
+    this.areaLabel = '',
     this.latitude,
     this.longitude,
   });
@@ -70,6 +75,10 @@ class ListingDraft {
         'repeatWeekly': repeatWeekly,
         'city': city,
         'countryCode': countryCode,
+        'communityId': communityId,
+        'communityName': communityName,
+        'visibility': visibility,
+        'areaLabel': areaLabel,
         'latitude': latitude,
         'longitude': longitude,
       });
@@ -103,6 +112,10 @@ class ListingDraft {
         repeatWeekly: map['repeatWeekly'] == true,
         city: str('city'),
         countryCode: str('countryCode'),
+        communityId: str('communityId'),
+        communityName: str('communityName'),
+        visibility: str('visibility') == 'public' ? 'public' : 'community',
+        areaLabel: str('areaLabel'),
         latitude: dbl('latitude'),
         longitude: dbl('longitude'),
       );

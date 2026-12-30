@@ -9,6 +9,46 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get coverImage => 'Titelbild';
+
+  @override
+  String get makeCover => 'Als Titelbild';
+
+  @override
+  String get photoAdvice =>
+      'Das erste Foto erscheint in der Anzeige. Prüfe, ob Adressen oder Gesichter zu sehen sind.';
+
+  @override
+  String get photoReadError =>
+      'Fotos konnten nicht geladen werden. Deine bisherigen Fotos bleiben erhalten.';
+
+  @override
+  String get photoSkip =>
+      'Einige Fotos konnten nicht hinzugefügt werden. Wähle bis zu 4 Fotos mit je 300 KB und insgesamt 700 KB.';
+
+  @override
+  String get photoRestore => 'Entfernen rückgängig machen';
+
+  @override
+  String get listingPreview => 'Anzeigenvorschau';
+
+  @override
+  String get reviewQueue => 'Antwort offen';
+
+  @override
+  String get priorListings => 'Vergangen';
+
+  @override
+  String get moreActivity => 'Ältere Anzeigen und Anfragen laden';
+
+  @override
+  String get noReviewItems => 'Keine Anfragen warten auf eine Antwort';
+
+  @override
+  String get photoDraftNote =>
+      'Entwürfe speichern den Text. Wenn du dieses Fenster schließt, musst du die Fotos erneut auswählen.';
+
+  @override
   String get mapExplore => 'Umgebung erkunden';
 
   @override
