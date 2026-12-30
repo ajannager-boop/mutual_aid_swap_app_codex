@@ -1980,21 +1980,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
         if (kIsWeb) ...[
           const SizedBox(width: 8),
-          IconButton.filled(
-              tooltip: l10n.webFilters,
-              style: IconButton.styleFrom(
-                  backgroundColor: _webFiltersOpen
-                      ? AppColors.primary
-                      : AppColors.isDark(context)
-                          ? AppColors.darkSurface
-                          : const Color(0xfff0ebe4),
-                  foregroundColor:
-                      _webFiltersOpen ? Colors.white : feedForeground(context),
-                  minimumSize: const Size.square(48),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(13))),
-              onPressed: _webFilterToggle,
-              icon: const Icon(Icons.tune_rounded)),
+          Tooltip(
+            message: l10n.webFilters,
+            child: Semantics(
+              button: true,
+              expanded: _webFiltersOpen,
+              child: Material(
+                color: _webFiltersOpen
+                    ? AppColors.primary
+                    : AppColors.isDark(context)
+                        ? AppColors.darkSurface
+                        : const Color(0xfff0ebe4),
+                borderRadius: BorderRadius.circular(13),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: _webFilterToggle,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: CustomPaint(
+                      size: const Size.square(24),
+                      painter: FeedFilterIcon(_webFiltersOpen
+                          ? Colors.white
+                          : feedForeground(context)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ] else ...[
           IconButton(
             tooltip: l10n.saveSearch,

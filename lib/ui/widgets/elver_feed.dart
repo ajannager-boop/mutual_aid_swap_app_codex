@@ -197,6 +197,28 @@ class FeedHero extends StatelessWidget {
   }
 }
 
+class FeedFilterIcon extends CustomPainter {
+  final Color color;
+  const FeedFilterIcon(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..color = color
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8;
+    for (final center in const [Offset(15, 5), Offset(8, 12), Offset(15, 19)]) {
+      canvas.drawLine(Offset(2, center.dy), center.translate(-2.5, 0), stroke);
+      canvas.drawCircle(center, 2.5, stroke);
+      canvas.drawLine(center.translate(2.5, 0), Offset(22, center.dy), stroke);
+    }
+  }
+
+  @override
+  bool shouldRepaint(FeedFilterIcon oldDelegate) => oldDelegate.color != color;
+}
+
 class FeedTabs extends StatelessWidget {
   final String selected;
   final ValueChanged<String> onSelect;
@@ -218,27 +240,31 @@ class FeedTabs extends StatelessWidget {
                 selected: entry.$1 == selected,
                 button: true,
                 child: InkWell(
+                    borderRadius: BorderRadius.circular(24),
                     onTap: () => onSelect(entry.$1),
                     child: Center(
                         child: Container(
-                            height: 44,
+                            margin: const EdgeInsets.symmetric(
+                                horizontal: 3, vertical: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 7),
+                            height: 36,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                                border: Border(
-                                    bottom: BorderSide(
-                                        width: 3,
-                                        color: selected == entry.$1
-                                            ? ink
-                                            : Colors.transparent))),
+                                borderRadius: BorderRadius.circular(24),
+                                color: selected == entry.$1
+                                    ? const Color(0xff105b49)
+                                    : AppColors.isDark(context)
+                                        ? AppColors.darkSurface
+                                        : const Color(0xffebe9dc)),
                             child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(entry.$2,
                                     style: TextStyle(
-                                        color: ink,
-                                        fontSize: 16,
-                                        fontWeight: selected == entry.$1
-                                            ? FontWeight.w800
-                                            : FontWeight.w500)))))))),
+                                        color: selected == entry.$1
+                                            ? Colors.white
+                                            : ink,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700)))))))),
     ]);
   }
 }
