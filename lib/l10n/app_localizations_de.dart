@@ -9,6 +9,21 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get webHeadline => 'Nachbarn helfen Nachbarn';
+
+  @override
+  String get webAsk => 'Hilfe suchen';
+
+  @override
+  String get webOffer => 'Hilfe anbieten';
+
+  @override
+  String get webFilters => 'Filter';
+
+  @override
+  String get webDemo => 'Beispielanzeigen';
+
+  @override
   String get commonSkip => 'Überspringen';
 
   @override

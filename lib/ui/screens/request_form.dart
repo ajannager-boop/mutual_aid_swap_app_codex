@@ -23,7 +23,9 @@ import '../widgets/place_picker.dart';
 
 class RequestFormDialog extends ConsumerStatefulWidget {
   final RequestModel? existing;
-  const RequestFormDialog({super.key, this.existing});
+  final bool startWithOffer;
+  const RequestFormDialog(
+      {super.key, this.existing, this.startWithOffer = false});
   @override
   ConsumerState<RequestFormDialog> createState() => _RequestFormDialogState();
 }
@@ -96,7 +98,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     _capacity = e?.capacity ?? 1;
     _groupActivity = e?.isGroup ?? false;
     _repeatWeekly = e?.repeatWeekly ?? false;
-    _kind = e?.kind ?? 'request';
+    _kind = e?.kind ?? (widget.startWithOffer ? 'offer' : 'request');
     _communityId = e?.communityId ?? '';
     _communityName = e?.communityName ?? '';
     _visibility = e?.visibility ?? 'community';
@@ -276,7 +278,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
       _title.clear();
       _desc.clear();
       _reward.clear();
-      _kind = 'request';
+      _kind = widget.startWithOffer ? 'offer' : 'request';
       _category = kCategories.first;
       _subcategory = '';
       _capacity = 1;

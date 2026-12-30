@@ -99,6 +99,36 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @webHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbours helping neighbours'**
+  String get webHeadline;
+
+  /// No description provided for @webAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for help'**
+  String get webAsk;
+
+  /// No description provided for @webOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer help'**
+  String get webOffer;
+
+  /// No description provided for @webFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get webFilters;
+
+  /// No description provided for @webDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample listings'**
+  String get webDemo;
+
   /// No description provided for @commonSkip.
   ///
   /// In en, this message translates to:

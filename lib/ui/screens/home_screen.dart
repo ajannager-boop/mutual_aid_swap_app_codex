@@ -9,6 +9,7 @@ import '../../core/pagination.dart';
 import '../../core/install_prompt.dart';
 import '../../core/saved_search.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import '../widgets/neighbourhood_banner.dart';
 import '../../core/status.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/listing_discovery.dart';
@@ -100,6 +101,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _tab = 0;
   String _category = 'all';
   bool _myCommunitiesOnly = false;
+  bool _webFiltersOpen = false;
   Set<String> _myCommunityIds = {};
   StreamSubscription<List<CommunityModel>>? _communitySub;
   String _kindFilter = 'all'; // all | request | offer
@@ -941,10 +943,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Future<void> _showAddDialog() async {
+  Future<void> _showAddDialog({bool offer = false}) async {
     await showDialog<bool>(
       context: context,
-      builder: (_) => const RequestFormDialog(),
+      builder: (_) => RequestFormDialog(startWithOffer: offer),
     );
   }
 
@@ -1134,6 +1136,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     final visibleCount =
         _visibleCount < filtered.length ? _visibleCount : filtered.length;
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = kIsWeb && width >= 940;
+    final inset =
+        kIsWeb ? ((width - 1060) / 2).clamp(18.0, double.infinity) : 20.0;
+    final l10n = AppLocalizations.of(context)!;
     return RefreshIndicator(
       onRefresh: () async {
         // Real refresh: re-subscribe the feed + applications
@@ -1153,27 +1160,64 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         controller: _feedScroll,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          // Collapsing hero: full banner at the top, shrinks to a
-          // compact logo + bell + avatar bar while browsing.
-          SliverAppBar(
-            pinned: true,
-            // Grow with the system font scale: at 1.3 the fixed
-            // 204 hero overflowed by 20px (stats row clipped).
-            expandedHeight: 204 +
-                ((MediaQuery.textScalerOf(context).scale(1) - 1) * 90)
-                    .clamp(0.0, 40.0),
-            toolbarHeight: 64,
-            automaticallyImplyLeading: false,
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            flexibleSpace: _buildHeader(),
-          ),
+          if (kIsWeb) ...[
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _StickySearchDelegate(
+                extent: 64,
+                background: AppColors.primaryDark,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: inset),
+                  child: Row(children: [
+                    const BrandMark(size: 34),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                        child: Text('Elver',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ))),
+                    _webAddButton(width - 240),
+                    const SizedBox(width: 12),
+                    _bellButton(38),
+                    const SizedBox(width: 10),
+                    _avatarButton(38),
+                  ]),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+                child: NeighbourhoodBanner(
+              location: _profile.city.isEmpty
+                  ? _profile.locationLabel
+                  : _profile.city,
+              ask: _showAddDialog,
+              offer: () => _showAddDialog(offer: true),
+            )),
+          ] else
+            // Collapsing hero: full banner at the top, shrinks to a
+            // compact logo + bell + avatar bar while browsing.
+            SliverAppBar(
+              pinned: true,
+              // Grow with the system font scale: at 1.3 the fixed
+              // 204 hero overflowed by 20px (stats row clipped).
+              expandedHeight: 204 +
+                  ((MediaQuery.textScalerOf(context).scale(1) - 1) * 90)
+                      .clamp(0.0, 40.0),
+              toolbarHeight: 64,
+              automaticallyImplyLeading: false,
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              flexibleSpace: _buildHeader(),
+            ),
           // Search + kind filter stay pinned under the compact bar.
           SliverPersistentHeader(
             pinned: true,
             delegate: _StickySearchDelegate(
-              extent: 132 +
+              extent: (wide ? 78.0 : 132.0) +
                   ((MediaQuery.textScalerOf(context).scale(1) - 1) * 44)
                       .clamp(0.0, 26.0)
                       .ceilToDouble(),
@@ -1181,32 +1225,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ? AppColors.darkBackground
                   : AppColors.background,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildSearchField(),
-                    const SizedBox(height: 8),
-                    _buildKindFilter(),
-                  ],
-                ),
+                padding: EdgeInsets.fromLTRB(inset, 10, inset, 8),
+                child: wide
+                    ? Row(children: [
+                        Expanded(child: _buildSearchField()),
+                        const SizedBox(width: 20),
+                        Expanded(child: _buildKindFilter()),
+                      ])
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildSearchField(),
+                          const SizedBox(height: 8),
+                          _buildKindFilter(),
+                        ],
+                      ),
               ),
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 100),
+            padding: EdgeInsets.fromLTRB(inset, 6, inset, kIsWeb ? 24 : 100),
             sliver: SliverList.list(
               children: [
                 _buildVerifyBanner(),
-                _buildDemoBanner(),
+                if (!kIsWeb) _buildDemoBanner(),
                 _buildInstallHint(),
                 _buildRecentSearches(),
-                const SizedBox(height: 12),
-                _buildCategoryChips(),
-                const SizedBox(height: 10),
-                _buildNearbyToggle(),
-                const SizedBox(height: 8),
-                _buildCommunitiesRow(),
+                if (kIsWeb) _webTools(l10n, wide),
+                if (!kIsWeb || _webFiltersOpen) ...[
+                  const SizedBox(height: 12),
+                  _buildCategoryChips(),
+                  const SizedBox(height: 10),
+                  _buildNearbyToggle(),
+                  const SizedBox(height: 8),
+                  _buildCommunitiesRow(),
+                ],
                 if (_filtersActive) ...[
                   const SizedBox(height: 6),
                   Align(
@@ -1226,7 +1279,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 14),
+                SizedBox(height: kIsWeb ? 9 : 14),
                 _buildSectionTitle(filtered.length),
                 const SizedBox(height: 6),
                 if (_loading)
@@ -1371,7 +1424,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         final t = ((expanded - constraints.maxHeight) / (expanded - collapsed))
             .clamp(0.0, 1.0);
         final heroOpacity = (1 - t * 1.6).clamp(0.0, 1.0);
-        final actionSpace = 96.0 * (t * 2).clamp(0.0, 1.0);
         return ClipRRect(
           borderRadius:
               BorderRadius.vertical(bottom: Radius.circular(28 - 12 * t)),
@@ -1526,21 +1578,81 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                 ),
-                // Keep the web action off the listing cards. Make room for
-                // the bell and profile as they move into the compact bar.
-                if (kIsWeb)
-                  Positioned(
-                    top: 12,
-                    right: 20 + actionSpace,
-                    child:
-                        _webAddButton(constraints.maxWidth - 150 - actionSpace),
-                  ),
               ],
             ),
           ),
         );
       },
     );
+  }
+
+  Widget _webTools(AppLocalizations t, bool wide) {
+    final selected =
+        _category != 'all' || _radiusKm != null || _myCommunitiesOnly;
+    final demo = DemoStore.instance.demoMode;
+    final filters = Wrap(
+        spacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          FilterChip(
+            avatar: Icon(Icons.sort_rounded,
+                size: 18, color: AppColors.primaryOf(context)),
+            selectedColor: AppColors.primary,
+            checkmarkColor: Colors.white,
+            label: Text(t.webFilters,
+                style: TextStyle(
+                    color: _webFiltersOpen || selected
+                        ? Colors.white
+                        : AppColors.textOf(context))),
+            selected: _webFiltersOpen || selected,
+            onSelected: (_) =>
+                setState(() => _webFiltersOpen = !_webFiltersOpen),
+          ),
+          if (!_webFiltersOpen)
+            TextButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const CommunitiesScreen())),
+              icon: const Icon(Icons.groups_outlined, size: 20),
+              label: Text(t.communitiesTitle),
+            ),
+        ]);
+    final signup = Container(
+      padding: const EdgeInsets.only(left: 12, right: 4),
+      decoration: BoxDecoration(
+          color: AppColors.primaryOf(context).withOpacity(.09),
+          borderRadius: BorderRadius.circular(14)),
+      child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.explore_outlined,
+                color: AppColors.primaryOf(context), size: 18),
+            const SizedBox(width: 6),
+            Flexible(
+                child: Text(t.webDemo,
+                    style: TextStyle(
+                        color: AppColors.textOf(context), fontSize: 13))),
+            Flexible(
+                flex: 2,
+                child: TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => const SignupScreen())),
+                    child: Text(t.demoSignUpCta,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 13)))),
+          ]),
+    );
+    if (!demo) return Align(alignment: Alignment.centerLeft, child: filters);
+    if (wide) {
+      return Row(children: [
+        Expanded(child: filters),
+        Flexible(child: Align(alignment: Alignment.centerRight, child: signup))
+      ]);
+    }
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [signup, const SizedBox(height: 4), filters]);
   }
 
   Widget _webAddButton(double available) {
@@ -1726,7 +1838,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        if (DemoStore.instance.demoMode)
+        if (!kIsWeb && DemoStore.instance.demoMode)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
@@ -1953,12 +2065,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(o.$3,
-                          size: 16,
-                          color: selected
-                              ? AppColors.primary
-                              : AppColors.mutedOf(context)),
-                      const SizedBox(width: 5),
+                      if (!kIsWeb ||
+                          MediaQuery.sizeOf(context).width >= 380) ...[
+                        Icon(o.$3,
+                            size: 16,
+                            color: selected
+                                ? AppColors.primary
+                                : AppColors.mutedOf(context)),
+                        const SizedBox(width: 5),
+                      ],
                       Flexible(
                           child: Text(
                         o.$2,
@@ -2177,8 +2292,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               .push(MaterialPageRoute(builder: (_) => const SignupScreen())),
           child: Text(l10n.demoSignUpCta),
         );
-        if ((kIsWeb && constraints.maxWidth < 480) ||
-            MediaQuery.textScalerOf(context).scale(1) > 1.15) {
+        if (MediaQuery.textScalerOf(context).scale(1) > 1.15) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [body, const SizedBox(height: 10), cta],

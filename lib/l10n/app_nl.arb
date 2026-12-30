@@ -1,5 +1,10 @@
 {
   "@@locale": "nl",
+  "webHeadline": "Buren helpen buren",
+  "webAsk": "Vraag hulp",
+  "webOffer": "Bied hulp aan",
+  "webFilters": "Filters",
+  "webDemo": "Voorbeeldadvertenties",
   "commonSkip": "Overslaan",
   "commonNext": "Volgende",
   "commonGetStarted": "Aan de slag",

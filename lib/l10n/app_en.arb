@@ -1,5 +1,10 @@
 {
   "@@locale": "en",
+  "webHeadline": "Neighbours helping neighbours",
+  "webAsk": "Ask for help",
+  "webOffer": "Offer help",
+  "webFilters": "Filters",
+  "webDemo": "Sample listings",
   "commonSkip": "Skip",
   "commonNext": "Next",
   "commonGetStarted": "Get started",

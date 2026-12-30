@@ -1,5 +1,10 @@
 {
   "@@locale": "de",
+  "webHeadline": "Nachbarn helfen Nachbarn",
+  "webAsk": "Hilfe suchen",
+  "webOffer": "Hilfe anbieten",
+  "webFilters": "Filter",
+  "webDemo": "Beispielanzeigen",
   "commonSkip": "Überspringen",
   "commonNext": "Weiter",
   "commonGetStarted": "Los geht’s",

@@ -9,6 +9,21 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get webHeadline => 'Mahallende yardımlaş';
+
+  @override
+  String get webAsk => 'Yardım iste';
+
+  @override
+  String get webOffer => 'Yardım teklif et';
+
+  @override
+  String get webFilters => 'Filtreler';
+
+  @override
+  String get webDemo => 'Örnek ilanlar';
+
+  @override
   String get commonSkip => 'Atla';
 
   @override

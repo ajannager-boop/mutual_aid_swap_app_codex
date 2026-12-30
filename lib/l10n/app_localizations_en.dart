@@ -9,6 +9,21 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get webHeadline => 'Neighbours helping neighbours';
+
+  @override
+  String get webAsk => 'Ask for help';
+
+  @override
+  String get webOffer => 'Offer help';
+
+  @override
+  String get webFilters => 'Filters';
+
+  @override
+  String get webDemo => 'Sample listings';
+
+  @override
   String get commonSkip => 'Skip';
 
   @override

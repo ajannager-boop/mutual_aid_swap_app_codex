@@ -9,6 +9,21 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get webHeadline => 'Buren helpen buren';
+
+  @override
+  String get webAsk => 'Vraag hulp';
+
+  @override
+  String get webOffer => 'Bied hulp aan';
+
+  @override
+  String get webFilters => 'Filters';
+
+  @override
+  String get webDemo => 'Voorbeeldadvertenties';
+
+  @override
   String get commonSkip => 'Overslaan';
 
   @override
