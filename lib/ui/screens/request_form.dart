@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../widgets/elver_feed.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,8 +27,12 @@ import '../widgets/place_picker.dart';
 class RequestFormDialog extends ConsumerStatefulWidget {
   final RequestModel? existing;
   final bool startWithOffer;
+  final bool guided;
   const RequestFormDialog(
-      {super.key, this.existing, this.startWithOffer = false});
+      {super.key,
+      this.existing,
+      this.startWithOffer = false,
+      this.guided = kIsWeb});
   @override
   ConsumerState<RequestFormDialog> createState() => _RequestFormDialogState();
 }
@@ -74,6 +80,30 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
   bool _titleTouched = false;
   bool _descTouched = false;
   bool _submitAttempted = false;
+
+  int _step = 0;
+  bool get _guided => widget.guided && _isNew;
+
+  void _moveTo(int step) {
+    FocusScope.of(context).unfocus();
+    setState(() => _step = step);
+  }
+
+  void _advance() {
+    if (_step == 0 &&
+        (!isListingTitleValid(_title.text) ||
+            !isListingDescriptionValid(_desc.text))) {
+      setState(() {
+        _titleTouched = _descTouched = true;
+      });
+      return;
+    }
+    if (_step == 1 && _place == null) {
+      setState(() => _placeTouched = true);
+      return;
+    }
+    _moveTo(_step + 1);
+  }
 
   bool get _isNew => widget.existing == null;
 
@@ -624,6 +654,14 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final labels = [
+      t.listingStepDetails,
+      t.listingStepPlace,
+      t.listingStepShare
+    ];
+    final next = _guided && _step < 2;
+    final back = _guided && _step > 0;
     final isEdit = widget.existing != null;
     // Autosave hook: every state change rebuilds, so a debounced
     // save scheduled here captures text, chips and pickers alike.
@@ -631,7 +669,10 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     // form cannot erase a stored draft before it is read.
     if (_isNew && _draftChecked) _scheduleDraftSave();
     return PopScope(
-      canPop: !_busy,
+      canPop: !_busy && !back,
+      onPopInvokedWithResult: (popped, result) {
+        if (!popped && !_busy && back) _moveTo(_step - 1);
+      },
       child: Dialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
         constraints: const BoxConstraints(maxWidth: 620),
@@ -640,676 +681,800 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
         child: Padding(
           padding:
               EdgeInsets.all(MediaQuery.sizeOf(context).width < 420 ? 14 : 24),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    CategoryArt(_category, size: 54),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        isEdit
-                            ? AppLocalizations.of(context)!.editListingTitle
-                            : (_kind == 'offer'
-                                ? AppLocalizations.of(context)!.newOfferTitle
-                                : AppLocalizations.of(context)!
-                                    .newRequestTitle),
+                CategoryArt(_category, size: 54),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    isEdit
+                        ? AppLocalizations.of(context)!.editListingTitle
+                        : (_kind == 'offer'
+                            ? AppLocalizations.of(context)!.newOfferTitle
+                            : AppLocalizations.of(context)!.newRequestTitle),
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textOf(context),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  onPressed: _busy ? null : () => Navigator.pop(context),
+                  icon: Icon(Icons.close_rounded,
+                      color: AppColors.mutedOf(context)),
+                ),
+              ],
+            ),
+            if (_guided) ...[
+              const SizedBox(height: 12),
+              Row(children: [
+                Text('${_step + 1} / 3',
+                    style: TextStyle(
+                        color: AppColors.primaryOf(context),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800)),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: Text(labels[_step],
                         style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textOf(context),
+                            color: feedForeground(context),
+                            fontWeight: FontWeight.w700))),
+              ]),
+              const SizedBox(height: 9),
+              Row(children: [
+                for (int i = 0; i < 3; i++)
+                  Expanded(
+                      child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    height: 4,
+                    margin: EdgeInsets.only(right: i == 2 ? 0 : 6),
+                    decoration: BoxDecoration(
+                        color: i <= _step
+                            ? AppColors.primaryOf(context)
+                            : AppColors.borderOf(context),
+                        borderRadius: BorderRadius.circular(4)),
+                  )),
+              ]),
+            ],
+            Flexible(
+                child: SingleChildScrollView(
+              key: ValueKey(_step),
+              padding: const EdgeInsets.only(top: 6),
+              child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!_guided || _step == 0) ...[
+                      if (_draftRestored) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withOpacity(0.10),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.drafts_rounded,
+                                  size: 17, color: AppColors.primary),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  AppLocalizations.of(context)!
+                                      .listingDraftRestored,
+                                  style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textOf(context)),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _discardDraft,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.primary,
+                                ),
+                                child: Text(
+                                    AppLocalizations.of(context)!.discardDraft),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (_isNew) ...[
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: _busy ? null : _pickTemplate,
+                            icon: const Icon(Icons.auto_awesome_rounded,
+                                size: 18),
+                            label: Text(AppLocalizations.of(context)!
+                                .templatePickerTitle),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(46),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14)),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: AppColors.softOf(context),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          children: [
+                            for (final option in [
+                              (
+                                'request',
+                                AppLocalizations.of(context)!.kindRequest,
+                                Icons.front_hand_rounded
+                              ),
+                              (
+                                'offer',
+                                AppLocalizations.of(context)!.kindOffer,
+                                Icons.volunteer_activism_rounded
+                              ),
+                            ])
+                              Expanded(
+                                child: Semantics(
+                                  button: true,
+                                  selected: _kind == option.$1,
+                                  enabled: !_selectionLocked,
+                                  label: option.$2,
+                                  child: GestureDetector(
+                                    onTap: _selectionLocked
+                                        ? null
+                                        : () => setState(() {
+                                              _kind = option.$1;
+                                              // Unlimited is offers-only.
+                                              if (_kind != 'offer' &&
+                                                  _capacity == 0) {
+                                                _capacity = 1;
+                                              }
+                                              if (!validDayOptionsFor(_kind)
+                                                  .contains(_validDays)) {
+                                                _validDays =
+                                                    defaultValidDaysFor(_kind);
+                                              }
+                                            }),
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      constraints:
+                                          const BoxConstraints(minHeight: 44),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 11),
+                                      decoration: BoxDecoration(
+                                        color: _kind == option.$1
+                                            ? Colors.white
+                                            : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(11),
+                                        boxShadow: _kind == option.$1
+                                            ? [
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withOpacity(0.08),
+                                                  blurRadius: 8,
+                                                  offset: const Offset(0, 2),
+                                                ),
+                                              ]
+                                            : null,
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          if (MediaQuery.sizeOf(context)
+                                                  .width >=
+                                              460) ...[
+                                            Icon(option.$3,
+                                                size: 17,
+                                                color: _kind == option.$1
+                                                    ? AppColors.primary
+                                                    : AppColors.mutedOf(
+                                                        context)),
+                                            const SizedBox(width: 7),
+                                          ],
+                                          Flexible(
+                                              child: Text(
+                                            option.$2,
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                              color: _kind == option.$1
+                                                  ? AppColors.primary
+                                                  : AppColors.mutedOf(context),
+                                            ),
+                                          )),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip:
-                          MaterialLocalizations.of(context).closeButtonTooltip,
-                      onPressed: _busy ? null : () => Navigator.pop(context),
-                      icon: Icon(Icons.close_rounded,
-                          color: AppColors.mutedOf(context)),
-                    ),
-                  ],
-                ),
-                if (_draftRestored) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.10),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.drafts_rounded,
-                            size: 17, color: AppColors.primary),
-                        const SizedBox(width: 8),
-                        Expanded(
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: _title,
+                        maxLength: 120,
+                        onChanged: (_) => setState(() => _titleTouched = true),
+                        decoration: InputDecoration(
+                          labelText:
+                              AppLocalizations.of(context)!.requestTitleLabel,
+                          prefixIcon: Icon(Icons.title_rounded,
+                              color: AppColors.mutedOf(context)),
+                          errorText: _showTitleError
+                              ? AppLocalizations.of(context)!
+                                  .titleTooShort(kMinListingTitleLength)
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _desc,
+                        maxLines: 3,
+                        maxLength: 2000,
+                        onChanged: (_) => setState(() => _descTouched = true),
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context)!
+                              .requestDescriptionLabel,
+                          helperText:
+                              AppLocalizations.of(context)!.eventDateInTextHint,
+                          helperMaxLines: 2,
+                          prefixIcon: Icon(Icons.notes_rounded,
+                              color: AppColors.mutedOf(context)),
+                          errorText: _showDescError
+                              ? AppLocalizations.of(context)!
+                                  .descriptionTooShort(
+                                      kMinListingDescriptionLength)
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _reward,
+                        maxLength: 200,
+                        decoration: InputDecoration(
+                          labelText:
+                              AppLocalizations.of(context)!.rewardNoteLabel,
+                          prefixIcon: Icon(Icons.card_giftcard_rounded,
+                              color: AppColors.mutedOf(context)),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Builder(builder: (ctx) {
+                        _loadExistingPhoto();
+                        final l10n = AppLocalizations.of(ctx)!;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.photosLabel,
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.mutedOf(ctx)),
+                            ),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                for (var i = 0; i < _photos.length; i++)
+                                  Stack(
+                                    children: [
+                                      Semantics(
+                                        button: true,
+                                        label:
+                                            '${l10n.photoGalleryLabel} ${i + 1}',
+                                        child: GestureDetector(
+                                          // Tap a photo to make it the cover
+                                          // (first photo = card image).
+                                          onTap: i == 0
+                                              ? null
+                                              : () => setState(() {
+                                                    final picked =
+                                                        _photos.removeAt(i);
+                                                    _photos = [
+                                                      picked,
+                                                      ..._photos
+                                                    ];
+                                                    _photosTouched = true;
+                                                  }),
+                                          child: ClipRRect(
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            child: Image.memory(_photos[i],
+                                                width: 64,
+                                                height: 64,
+                                                fit: BoxFit.cover),
+                                          ),
+                                        ),
+                                      ),
+                                      if (i == 0)
+                                        Positioned(
+                                          left: 4,
+                                          bottom: 4,
+                                          child: Container(
+                                            padding: const EdgeInsets.all(3),
+                                            decoration: BoxDecoration(
+                                              color: Colors.black54,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: const Icon(
+                                                Icons.star_rounded,
+                                                color: AppColors.amber,
+                                                size: 14),
+                                          ),
+                                        ),
+                                      Positioned(
+                                        right: 0,
+                                        top: 0,
+                                        child: Semantics(
+                                          button: true,
+                                          label: l10n.removePhoto,
+                                          child: GestureDetector(
+                                            onTap: () => setState(() {
+                                              _photos = [..._photos]
+                                                ..removeAt(i);
+                                              _photosTouched = true;
+                                            }),
+                                            child: Container(
+                                              padding: const EdgeInsets.all(3),
+                                              decoration: const BoxDecoration(
+                                                color: Colors.black54,
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: const Icon(
+                                                  Icons.close_rounded,
+                                                  color: Colors.white,
+                                                  size: 14),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                if (_photos.length < kMaxListingPhotos)
+                                  OutlinedButton.icon(
+                                    onPressed: _pickPhoto,
+                                    icon: const Icon(
+                                        Icons.photo_library_rounded,
+                                        size: 18),
+                                    label: Text(l10n.addPhoto),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        );
+                      }),
+                    ],
+                    if (!_guided || _step == 1) ...[
+                      const SizedBox(height: 14),
+                      Text(
+                        AppLocalizations.of(context)!.category,
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.mutedOf(context)),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: kCategories.map((c) {
+                          final style = categoryStyle(c);
+                          final selected = _category == c;
+                          return ChoiceChip(
+                            label: Text(localizedCategory(context, c)),
+                            avatar: Icon(style.icon,
+                                size: 15,
+                                color: selected ? Colors.white : style.color),
+                            selected: selected,
+                            selectedColor: AppColors.primary,
+                            labelStyle: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: selected
+                                  ? Colors.white
+                                  : AppColors.textOf(context),
+                            ),
+                            backgroundColor: AppColors.softOf(context),
+                            side: BorderSide(
+                                color: selected
+                                    ? AppColors.primary
+                                    : Colors.transparent),
+                            onSelected: (_) => setState(() {
+                              _category = c;
+                              _subcategory = '';
+                            }),
+                          );
+                        }).toList(),
+                      ),
+                      if ((kSubSkills[_category] ?? const []).isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          AppLocalizations.of(context)!.subCategoryLabel,
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.mutedOf(context)),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: kSubSkills[_category]!.map((s) {
+                            final selected = _subcategory == s;
+                            return ChoiceChip(
+                              label: Text(localizedSkill(context, s)),
+                              selected: selected,
+                              selectedColor: AppColors.primary,
+                              labelStyle: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: selected
+                                    ? Colors.white
+                                    : AppColors.textOf(context),
+                              ),
+                              backgroundColor: AppColors.softOf(context),
+                              side: BorderSide(
+                                  color: selected
+                                      ? AppColors.primary
+                                      : Colors.transparent),
+                              onSelected: (v) =>
+                                  setState(() => _subcategory = v ? s : ''),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      PlacePicker(
+                        key: ValueKey('place-${_place?.id ?? 'none'}'),
+                        initialPlace: _place,
+                        errorText: (_placeTouched || _submitAttempted) &&
+                                _place == null
+                            ? AppLocalizations.of(context)!.placeRequired
+                            : null,
+                        onChanged: (p) => setState(() {
+                          _place = p;
+                          _placeTouched = true;
+                        }),
+                      ),
+                    ],
+                    if (!_guided || _step == 2) ...[
+                      if (_guided)
+                        Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(top: 10, bottom: 10),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                              color: feedSurface(context),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                  color: AppColors.borderOf(context))),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(_title.text.trim(),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 18,
+                                        color: feedForeground(context))),
+                                const SizedBox(height: 4),
+                                Text(_desc.text.trim(),
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis),
+                                const SizedBox(height: 8),
+                                Text(
+                                    '${localizedCategory(context, _category)} · ${_place?.areaLabel ?? ''}',
+                                    style: TextStyle(
+                                        color: AppColors.primaryOf(context),
+                                        fontWeight: FontWeight.w600)),
+                              ]),
+                        ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: _communityId,
+                        decoration: InputDecoration(
+                          labelText:
+                              AppLocalizations.of(context)!.listingCommunity,
+                          helperText: AppLocalizations.of(context)!
+                              .listingCommunityHint,
+                          helperMaxLines: 2,
+                          prefixIcon: const Icon(Icons.groups_outlined),
+                        ),
+                        items: [
+                          DropdownMenuItem(
+                            value: '',
+                            child: Text(AppLocalizations.of(context)!
+                                .listingCommunityNone),
+                          ),
+                          // A community the poster has since left stays
+                          // selectable as-is so editing never drops the tag
+                          // silently (rules grandfather an unchanged tag).
+                          if (_communityId.isNotEmpty &&
+                              !_joinedCommunities
+                                  .any((c) => c.id == _communityId))
+                            DropdownMenuItem(
+                              value: _communityId,
+                              child: Text(_communityName),
+                            ),
+                          for (final c in _joinedCommunities)
+                            DropdownMenuItem(value: c.id, child: Text(c.name)),
+                        ],
+                        onChanged: (v) => setState(() {
+                          final previous = _communityId;
+                          _communityId = v ?? '';
+                          if (_communityId.isNotEmpty &&
+                              _communityId != previous &&
+                              _communityId != widget.existing?.communityId) {
+                            // Posting into a (new) community defaults to
+                            // community-only; the user can switch below.
+                            _visibility = 'community';
+                          }
+                          _communityName = _joinedCommunities
+                                  .where((c) => c.id == _communityId)
+                                  .map((c) => c.name)
+                                  .firstOrNull ??
+                              (_communityId.isEmpty ? '' : _communityName);
+                        }),
+                      ),
+                      if (_communityId.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        Align(
+                          alignment: Alignment.centerLeft,
                           child: Text(
-                            AppLocalizations.of(context)!.listingDraftRestored,
+                            AppLocalizations.of(context)!.listingVisibility,
                             style: TextStyle(
-                                fontSize: 12.5,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textOf(context)),
                           ),
                         ),
-                        TextButton(
-                          onPressed: _discardDraft,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.primary,
-                          ),
-                          child:
-                              Text(AppLocalizations.of(context)!.discardDraft),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ChoiceChip(
+                              avatar: const Icon(Icons.lock_rounded, size: 16),
+                              label: Text(AppLocalizations.of(context)!
+                                  .visibilityCommunityOnly),
+                              selected: _visibility == 'community',
+                              onSelected: (_) =>
+                                  setState(() => _visibility = 'community'),
+                            ),
+                            ChoiceChip(
+                              avatar:
+                                  const Icon(Icons.public_rounded, size: 16),
+                              label: Text(AppLocalizations.of(context)!
+                                  .visibilityPublic),
+                              selected: _visibility == 'public',
+                              onSelected: (_) =>
+                                  setState(() => _visibility = 'public'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _visibility == 'community'
+                              ? AppLocalizations.of(context)!
+                                  .visibilityCommunityHint
+                              : AppLocalizations.of(context)!
+                                  .visibilityPublicHint,
+                          style: TextStyle(
+                              fontSize: 12,
+                              height: 1.4,
+                              color: AppColors.mutedOf(context)),
                         ),
                       ],
-                    ),
-                  ),
-                ],
-                if (_isNew) ...[
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: _busy ? null : _pickTemplate,
-                      icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                      label: Text(
-                          AppLocalizations.of(context)!.templatePickerTitle),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(46),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: AppColors.softOf(context),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    children: [
-                      for (final option in [
-                        (
-                          'request',
-                          AppLocalizations.of(context)!.kindRequest,
-                          Icons.front_hand_rounded
-                        ),
-                        (
-                          'offer',
-                          AppLocalizations.of(context)!.kindOffer,
-                          Icons.volunteer_activism_rounded
-                        ),
-                      ])
-                        Expanded(
-                          child: Semantics(
-                            button: true,
-                            selected: _kind == option.$1,
-                            enabled: !_selectionLocked,
-                            label: option.$2,
-                            child: GestureDetector(
-                              onTap: _selectionLocked
-                                  ? null
-                                  : () => setState(() {
-                                        _kind = option.$1;
-                                        // Unlimited is offers-only.
-                                        if (_kind != 'offer' &&
-                                            _capacity == 0) {
-                                          _capacity = 1;
-                                        }
-                                        if (!validDayOptionsFor(_kind)
-                                            .contains(_validDays)) {
-                                          _validDays =
-                                              defaultValidDaysFor(_kind);
-                                        }
-                                      }),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                constraints:
-                                    const BoxConstraints(minHeight: 44),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 11),
-                                decoration: BoxDecoration(
-                                  color: _kind == option.$1
-                                      ? Colors.white
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(11),
-                                  boxShadow: _kind == option.$1
-                                      ? [
-                                          BoxShadow(
-                                            color:
-                                                Colors.black.withOpacity(0.08),
-                                            blurRadius: 8,
-                                            offset: const Offset(0, 2),
-                                          ),
-                                        ]
-                                      : null,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    if (MediaQuery.sizeOf(context).width >=
-                                        460) ...[
-                                      Icon(option.$3,
-                                          size: 17,
-                                          color: _kind == option.$1
-                                              ? AppColors.primary
-                                              : AppColors.mutedOf(context)),
-                                      const SizedBox(width: 7),
-                                    ],
-                                    Flexible(
-                                        child: Text(
-                                      option.$2,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: _kind == option.$1
-                                            ? AppColors.primary
-                                            : AppColors.mutedOf(context),
-                                      ),
-                                    )),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _title,
-                  maxLength: 120,
-                  onChanged: (_) => setState(() => _titleTouched = true),
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context)!.requestTitleLabel,
-                    prefixIcon: Icon(Icons.title_rounded,
-                        color: AppColors.mutedOf(context)),
-                    errorText: _showTitleError
-                        ? AppLocalizations.of(context)!
-                            .titleTooShort(kMinListingTitleLength)
-                        : null,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _desc,
-                  maxLines: 3,
-                  maxLength: 2000,
-                  onChanged: (_) => setState(() => _descTouched = true),
-                  decoration: InputDecoration(
-                    labelText:
-                        AppLocalizations.of(context)!.requestDescriptionLabel,
-                    helperText:
-                        AppLocalizations.of(context)!.eventDateInTextHint,
-                    helperMaxLines: 2,
-                    prefixIcon: Icon(Icons.notes_rounded,
-                        color: AppColors.mutedOf(context)),
-                    errorText: _showDescError
-                        ? AppLocalizations.of(context)!
-                            .descriptionTooShort(kMinListingDescriptionLength)
-                        : null,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _reward,
-                  maxLength: 200,
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context)!.rewardNoteLabel,
-                    prefixIcon: Icon(Icons.card_giftcard_rounded,
-                        color: AppColors.mutedOf(context)),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Builder(builder: (ctx) {
-                  _loadExistingPhoto();
-                  final l10n = AppLocalizations.of(ctx)!;
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.photosLabel,
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.mutedOf(ctx)),
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      const SizedBox(height: 12),
+                      Row(
                         children: [
-                          for (var i = 0; i < _photos.length; i++)
-                            Stack(
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Semantics(
-                                  button: true,
-                                  label: '${l10n.photoGalleryLabel} ${i + 1}',
-                                  child: GestureDetector(
-                                    // Tap a photo to make it the cover
-                                    // (first photo = card image).
-                                    onTap: i == 0
-                                        ? null
-                                        : () => setState(() {
-                                              final picked =
-                                                  _photos.removeAt(i);
-                                              _photos = [picked, ..._photos];
-                                              _photosTouched = true;
-                                            }),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: Image.memory(_photos[i],
-                                          width: 64,
-                                          height: 64,
-                                          fit: BoxFit.cover),
-                                    ),
-                                  ),
+                                Text(
+                                  _kind == 'offer'
+                                      ? AppLocalizations.of(context)!
+                                          .capacityOfferLabel
+                                      : AppLocalizations.of(context)!
+                                          .capacityNeedLabel,
+                                  style: TextStyle(
+                                      color: AppColors.textOf(context),
+                                      fontWeight: FontWeight.w600),
                                 ),
-                                if (i == 0)
-                                  Positioned(
-                                    left: 4,
-                                    bottom: 4,
-                                    child: Container(
-                                      padding: const EdgeInsets.all(3),
-                                      decoration: BoxDecoration(
-                                        color: Colors.black54,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Icon(Icons.star_rounded,
-                                          color: AppColors.amber, size: 14),
-                                    ),
-                                  ),
-                                Positioned(
-                                  right: 0,
-                                  top: 0,
-                                  child: Semantics(
-                                    button: true,
-                                    label: l10n.removePhoto,
-                                    child: GestureDetector(
-                                      onTap: () => setState(() {
-                                        _photos = [..._photos]..removeAt(i);
-                                        _photosTouched = true;
-                                      }),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(3),
-                                        decoration: const BoxDecoration(
-                                          color: Colors.black54,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(Icons.close_rounded,
-                                            color: Colors.white, size: 14),
-                                      ),
-                                    ),
-                                  ),
+                                Text(
+                                  _capacity == 0
+                                      ? AppLocalizations.of(context)!
+                                          .capacityUnlimitedHint
+                                      : AppLocalizations.of(context)!
+                                          .capacityHint,
+                                  style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: AppColors.mutedOf(context)),
                                 ),
                               ],
                             ),
-                          if (_photos.length < kMaxListingPhotos)
-                            OutlinedButton.icon(
-                              onPressed: _pickPhoto,
-                              icon: const Icon(Icons.photo_library_rounded,
-                                  size: 18),
-                              label: Text(l10n.addPhoto),
+                          ),
+                          if (_kind == 'offer')
+                            ChoiceChip(
+                              avatar: const Icon(Icons.all_inclusive_rounded,
+                                  size: 16),
+                              label: Text(AppLocalizations.of(context)!
+                                  .capacityUnlimited),
+                              selected: _capacity == 0,
+                              onSelected: _selectionLocked
+                                  ? null
+                                  : (v) =>
+                                      setState(() => _capacity = v ? 0 : 1),
                             ),
+                          IconButton(
+                            tooltip:
+                                AppLocalizations.of(context)!.decreaseCapacity,
+                            onPressed: (!_selectionLocked && _capacity > 1)
+                                ? () => setState(() => _capacity--)
+                                : null,
+                            icon: const Icon(
+                                Icons.remove_circle_outline_rounded,
+                                color: AppColors.primary),
+                          ),
+                          Text(_capacity == 0 ? '∞' : '$_capacity',
+                              style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textOf(context))),
+                          IconButton(
+                            tooltip:
+                                AppLocalizations.of(context)!.increaseCapacity,
+                            onPressed: (!_selectionLocked &&
+                                    _capacity >= 1 &&
+                                    _capacity < 20)
+                                ? () => setState(() => _capacity++)
+                                : null,
+                            icon: const Icon(Icons.add_circle_outline_rounded,
+                                color: AppColors.primary),
+                          ),
                         ],
                       ),
-                    ],
-                  );
-                }),
-                const SizedBox(height: 14),
-                Text(
-                  AppLocalizations.of(context)!.category,
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.mutedOf(context)),
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: kCategories.map((c) {
-                    final style = categoryStyle(c);
-                    final selected = _category == c;
-                    return ChoiceChip(
-                      label: Text(localizedCategory(context, c)),
-                      avatar: Icon(style.icon,
-                          size: 15,
-                          color: selected ? Colors.white : style.color),
-                      selected: selected,
-                      selectedColor: AppColors.primary,
-                      labelStyle: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color:
-                            selected ? Colors.white : AppColors.textOf(context),
-                      ),
-                      backgroundColor: AppColors.softOf(context),
-                      side: BorderSide(
-                          color: selected
-                              ? AppColors.primary
-                              : Colors.transparent),
-                      onSelected: (_) => setState(() {
-                        _category = c;
-                        _subcategory = '';
-                      }),
-                    );
-                  }).toList(),
-                ),
-                if ((kSubSkills[_category] ?? const []).isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    AppLocalizations.of(context)!.subCategoryLabel,
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.mutedOf(context)),
-                  ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: kSubSkills[_category]!.map((s) {
-                      final selected = _subcategory == s;
-                      return ChoiceChip(
-                        label: Text(localizedSkill(context, s)),
-                        selected: selected,
-                        selectedColor: AppColors.primary,
-                        labelStyle: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: selected
-                              ? Colors.white
-                              : AppColors.textOf(context),
+                      if (_selectionLocked)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.lock_outline_rounded,
+                                  size: 15, color: AppColors.mutedOf(context)),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  AppLocalizations.of(context)!
+                                      .kindCapacityLocked,
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      height: 1.35,
+                                      color: AppColors.mutedOf(context)),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        backgroundColor: AppColors.softOf(context),
-                        side: BorderSide(
-                            color: selected
-                                ? AppColors.primary
-                                : Colors.transparent),
-                        onSelected: (v) =>
-                            setState(() => _subcategory = v ? s : ''),
-                      );
-                    }).toList(),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                PlacePicker(
-                  key: ValueKey('place-${_place?.id ?? 'none'}'),
-                  initialPlace: _place,
-                  errorText:
-                      (_placeTouched || _submitAttempted) && _place == null
-                          ? AppLocalizations.of(context)!.placeRequired
-                          : null,
-                  onChanged: (p) => setState(() {
-                    _place = p;
-                    _placeTouched = true;
-                  }),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue: _communityId,
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context)!.listingCommunity,
-                    helperText:
-                        AppLocalizations.of(context)!.listingCommunityHint,
-                    helperMaxLines: 2,
-                    prefixIcon: const Icon(Icons.groups_outlined),
-                  ),
-                  items: [
-                    DropdownMenuItem(
-                      value: '',
-                      child: Text(
-                          AppLocalizations.of(context)!.listingCommunityNone),
-                    ),
-                    // A community the poster has since left stays
-                    // selectable as-is so editing never drops the tag
-                    // silently (rules grandfather an unchanged tag).
-                    if (_communityId.isNotEmpty &&
-                        !_joinedCommunities.any((c) => c.id == _communityId))
-                      DropdownMenuItem(
-                        value: _communityId,
-                        child: Text(_communityName),
-                      ),
-                    for (final c in _joinedCommunities)
-                      DropdownMenuItem(value: c.id, child: Text(c.name)),
-                  ],
-                  onChanged: (v) => setState(() {
-                    final previous = _communityId;
-                    _communityId = v ?? '';
-                    if (_communityId.isNotEmpty &&
-                        _communityId != previous &&
-                        _communityId != widget.existing?.communityId) {
-                      // Posting into a (new) community defaults to
-                      // community-only; the user can switch below.
-                      _visibility = 'community';
-                    }
-                    _communityName = _joinedCommunities
-                            .where((c) => c.id == _communityId)
-                            .map((c) => c.name)
-                            .firstOrNull ??
-                        (_communityId.isEmpty ? '' : _communityName);
-                  }),
-                ),
-                if (_communityId.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      AppLocalizations.of(context)!.listingVisibility,
-                      style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textOf(context)),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      ChoiceChip(
-                        avatar: const Icon(Icons.lock_rounded, size: 16),
-                        label: Text(AppLocalizations.of(context)!
-                            .visibilityCommunityOnly),
-                        selected: _visibility == 'community',
-                        onSelected: (_) =>
-                            setState(() => _visibility = 'community'),
-                      ),
-                      ChoiceChip(
-                        avatar: const Icon(Icons.public_rounded, size: 16),
-                        label: Text(
-                            AppLocalizations.of(context)!.visibilityPublic),
-                        selected: _visibility == 'public',
-                        onSelected: (_) =>
-                            setState(() => _visibility = 'public'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _visibility == 'community'
-                        ? AppLocalizations.of(context)!.visibilityCommunityHint
-                        : AppLocalizations.of(context)!.visibilityPublicHint,
-                    style: TextStyle(
-                        fontSize: 12,
-                        height: 1.4,
-                        color: AppColors.mutedOf(context)),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _kind == 'offer'
-                                ? AppLocalizations.of(context)!
-                                    .capacityOfferLabel
-                                : AppLocalizations.of(context)!
-                                    .capacityNeedLabel,
-                            style: TextStyle(
-                                color: AppColors.textOf(context),
-                                fontWeight: FontWeight.w600),
-                          ),
-                          Text(
-                            _capacity == 0
-                                ? AppLocalizations.of(context)!
-                                    .capacityUnlimitedHint
-                                : AppLocalizations.of(context)!.capacityHint,
-                            style: TextStyle(
-                                fontSize: 11.5,
-                                color: AppColors.mutedOf(context)),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_kind == 'offer')
-                      ChoiceChip(
-                        avatar:
-                            const Icon(Icons.all_inclusive_rounded, size: 16),
-                        label: Text(
-                            AppLocalizations.of(context)!.capacityUnlimited),
-                        selected: _capacity == 0,
-                        onSelected: _selectionLocked
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: _groupActivity,
+                        onChanged: _selectionLocked
                             ? null
-                            : (v) => setState(() => _capacity = v ? 0 : 1),
+                            : (v) => setState(() => _groupActivity = v),
+                        title:
+                            Text(AppLocalizations.of(context)!.groupActivity),
+                        subtitle: Text(
+                            AppLocalizations.of(context)!.groupActivityHint),
                       ),
-                    IconButton(
-                      tooltip: AppLocalizations.of(context)!.decreaseCapacity,
-                      onPressed: (!_selectionLocked && _capacity > 1)
-                          ? () => setState(() => _capacity--)
-                          : null,
-                      icon: const Icon(Icons.remove_circle_outline_rounded,
-                          color: AppColors.primary),
-                    ),
-                    Text(_capacity == 0 ? '∞' : '$_capacity',
-                        style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textOf(context))),
-                    IconButton(
-                      tooltip: AppLocalizations.of(context)!.increaseCapacity,
-                      onPressed: (!_selectionLocked &&
-                              _capacity >= 1 &&
-                              _capacity < 20)
-                          ? () => setState(() => _capacity++)
-                          : null,
-                      icon: const Icon(Icons.add_circle_outline_rounded,
-                          color: AppColors.primary),
-                    ),
-                  ],
-                ),
-                if (_selectionLocked)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.lock_outline_rounded,
-                            size: 15, color: AppColors.mutedOf(context)),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            AppLocalizations.of(context)!.kindCapacityLocked,
-                            style: TextStyle(
-                                fontSize: 12,
-                                height: 1.35,
-                                color: AppColors.mutedOf(context)),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: 220,
+                          child: DropdownButtonFormField<int>(
+                            isExpanded: true,
+                            initialValue: _validDays,
+                            decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)!
+                                    .durationLabel),
+                            items: validDayOptionsFor(_kind)
+                                .map((d) => DropdownMenuItem(
+                                    value: d,
+                                    child: Text(AppLocalizations.of(context)!
+                                        .durationDays(d))))
+                                .toList(),
+                            onChanged: (v) =>
+                                setState(() => _validDays = v ?? _validDays),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _groupActivity,
-                  onChanged: _selectionLocked
-                      ? null
-                      : (v) => setState(() => _groupActivity = v),
-                  title: Text(AppLocalizations.of(context)!.groupActivity),
-                  subtitle:
-                      Text(AppLocalizations.of(context)!.groupActivityHint),
-                ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: SizedBox(
-                    width: 220,
-                    child: DropdownButtonFormField<int>(
-                      isExpanded: true,
-                      initialValue: _validDays,
-                      decoration: InputDecoration(
-                          labelText:
-                              AppLocalizations.of(context)!.durationLabel),
-                      items: validDayOptionsFor(_kind)
-                          .map((d) => DropdownMenuItem(
-                              value: d,
-                              child: Text(AppLocalizations.of(context)!
-                                  .durationDays(d))))
-                          .toList(),
-                      onChanged: (v) =>
-                          setState(() => _validDays = v ?? _validDays),
-                    ),
-                  ),
-                ),
-                if (_kind == 'offer' || _groupActivity)
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: _repeatWeekly,
-                    onChanged: (v) => setState(() => _repeatWeekly = v),
-                    title: Text(AppLocalizations.of(context)!.repeatWeekly),
-                    subtitle:
-                        Text(AppLocalizations.of(context)!.repeatWeeklyHint),
-                  ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: _busy ? null : () => Navigator.pop(context),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(46),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
+                      ),
+                      if (_kind == 'offer' || _groupActivity)
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: _repeatWeekly,
+                          onChanged: (v) => setState(() => _repeatWeekly = v),
+                          title:
+                              Text(AppLocalizations.of(context)!.repeatWeekly),
+                          subtitle: Text(
+                              AppLocalizations.of(context)!.repeatWeeklyHint),
                         ),
-                        child: Text(AppLocalizations.of(context)!.commonCancel),
-                      ),
+                    ],
+                  ]),
+            )),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _busy
+                        ? null
+                        : back
+                            ? () => _moveTo(_step - 1)
+                            : () => Navigator.pop(context),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 10),
+                      minimumSize: const Size.fromHeight(46),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: _busy ? null : _submit,
-                        style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(46)),
-                        child: _busy
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Colors.white),
-                              )
-                            : Text(isEdit
-                                ? AppLocalizations.of(context)!.commonSave
-                                : AppLocalizations.of(context)!.create),
-                      ),
-                    ),
-                  ],
+                    child: Text(back ? t.listingBack : t.commonCancel),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _busy
+                        ? null
+                        : next
+                            ? _advance
+                            : _submit,
+                    style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 10),
+                        minimumSize: const Size.fromHeight(46)),
+                    child: _busy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
+                          )
+                        : Text(
+                            next
+                                ? t.commonNext
+                                : isEdit
+                                    ? AppLocalizations.of(context)!.commonSave
+                                    : _guided
+                                        ? t.publishListing
+                                        : t.create,
+                            textAlign: TextAlign.center),
+                  ),
                 ),
               ],
             ),
-          ),
+          ]),
         ),
       ),
     );

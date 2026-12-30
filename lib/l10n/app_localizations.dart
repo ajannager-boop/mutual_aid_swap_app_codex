@@ -99,6 +99,36 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @listingStepDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Listing details'**
+  String get listingStepDetails;
+
+  /// No description provided for @listingStepPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Category and location'**
+  String get listingStepPlace;
+
+  /// No description provided for @listingStepShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing options'**
+  String get listingStepShare;
+
+  /// No description provided for @publishListing.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish listing'**
+  String get publishListing;
+
+  /// No description provided for @listingBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get listingBack;
+
   /// No description provided for @demoLadderTitle.
   ///
   /// In en, this message translates to:

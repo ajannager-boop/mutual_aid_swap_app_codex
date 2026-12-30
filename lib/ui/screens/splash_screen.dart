@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../widgets/elver_feed.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -36,7 +38,11 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _decide() async {
-    await Future.delayed(const Duration(milliseconds: 1600));
+    if (kIsWeb) {
+      await WidgetsBinding.instance.endOfFrame;
+    } else {
+      await Future.delayed(const Duration(milliseconds: 1600));
+    }
     if (!mounted) return;
     final store = DemoStore.instance;
     Widget next;
@@ -64,6 +70,11 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) {
+      return Scaffold(
+          backgroundColor: feedSurface(context),
+          body: const Center(child: ElverWordmark(size: 44)));
+    }
     return Scaffold(
       body: Container(
         width: double.infinity,

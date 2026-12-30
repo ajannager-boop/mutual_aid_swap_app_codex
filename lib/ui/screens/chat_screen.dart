@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../widgets/elver_feed.dart';
 import '../../core/demo_listing_copy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/demo/demo_store.dart';
@@ -828,8 +830,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
     return Scaffold(
+      backgroundColor: kIsWeb ? feedSurface(context) : null,
       appBar: AppBar(
+        centerTitle: kIsWeb ? false : null,
+        titleSpacing: kIsWeb ? 0 : null,
+        backgroundColor: kIsWeb ? surface : null,
+        foregroundColor: kIsWeb ? feedForeground(context) : null,
+        toolbarHeight: kIsWeb ? 70 : null,
         title: Column(
+          crossAxisAlignment:
+              kIsWeb ? CrossAxisAlignment.start : CrossAxisAlignment.center,
           children: [
             Semantics(
               button: true,
@@ -846,10 +856,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 child: Text(
                   _partnerName.isEmpty
                       ? AppLocalizations.of(context)!.chat
-                      : AppLocalizations.of(context)!
-                          .chatWithPartner(_partnerName),
+                      : kIsWeb
+                          ? _partnerName
+                          : AppLocalizations.of(context)!
+                              .chatWithPartner(_partnerName),
                   style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w700),
+                      fontSize: kIsWeb ? 18 : 15, fontWeight: FontWeight.w700),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -869,7 +881,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 child: Text(
                   '${widget.request.displayTitle(context)} · ${_statusLine(context)}',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: kIsWeb ? 13 : 11,
                     color: AppColors.primaryOf(context),
                   ),
                   maxLines: 1,
@@ -978,230 +990,285 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          if (widget.application.intro.isNotEmpty)
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.softOf(context),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.borderOf(context)),
-              ),
+      body: Center(
+          child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                  maxWidth: kIsWeb ? 840 : double.infinity),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    AppLocalizations.of(context)!.partnerIntroLabel,
-                    style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primaryOf(context)),
-                  ),
-                  const SizedBox(height: 4),
-                  if (DemoStore.instance.translateMessages)
-                    TranslatableText(
-                      original: widget.application.intro,
-                      style: TextStyle(fontSize: 13, height: 1.4, color: text),
-                      mutedColor: muted,
-                    )
-                  else
-                    Text(widget.application.intro,
-                        style:
-                            TextStyle(fontSize: 13, height: 1.4, color: text)),
-                ],
-              ),
-            ),
-          if (_isArchive) _archiveBanner(),
-          Expanded(
-            child: StreamBuilder<List<MessageModel>>(
-              stream: _messages,
-              builder: (context, snap) {
-                final list = snap.data ?? const <MessageModel>[];
-                _markSeen(list);
-                if (snap.hasError && list.isEmpty) {
-                  return ErrorState(onRetry: _retry);
-                }
-                if (list.isEmpty) {
-                  return Center(
-                    child: EmptyState(
-                      icon: Icons.chat_bubble_outline_rounded,
-                      title: AppLocalizations.of(context)!.noMessagesYet,
+                  if (widget.application.intro.isNotEmpty)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.softOf(context),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.borderOf(context)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            AppLocalizations.of(context)!.partnerIntroLabel,
+                            style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.primaryOf(context)),
+                          ),
+                          const SizedBox(height: 4),
+                          if (DemoStore.instance.translateMessages)
+                            TranslatableText(
+                              original: widget.application.intro,
+                              style: TextStyle(
+                                  fontSize: 13, height: 1.4, color: text),
+                              mutedColor: muted,
+                            )
+                          else
+                            Text(widget.application.intro,
+                                style: TextStyle(
+                                    fontSize: 13, height: 1.4, color: text)),
+                        ],
+                      ),
                     ),
-                  );
-                }
-                final separators = chatSeparators(
-                    list.map((m) => m.createdAt).toList(), DateTime.now());
-                return ListView.builder(
-                  controller: _scrollController,
-                  padding: const EdgeInsets.all(16),
-                  itemCount: list.length,
-                  itemBuilder: (context, i) {
-                    final m = list[i];
-                    final mine = m.senderId == _uid;
-                    final separator = separators[i];
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (separator != null)
-                          ChatSeparatorLabel(separator: separator),
-                        Align(
-                          alignment: mine
-                              ? Alignment.centerRight
-                              : Alignment.centerLeft,
-                          child: Semantics(
-                            hint: AppLocalizations.of(context)!
-                                .messageActionsHint,
-                            child: GestureDetector(
-                              onLongPress: () => showMessageActions(
-                                context,
-                                message: m,
-                                listingId: widget.request.id,
-                                reporterId: _uid,
-                                scope: 'application',
-                                scopeId: widget.application.id,
-                              ),
-                              child: Container(
-                                margin: const EdgeInsets.only(bottom: 10),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 10),
-                                constraints: BoxConstraints(
-                                  maxWidth:
-                                      MediaQuery.of(context).size.width * 0.75,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: mine ? AppColors.primary : surface,
-                                  borderRadius: BorderRadius.only(
-                                    topLeft: const Radius.circular(18),
-                                    topRight: const Radius.circular(18),
-                                    bottomLeft: Radius.circular(mine ? 18 : 4),
-                                    bottomRight: Radius.circular(mine ? 4 : 18),
+                  if (_isArchive) _archiveBanner(),
+                  Expanded(
+                    child: StreamBuilder<List<MessageModel>>(
+                      stream: _messages,
+                      builder: (context, snap) {
+                        final list = snap.data ?? const <MessageModel>[];
+                        _markSeen(list);
+                        if (snap.hasError && list.isEmpty) {
+                          return ErrorState(onRetry: _retry);
+                        }
+                        if (list.isEmpty) {
+                          return Center(
+                            child: EmptyState(
+                              icon: Icons.chat_bubble_outline_rounded,
+                              title:
+                                  AppLocalizations.of(context)!.noMessagesYet,
+                            ),
+                          );
+                        }
+                        final separators = chatSeparators(
+                            list.map((m) => m.createdAt).toList(),
+                            DateTime.now());
+                        return ListView.builder(
+                          controller: _scrollController,
+                          padding: const EdgeInsets.all(16),
+                          itemCount: list.length,
+                          itemBuilder: (context, i) {
+                            final m = list[i];
+                            final mine = m.senderId == _uid;
+                            final separator = separators[i];
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (separator != null)
+                                  ChatSeparatorLabel(separator: separator),
+                                Align(
+                                  alignment: mine
+                                      ? Alignment.centerRight
+                                      : Alignment.centerLeft,
+                                  child: Semantics(
+                                    hint: AppLocalizations.of(context)!
+                                        .messageActionsHint,
+                                    child: GestureDetector(
+                                      onLongPress: () => showMessageActions(
+                                        context,
+                                        message: m,
+                                        listingId: widget.request.id,
+                                        reporterId: _uid,
+                                        scope: 'application',
+                                        scopeId: widget.application.id,
+                                      ),
+                                      child: Container(
+                                        margin:
+                                            const EdgeInsets.only(bottom: 10),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 14, vertical: 10),
+                                        constraints: BoxConstraints(
+                                          maxWidth: kIsWeb
+                                              ? (MediaQuery.sizeOf(context)
+                                                          .width *
+                                                      .80)
+                                                  .clamp(0.0, 620.0)
+                                              : MediaQuery.of(context)
+                                                      .size
+                                                      .width *
+                                                  0.75,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: mine
+                                              ? (kIsWeb
+                                                  ? const Color(0xff105b49)
+                                                  : AppColors.primary)
+                                              : surface,
+                                          border: !mine && kIsWeb
+                                              ? Border.all(
+                                                  color: AppColors.borderOf(
+                                                      context))
+                                              : null,
+                                          borderRadius: BorderRadius.only(
+                                            topLeft: const Radius.circular(18),
+                                            topRight: const Radius.circular(18),
+                                            bottomLeft:
+                                                Radius.circular(mine ? 18 : 4),
+                                            bottomRight:
+                                                Radius.circular(mine ? 4 : 18),
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            if (m.isPhoto)
+                                              ChatPhotoBubble(messageId: m.id)
+                                            else if (m.isFile)
+                                              ChatFileBubble(
+                                                  message: m, mine: mine)
+                                            else if (!mine &&
+                                                DemoStore
+                                                    .instance.translateMessages)
+                                              TranslatableText(
+                                                key: ValueKey('tr-${m.id}'),
+                                                original: m.text,
+                                                style: TextStyle(
+                                                  fontSize: 14,
+                                                  height: 1.35,
+                                                  color: text,
+                                                ),
+                                                mutedColor: muted,
+                                              )
+                                            else
+                                              LinkifiedText(
+                                                text: m.text,
+                                                style: TextStyle(
+                                                  fontSize: 14,
+                                                  height: 1.35,
+                                                  color: mine
+                                                      ? Colors.white
+                                                      : text,
+                                                ),
+                                                linkColor: mine
+                                                    ? Colors.white
+                                                    : AppColors.primary,
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (m.isPhoto)
-                                      ChatPhotoBubble(messageId: m.id)
-                                    else if (m.isFile)
-                                      ChatFileBubble(message: m, mine: mine)
-                                    else if (!mine &&
-                                        DemoStore.instance.translateMessages)
-                                      TranslatableText(
-                                        key: ValueKey('tr-${m.id}'),
-                                        original: m.text,
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          height: 1.35,
-                                          color: text,
-                                        ),
-                                        mutedColor: muted,
-                                      )
-                                    else
-                                      LinkifiedText(
-                                        text: m.text,
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          height: 1.35,
-                                          color: mine ? Colors.white : text,
-                                        ),
-                                        linkColor: mine
-                                            ? Colors.white
-                                            : AppColors.primary,
-                                      ),
-                                  ],
+                                if (DemoStore.instance.presenceEnabled &&
+                                    mine &&
+                                    i == list.length - 1)
+                                  SeenLine(
+                                    seenBy: seenByCount(
+                                        _presence, _uid, m.createdAt),
+                                  ),
+                              ],
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                  if (DemoStore.instance.presenceEnabled)
+                    TypingIndicator(presence: _presence, selfUid: _uid),
+                  if (!_canWrite && !_isArchive)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Text(
+                          _otherBlocked
+                              ? AppLocalizations.of(context)!.blockedChatNote
+                              : _status == ApplicationStatus.waitlisted
+                                  ? AppLocalizations.of(context)!
+                                      .ownStatusWaitlisted
+                                  : AppLocalizations.of(context)!
+                                      .chatClosedNote,
+                          style: TextStyle(fontSize: 12.5, color: muted)),
+                    ),
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                          kIsWeb ? 4 : 16, 8, kIsWeb ? 10 : 16, 12),
+                      child: Row(
+                        children: [
+                          IconButton(
+                            tooltip: AppLocalizations.of(context)!.sendPhoto,
+                            icon: const Icon(Icons.photo_outlined),
+                            onPressed: _canWrite ? _sendPhoto : null,
+                          ),
+                          IconButton(
+                            tooltip: AppLocalizations.of(context)!.sendFile,
+                            icon: const Icon(Icons.attach_file_rounded),
+                            onPressed: _canWrite ? _sendFile : null,
+                          ),
+                          Expanded(
+                            child: TextField(
+                              enabled: _canWrite,
+                              controller: _controller,
+                              minLines: 1,
+                              maxLines: kIsWeb ? 4 : 1,
+                              textInputAction: TextInputAction.send,
+                              onSubmitted: (_) => _send(),
+                              decoration: InputDecoration(
+                                hintText: AppLocalizations.of(context)!
+                                    .writeMessageHint,
+                                hintStyle: TextStyle(color: muted),
+                                filled: kIsWeb ? true : null,
+                                fillColor: kIsWeb ? surface : null,
+                                enabledBorder: kIsWeb
+                                    ? OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(24),
+                                        borderSide: BorderSide(
+                                            color: AppColors.borderOf(context)))
+                                    : null,
+                                focusedBorder: kIsWeb
+                                    ? OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(24),
+                                        borderSide: BorderSide(
+                                            color:
+                                                AppColors.primaryOf(context)))
+                                    : null,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        if (DemoStore.instance.presenceEnabled &&
-                            mine &&
-                            i == list.length - 1)
-                          SeenLine(
-                            seenBy: seenByCount(_presence, _uid, m.createdAt),
+                          const SizedBox(width: 10),
+                          Opacity(
+                            // Archive (read-only): the send button must look
+                            // disabled, not just be disabled.
+                            opacity: _canWrite ? 1 : 0.35,
+                            child: Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: kIsWeb ? const Color(0xff105b49) : null,
+                                gradient:
+                                    kIsWeb ? null : AppColors.heroGradient,
+                                shape: BoxShape.circle,
+                              ),
+                              child: IconButton(
+                                tooltip:
+                                    AppLocalizations.of(context)!.sendMessage,
+                                icon: const Icon(Icons.send_rounded,
+                                    color: Colors.white, size: 20),
+                                onPressed: _canWrite ? _send : null,
+                              ),
+                            ),
                           ),
-                      ],
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-          if (DemoStore.instance.presenceEnabled)
-            TypingIndicator(presence: _presence, selfUid: _uid),
-          if (!_canWrite && !_isArchive)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text(
-                  _otherBlocked
-                      ? AppLocalizations.of(context)!.blockedChatNote
-                      : _status == ApplicationStatus.waitlisted
-                          ? AppLocalizations.of(context)!.ownStatusWaitlisted
-                          : AppLocalizations.of(context)!.chatClosedNote,
-                  style: TextStyle(fontSize: 12.5, color: muted)),
-            ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: AppLocalizations.of(context)!.sendPhoto,
-                    icon: const Icon(Icons.photo_outlined),
-                    onPressed: _canWrite ? _sendPhoto : null,
-                  ),
-                  IconButton(
-                    tooltip: AppLocalizations.of(context)!.sendFile,
-                    icon: const Icon(Icons.attach_file_rounded),
-                    onPressed: _canWrite ? _sendFile : null,
-                  ),
-                  Expanded(
-                    child: TextField(
-                      enabled: _canWrite,
-                      controller: _controller,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _send(),
-                      decoration: InputDecoration(
-                        hintText:
-                            AppLocalizations.of(context)!.writeMessageHint,
-                        hintStyle: TextStyle(color: muted),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Opacity(
-                    // Archive (read-only): the send button must look
-                    // disabled, not just be disabled.
-                    opacity: _canWrite ? 1 : 0.35,
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        gradient: AppColors.heroGradient,
-                        shape: BoxShape.circle,
-                      ),
-                      child: IconButton(
-                        tooltip: AppLocalizations.of(context)!.sendMessage,
-                        icon: const Icon(Icons.send_rounded,
-                            color: Colors.white, size: 20),
-                        onPressed: _canWrite ? _send : null,
+                        ],
                       ),
                     ),
                   ),
                 ],
-              ),
-            ),
-          ),
-        ],
-      ),
+              ))),
     );
   }
 }

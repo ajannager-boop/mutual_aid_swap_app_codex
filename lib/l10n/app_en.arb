@@ -1,5 +1,10 @@
 {
   "@@locale": "en",
+  "listingStepDetails": "Listing details",
+  "listingStepPlace": "Category and location",
+  "listingStepShare": "Sharing options",
+  "publishListing": "Publish listing",
+  "listingBack": "Back",
   "demoLadderTitle": "Need a ladder this weekend",
   "demoLadderBody": "Could I borrow a sturdy ladder for two hours to clean the gutters? I can cook you dinner in return.",
   "demoWalkTitle": "Sunday walk in Genneper Parken",

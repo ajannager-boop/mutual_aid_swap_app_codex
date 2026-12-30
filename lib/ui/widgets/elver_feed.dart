@@ -115,6 +115,29 @@ class ElverTopBar extends StatelessWidget {
   }
 }
 
+class ElverWordmark extends StatelessWidget {
+  final double size;
+  const ElverWordmark({super.key, this.size = 30});
+  @override
+  Widget build(BuildContext context) {
+    final ink = feedForeground(context);
+    return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          CustomPaint(
+              size: Size(size * 1.4, size * 1.15), painter: _Hands(ink)),
+          SizedBox(width: size * .15),
+          Text('Elver',
+              style: TextStyle(
+                  color: ink,
+                  fontWeight: FontWeight.w900,
+                  fontSize: size,
+                  height: 1,
+                  letterSpacing: -size * .05)),
+        ]));
+  }
+}
+
 class _Hands extends CustomPainter {
   final Color ink;
   const _Hands(this.ink);

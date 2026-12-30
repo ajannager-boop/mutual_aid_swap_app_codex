@@ -1041,7 +1041,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _visitedTabs.add(i);
       }),
       child: Scaffold(
-        backgroundColor: kIsWeb && (_tab == 0 || _tab == 3)
+        backgroundColor: kIsWeb && _tab != 1
             ? feedSurface(context)
             : isDark
                 ? AppColors.darkBackground
@@ -2710,9 +2710,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 button: true,
                 child: Material(
                   color: selected
-                      ? AppColors.primary
-                      : AppColors.surfaceOf(context),
-                  borderRadius: BorderRadius.circular(15),
+                      ? const Color(0xff105b49)
+                      : AppColors.isDark(context)
+                          ? AppColors.darkSurface
+                          : const Color(0xffebe9dc),
+                  borderRadius: BorderRadius.circular(20),
                   child: InkWell(
                     onTap: choose,
                     borderRadius: BorderRadius.circular(15),

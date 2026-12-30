@@ -9,6 +9,21 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get listingStepDetails => 'İlan bilgileri';
+
+  @override
+  String get listingStepPlace => 'Kategori ve konum';
+
+  @override
+  String get listingStepShare => 'Paylaşım ayarları';
+
+  @override
+  String get publishListing => 'İlanı yayınla';
+
+  @override
+  String get listingBack => 'Geri';
+
+  @override
   String get demoLadderTitle => 'Hafta sonu için merdiven arıyorum';
 
   @override

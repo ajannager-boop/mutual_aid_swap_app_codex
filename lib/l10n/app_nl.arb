@@ -1,5 +1,10 @@
 {
   "@@locale": "nl",
+  "listingStepDetails": "Je bericht",
+  "listingStepPlace": "Categorie en locatie",
+  "listingStepShare": "Delen",
+  "publishListing": "Plaatsen",
+  "listingBack": "Terug",
   "demoLadderTitle": "Dit weekend een ladder lenen",
   "demoLadderBody": "Mag ik twee uur een stevige ladder lenen om de dakgoot schoon te maken? Ik kook graag voor je als dank.",
   "demoWalkTitle": "Zondag wandelen in Genneper Parken",

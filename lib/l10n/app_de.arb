@@ -1,5 +1,10 @@
 {
   "@@locale": "de",
+  "listingStepDetails": "Dein Beitrag",
+  "listingStepPlace": "Kategorie und Ort",
+  "listingStepShare": "Freigabe",
+  "publishListing": "Veröffentlichen",
+  "listingBack": "Zurück",
   "demoLadderTitle": "Leiter fürs Wochenende gesucht",
   "demoLadderBody": "Kann ich mir für zwei Stunden eine stabile Leiter zum Reinigen der Dachrinne leihen? Als Dank koche ich für dich.",
   "demoWalkTitle": "Sonntagsspaziergang in Genneper Parken",

@@ -1,5 +1,10 @@
 {
   "@@locale": "tr",
+  "listingStepDetails": "İlan bilgileri",
+  "listingStepPlace": "Kategori ve konum",
+  "listingStepShare": "Paylaşım ayarları",
+  "publishListing": "İlanı yayınla",
+  "listingBack": "Geri",
   "demoLadderTitle": "Hafta sonu için merdiven arıyorum",
   "demoLadderBody": "Olukları temizlemek için iki saatliğine sağlam bir merdiven ödünç alabilir miyim? Karşılığında akşam yemeği yapabilirim.",
   "demoWalkTitle": "Genneper Parken’da pazar yürüyüşü",

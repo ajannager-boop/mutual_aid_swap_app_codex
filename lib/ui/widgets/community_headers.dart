@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import 'category_art.dart';
+import 'elver_feed.dart';
 import 'neighbourhood_banner.dart';
 
 class ProfileCover extends StatelessWidget {
@@ -146,7 +147,7 @@ class ConnectionsCover extends StatelessWidget {
       return Container(
         padding: EdgeInsets.symmetric(
             horizontal: inset, vertical: compact ? 16 : 24),
-        decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        color: feedSurface(context),
         child: Row(children: [
           Expanded(
               child: Column(
@@ -154,18 +155,21 @@ class ConnectionsCover extends StatelessWidget {
                   children: [
                 Text(t.navConnections,
                     style: TextStyle(
-                        color: Colors.white,
-                        fontSize: compact ? 24 : 30,
+                        color: feedForeground(context),
+                        letterSpacing: -.8,
+                        fontSize: compact ? 28 : 34,
                         fontWeight: FontWeight.w800)),
                 if (MediaQuery.sizeOf(context).height >= 520) ...[
                   const SizedBox(height: 4),
                   Text(t.connectionsSubtitle,
-                      style: const TextStyle(
-                          color: Color(0xffd7f0e9), fontSize: 14, height: 1.3)),
+                      style: TextStyle(
+                          color: AppColors.mutedOf(context),
+                          fontSize: 14,
+                          height: 1.3)),
                 ],
               ])),
           const SizedBox(width: 12),
-          CategoryArt('social', size: compact ? 56 : 78),
+          CategoryArt('social', size: compact ? 64 : 82),
         ]),
       );
     });

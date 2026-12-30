@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../widgets/entry_frame.dart';
+import '../widgets/elver_feed.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/demo/demo_store.dart';
@@ -15,7 +18,8 @@ import 'onboarding_screen.dart';
 /// Tapping a language applies it immediately so the screen itself
 /// previews the choice; Continue proceeds to onboarding.
 class LanguageSelectScreen extends ConsumerStatefulWidget {
-  const LanguageSelectScreen({super.key});
+  final bool useEntryFrame;
+  const LanguageSelectScreen({super.key, this.useEntryFrame = kIsWeb});
 
   @override
   ConsumerState<LanguageSelectScreen> createState() =>
@@ -54,6 +58,38 @@ class _LanguageSelectScreenState extends ConsumerState<LanguageSelectScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    if (widget.useEntryFrame) {
+      return EntryFrame(
+          chooseLanguage: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l10n.languageSelectTitle,
+                  style: TextStyle(
+                      color: feedForeground(context),
+                      fontWeight: FontWeight.w800,
+                      fontSize: 24)),
+              const SizedBox(height: 6),
+              Text(l10n.languageSelectSubtitle,
+                  style: TextStyle(color: AppColors.mutedOf(context))),
+              const SizedBox(height: 14),
+              for (final code in supportedLanguageCodes) ...[
+                _LanguageOption(
+                    onPaper: true,
+                    label: languageNativeNames[code] ?? code,
+                    selected: _selected == code,
+                    onTap: () => _pick(code)),
+                const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 8),
+              FilledButton(
+                  onPressed: _continue,
+                  style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50)),
+                  child: Text(l10n.languageContinue)),
+            ],
+          ));
+    }
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.heroGradient),
@@ -135,10 +171,12 @@ class _LanguageOption extends StatelessWidget {
   final VoidCallback onTap;
 
   const _LanguageOption({
+    this.onPaper = false,
     required this.label,
     required this.selected,
     required this.onTap,
   });
+  final bool onPaper;
 
   @override
   Widget build(BuildContext context) {
@@ -152,11 +190,20 @@ class _LanguageOption extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.white.withOpacity(0.14),
+            color: onPaper
+                ? (selected ? const Color(0xff105b49) : feedSurface(context))
+                : selected
+                    ? Colors.white
+                    : Colors.white.withOpacity(0.14),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color:
-                  selected ? AppColors.amber : Colors.white.withOpacity(0.35),
+              color: onPaper
+                  ? (selected
+                      ? const Color(0xff105b49)
+                      : AppColors.borderOf(context))
+                  : selected
+                      ? AppColors.amber
+                      : Colors.white.withOpacity(0.35),
               width: selected ? 2 : 1,
             ),
           ),
@@ -166,7 +213,11 @@ class _LanguageOption extends StatelessWidget {
                 child: Text(
                   label,
                   style: TextStyle(
-                    color: selected ? AppColors.primaryDark : Colors.white,
+                    color: onPaper
+                        ? (selected ? Colors.white : feedForeground(context))
+                        : selected
+                            ? AppColors.primaryDark
+                            : Colors.white,
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                   ),
@@ -174,9 +225,11 @@ class _LanguageOption extends StatelessWidget {
               ),
               Icon(
                 selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                color: selected
-                    ? AppColors.primary
-                    : Colors.white.withOpacity(0.7),
+                color: onPaper
+                    ? (selected ? Colors.white : AppColors.mutedOf(context))
+                    : selected
+                        ? AppColors.primary
+                        : Colors.white.withOpacity(0.7),
               ),
             ],
           ),

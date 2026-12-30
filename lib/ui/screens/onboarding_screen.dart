@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../widgets/elver_feed.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/local_notifications.dart';
@@ -101,9 +103,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final isLast = _page == items.length - 1;
     final isPriming = items[_page].isNotificationPriming;
     return Scaffold(
-      backgroundColor: AppColors.isDark(context)
-          ? AppColors.darkBackground
-          : AppColors.background,
+      backgroundColor: kIsWeb
+          ? feedSurface(context)
+          : AppColors.isDark(context)
+              ? AppColors.darkBackground
+              : AppColors.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -133,6 +137,47 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 itemCount: items.length,
                 itemBuilder: (context, i) {
                   final item = items[i];
+                  if (kIsWeb) {
+                    return Center(
+                        child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 12),
+                      child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 520),
+                          child: Column(children: [
+                            const ElverWordmark(size: 34),
+                            const SizedBox(height: 24),
+                            ClipRRect(
+                                borderRadius: BorderRadius.circular(26),
+                                child: AspectRatio(
+                                    aspectRatio: 2.1,
+                                    child: Image.asset(
+                                        [
+                                          'assets/illustrations/street.jpg',
+                                          'assets/illustrations/sofa.jpg',
+                                          'assets/illustrations/groceries.jpg'
+                                        ][i],
+                                        alignment: Alignment.centerRight,
+                                        fit: BoxFit.cover,
+                                        excludeFromSemantics: true))),
+                            const SizedBox(height: 24),
+                            Text(item.title,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    color: feedForeground(context),
+                                    fontSize: 27,
+                                    height: 1.12,
+                                    fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 12),
+                            Text(item.description,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    fontSize: 16,
+                                    height: 1.45,
+                                    color: AppColors.mutedOf(context))),
+                          ])),
+                    ));
+                  }
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 28),
                     child: Column(

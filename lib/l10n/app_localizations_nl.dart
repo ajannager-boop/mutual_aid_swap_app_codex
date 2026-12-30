@@ -9,6 +9,21 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get listingStepDetails => 'Je bericht';
+
+  @override
+  String get listingStepPlace => 'Categorie en locatie';
+
+  @override
+  String get listingStepShare => 'Delen';
+
+  @override
+  String get publishListing => 'Plaatsen';
+
+  @override
+  String get listingBack => 'Terug';
+
+  @override
   String get demoLadderTitle => 'Dit weekend een ladder lenen';
 
   @override

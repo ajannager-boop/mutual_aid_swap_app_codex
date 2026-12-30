@@ -9,6 +9,21 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get listingStepDetails => 'Listing details';
+
+  @override
+  String get listingStepPlace => 'Category and location';
+
+  @override
+  String get listingStepShare => 'Sharing options';
+
+  @override
+  String get publishListing => 'Publish listing';
+
+  @override
+  String get listingBack => 'Back';
+
+  @override
   String get demoLadderTitle => 'Need a ladder this weekend';
 
   @override

@@ -9,6 +9,21 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get listingStepDetails => 'Dein Beitrag';
+
+  @override
+  String get listingStepPlace => 'Kategorie und Ort';
+
+  @override
+  String get listingStepShare => 'Freigabe';
+
+  @override
+  String get publishListing => 'Veröffentlichen';
+
+  @override
+  String get listingBack => 'Zurück';
+
+  @override
   String get demoLadderTitle => 'Leiter fürs Wochenende gesucht';
 
   @override
