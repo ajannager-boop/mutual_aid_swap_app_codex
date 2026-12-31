@@ -24,6 +24,7 @@ import 'public_profile_screen.dart';
 import 'chat_screen.dart';
 import 'group_chat_screen.dart';
 import 'request_form.dart';
+import 'new_listing.dart';
 
 class MyRequestsScreen extends ConsumerStatefulWidget {
   /// Listing to surface first + highlight (notification deep link
@@ -50,6 +51,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       _received = false,
       _applicationsReady = false;
   String? _focus;
+  final _list = ScrollController();
   Future<void> _more() async {
     if (_loadingMore) return;
     final requests = ref.read(requestRepositoryProvider);
@@ -128,6 +130,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
 
   @override
   void dispose() {
+    _list.dispose();
     _reqSub.cancel();
     _appSub.cancel();
     super.dispose();
@@ -522,9 +525,14 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     final surface = AppColors.surfaceOf(context);
     final hasMore = ref.read(requestRepositoryProvider).hasMoreRequests ||
         ref.read(applicationRepositoryProvider).hasMoreApplications;
-    void create() => showDialog<bool>(
-        context: context,
-        builder: (_) => RequestFormDialog(startWithOffer: _kind == 'offer'));
+    void create() => showNewListing(context,
+        startWithOffer: _kind == 'offer',
+        focusHere: (id) => setState(() {
+              _kind = 'all';
+              _bucket = ApplicationStatus.active;
+              _focus = id;
+              if (_list.hasClients) _list.jumpTo(0);
+            }));
     final buckets = [
       (ApplicationStatus.active, t.activeTab, activeCount),
       ('pending', t.reviewQueue, replies),
@@ -540,6 +548,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                 color: feedOrange, size: 30))
       ]),
       body: ListView.builder(
+        controller: _list,
         padding: sectionInsets(context),
         itemCount: mine.length + 2,
         itemBuilder: (ctx, i) {

@@ -14,7 +14,7 @@ import '../widgets/elver_feed.dart';
 import '../widgets/error_state.dart';
 import '../widgets/section_page.dart';
 import 'request_detail_screen.dart';
-import 'request_form.dart';
+import 'new_listing.dart';
 
 class EventsScreen extends ConsumerStatefulWidget {
   final String uid, city;
@@ -61,12 +61,8 @@ class _EventsState extends ConsumerState<EventsScreen> {
                         minimumSize: const Size.fromHeight(48)),
                     icon: const Icon(Icons.add_rounded),
                     label: Text(t.eventCreate),
-                    onPressed: () => showDialog<bool>(
-                        context: context,
-                        builder: (_) => const RequestFormDialog(
-                            event: true,
-                            guided: true,
-                            startWithOffer: true))))),
+                    onPressed: () => showNewListing(context,
+                        event: true, guided: true, startWithOffer: true)))),
         body: StreamBuilder<List<RequestModel>>(
             stream: requests,
             builder: (context, snap) {

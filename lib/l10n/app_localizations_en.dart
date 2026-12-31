@@ -9,6 +9,43 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get postReady => 'Your listing is live';
+
+  @override
+  String get postDemoReady => 'Demo listing created';
+
+  @override
+  String get postDemoHint =>
+      'This listing only appears in the demo. It won’t reach real neighbours.';
+
+  @override
+  String get postReplies =>
+      'Review replies in My listings and start a chat with someone who seems like a good fit.';
+
+  @override
+  String get postPlan =>
+      'Agree on a time and place. Once the help is done, tap Complete in the chat.';
+
+  @override
+  String get postManage => 'Manage my listing';
+
+  @override
+  String get finishSingle =>
+      'This closes the listing and archives the chat. Confirm once the help is done.';
+
+  @override
+  String get finishGroup =>
+      'This completes the help with this person only. Other participants are unaffected.';
+
+  @override
+  String get finishError =>
+      'Couldn’t complete this. Check your connection and try again.';
+
+  @override
+  String get finishPartial =>
+      'Help marked complete. Some updates failed. Check the listing status.';
+
+  @override
   String get arrivalIdeas => 'Listing ideas';
 
   @override

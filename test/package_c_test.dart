@@ -418,6 +418,43 @@ void main() {
           status: ApplicationStatus.active,
         );
 
+    for (final capacity in [1, 4]) {
+      testWidgets(
+          'Explain completion and allow cancellation for capacity $capacity',
+          (tester) async {
+        DemoStore.instance.demoMode = true;
+        addTearDown(() => DemoStore.instance.demoMode = false);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(350, 740);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(ProviderScope(
+            overrides: [
+              messageRepositoryProvider
+                  .overrideWithValue(_FailingMessageRepository())
+            ],
+            child: MaterialApp(
+              locale: const Locale('de'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: ChatScreen(
+                  request: request().copyWith(capacity: capacity),
+                  application: application()),
+            )));
+        await tester.pumpAndSettle();
+        final t = AppLocalizations.of(tester.element(find.byType(ChatScreen)))!;
+        await tester.tap(find.text(t.commonComplete));
+        await tester.pumpAndSettle();
+        expect(find.text(capacity == 1 ? t.finishSingle : t.finishGroup),
+            findsOneWidget);
+        expect(find.text(t.skipRating), findsOneWidget);
+        await tester.tap(find.text(t.commonCancel));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text(t.commonComplete), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+
     testWidgets('failed send restores the typed text', (tester) async {
       DemoStore.instance.demoMode = true;
       addTearDown(() => DemoStore.instance.demoMode = false);

@@ -44,6 +44,7 @@ class ChatScreen extends ConsumerStatefulWidget {
 
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   late String _status = widget.application.status;
+  bool _completing = false;
   late ApplicationModel _app = widget.application;
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
@@ -688,6 +689,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _complete() async {
+    if (_completing || _status != ApplicationStatus.active) return;
     var comment = "";
     var selected = 0;
     final stars = await showDialog<int>(
@@ -707,6 +709,32 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                      color: AppColors.softOf(ctx),
+                      borderRadius: BorderRadius.circular(14)),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(widget.request.displayTitle(ctx),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: AppColors.textOf(ctx),
+                                fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 5),
+                        Text(
+                            widget.request.capacity == 1
+                                ? AppLocalizations.of(ctx)!.finishSingle
+                                : AppLocalizations.of(ctx)!.finishGroup,
+                            style: TextStyle(
+                                color: AppColors.textOf(ctx),
+                                fontSize: 13,
+                                height: 1.4)),
+                      ]),
+                ),
+                const SizedBox(height: 16),
                 Text(AppLocalizations.of(ctx)!.howWasExperience),
                 const SizedBox(height: 4),
                 Text(AppLocalizations.of(ctx)!.ratingPickStars,
@@ -761,74 +789,93 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         );
       },
     );
-    if (stars == null || !mounted) return;
-    await ref
-        .read(applicationRepositoryProvider)
-        .setStatus(widget.application.id, 'completed');
-    if (widget.request.capacity == 1) {
-      await ref
-          .read(requestRepositoryProvider)
-          .setStatus(widget.request.id, 'completed');
-      // Everyone else gets a kind closing note, not silence.
-      try {
-        final apps = await ref
-            .read(applicationRepositoryProvider)
-            .watchApplications(_uid)
-            .first;
-        for (final other in apps.where((a) =>
-            a.requestId == widget.request.id &&
-            a.id != widget.application.id &&
-            (a.status == ApplicationStatus.pending ||
-                a.status == ApplicationStatus.chatting ||
-                a.status == ApplicationStatus.waitlisted))) {
-          await ref
-              .read(applicationRepositoryProvider)
-              .setStatus(other.id, ApplicationStatus.notSelected);
-          await ref.read(notificationRepositoryProvider).notify(
-                recipientId: other.applicantId,
-                type: NotificationType.notSelected,
-                actorId: _uid,
-                actorName: widget.request.ownerName,
-                listingId: widget.request.id,
-                listingTitle: widget.request.title,
-                applicationId: other.id,
-              );
-        }
-      } catch (_) {}
+    if (stars == null || !mounted || _status != ApplicationStatus.active) {
+      return;
     }
-    // Rate the other party, never yourself. stars == -1 means the
-    // user explicitly skipped rating; completion still counts.
-    final otherUid = _uid == widget.application.ownerId
-        ? widget.application.applicantId
-        : widget.application.ownerId;
-    if (stars > 0) {
-      await ref.read(ratingRepositoryProvider).addRating(
-            applicationId: widget.application.id,
-            requestId: widget.request.id,
-            fromUid: _uid,
-            toUid: otherUid,
-            stars: stars,
-            comment: comment.trim(),
-          );
-    }
-    await ref.read(notificationRepositoryProvider).notify(
-          recipientId: otherUid,
-          type: NotificationType.helpCompleted,
-          actorId: _uid,
-          actorName: currentFirebaseUser()?.displayName ??
-              DemoStore.instance.profileName,
-          listingId: widget.request.id,
-          listingTitle: widget.request.title,
-          applicationId: widget.application.id,
-          stars: stars > 0 ? stars : 0,
+    setState(() => _completing = true);
+    var completed = false;
+    final actor = _uid;
+    final actorName =
+        currentFirebaseUser()?.displayName ?? DemoStore.instance.profileName;
+    final connection = widget.application;
+    final listing = widget.request;
+    try {
+      final applicationRepo = ref.read(applicationRepositoryProvider);
+      final requestRepo = ref.read(requestRepositoryProvider);
+      final notificationRepo = ref.read(notificationRepositoryProvider);
+      final ratingRepo = ref.read(ratingRepositoryProvider);
+      await applicationRepo.setStatus(
+          connection.id, ApplicationStatus.completed);
+      completed = true;
+      if (listing.capacity == 1) {
+        await requestRepo.setStatus(listing.id, 'completed');
+        // Everyone else gets a kind closing note, not silence.
+        try {
+          final apps = await applicationRepo.watchApplications(actor).first;
+          for (final other in apps.where((a) =>
+              a.requestId == listing.id &&
+              a.id != connection.id &&
+              (a.status == ApplicationStatus.pending ||
+                  a.status == ApplicationStatus.chatting ||
+                  a.status == ApplicationStatus.waitlisted))) {
+            await applicationRepo.setStatus(
+                other.id, ApplicationStatus.notSelected);
+            await notificationRepo.notify(
+              recipientId: other.applicantId,
+              type: NotificationType.notSelected,
+              actorId: actor,
+              actorName: listing.ownerName,
+              listingId: listing.id,
+              listingTitle: listing.title,
+              applicationId: other.id,
+            );
+          }
+        } catch (_) {}
+      }
+      // Rate the other party, never yourself. stars == -1 means the
+      // user explicitly skipped rating; completion still counts.
+      final otherUid = actor == connection.ownerId
+          ? connection.applicantId
+          : connection.ownerId;
+      if (stars > 0) {
+        await ratingRepo.addRating(
+          applicationId: connection.id,
+          requestId: listing.id,
+          fromUid: actor,
+          toUid: otherUid,
+          stars: stars,
+          comment: comment.trim(),
         );
+      }
+      await notificationRepo.notify(
+        recipientId: otherUid,
+        type: NotificationType.helpCompleted,
+        actorId: actor,
+        actorName: actorName,
+        listingId: listing.id,
+        listingTitle: listing.title,
+        applicationId: connection.id,
+        stars: stars > 0 ? stars : 0,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      final t = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(completed ? t.finishPartial : t.finishError)));
+      if (completed && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).maybePop();
+      }
+      return;
+    } finally {
+      if (mounted) setState(() => _completing = false);
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
           content:
               Text(AppLocalizations.of(context)!.connectionCompletedThanks)),
     );
-    Navigator.of(context).pop();
+    if (ModalRoute.of(context)?.isCurrent == true) Navigator.of(context).pop();
   }
 
   @override
@@ -921,11 +968,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ),
             ),
           if (_status == ApplicationStatus.active)
-            IconButton(
-              tooltip: AppLocalizations.of(context)!.completeAndRateTooltip,
-              onPressed: _complete,
-              icon: const Icon(Icons.task_alt_rounded),
-            ),
+            Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Tooltip(
+                    message: l10n.completeAndRateTooltip,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 10)),
+                      onPressed: _completing ? null : _complete,
+                      icon: const Icon(Icons.task_alt_rounded, size: 17),
+                      label: Text(l10n.commonComplete),
+                    ))),
           if (_isArchive)
             PopupMenuButton<String>(
               icon: const Icon(Icons.inventory_2_outlined),

@@ -465,6 +465,38 @@ void main() {
       expect(find.text(t.eventSchedule), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     });
+    testWidgets('Publish demo idea and manage the exact listing $locale',
+        (tester) async {
+      DemoStore.instance.demoMode = true;
+      await show(tester, const ArrivalScreen(city: 'Teststad', country: 'NL'),
+          locale, 350);
+      final t =
+          AppLocalizations.of(tester.element(find.byType(ArrivalScreen)))!;
+      final idea = find.byKey(const ValueKey('idea-dutch_practice'));
+      await tester.ensureVisible(idea);
+      await tester.pumpAndSettle();
+      await tester.tap(idea);
+      await tester.pumpAndSettle();
+      final title = 'Coffee in Eindhoven $locale';
+      await tester.enterText(find.byType(TextField).first, title);
+      for (final label in [t.commonNext, t.commonNext, t.publishListing]) {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text(t.postDemoReady), findsOneWidget);
+      expect(find.text(t.postReady), findsNothing);
+      final posted =
+          DemoStore.instance.requests.singleWhere((r) => r.title == title);
+      await tester.tap(find.text(t.postManage));
+      await tester.pumpAndSettle();
+      expect(
+          tester
+              .widget<MyRequestsScreen>(find.byType(MyRequestsScreen))
+              .focusListingId,
+          posted.id);
+      expect(find.text(title), findsWidgets);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
     testWidgets('Empty city offers editable ideas without publishing $locale',
         (tester) async {
       final before = DemoStore.instance.requests.length;

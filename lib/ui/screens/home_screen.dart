@@ -64,7 +64,7 @@ import 'notifications_screen.dart';
 import 'public_profile_screen.dart';
 import 'profile_edit_screen.dart';
 import 'request_detail_screen.dart';
-import 'request_form.dart';
+import 'new_listing.dart';
 import 'saved_searches_screen.dart';
 import '../widgets/install_sheet.dart';
 import 'settings_screen.dart';
@@ -1108,10 +1108,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _showAddDialog({bool offer = false}) async {
-    await showDialog<bool>(
-      context: context,
-      builder: (_) => RequestFormDialog(startWithOffer: offer),
-    );
+    await showNewListing(context, startWithOffer: offer);
   }
 
   Future<void> _openDetail(RequestModel r) async {

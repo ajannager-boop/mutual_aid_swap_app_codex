@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../core/demo/demo_store.dart';
@@ -50,6 +51,7 @@ class _TranslatableTextState extends State<TranslatableText> {
   // Generation guard: a slow translation for stale text/locale
   // must never overwrite the current one.
   int _generation = 0;
+  VoidCallback? _cancelRetry;
 
   @override
   void initState() {
@@ -63,6 +65,7 @@ class _TranslatableTextState extends State<TranslatableText> {
 
   @override
   void dispose() {
+    _cancelRetry?.call();
     TranslationStatusCenter.notifier.removeListener(_onStatus);
     super.dispose();
   }
@@ -94,6 +97,7 @@ class _TranslatableTextState extends State<TranslatableText> {
 
   Future<void> _load(String code) async {
     final generation = ++_generation;
+    _cancelRetry?.call();
     final original = widget.original;
     bool stale() =>
         !mounted || generation != _generation || _targetCode != code;
@@ -146,7 +150,17 @@ class _TranslatableTextState extends State<TranslatableText> {
           attempt.outcome == TranslationOutcome.skipped) {
         break;
       }
-      await Future<void>.delayed(delay);
+      final wait = Completer<void>();
+      final timer = Timer(delay, () {
+        _cancelRetry = null;
+        wait.complete();
+      });
+      _cancelRetry = () {
+        timer.cancel();
+        _cancelRetry = null;
+        wait.complete();
+      };
+      await wait.future;
       if (stale()) return;
       attempt = await TranslationService.translateDetailed(original, code,
           sourceCode: source);
@@ -258,30 +272,33 @@ class _TranslatableTextState extends State<TranslatableText> {
         else if (translated == null && _showOutcomeHint)
           Padding(
             padding: const EdgeInsets.only(top: 3),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  _outcome == TranslationOutcome.offline
-                      ? Icons.cloud_off_outlined
-                      : Icons.translate_rounded,
-                  size: 12,
-                  color: widget.mutedColor,
-                ),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(
                     _outcome == TranslationOutcome.offline
-                        ? l10n.translationOffline
-                        : _outcome == TranslationOutcome.failed
-                            ? l10n.translationFailed
-                            : l10n.translationUnavailable,
-                    style: TextStyle(fontSize: 10.5, color: widget.mutedColor),
+                        ? Icons.cloud_off_outlined
+                        : Icons.translate_rounded,
+                    size: 12,
+                    color: widget.mutedColor,
                   ),
-                ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      _outcome == TranslationOutcome.offline
+                          ? l10n.translationOffline
+                          : _outcome == TranslationOutcome.failed
+                              ? l10n.translationFailed
+                              : l10n.translationUnavailable,
+                      style:
+                          TextStyle(fontSize: 10.5, color: widget.mutedColor),
+                    ),
+                  ),
+                ]),
                 if (_outcome == TranslationOutcome.offline ||
                     _outcome == TranslationOutcome.failed) ...[
-                  const SizedBox(width: 6),
                   InkWell(
                     onTap: () {
                       final code = _targetCode;

@@ -18,7 +18,7 @@ import 'communities_screen.dart';
 import '../../core/invite.dart';
 import 'invite_screen.dart';
 import 'request_detail_screen.dart';
-import 'request_form.dart';
+import 'new_listing.dart';
 
 enum ArrivalTopic {
   language('education',
@@ -200,13 +200,11 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                               color: Color(0xff406355), fontSize: 12)),
                       trailing: const Icon(Icons.edit_outlined,
                           color: feedInk, size: 20),
-                      onTap: () => showDialog<bool>(
-                          context: context,
-                          builder: (_) => RequestFormDialog(
-                              idea: idea,
-                              initialSkill: idea.subcategory,
-                              startWithOffer: idea.kind == 'offer',
-                              guided: true))))),
+                      onTap: () => showNewListing(context,
+                          idea: idea,
+                          initialSkill: idea.subcategory,
+                          startWithOffer: idea.kind == 'offer',
+                          guided: true)))),
       ]));
   ArrivalTopic selected = ArrivalTopic.language;
   final _scroll = ScrollController();
@@ -474,10 +472,8 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                           child: Text(t.arrivalMore)),
                     const SizedBox(height: 6),
                     FilledButton.icon(
-                        onPressed: () => showDialog<bool>(
-                            context: context,
-                            builder: (_) => RequestFormDialog(
-                                initialSkill: selected.skills.first)),
+                        onPressed: () => showNewListing(context,
+                            initialSkill: selected.skills.first),
                         icon: const Icon(Icons.add_rounded),
                         label: Text('${t.addRequest} · ${selected.label(t)}')),
                     const SizedBox(height: 22),

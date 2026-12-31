@@ -33,6 +33,7 @@ class RequestFormDialog extends ConsumerStatefulWidget {
   final bool event;
   final String? initialSkill;
   final ListingTemplate? idea;
+  final ValueChanged<RequestModel>? onPublished;
   final bool guided;
   const RequestFormDialog(
       {super.key,
@@ -41,6 +42,7 @@ class RequestFormDialog extends ConsumerStatefulWidget {
       this.event = false,
       this.initialSkill,
       this.idea,
+      this.onPublished,
       this.guided = kIsWeb});
   @override
   ConsumerState<RequestFormDialog> createState() => _RequestFormDialogState();
@@ -931,6 +933,9 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
         await _clearDraft();
       }
       if (!mounted) return;
+      if (_isNew && _createdListing != null) {
+        widget.onPublished?.call(_createdListing!);
+      }
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;

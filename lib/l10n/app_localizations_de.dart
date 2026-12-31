@@ -9,6 +9,43 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get postReady => 'Deine Anzeige ist online';
+
+  @override
+  String get postDemoReady => 'Demo-Anzeige erstellt';
+
+  @override
+  String get postDemoHint =>
+      'Diese Anzeige ist nur in der Demo sichtbar und erreicht keine echten Nachbarn.';
+
+  @override
+  String get postReplies =>
+      'Sieh dir die Antworten unter „Meine Anzeigen“ an und starte einen Chat mit einer passenden Person.';
+
+  @override
+  String get postPlan =>
+      'Vereinbart Zeit und Ort. Tippe nach der Hilfe im Chat auf „Abschließen“.';
+
+  @override
+  String get postManage => 'Anzeige verwalten';
+
+  @override
+  String get finishSingle =>
+      'Die Anzeige wird geschlossen und der Chat archiviert. Bestätige erst, wenn die Hilfe erledigt ist.';
+
+  @override
+  String get finishGroup =>
+      'Du schließt nur die Hilfe mit dieser Person ab. Für andere Teilnehmende ändert sich nichts.';
+
+  @override
+  String get finishError =>
+      'Abschluss fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.';
+
+  @override
+  String get finishPartial =>
+      'Die Hilfe ist abgeschlossen. Einige Änderungen wurden nicht gespeichert. Prüfe den Status der Anzeige.';
+
+  @override
   String get arrivalIdeas => 'Ideen für Anzeigen';
 
   @override

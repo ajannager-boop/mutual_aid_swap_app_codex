@@ -18,7 +18,7 @@ import '../widgets/section_page.dart';
 import '../widgets/error_state.dart';
 import 'invite_screen.dart';
 import 'request_detail_screen.dart';
-import 'request_form.dart';
+import 'new_listing.dart';
 
 class WeeklyScreen extends ConsumerStatefulWidget {
   final String city, country, uid;
@@ -219,10 +219,8 @@ class _WeeklyState extends ConsumerState<WeeklyScreen> {
                             child: Text(t.arrivalMore)),
                       const SizedBox(height: 10),
                       FilledButton.icon(
-                          onPressed: () => showDialog<bool>(
-                              context: context,
-                              builder: (_) =>
-                                  RequestFormDialog(event: filter == 0)),
+                          onPressed: () =>
+                              showNewListing(context, event: filter == 0),
                           icon: const Icon(Icons.add_rounded),
                           label:
                               Text(filter == 0 ? t.eventCreate : t.addRequest)),

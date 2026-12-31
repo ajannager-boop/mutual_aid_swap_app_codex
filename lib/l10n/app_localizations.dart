@@ -99,6 +99,66 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @postReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Your listing is live'**
+  String get postReady;
+
+  /// No description provided for @postDemoReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo listing created'**
+  String get postDemoReady;
+
+  /// No description provided for @postDemoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This listing only appears in the demo. It won’t reach real neighbours.'**
+  String get postDemoHint;
+
+  /// No description provided for @postReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Review replies in My listings and start a chat with someone who seems like a good fit.'**
+  String get postReplies;
+
+  /// No description provided for @postPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree on a time and place. Once the help is done, tap Complete in the chat.'**
+  String get postPlan;
+
+  /// No description provided for @postManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage my listing'**
+  String get postManage;
+
+  /// No description provided for @finishSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'This closes the listing and archives the chat. Confirm once the help is done.'**
+  String get finishSingle;
+
+  /// No description provided for @finishGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'This completes the help with this person only. Other participants are unaffected.'**
+  String get finishGroup;
+
+  /// No description provided for @finishError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t complete this. Check your connection and try again.'**
+  String get finishError;
+
+  /// No description provided for @finishPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Help marked complete. Some updates failed. Check the listing status.'**
+  String get finishPartial;
+
   /// No description provided for @arrivalIdeas.
   ///
   /// In en, this message translates to:

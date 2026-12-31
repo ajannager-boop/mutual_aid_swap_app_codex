@@ -9,6 +9,43 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get postReady => 'İlanın yayında';
+
+  @override
+  String get postDemoReady => 'Demo ilanı oluşturuldu';
+
+  @override
+  String get postDemoHint =>
+      'Bu ilan yalnızca demoda görünür. Gerçek komşulara ulaşmaz.';
+
+  @override
+  String get postReplies =>
+      'Yanıtları İlanlarım bölümünde incele. Uygun bulduğun kişiyle sohbet başlat.';
+
+  @override
+  String get postPlan =>
+      'Zamanı ve yeri birlikte belirleyin. Yardımlaşma bittiğinde sohbette Tamamla’ya dokun.';
+
+  @override
+  String get postManage => 'İlanımı yönet';
+
+  @override
+  String get finishSingle =>
+      'Bu ilan kapanır ve sohbet arşivlenir. Yardımlaşma bittiyse onayla.';
+
+  @override
+  String get finishGroup =>
+      'Yalnızca bu kişiyle yardımlaşmayı tamamlıyorsun. Diğer katılımcılar etkilenmez.';
+
+  @override
+  String get finishError =>
+      'İşlem tamamlanamadı. Bağlantını kontrol edip tekrar dene.';
+
+  @override
+  String get finishPartial =>
+      'Yardımlaşma tamamlandı ancak bazı güncellemeler kaydedilemedi. İlanın durumunu kontrol et.';
+
+  @override
   String get arrivalIdeas => 'İlan fikirleri';
 
   @override

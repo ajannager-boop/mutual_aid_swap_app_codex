@@ -9,6 +9,43 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get postReady => 'Je advertentie staat online';
+
+  @override
+  String get postDemoReady => 'Demo-advertentie gemaakt';
+
+  @override
+  String get postDemoHint =>
+      'Deze advertentie is alleen zichtbaar in de demo en bereikt geen echte buren.';
+
+  @override
+  String get postReplies =>
+      'Bekijk de reacties bij Mijn advertenties en start een chat met iemand die bij je past.';
+
+  @override
+  String get postPlan =>
+      'Spreek een tijd en plek af. Tik na afloop in de chat op Voltooien.';
+
+  @override
+  String get postManage => 'Mijn advertentie beheren';
+
+  @override
+  String get finishSingle =>
+      'Hiermee sluit je de advertentie en archiveer je de chat. Bevestig dit na afloop van de hulp.';
+
+  @override
+  String get finishGroup =>
+      'Je rondt alleen de hulp met deze persoon af. Voor andere deelnemers verandert er niets.';
+
+  @override
+  String get finishError =>
+      'Afronden is mislukt. Controleer je verbinding en probeer het opnieuw.';
+
+  @override
+  String get finishPartial =>
+      'De hulp is afgerond. Sommige wijzigingen zijn niet opgeslagen. Controleer de status van de advertentie.';
+
+  @override
   String get arrivalIdeas => 'Ideeën voor een oproep';
 
   @override
