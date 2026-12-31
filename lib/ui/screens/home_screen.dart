@@ -53,6 +53,7 @@ import 'chat_screen.dart';
 import 'invite_screen.dart';
 import '../../core/invite.dart';
 import 'weekly_screen.dart';
+import '../../core/weekly_digest.dart';
 import 'events_screen.dart';
 import 'arrival_screen.dart';
 import 'communities_screen.dart';
@@ -133,6 +134,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String _query = '';
   String _sort = 'new';
   Set<String> _interests = {};
+  SharedPreferences? _weeklyPrefs;
   Map<String, FeedRank> _ranks = {};
   int _preferenceVersion = 0;
   String get _preferenceKey => 'elver_feed_v1_$_uid';
@@ -142,6 +144,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted || key != _preferenceKey || _preferenceVersion != 0) return;
+      _weeklyPrefs = prefs;
       final saved = prefs.getStringList(key);
       if (saved == null || saved.isEmpty) return;
       if (!{
@@ -161,7 +164,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     } catch (_) {/* Keep the default order if storage is unavailable. */}
   }
 
-  Future<void> _selectOrder(String order, {Set<String>? topics}) async {
+  Future<void> _selectOrder(String order,
+      {Set<String>? topics, bool scroll = true}) async {
     final version = ++_preferenceVersion;
     setState(() {
       _sort = order;
@@ -169,7 +173,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _filteredCache = null;
     });
     if (!kIsWeb) return;
-    if (_feedScroll.hasClients && _feedScroll.offset > 265) {
+    if (scroll && _feedScroll.hasClients && _feedScroll.offset > 265) {
       _feedScroll.jumpTo(0);
     }
     final key = _preferenceKey;
@@ -1218,16 +1222,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _openEvents() => Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => EventsScreen(uid: _uid, city: _profile.city)));
 
-  void _openWeek({bool eindhoven = false}) =>
-      Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => WeeklyScreen(
-              city: eindhoven ? 'Eindhoven' : _profile.city,
-              country: eindhoven ? 'NL' : _profile.countryCode,
-              uid: _uid)));
+  Future<void> _openWeek(
+      {bool eindhoven = false, bool personal = false}) async {
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => WeeklyScreen(
+            city: eindhoven ? 'Eindhoven' : _profile.city,
+            country: eindhoven ? 'NL' : _profile.countryCode,
+            initialTopics: _interests,
+            personal: personal,
+            onTopics: (topics) {
+              if (mounted) _selectOrder(_sort, topics: topics, scroll: false);
+            },
+            uid: _uid)));
+    if (mounted) setState(() {});
+  }
 
   Widget? _arrivalEntry() {
     if (_profile.city.trim().isEmpty) return _spotlight();
     final t = AppLocalizations.of(context)!;
+    final digest = _interests.isEmpty || _weeklyPrefs == null
+        ? null
+        : WeeklyDigest(
+            posts: _allRequests,
+            uid: _uid,
+            city: _profile.city,
+            country: _profile.countryCode,
+            now: DateTime.now(),
+            interests: _interests,
+            seen: {
+              ...?_weeklyPrefs?.getStringList(
+                  weeklySeenKey(_uid, _profile.countryCode, _profile.city))
+            },
+            blocked: DemoStore.instance.isBlocked);
+    final fresh = digest?.fresh ?? 0;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ArrivalEntry(
           city: _profile.city,
@@ -1240,9 +1267,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               borderRadius: BorderRadius.circular(20),
               clipBehavior: Clip.antiAlias,
               child: ListTile(
-                  onTap: () => _openWeek(),
-                  leading:
-                      const Icon(Icons.calendar_today_outlined, color: feedInk),
+                  onTap: () => _openWeek(personal: fresh > 0),
+                  subtitle: fresh == 0
+                      ? null
+                      : Text(t.weekMatches(fresh),
+                          style: const TextStyle(
+                              color: Color(0xff105b49),
+                              fontWeight: FontWeight.w700)),
+                  leading: Icon(
+                      fresh > 0
+                          ? Icons.auto_awesome_rounded
+                          : Icons.calendar_today_outlined,
+                      color: feedInk),
                   title: Text(t.weekTitle,
                       style: const TextStyle(
                           color: feedInk,

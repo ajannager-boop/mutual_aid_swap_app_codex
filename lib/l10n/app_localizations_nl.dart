@@ -9,6 +9,29 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get weekPersonal => 'Voor jou';
+
+  @override
+  String weekMatches(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count nieuwe advertenties of activiteiten passen bij je interesses.',
+      one: 'Eén nieuwe advertentie of activiteit past bij je interesses.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get weekChoose =>
+      'Kies onderwerpen voor de advertenties en activiteiten van deze week. Je keuzes gelden ook op de startpagina.';
+
+  @override
+  String get weekQuiet =>
+      'Deze week zijn er geen passende advertenties of activiteiten. Bekijk ook eens andere onderwerpen.';
+
+  @override
   String get sharedHelp => 'Jullie geschiedenis';
 
   @override

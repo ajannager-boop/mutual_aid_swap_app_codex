@@ -99,6 +99,30 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @weekPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'For you'**
+  String get weekPersonal;
+
+  /// No description provided for @weekMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One new listing or event matches your interests.} other{{count} new listings and events match your interests.}}'**
+  String weekMatches(int count);
+
+  /// No description provided for @weekChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose topics to see this week’s listings and events. Your choices also apply to your home feed.'**
+  String get weekChoose;
+
+  /// No description provided for @weekQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching listings or events this week. Try another topic or explore the full week.'**
+  String get weekQuiet;
+
   /// No description provided for @sharedHelp.
   ///
   /// In en, this message translates to:

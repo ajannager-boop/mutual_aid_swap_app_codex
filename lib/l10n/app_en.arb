@@ -1,4 +1,9 @@
 {
+  "weekPersonal": "For you",
+  "weekMatches": "{count, plural, =1{One new listing or event matches your interests.} other{{count} new listings and events match your interests.}}",
+  "@weekMatches": {"placeholders":{"count":{"type":"int"}}},
+  "weekChoose": "Choose topics to see this week’s listings and events. Your choices also apply to your home feed.",
+  "weekQuiet": "No matching listings or events this week. Try another topic or explore the full week.",
   "sharedHelp": "Your shared history",
   "beforeMeeting": "Before you meet",
   "trustGuide": "Profile details and safety",

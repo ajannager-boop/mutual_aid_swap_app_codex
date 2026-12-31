@@ -1,4 +1,8 @@
 {
+  "weekPersonal": "Sana özel",
+  "weekMatches": "İlgi alanlarında {count} yeni ilan veya etkinlik var.",
+  "weekChoose": "Bu haftanın ilan ve etkinliklerini görmek için ilgilendiğin konuları seç. Seçimlerin ana sayfada da kullanılır.",
+  "weekQuiet": "Bu hafta seçtiğin konularda uygun ilan veya etkinlik yok. Diğer konulara da göz atabilirsin.",
   "sharedHelp": "Ortak geçmişiniz",
   "beforeMeeting": "Buluşmadan önce",
   "trustGuide": "Profil bilgileri ve güvenlik",

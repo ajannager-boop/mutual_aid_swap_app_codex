@@ -7,7 +7,8 @@ import 'elver_feed.dart';
 
 class FeedInterests extends StatefulWidget {
   final Set<String> initial;
-  const FeedInterests({super.key, required this.initial});
+  final bool weekly;
+  const FeedInterests({super.key, required this.initial, this.weekly = false});
   @override
   State<FeedInterests> createState() => _FeedInterestsState();
 }
@@ -44,7 +45,7 @@ class _FeedInterestsState extends State<FeedInterests> {
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                    Text(t.feedInterestBody,
+                    Text(widget.weekly ? t.weekChoose : t.feedInterestBody,
                         style: TextStyle(color: ink, height: 1.4)),
                     const SizedBox(height: 14),
                     LayoutBuilder(builder: (context, c) {
@@ -118,7 +119,9 @@ class _FeedInterestsState extends State<FeedInterests> {
                           minimumSize: const Size.fromHeight(48)),
                       onPressed: () => Navigator.pop(context, selected),
                       icon: const Icon(Icons.auto_awesome_rounded, size: 19),
-                      label: Text('${t.feedPersonal} · ${t.commonSave}'))),
+                      label: Text(widget.weekly
+                          ? t.commonSave
+                          : '${t.feedPersonal} · ${t.commonSave}'))),
             ])));
   }
 }

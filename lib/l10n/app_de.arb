@@ -1,4 +1,8 @@
 {
+  "weekPersonal": "Für dich",
+  "weekMatches": "{count, plural, =1{Eine neue Anzeige oder Veranstaltung passt zu deinen Interessen.} other{{count} neue Anzeigen oder Veranstaltungen passen zu deinen Interessen.}}",
+  "weekChoose": "Wähle Themen für die Anzeigen und Veranstaltungen dieser Woche aus. Deine Auswahl gilt auch für die Startseite.",
+  "weekQuiet": "Diese Woche gibt es keine passenden Anzeigen oder Veranstaltungen. Schau dir auch andere Themen an.",
   "sharedHelp": "Eure gemeinsame Hilfe",
   "beforeMeeting": "Vor dem Treffen",
   "trustGuide": "Profil und Sicherheit",

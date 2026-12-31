@@ -9,6 +9,28 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get weekPersonal => 'For you';
+
+  @override
+  String weekMatches(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new listings and events match your interests.',
+      one: 'One new listing or event matches your interests.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get weekChoose =>
+      'Choose topics to see this week’s listings and events. Your choices also apply to your home feed.';
+
+  @override
+  String get weekQuiet =>
+      'No matching listings or events this week. Try another topic or explore the full week.';
+
+  @override
   String get sharedHelp => 'Your shared history';
 
   @override

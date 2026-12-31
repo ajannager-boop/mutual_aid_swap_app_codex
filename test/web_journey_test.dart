@@ -1,4 +1,6 @@
 import 'package:flutter/services.dart';
+import 'package:mutual_aid_swap_app/core/weekly_digest.dart';
+import 'package:mutual_aid_swap_app/core/models/request_model.dart';
 import 'package:mutual_aid_swap_app/core/models/application_model.dart';
 import 'package:mutual_aid_swap_app/core/models/reward_model.dart';
 import 'package:mutual_aid_swap_app/ui/screens/my_reviews_screen.dart';
@@ -46,6 +48,62 @@ import 'package:mutual_aid_swap_app/ui/screens/onboarding_screen.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/community_headers.dart';
 
 void main() {
+  test('Weekly matches use eligible local topics, with unread first', () {
+    final now = DateTime(2026, 1, 16);
+    RequestModel post(String id,
+            {String city = 'Eindhoven',
+            String owner = 'other',
+            String country = 'NL',
+            String category = 'education',
+            int age = 1,
+            bool private = false,
+            List<String> participants = const [],
+            int days = 2}) =>
+        RequestModel(
+            id: id,
+            ownerId: owner,
+            title: id,
+            description: id,
+            offerCategory: category,
+            city: city,
+            countryCode: country,
+            participants: participants,
+            communityId: private ? 'group' : '',
+            visibility: private ? 'community' : 'public',
+            createdAt: now.subtract(Duration(days: age)),
+            expiresAt: now.add(Duration(days: days)));
+    final posts = [
+      post('seen'),
+      post('new', age: 3),
+      post('otherCity', city: 'Utrecht'),
+      post('otherCountry', country: 'DE'),
+      post('blocked', owner: 'blocked'),
+      post('mine', owner: 'me'),
+      post('private', private: true),
+      post('full', participants: ['other', 'friend']),
+      post('expired', days: 0),
+      post('tooOld', age: 7),
+      post('future', age: -1),
+      post('extra', category: 'home_repair')
+    ];
+    WeeklyDigest digest(Set<String> topics) => WeeklyDigest(
+        posts: posts,
+        uid: 'me',
+        city: ' Eindhoven ',
+        country: 'NL',
+        now: now,
+        interests: topics,
+        seen: {'seen'},
+        blocked: (id) => id == 'blocked');
+    final week = digest({'education'});
+    expect(week.matches.map((r) => r.id), ['new', 'seen']);
+    expect(week.fresh, 1);
+    expect(digest({}).matches, isEmpty);
+    expect(weeklySeenKey('me', 'NL', ' Eindhoven '),
+        weeklySeenKey('me', 'NL', 'eindhoven'));
+    expect(weeklySeenKey('other', 'NL', 'Eindhoven'),
+        isNot(weeklySeenKey('me', 'NL', 'Eindhoven')));
+  });
   setUp(() async {
     SharedPreferences.setMockInitialValues({'demo_mode': true});
     await DemoStore.instance.init();
@@ -323,6 +381,40 @@ void main() {
           findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+    testWidgets('Weekly topics and read state at 350px $locale',
+        (tester) async {
+      Set<String>? selected;
+      await show(
+          tester,
+          WeeklyScreen(
+              city: 'Eindhoven',
+              country: 'NL',
+              uid: DemoStore.demoUid,
+              personal: true,
+              initialTopics: const {'education'},
+              onTopics: (v) => selected = v),
+          locale,
+          350);
+      final t = AppLocalizations.of(tester.element(find.byType(WeeklyScreen)))!;
+      Future<void> tap(Finder f) async {
+        await tester.ensureVisible(f);
+        await tester.pumpAndSettle();
+        await tester.tap(f);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.textContaining(t.weekMark));
+      final prefs = await SharedPreferences.getInstance();
+      final ids = prefs
+          .getStringList(weeklySeenKey(DemoStore.demoUid, 'NL', 'Eindhoven'))!;
+      expect(ids, contains('demo-arrival-coffee'));
+      expect(ids, isNot(contains('demo-arrival-tools')));
+      expect(find.text(t.weekAllSeen), findsOneWidget);
+      await tap(find.text(t.feedInterests));
+      await tap(find.text(t.commonSave));
+      expect(selected, {'education'});
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
     testWidgets(
         'Weekly guide marks local events seen and saves a place for later $locale',
         (tester) async {
@@ -333,10 +425,16 @@ void main() {
           locale,
           350);
       final t = AppLocalizations.of(tester.element(find.byType(WeeklyScreen)))!;
+      await tester.ensureVisible(find.textContaining(t.weekMark));
+      await tester.pumpAndSettle();
       await tester.tap(find.textContaining(t.weekMark));
       await tester.pumpAndSettle();
       expect(find.text(t.weekAllSeen), findsOneWidget);
+      await tester.ensureVisible(find.byTooltip(t.favoriteAdd).first);
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(t.favoriteAdd).first);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(t.weekSaved));
       await tester.pumpAndSettle();
       await tester.tap(find.text(t.weekSaved));
       await tester.pumpAndSettle();

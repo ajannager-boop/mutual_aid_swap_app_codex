@@ -6,7 +6,8 @@ import '../../core/demo/demo_store.dart';
 import '../../core/demo_listing_copy.dart';
 import '../../core/event_time.dart';
 import '../../core/invite.dart';
-import '../../core/map_discovery.dart';
+import '../../core/weekly_digest.dart';
+import '../widgets/feed_interests.dart';
 import '../../core/models/request_model.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
@@ -22,8 +23,14 @@ import 'new_listing.dart';
 
 class WeeklyScreen extends ConsumerStatefulWidget {
   final String city, country, uid;
+  final Set<String> initialTopics;
+  final ValueChanged<Set<String>>? onTopics;
+  final bool personal;
   const WeeklyScreen(
       {super.key,
+      this.initialTopics = const {},
+      this.onTopics,
+      this.personal = false,
       required this.city,
       required this.country,
       required this.uid});
@@ -32,7 +39,8 @@ class WeeklyScreen extends ConsumerStatefulWidget {
 }
 
 class _WeeklyState extends ConsumerState<WeeklyScreen> {
-  int filter = 0;
+  late int filter = widget.personal ? 3 : 0;
+  late Set<String> topics = widget.initialTopics;
   bool busy = false;
   final saving = <String>{};
   Set<String> seen = {};
@@ -40,8 +48,17 @@ class _WeeklyState extends ConsumerState<WeeklyScreen> {
   late Stream<List<RequestModel>> posts = repo.watchRequests();
   late final favorites =
       ref.read(personalRepositoryProvider).watchFavorites(widget.uid);
-  String get key =>
-      'weekly_v1_${widget.uid}_${widget.country}_${widget.city.toLowerCase()}';
+  String get key => weeklySeenKey(widget.uid, widget.country, widget.city);
+
+  Future<void> _editTopics() async {
+    final chosen = await showDialog<Set<String>>(
+        context: context,
+        builder: (_) => FeedInterests(initial: topics, weekly: true));
+    if (chosen == null || !mounted) return;
+    setState(() => topics = chosen);
+    widget.onTopics?.call(chosen);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -142,54 +159,84 @@ class _WeeklyState extends ConsumerState<WeeklyScreen> {
               if (!snap.hasData) {
                 return const Center(child: CircularProgressIndicator());
               }
-              final now = DateTime.now();
-              final local = snap.data!
-                  .where((r) =>
-                      !r.isCommunityOnly &&
-                      r.isOpen &&
-                      !r.isExpired &&
-                      !DemoStore.instance.isBlocked(r.ownerId) &&
-                      (city.isEmpty ||
-                          r.city.trim().toLowerCase() == city.toLowerCase()) &&
-                      (widget.country.isEmpty ||
-                          r.countryCode.isEmpty ||
-                          widget.country == r.countryCode))
-                  .toList();
-              final events =
-                  discoverOnMap(local, now: now, period: MapPeriod.week);
-              final recent = local
-                  .where((r) =>
-                      !r.isGroup &&
-                      r.ownerId != widget.uid &&
-                      !r.createdAt.isAfter(now) &&
-                      r.createdAt
-                          .isAfter(now.subtract(const Duration(days: 7))))
-                  .toList()
-                ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+              final digest = WeeklyDigest(
+                  posts: snap.data!,
+                  uid: widget.uid,
+                  city: city,
+                  country: widget.country,
+                  now: DateTime.now(),
+                  interests: topics,
+                  seen: seen,
+                  blocked: DemoStore.instance.isBlocked);
+              final events = digest.events;
+              final recent = digest.recent;
               return StreamBuilder<Set<String>>(
                   stream: favorites,
                   builder: (ctx, fav) {
                     final saved = fav.data ?? const <String>{};
-                    final rows = filter == 0
-                        ? events
-                        : filter == 1
-                            ? recent
-                            : [...events, ...recent]
-                                .where((r) => saved.contains(r.id))
-                                .toList();
+                    final rows = filter == 3
+                        ? digest.matches
+                        : filter == 0
+                            ? events
+                            : filter == 1
+                                ? recent
+                                : [...events, ...recent]
+                                    .where((r) => saved.contains(r.id))
+                                    .toList();
                     final unread =
                         rows.where((r) => !seen.contains(r.id)).length;
                     return ListView(padding: sectionInsets(context), children: [
-                      SectionIntro(city.isEmpty ? t.weekTitle : city,
-                          t.weekIntro, 'social'),
+                      SectionIntro(
+                          city.isEmpty ? t.weekTitle : city,
+                          filter == 3
+                              ? (topics.isEmpty
+                                  ? t.weekChoose
+                                  : unread > 0
+                                      ? t.weekMatches(unread)
+                                      : rows.isEmpty
+                                          ? t.weekQuiet
+                                          : t.weekAllSeen)
+                              : t.weekIntro,
+                          'social'),
                       const SizedBox(height: 12),
                       SectionFilters([
                         '${t.eventsTitle} (${events.length})',
                         '${t.weekRecent} (${recent.length})',
-                        t.weekSaved
+                        t.weekSaved,
+                        if (city.isNotEmpty) t.weekPersonal
                       ], filter, (i) => setState(() => filter = i)),
+                      if (filter == 3) ...[
+                        const SizedBox(height: 8),
+                        Material(
+                            color: AppColors.softOf(context),
+                            borderRadius: BorderRadius.circular(16),
+                            child: ListTile(
+                                onTap: _editTopics,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16)),
+                                leading: Icon(Icons.tune_rounded,
+                                    color: AppColors.primaryOf(context)),
+                                title: Text(t.feedInterests,
+                                    style: TextStyle(
+                                        color: feedForeground(context),
+                                        fontWeight: FontWeight.w800)),
+                                subtitle: topics.isEmpty
+                                    ? null
+                                    : Text(
+                                        topics
+                                            .map((v) =>
+                                                localizedCategory(context, v))
+                                            .join(' · '),
+                                        style: TextStyle(
+                                            color: AppColors.mutedOf(context))),
+                                trailing:
+                                    const Icon(Icons.chevron_right_rounded))),
+                        const SizedBox(height: 10),
+                      ],
                       if (fav.hasError) Text(t.actionFailedRetry),
-                      if (rows.isNotEmpty && filter != 2)
+                      if (rows.isNotEmpty &&
+                          filter != 2 &&
+                          (filter != 3 || unread > 0))
                         Align(
                             alignment: Alignment.centerRight,
                             child: TextButton.icon(
@@ -205,7 +252,7 @@ class _WeeklyState extends ConsumerState<WeeklyScreen> {
                         Padding(
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             child: Text(t.weekSaveHint))
-                      else if (rows.isEmpty)
+                      else if (rows.isEmpty && filter != 3)
                         Padding(
                             padding: const EdgeInsets.symmetric(vertical: 20),
                             child:
@@ -239,10 +286,13 @@ class _WeeklyState extends ConsumerState<WeeklyScreen> {
             clipBehavior: Clip.antiAlias,
             borderRadius: BorderRadius.circular(20),
             child: InkWell(
-                onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => RequestDetailScreen(request: r))),
+                onTap: () async {
+                  if (!seen.contains(r.id)) _mark([r]);
+                  await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => RequestDetailScreen(request: r)));
+                },
                 child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 14, 4, 14),
                     child: Row(children: [

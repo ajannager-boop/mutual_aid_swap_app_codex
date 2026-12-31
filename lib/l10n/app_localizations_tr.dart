@@ -9,6 +9,22 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get weekPersonal => 'Sana özel';
+
+  @override
+  String weekMatches(int count) {
+    return 'İlgi alanlarında $count yeni ilan veya etkinlik var.';
+  }
+
+  @override
+  String get weekChoose =>
+      'Bu haftanın ilan ve etkinliklerini görmek için ilgilendiğin konuları seç. Seçimlerin ana sayfada da kullanılır.';
+
+  @override
+  String get weekQuiet =>
+      'Bu hafta seçtiğin konularda uygun ilan veya etkinlik yok. Diğer konulara da göz atabilirsin.';
+
+  @override
   String get sharedHelp => 'Ortak geçmişiniz';
 
   @override
