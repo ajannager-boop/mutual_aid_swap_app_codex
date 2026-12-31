@@ -9,7 +9,7 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
-  String get sharedHelp => 'Birlikte yardımlaşmalarınız';
+  String get sharedHelp => 'Ortak geçmişiniz';
 
   @override
   String get beforeMeeting => 'Buluşmadan önce';
@@ -22,8 +22,20 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu rozet yalnızca e-posta adresinin doğrulandığını gösterir. Kimlik kontrolü yapılmaz.';
 
   @override
-  String get sharedScope =>
-      'Yalnızca ikinizin yer aldığı, yüklenmiş ve görünür kayıtlar sayılır. Gizlediğin sohbetler ve bekleyen başvurular sayılmaz.';
+  String get sharedFirst => 'Henüz bu kişiyle yardımlaşmadınız.';
+
+  @override
+  String sharedDone(int count) {
+    return 'Daha önce $count kez yardımlaştınız.';
+  }
+
+  @override
+  String sharedActive(int count) {
+    return 'Birlikte devam eden $count yardımlaşmanız var.';
+  }
+
+  @override
+  String get sharedRecent => 'Son yardımlaşmalarınız';
 
   @override
   String get myReviews => 'Aldığım değerlendirmeler';

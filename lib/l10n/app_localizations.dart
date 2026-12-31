@@ -102,7 +102,7 @@ abstract class AppLocalizations {
   /// No description provided for @sharedHelp.
   ///
   /// In en, this message translates to:
-  /// **'Your shared activity'**
+  /// **'Your shared history'**
   String get sharedHelp;
 
   /// No description provided for @beforeMeeting.
@@ -123,11 +123,29 @@ abstract class AppLocalizations {
   /// **'The badge confirms access to an email address. It does not verify identity.'**
   String get emailScope;
 
-  /// No description provided for @sharedScope.
+  /// No description provided for @sharedFirst.
   ///
   /// In en, this message translates to:
-  /// **'Counts include only visible, loaded help records involving both of you. Hidden chats and pending requests are excluded.'**
-  String get sharedScope;
+  /// **'You haven’t helped each other yet.'**
+  String get sharedFirst;
+
+  /// No description provided for @sharedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You’ve helped each other once.} other{You’ve helped each other {count} times.}}'**
+  String sharedDone(int count);
+
+  /// No description provided for @sharedActive.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You have one ongoing activity together.} other{You have {count} ongoing activities together.}}'**
+  String sharedActive(int count);
+
+  /// No description provided for @sharedRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recent activity together'**
+  String get sharedRecent;
 
   /// No description provided for @myReviews.
   ///

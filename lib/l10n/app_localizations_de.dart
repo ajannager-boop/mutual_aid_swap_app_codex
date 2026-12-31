@@ -9,7 +9,7 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
-  String get sharedHelp => 'Gemeinsame Hilfe';
+  String get sharedHelp => 'Eure gemeinsame Hilfe';
 
   @override
   String get beforeMeeting => 'Vor dem Treffen';
@@ -22,8 +22,26 @@ class AppLocalizationsDe extends AppLocalizations {
       'Das Abzeichen bestätigt den Zugriff auf eine E-Mail-Adresse. Die Identität wird dabei nicht geprüft.';
 
   @override
-  String get sharedScope =>
-      'Gezählt werden nur geladene, sichtbare Hilfen zwischen euch beiden. Ausgeblendete Chats und offene Bewerbungen zählen nicht.';
+  String get sharedFirst => 'Ihr habt euch bisher noch nicht geholfen.';
+
+  @override
+  String sharedDone(int count) {
+    return 'Ihr habt euch schon $count Mal geholfen.';
+  }
+
+  @override
+  String sharedActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ihr habt gerade $count gemeinsame Hilfeleistungen vereinbart.',
+      one: 'Ihr habt gerade eine gemeinsame Hilfeleistung vereinbart.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedRecent => 'Eure letzten Hilfsaktionen';
 
   @override
   String get myReviews => 'Erhaltene Bewertungen';

@@ -471,7 +471,15 @@ void main() {
       await tester.tap(find.text(t.trustGuide));
       await tester.pumpAndSettle();
       expect(find.text(t.emailScope), findsOneWidget);
-      expect(find.text(t.sharedScope), findsOneWidget);
+      expect(find.text(t.sharedHelp), findsWidgets);
+      expect(historyMessage(t, (completed: 0, active: 0), partial: false),
+          t.sharedFirst);
+      expect(
+          historyMessage(t, (completed: 0, active: 0), partial: true), isNull);
+      expect(historyMessage(t, (completed: 3, active: 1), partial: false),
+          '${t.sharedDone(3)} ${t.sharedActive(1)}');
+      expect(historyMessage(t, (completed: 0, active: 1), partial: false),
+          t.sharedActive(1));
       await tester.ensureVisible(find.text(t.commonClose));
       await tester.pumpAndSettle();
       await tester.tap(find.text(t.commonClose));

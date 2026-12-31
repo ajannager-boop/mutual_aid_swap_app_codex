@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get sharedHelp => 'Your shared activity';
+  String get sharedHelp => 'Your shared history';
 
   @override
   String get beforeMeeting => 'Before you meet';
@@ -22,8 +22,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'The badge confirms access to an email address. It does not verify identity.';
 
   @override
-  String get sharedScope =>
-      'Counts include only visible, loaded help records involving both of you. Hidden chats and pending requests are excluded.';
+  String get sharedFirst => 'You haven’t helped each other yet.';
+
+  @override
+  String sharedDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You’ve helped each other $count times.',
+      one: 'You’ve helped each other once.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You have $count ongoing activities together.',
+      one: 'You have one ongoing activity together.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedRecent => 'Your recent activity together';
 
   @override
   String get myReviews => 'Reviews received';

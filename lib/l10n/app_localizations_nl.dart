@@ -9,7 +9,7 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
-  String get sharedHelp => 'Samen geholpen';
+  String get sharedHelp => 'Jullie geschiedenis';
 
   @override
   String get beforeMeeting => 'Voor je afspreekt';
@@ -22,8 +22,26 @@ class AppLocalizationsNl extends AppLocalizations {
       'Het vinkje bevestigt toegang tot een e-mailadres. De identiteit is hiermee niet gecontroleerd.';
 
   @override
-  String get sharedScope =>
-      'Alleen geladen, zichtbare hulpafspraken tussen jullie twee tellen mee. Verborgen chats en openstaande aanmeldingen tellen niet mee.';
+  String get sharedFirst => 'Jullie hebben elkaar nog niet geholpen.';
+
+  @override
+  String sharedDone(int count) {
+    return 'Jullie hebben elkaar al $count keer geholpen.';
+  }
+
+  @override
+  String sharedActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Jullie hebben $count lopende hulpafspraken.',
+      one: 'Jullie hebben één lopende hulpafspraak.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedRecent => 'Jullie recente hulpafspraken';
 
   @override
   String get myReviews => 'Ontvangen beoordelingen';

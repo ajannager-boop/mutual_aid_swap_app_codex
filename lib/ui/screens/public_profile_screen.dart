@@ -92,136 +92,140 @@ class _PublicProfileScreenState extends ConsumerState<PublicProfileScreen> {
       appBar: sectionBar(context, l10n.viewProfile),
       body: _loading || user == null
           ? const Center(child: CircularProgressIndicator())
+          // Keep the listings subscription mounted as the history card resizes.
           : ListView(padding: sectionInsets(context), children: [
-              NeighbourCard(
-                  name: user.name,
-                  city: user.city,
-                  bio: bio,
-                  languages: user.languages,
-                  skills: user.skills,
-                  demo: demo,
-                  verified: user.emailVerified),
-              if (!demo && _known)
-                Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                        l10n.memberSince(DateFormat.yMMMM(
-                                Localizations.localeOf(context).languageCode)
-                            .format(user.createdAt)),
-                        style: TextStyle(color: muted))),
-              NeighbourHistory(widget.uid),
-              // Admin-only: warning count + warn action. Never
-              // shown to regular users (rules also block reads).
-              FutureBuilder<bool>(
-                future: _adminFuture,
-                builder: (context, adminSnap) {
-                  if (adminSnap.data != true) {
-                    return const SizedBox.shrink();
-                  }
-                  _warningCount ??= ref
-                      .read(moderationRepositoryProvider)
-                      .warningsFor(widget.uid)
-                      .then((w) => w.length);
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.warning_amber_rounded,
-                            size: 18, color: Color(0xFFEF6C00)),
-                        const SizedBox(width: 8),
-                        FutureBuilder<int>(
-                          future: _warningCount,
-                          builder: (context, countSnap) => Text(
-                            l10n.warningsCount(countSnap.data ?? 0),
-                            style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: text),
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                NeighbourCard(
+                    name: user.name,
+                    city: user.city,
+                    bio: bio,
+                    languages: user.languages,
+                    skills: user.skills,
+                    demo: demo,
+                    verified: user.emailVerified),
+                if (!demo && _known)
+                  Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                          l10n.memberSince(DateFormat.yMMMM(
+                                  Localizations.localeOf(context).languageCode)
+                              .format(user.createdAt)),
+                          style: TextStyle(color: muted))),
+                NeighbourHistory(widget.uid),
+                // Admin-only: warning count + warn action. Never
+                // shown to regular users (rules also block reads).
+                FutureBuilder<bool>(
+                  future: _adminFuture,
+                  builder: (context, adminSnap) {
+                    if (adminSnap.data != true) {
+                      return const SizedBox.shrink();
+                    }
+                    _warningCount ??= ref
+                        .read(moderationRepositoryProvider)
+                        .warningsFor(widget.uid)
+                        .then((w) => w.length);
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.warning_amber_rounded,
+                              size: 18, color: Color(0xFFEF6C00)),
+                          const SizedBox(width: 8),
+                          FutureBuilder<int>(
+                            future: _warningCount,
+                            builder: (context, countSnap) => Text(
+                              l10n.warningsCount(countSnap.data ?? 0),
+                              style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: text),
+                            ),
                           ),
-                        ),
-                        const Spacer(),
-                        FilledButton.tonal(
-                          onPressed: () async {
-                            final sent = await showWarnDialog(context, ref,
-                                uid: widget.uid, name: user.name);
-                            if (sent && mounted) {
-                              setState(() => _warningCount = null);
-                            }
-                          },
-                          child: Text(l10n.warnUser),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 22),
-              _sectionTitle(l10n.publicPosts, text),
-              const SizedBox(height: 8),
-              StreamBuilder<List<RequestModel>>(
-                  stream: _requests,
-                  builder: (context, snap) {
-                    if (snap.hasError) return Text(l10n.actionFailedRetry);
-                    if (!snap.hasData) {
-                      return const LinearProgressIndicator();
-                    }
-                    if (DemoStore.instance.isBlocked(user.uid)) {
-                      return Text(l10n.listingLinkBlocked);
-                    }
-                    final mine = (snap.data ?? const <RequestModel>[])
-                        .where((r) =>
-                            r.ownerId == user.uid &&
-                            !r.isCommunityOnly &&
-                            r.isOpen &&
-                            !r.isExpired)
-                        .toList();
-                    final repo = ref.read(requestRepositoryProvider);
-                    return Column(children: [
-                      if (mine.isEmpty && !repo.hasMoreRequests)
-                        Text(l10n.noActiveListings,
-                            style: TextStyle(color: muted)),
-                      for (final r in mine)
-                        Card(
-                          color: surface,
-                          child: ListTile(
-                            leading: CategoryArt(r.offerCategory, size: 52),
-                            title: Text(r.displayTitle(context),
-                                maxLines: 2, overflow: TextOverflow.ellipsis),
-                            subtitle: Text(r.subcategory.isEmpty
-                                ? localizedCategory(context, r.offerCategory)
-                                : localizedSkill(context, r.subcategory)),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => RequestDetailScreen(request: r),
+                          const Spacer(),
+                          FilledButton.tonal(
+                            onPressed: () async {
+                              final sent = await showWarnDialog(context, ref,
+                                  uid: widget.uid, name: user.name);
+                              if (sent && mounted) {
+                                setState(() => _warningCount = null);
+                              }
+                            },
+                            child: Text(l10n.warnUser),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 22),
+                _sectionTitle(l10n.publicPosts, text),
+                const SizedBox(height: 8),
+                StreamBuilder<List<RequestModel>>(
+                    stream: _requests,
+                    builder: (context, snap) {
+                      if (snap.hasError) return Text(l10n.actionFailedRetry);
+                      if (!snap.hasData) {
+                        return const LinearProgressIndicator();
+                      }
+                      if (DemoStore.instance.isBlocked(user.uid)) {
+                        return Text(l10n.listingLinkBlocked);
+                      }
+                      final mine = (snap.data ?? const <RequestModel>[])
+                          .where((r) =>
+                              r.ownerId == user.uid &&
+                              !r.isCommunityOnly &&
+                              r.isOpen &&
+                              !r.isExpired)
+                          .toList();
+                      final repo = ref.read(requestRepositoryProvider);
+                      return Column(children: [
+                        if (mine.isEmpty && !repo.hasMoreRequests)
+                          Text(l10n.noActiveListings,
+                              style: TextStyle(color: muted)),
+                        for (final r in mine)
+                          Card(
+                            color: surface,
+                            child: ListTile(
+                              leading: CategoryArt(r.offerCategory, size: 52),
+                              title: Text(r.displayTitle(context),
+                                  maxLines: 2, overflow: TextOverflow.ellipsis),
+                              subtitle: Text(r.subcategory.isEmpty
+                                  ? localizedCategory(context, r.offerCategory)
+                                  : localizedSkill(context, r.subcategory)),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      RequestDetailScreen(request: r),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      if (repo.hasMoreRequests)
-                        OutlinedButton(
-                            onPressed: _more
-                                ? null
-                                : () async {
-                                    setState(() => _more = true);
-                                    try {
-                                      await repo.loadMoreRequests();
-                                    } catch (_) {
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(SnackBar(
-                                                content: Text(
-                                                    l10n.actionFailedRetry)));
+                        if (repo.hasMoreRequests)
+                          OutlinedButton(
+                              onPressed: _more
+                                  ? null
+                                  : () async {
+                                      setState(() => _more = true);
+                                      try {
+                                        await repo.loadMoreRequests();
+                                      } catch (_) {
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(SnackBar(
+                                                  content: Text(
+                                                      l10n.actionFailedRetry)));
+                                        }
+                                      } finally {
+                                        if (mounted) {
+                                          setState(() => _more = false);
+                                        }
                                       }
-                                    } finally {
-                                      if (mounted) {
-                                        setState(() => _more = false);
-                                      }
-                                    }
-                                  },
-                            child: Text(l10n.arrivalMore))
-                    ]);
-                  }),
+                                    },
+                              child: Text(l10n.arrivalMore))
+                      ]);
+                    }),
+              ]),
             ]),
     );
   }
