@@ -1,4 +1,13 @@
 {
+  "sharedHelp": "Samen geholpen",
+  "beforeMeeting": "Voor je afspreekt",
+  "trustGuide": "Profiel en veiligheid",
+  "emailScope": "Het vinkje bevestigt toegang tot een e-mailadres. De identiteit is hiermee niet gecontroleerd.",
+  "sharedScope": "Alleen geladen, zichtbare hulpafspraken tussen jullie twee tellen mee. Verborgen chats en openstaande aanmeldingen tellen niet mee.",
+  "myReviews": "Ontvangen beoordelingen",
+  "reviewsScope": "Reacties verschijnen niet op je openbare profiel. Het gemiddelde en de verdeling zijn gebaseerd op maximaal 200 geladen beoordelingen.",
+  "writtenOnly": "Alleen met tekst",
+  "noComments": "Nog geen geschreven reacties.",
   "postReady": "Je advertentie staat online",
   "postDemoReady": "Demo-advertentie gemaakt",
   "postDemoHint": "Deze advertentie is alleen zichtbaar in de demo en bereikt geen echte buren.",

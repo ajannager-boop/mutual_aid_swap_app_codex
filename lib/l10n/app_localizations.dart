@@ -99,6 +99,60 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @sharedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shared activity'**
+  String get sharedHelp;
+
+  /// No description provided for @beforeMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you meet'**
+  String get beforeMeeting;
+
+  /// No description provided for @trustGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile details and safety'**
+  String get trustGuide;
+
+  /// No description provided for @emailScope.
+  ///
+  /// In en, this message translates to:
+  /// **'The badge confirms access to an email address. It does not verify identity.'**
+  String get emailScope;
+
+  /// No description provided for @sharedScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts include only visible, loaded help records involving both of you. Hidden chats and pending requests are excluded.'**
+  String get sharedScope;
+
+  /// No description provided for @myReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews received'**
+  String get myReviews;
+
+  /// No description provided for @reviewsScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments stay off your public profile. The average and breakdown use up to 200 loaded reviews.'**
+  String get reviewsScope;
+
+  /// No description provided for @writtenOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Written comments only'**
+  String get writtenOnly;
+
+  /// No description provided for @noComments.
+  ///
+  /// In en, this message translates to:
+  /// **'No written comments yet.'**
+  String get noComments;
+
   /// No description provided for @postReady.
   ///
   /// In en, this message translates to:

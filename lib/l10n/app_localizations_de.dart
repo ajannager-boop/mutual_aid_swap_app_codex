@@ -9,6 +9,36 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get sharedHelp => 'Gemeinsame Hilfe';
+
+  @override
+  String get beforeMeeting => 'Vor dem Treffen';
+
+  @override
+  String get trustGuide => 'Profil und Sicherheit';
+
+  @override
+  String get emailScope =>
+      'Das Abzeichen bestätigt den Zugriff auf eine E-Mail-Adresse. Die Identität wird dabei nicht geprüft.';
+
+  @override
+  String get sharedScope =>
+      'Gezählt werden nur geladene, sichtbare Hilfen zwischen euch beiden. Ausgeblendete Chats und offene Bewerbungen zählen nicht.';
+
+  @override
+  String get myReviews => 'Erhaltene Bewertungen';
+
+  @override
+  String get reviewsScope =>
+      'Kommentare erscheinen nicht im öffentlichen Profil. Durchschnitt und Verteilung basieren auf bis zu 200 geladenen Bewertungen.';
+
+  @override
+  String get writtenOnly => 'Nur mit Kommentar';
+
+  @override
+  String get noComments => 'Noch keine Kommentare.';
+
+  @override
   String get postReady => 'Deine Anzeige ist online';
 
   @override

@@ -1,4 +1,8 @@
 import 'package:flutter/services.dart';
+import 'package:mutual_aid_swap_app/core/models/application_model.dart';
+import 'package:mutual_aid_swap_app/core/models/reward_model.dart';
+import 'package:mutual_aid_swap_app/ui/screens/my_reviews_screen.dart';
+import 'package:mutual_aid_swap_app/ui/widgets/neighbour_history.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/listing_gallery_editor.dart';
 import 'package:mutual_aid_swap_app/ui/screens/my_requests_screen.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/thread_history.dart';
@@ -235,7 +239,76 @@ void main() {
     await store.init();
     expect(store.favorites, isEmpty);
   });
+  test(
+      'Shared history is pair-scoped, deduplicated and respects hidden archives',
+      () {
+    ApplicationModel entry(
+            String id, String owner, String applicant, String status,
+            {List<String> hidden = const []}) =>
+        ApplicationModel(
+            id: id,
+            requestId: id,
+            ownerId: owner,
+            applicantId: applicant,
+            status: status,
+            archiveHiddenFor: hidden);
+    final done = entry('1', 'a', 'b', 'completed');
+    final rows = [
+      done,
+      done,
+      entry('2', 'b', 'a', 'active'),
+      entry('3', 'a', 'c', 'completed'),
+      entry('4', 'b', 'd', 'active'),
+      entry('5', 'b', 'a', 'pending'),
+      entry('6', 'b', 'a', 'completed', hidden: ['a'])
+    ];
+    expect(sharedHistory(rows, 'a', 'b'), (completed: 1, active: 1));
+    expect(sharedHistory(rows, 'b', 'a'), (completed: 2, active: 1));
+    expect(sharedHistory(rows, 'a', 'a'), (completed: 0, active: 0));
+    expect(sharedHistory(rows, '', 'b'), (completed: 0, active: 0));
+  });
   for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('Private reviews, comment filter and reporting $locale',
+        (tester) async {
+      final store = DemoStore.instance;
+      store.demoMode = true;
+      final backup = [...store.ratings];
+      addTearDown(() => store.ratings
+        ..clear()
+        ..addAll(backup));
+      RewardModel review(
+              String id, String recipient, int stars, String comment) =>
+          RewardModel(
+              id: id,
+              requestId: id,
+              fromUid: 'author$id',
+              toUid: recipient,
+              stars: stars,
+              comment: comment);
+      store.ratings
+        ..clear()
+        ..addAll([
+          review('1', DemoStore.demoUid, 5, 'Great help'),
+          review('2', DemoStore.demoUid, 2, ' '),
+          review('3', 'another', 1, 'Private')
+        ]);
+      await show(tester, const MyReviewsScreen(), locale, 350);
+      final ctx = tester.element(find.byType(MyReviewsScreen));
+      final t = AppLocalizations.of(ctx)!;
+      expect(find.text('Private'), findsNothing);
+      expect(find.text('Great help'), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip(t.report), findsNWidgets(2));
+      await tester.ensureVisible(find.text(t.writtenOnly));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.writtenOnly));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip(t.report), findsOneWidget);
+      expect(find.text('Great help'), findsOneWidget);
+      expect(find.text('${t.reviewsLabel} · 2'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
     testWidgets('Invitation QR matches chosen language $locale',
         (tester) async {
       await show(tester, const InviteScreen(initial: InviteVisit.eindhoven),
@@ -390,6 +463,19 @@ void main() {
       expect(card.languages, contains('tr'));
       expect(card.bio, isNotEmpty);
       expect(find.byIcon(Icons.verified_rounded), findsNothing);
+      final t =
+          AppLocalizations.of(tester.element(find.byType(NeighbourCard)))!;
+      expect(find.text(t.myReviews), findsNothing);
+      await tester.ensureVisible(find.text(t.trustGuide));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.trustGuide));
+      await tester.pumpAndSettle();
+      expect(find.text(t.emailScope), findsOneWidget);
+      expect(find.text(t.sharedScope), findsOneWidget);
+      await tester.ensureVisible(find.text(t.commonClose));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.commonClose));
+      await tester.pumpAndSettle();
       await tester.drag(find.byType(ListView).first, const Offset(0, -450));
       await tester.pumpAndSettle();
       expect(find.byType(ListTile), findsWidgets);

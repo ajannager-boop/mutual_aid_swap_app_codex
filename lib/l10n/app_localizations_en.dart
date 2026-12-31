@@ -9,6 +9,36 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get sharedHelp => 'Your shared activity';
+
+  @override
+  String get beforeMeeting => 'Before you meet';
+
+  @override
+  String get trustGuide => 'Profile details and safety';
+
+  @override
+  String get emailScope =>
+      'The badge confirms access to an email address. It does not verify identity.';
+
+  @override
+  String get sharedScope =>
+      'Counts include only visible, loaded help records involving both of you. Hidden chats and pending requests are excluded.';
+
+  @override
+  String get myReviews => 'Reviews received';
+
+  @override
+  String get reviewsScope =>
+      'Comments stay off your public profile. The average and breakdown use up to 200 loaded reviews.';
+
+  @override
+  String get writtenOnly => 'Written comments only';
+
+  @override
+  String get noComments => 'No written comments yet.';
+
+  @override
   String get postReady => 'Your listing is live';
 
   @override

@@ -1,4 +1,13 @@
 {
+  "sharedHelp": "Your shared activity",
+  "beforeMeeting": "Before you meet",
+  "trustGuide": "Profile details and safety",
+  "emailScope": "The badge confirms access to an email address. It does not verify identity.",
+  "sharedScope": "Counts include only visible, loaded help records involving both of you. Hidden chats and pending requests are excluded.",
+  "myReviews": "Reviews received",
+  "reviewsScope": "Comments stay off your public profile. The average and breakdown use up to 200 loaded reviews.",
+  "writtenOnly": "Written comments only",
+  "noComments": "No written comments yet.",
   "postReady": "Your listing is live",
   "postDemoReady": "Demo listing created",
   "postDemoHint": "This listing only appears in the demo. It won’t reach real neighbours.",

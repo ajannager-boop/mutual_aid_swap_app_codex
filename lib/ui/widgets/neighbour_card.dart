@@ -68,8 +68,10 @@ class NeighbourCard extends StatelessWidget {
                                       fontWeight: FontWeight.w900,
                                       height: 1.2))),
                           if (verified && !demo)
-                            const Icon(Icons.verified_rounded,
-                                color: feedInk, size: 19)
+                            Tooltip(
+                                message: t.verifiedBadge,
+                                child: const Icon(Icons.verified_rounded,
+                                    color: feedInk, size: 19))
                         ]),
                         if (city.isNotEmpty)
                           Padding(

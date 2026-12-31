@@ -62,6 +62,7 @@ import 'login_screen.dart';
 import 'my_requests_screen.dart';
 import 'notifications_screen.dart';
 import 'public_profile_screen.dart';
+import 'my_reviews_screen.dart';
 import 'profile_edit_screen.dart';
 import 'request_detail_screen.dart';
 import 'new_listing.dart';
@@ -4071,7 +4072,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
-    final rating = _profile.rating;
     final t = AppLocalizations.of(context)!;
     final inset = kIsWeb
         ? ((MediaQuery.sizeOf(context).width - 840) / 2)
@@ -4275,16 +4275,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: StreamBuilder(
                   stream: _ratingsStream,
                   builder: (context, snap) {
-                    final list = snap.data ?? const [];
-                    final avg = list.isEmpty
-                        ? rating
-                        : list.fold<int>(0, (s, r) => s + r.stars) /
-                            list.length;
-                    final label = avg > 0
-                        ? '${avg.toStringAsFixed(1)}${list.isEmpty ? '' : ' (${list.length})'}'
-                        : '—';
-                    return _profileStat(
-                        label, t.statRating, Icons.star_rounded);
+                    final reviews =
+                        receivedReviews(_uid, snap.data ?? const []);
+                    return Semantics(
+                        button: true,
+                        child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                    builder: (_) => const MyReviewsScreen())),
+                            child: _profileStat(reviewAverage(context, reviews),
+                                t.myReviews, Icons.star_rounded)));
                   },
                 ),
               ),
@@ -4348,6 +4349,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               builder: (_) =>
                   PublicProfileScreen(uid: _uid, fallbackName: _profile.name),
             ));
+          }),
+          _profileTile(Icons.reviews_outlined, t.myReviews, () {
+            Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const MyReviewsScreen()));
           }),
           _profileTile(
               Icons.list_alt_rounded, AppLocalizations.of(context)!.myRequests,

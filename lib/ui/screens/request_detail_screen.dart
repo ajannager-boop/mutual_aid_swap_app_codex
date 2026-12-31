@@ -13,10 +13,9 @@ import '../../core/application_flow.dart';
 import '../../core/listing_discovery.dart';
 import '../../core/models/application_model.dart';
 import '../../core/models/user_model.dart';
-import '../../core/repositories/rating_repository.dart';
+import '../widgets/neighbour_history.dart';
 import '../../core/models/request_model.dart';
 import '../../core/models/community_model.dart';
-import '../../core/models/reward_model.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/category_style.dart';
@@ -50,7 +49,6 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
   RequestModel get request => widget.request;
   // Streams created once, not per build.
   late final Stream<Set<String>> _favorites;
-  late final Stream<List<RewardModel>> _ratings;
   // Membership gate for community-only listings (see build).
   late final Stream<CommunityModel?> _community;
 
@@ -61,7 +59,6 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
   void initState() {
     super.initState();
     _favorites = ref.read(personalRepositoryProvider).watchFavorites(_myUid);
-    _ratings = RatingRepository.create().watchRatingsFor(request.ownerId);
     // Only the membership gate below needs the community stream.
     // Public listings carry communityId '' and the live Firestore
     // repository throws synchronously on doc('') — watching
@@ -422,32 +419,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                             ),
                           ),
                         ),
-                        StreamBuilder(
-                          stream: _ratings,
-                          builder: (context, snap) {
-                            final list = snap.data ?? const [];
-                            if (list.isEmpty) {
-                              return const SizedBox.shrink();
-                            }
-                            final avg =
-                                list.fold<int>(0, (s, r) => s + r.stars) /
-                                    list.length;
-                            return Column(
-                              children: [
-                                Divider(
-                                    height: 26,
-                                    color: AppColors.borderOf(context)),
-                                _infoRow(
-                                  Icons.star_rounded,
-                                  l10n.statRating,
-                                  '${avg.toStringAsFixed(1)} / 5 (${list.length})',
-                                  text,
-                                  muted,
-                                ),
-                              ],
-                            );
-                          },
-                        ),
+                        NeighbourHistory(request.ownerId),
                         _OwnerExtras(
                           ownerId: request.ownerId,
                           text: text,

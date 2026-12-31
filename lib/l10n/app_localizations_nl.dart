@@ -9,6 +9,36 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get sharedHelp => 'Samen geholpen';
+
+  @override
+  String get beforeMeeting => 'Voor je afspreekt';
+
+  @override
+  String get trustGuide => 'Profiel en veiligheid';
+
+  @override
+  String get emailScope =>
+      'Het vinkje bevestigt toegang tot een e-mailadres. De identiteit is hiermee niet gecontroleerd.';
+
+  @override
+  String get sharedScope =>
+      'Alleen geladen, zichtbare hulpafspraken tussen jullie twee tellen mee. Verborgen chats en openstaande aanmeldingen tellen niet mee.';
+
+  @override
+  String get myReviews => 'Ontvangen beoordelingen';
+
+  @override
+  String get reviewsScope =>
+      'Reacties verschijnen niet op je openbare profiel. Het gemiddelde en de verdeling zijn gebaseerd op maximaal 200 geladen beoordelingen.';
+
+  @override
+  String get writtenOnly => 'Alleen met tekst';
+
+  @override
+  String get noComments => 'Nog geen geschreven reacties.';
+
+  @override
   String get postReady => 'Je advertentie staat online';
 
   @override

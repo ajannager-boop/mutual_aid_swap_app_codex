@@ -9,6 +9,36 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get sharedHelp => 'Birlikte yardımlaşmalarınız';
+
+  @override
+  String get beforeMeeting => 'Buluşmadan önce';
+
+  @override
+  String get trustGuide => 'Profil bilgileri ve güvenlik';
+
+  @override
+  String get emailScope =>
+      'Bu rozet yalnızca e-posta adresinin doğrulandığını gösterir. Kimlik kontrolü yapılmaz.';
+
+  @override
+  String get sharedScope =>
+      'Yalnızca ikinizin yer aldığı, yüklenmiş ve görünür kayıtlar sayılır. Gizlediğin sohbetler ve bekleyen başvurular sayılmaz.';
+
+  @override
+  String get myReviews => 'Aldığım değerlendirmeler';
+
+  @override
+  String get reviewsScope =>
+      'Yorumlar herkese açık profilde gösterilmez. Ortalama ve dağılım, yüklenen en fazla 200 değerlendirmeye dayanır.';
+
+  @override
+  String get writtenOnly => 'Yalnızca yazılı yorumlar';
+
+  @override
+  String get noComments => 'Henüz yazılı yorum yok.';
+
+  @override
   String get postReady => 'İlanın yayında';
 
   @override
