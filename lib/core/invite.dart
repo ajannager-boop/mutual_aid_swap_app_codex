@@ -19,6 +19,17 @@ const String kPlayStoreUrl = '';
 String inviteUrl([String ref = 'invite']) =>
     '$kLandingUrl?ref=${Uri.encodeQueryComponent(ref)}';
 
+enum InviteVisit { general, eindhoven, week }
+
+String visitUrl(InviteVisit visit, {String? language}) {
+  if (visit == InviteVisit.general && language == null) return inviteUrl();
+  return Uri.parse(kLandingUrl).replace(queryParameters: {
+    'ref': visit == InviteVisit.general ? 'invite' : 'invite_${visit.name}',
+    if (visit != InviteVisit.general) 'visit': visit.name,
+    if (const ['tr', 'nl', 'de', 'en'].contains(language)) 'lang': language!,
+  }).toString();
+}
+
 /// Plain-text invite payload (clipboard / share sheet fallback).
 String inviteShareText(String message, [String ref = 'invite']) =>
     '$message\n${inviteUrl(ref)}';

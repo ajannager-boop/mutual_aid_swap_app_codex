@@ -1,3 +1,5 @@
+import '../../core/locale_provider.dart';
+import '../widgets/category_art.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -10,124 +12,165 @@ import '../widgets/elver_feed.dart';
 import '../widgets/section_page.dart';
 import '../widgets/platform_card.dart';
 
-/// Invite friends: a QR code of the landing link (scan to open
-/// Elver), the link itself, and a copyable invite message. The
-/// `ref=invite` tag is stored as the new user's referral source.
-class InviteScreen extends StatelessWidget {
-  const InviteScreen({super.key});
+class InviteScreen extends StatefulWidget {
+  final InviteVisit initial;
+  const InviteScreen({super.key, this.initial = InviteVisit.general});
+  @override
+  State<InviteScreen> createState() => _InviteState();
+}
 
-  Future<void> _copy(BuildContext context, String text, String done) async {
-    await Clipboard.setData(ClipboardData(text: text));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(done)));
+class _InviteState extends State<InviteScreen> {
+  late InviteVisit visit = widget.initial;
+  String? language;
+  Future<void> _copy(String text, String done) async {
+    final t = AppLocalizations.of(context)!;
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+    } catch (_) {
+      done = t.actionFailedRetry;
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(done)));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final url = inviteUrl();
+    final t = AppLocalizations.of(context)!;
+    final lang = language ?? Localizations.localeOf(context).languageCode;
+    final copy = lookupAppLocalizations(Locale(lang));
+    final url = visitUrl(visit,
+        language: language ?? (visit == InviteVisit.general ? null : lang));
+    final message = switch (visit) {
+      InviteVisit.general => copy.inviteMessage,
+      InviteVisit.eindhoven => copy.inviteArrivalText,
+      InviteVisit.week => copy.inviteWeekText
+    };
     return Scaffold(
-      backgroundColor: feedSurface(context),
-      appBar: sectionBar(context, l10n.inviteFriends),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Center(child: ElverWordmark(size: 40)),
-                  const SizedBox(height: 12),
-                  Text(
-                    l10n.inviteSubtitle,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 17,
-                      height: 1.35,
-                      fontWeight: FontWeight.w700,
-                      color: feedForeground(context),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Center(
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.borderOf(context)),
-                      ),
-                      child: QrImageView(
-                        data: url,
-                        size: 220,
-                        backgroundColor: Colors.white,
-                        eyeStyle: const QrEyeStyle(
-                          eyeShape: QrEyeShape.square,
-                          color: AppColors.primaryDark,
-                        ),
-                        dataModuleStyle: const QrDataModuleStyle(
-                          dataModuleShape: QrDataModuleShape.square,
-                          color: AppColors.primaryDark,
-                        ),
-                        semanticsLabel: url,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    l10n.inviteQrHint,
-                    textAlign: TextAlign.center,
-                    style:
-                        TextStyle(fontSize: 14, color: feedForeground(context)),
-                  ),
-                  const SizedBox(height: 8),
-                  SelectableText(
-                    url,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primaryOf(context),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    onPressed: () => _copy(
-                      context,
-                      inviteShareText(l10n.inviteMessage),
-                      l10n.messageCopied,
-                    ),
-                    icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: Text(l10n.copyInviteText),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xff105b49),
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size.fromHeight(50),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: () => _copy(context, url, l10n.inviteLinkCopied),
-                    icon: const Icon(Icons.link_rounded, size: 18),
-                    label: Text(l10n.inviteCopyLink),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  // Platform options for whoever receives the
-                  // invite: Play (coming soon) + iOS/Web.
-                  const PlatformCard(showInviteButton: false),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+        backgroundColor: feedSurface(context),
+        appBar: sectionBar(context, t.inviteFriends),
+        body: SafeArea(
+            child: SingleChildScrollView(
+                padding: sectionInsets(context),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Center(child: ElverWordmark(size: 38)),
+                      const SizedBox(height: 12),
+                      Text(t.inviteSubtitle,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: feedForeground(context))),
+                      const SizedBox(height: 18),
+                      DropdownButtonFormField<InviteVisit>(
+                          initialValue: visit,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                              labelText: t.inviteAudience,
+                              prefixIcon: const Icon(Icons.groups_outlined)),
+                          items: [
+                            for (final pair in [
+                              (InviteVisit.general, t.inviteGeneral),
+                              (InviteVisit.eindhoven, t.inviteArrival),
+                              (InviteVisit.week, t.inviteWeek)
+                            ])
+                              DropdownMenuItem(
+                                  value: pair.$1,
+                                  child: Text(pair.$2,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis))
+                          ],
+                          onChanged: (v) {
+                            if (v != null) setState(() => visit = v);
+                          }),
+                      const SizedBox(height: 12),
+                      Text(t.inviteLanguage,
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Wrap(spacing: 6, children: [
+                        for (final code in supportedLanguageCodes)
+                          ChoiceChip(
+                              label: Text(languageNativeNames[code]!),
+                              showCheckmark: false,
+                              selected: lang == code,
+                              selectedColor: feedInk,
+                              labelStyle: TextStyle(
+                                  color: lang == code
+                                      ? Colors.white
+                                      : feedForeground(context)),
+                              onSelected: (_) =>
+                                  setState(() => language = code))
+                      ]),
+                      const SizedBox(height: 10),
+                      Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                              color: const Color(0xffffefda),
+                              borderRadius: BorderRadius.circular(20)),
+                          child: Row(children: [
+                            Expanded(
+                                child: SelectableText(message,
+                                    style: const TextStyle(
+                                        color: feedInk,
+                                        height: 1.4,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 15))),
+                            if (MediaQuery.sizeOf(context).width >= 460) ...[
+                              const SizedBox(width: 12),
+                              CategoryArt(
+                                  visit == InviteVisit.eindhoven
+                                      ? 'vehicle'
+                                      : 'social',
+                                  size: 80)
+                            ]
+                          ])),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                          onPressed: () =>
+                              _copy('$message\n$url', t.messageCopied),
+                          icon: const Icon(Icons.copy_rounded, size: 18),
+                          label: Text(t.copyInviteText),
+                          style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xff105b49),
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size.fromHeight(48))),
+                      OutlinedButton.icon(
+                          onPressed: () => _copy(url, t.inviteLinkCopied),
+                          icon: const Icon(Icons.link_rounded),
+                          label: Text(t.inviteCopyLink)),
+                      const SizedBox(height: 12),
+                      Center(
+                          child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                      color: AppColors.borderOf(context))),
+                              child: QrImageView(
+                                  data: url,
+                                  size: 196,
+                                  backgroundColor: Colors.white,
+                                  semanticsLabel: url,
+                                  eyeStyle: const QrEyeStyle(
+                                      eyeShape: QrEyeShape.square,
+                                      color: feedInk),
+                                  dataModuleStyle: const QrDataModuleStyle(
+                                      dataModuleShape: QrDataModuleShape.square,
+                                      color: feedInk)))),
+                      const SizedBox(height: 10),
+                      Text(t.inviteQrHint, textAlign: TextAlign.center),
+                      SelectableText(url,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.primaryOf(context))),
+                      const SizedBox(height: 16),
+                      const PlatformCard(showInviteButton: false)
+                    ]))));
   }
 }
 

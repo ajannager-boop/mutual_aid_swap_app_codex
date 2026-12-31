@@ -9,6 +9,59 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get inviteAudience => 'Davet türü';
+
+  @override
+  String get inviteGeneral => 'Genel davet';
+
+  @override
+  String get inviteArrival => 'Eindhoven’a yeni taşınanlar';
+
+  @override
+  String get inviteWeek => 'Eindhoven’da bu hafta';
+
+  @override
+  String get inviteLanguage => 'Davet dili';
+
+  @override
+  String get inviteArrivalText =>
+      'Eindhoven’a hoş geldin! Hollandaca pratiği yapmak, bisikletini tamir ettirmek veya komşularınla tanışmak için Elver’deki ilk hafta rehberine göz at.';
+
+  @override
+  String get inviteWeekText =>
+      'Bu hafta Eindhoven’da birlikte ne yapalım? Elver’de mahalle etkinliklerine ve komşuların yeni ilanlarına göz at.';
+
+  @override
+  String get weekTitle => 'Mahallede bu hafta';
+
+  @override
+  String get weekIntro =>
+      'Önümüzdeki 7 günün etkinlikleri ve son 7 günde açılan yerel ilanlar.';
+
+  @override
+  String get weekRecent => 'Yeni ilanlar';
+
+  @override
+  String get weekSaved => 'Kaydettiklerim';
+
+  @override
+  String get weekEmpty =>
+      'Bu hafta burada henüz bir şey yok. İlk buluşmayı sen başlatabilirsin.';
+
+  @override
+  String get weekSaveHint =>
+      'Bu haftanın ilanlarını kalbe dokunarak kaydet. Etkinliğe katılmak için ilanı açıp başvur.';
+
+  @override
+  String get weekFresh => 'Yeni';
+
+  @override
+  String get weekAllSeen => 'Hepsini gördün';
+
+  @override
+  String get weekMark => 'Görüldü olarak işaretle';
+
+  @override
   String get coverImage => 'Kapak';
 
   @override

@@ -32,6 +32,17 @@ abstract final class DeepLink {
 
   /// Listing id waiting to be opened by the home screen, if any.
   static String? pendingListingId;
+  static InviteVisit? pendingVisit;
+  static InviteVisit? parseVisit(Uri uri) {
+    if (parseListingId(uri) != null || parseCommunityId(uri) != null) {
+      return null;
+    }
+    return switch (_param(uri, 'visit')) {
+      'eindhoven' => InviteVisit.eindhoven,
+      'week' => InviteVisit.week,
+      _ => null,
+    };
+  }
 
   /// Community invite link (`?community=<id>&code=<code>`) waiting
   /// to be opened by the home screen. The code (when present) is
@@ -75,6 +86,7 @@ abstract final class DeepLink {
       // Web: the PWA URL itself. Non-web Uri.base is a file path
       // with no query, so this is a harmless no-op there.
       pendingListingId = parseListingId(Uri.base);
+      pendingVisit = parseVisit(Uri.base);
       pendingCommunityId = parseCommunityId(Uri.base);
       pendingCommunityCode = parseCommunityCode(Uri.base);
       final ref = parseReferral(Uri.base);

@@ -176,12 +176,20 @@
     var ref = params.get('ref');
     var community = params.get('community');
     var code = params.get('code');
+    var visit = !listing && !community && ['eindhoven','week'].includes(params.get('visit')) ? params.get('visit') : null;
+    var visits = {
+      tr: {"eindhoven":["Eindhoven’a yeni taşınanlar","Eindhoven’a hoş geldin! Hollandaca pratiği yapmak, bisikletini tamir ettirmek veya komşularınla tanışmak için Elver’deki ilk hafta rehberine göz at.","İlk hafta rehberini aç"],"week":["Eindhoven’da bu hafta","Bu hafta Eindhoven’da birlikte ne yapalım? Elver’de mahalle etkinliklerine ve komşuların yeni ilanlarına göz at.","Haftalık özeti aç"]},
+      en: {"eindhoven":["New to Eindhoven","Welcome to Eindhoven! Explore your first week on Elver to practise Dutch, get help with your bike or meet neighbours.","Open the first-week guide"],"week":["This week in Eindhoven","What shall we do in Eindhoven this week? Check out local events and new listings from neighbours on Elver.","Open weekly guide"]},
+      nl: {"eindhoven":["Nieuw in Eindhoven","Welkom in Eindhoven! Bekijk de gids voor je eerste week op Elver. Oefen Nederlands, vraag hulp met je fiets of leer je buren kennen.","Open de gids"],"week":["Deze week in Eindhoven","Wat gaan we deze week doen in Eindhoven? Bekijk buurtactiviteiten en nieuwe oproepen van je buren op Elver.","Bekijk deze week"]},
+      de: {"eindhoven":["Neu in Eindhoven","Willkommen in Eindhoven! Im Elver-Leitfaden für die erste Woche findest du Leute zum Niederländischüben, Hilfe mit dem Fahrrad und Kontakte in der Nachbarschaft.","Leitfaden öffnen"],"week":["Diese Woche in Eindhoven","Was machen wir diese Woche in Eindhoven? Entdecke auf Elver Treffen und neue Anzeigen aus der Nachbarschaft.","Wochenübersicht öffnen"]},
+    };
 
     // Forward listing/ref/community into the app so deep links
     // and referral tags survive the landing page.
     var appParams = new URLSearchParams();
     if (listing) appParams.set('listing', listing);
     if (ref) appParams.set('ref', ref);
+    if (visit) appParams.set('visit',visit);
     if (community) appParams.set('community', community);
     if (community && code) appParams.set('code', code);
     var appUrl = '/' + (appParams.toString() ? '?' + appParams.toString() : '');
@@ -249,16 +257,17 @@
     }
 
     // The static QR opens the generic landing page, not a specific invitation.
-    document.querySelector('.qr').hidden = Boolean(listing || community);
+    document.querySelector('.qr').hidden = Boolean(listing || community || visit);
     var currentLang = 'en';
     function render(lang) {
       currentLang = lang;
       var t = STRINGS[lang];
       document.documentElement.lang = lang;
-      document.getElementById('tagline').textContent = t.tagline;
-      document.getElementById('pitch').textContent = t.pitch;
+      var selected = visit && visits[lang][visit];
+      document.getElementById('tagline').textContent = selected ? selected[0] : t.tagline;
+      document.getElementById('pitch').textContent = selected ? selected[1] : t.pitch;
       document.querySelector('#openApp .label').textContent =
-        listing ? t.openListing : t.openApp;
+        selected ? selected[2] : listing ? t.openListing : t.openApp;
       document.querySelector('#installBtn .label').textContent =
         isStandalone ? t.installed : t.install;
       if (isStandalone) {

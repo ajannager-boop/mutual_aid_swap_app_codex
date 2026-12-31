@@ -309,7 +309,9 @@ class DemoStore {
             .map((e) => SavedSearch.fromJson(Map<String, dynamic>.from(e))));
       } catch (_) {}
     }
-    favorites.addAll(_prefs!.getStringList('demo_favorites') ?? const []);
+    favorites
+      ..clear()
+      ..addAll(_prefs!.getStringList('demo_favorites') ?? const []);
     final readRaw = _prefs!.getString('demo_read_state');
     if (readRaw != null) {
       try {
@@ -1264,8 +1266,8 @@ class DemoStore {
       ));
       _persistJoinRequests();
     }
-    // Seed favorites so the Favorites segment is not empty in demo.
-    if (favorites.isEmpty) {
+    // Only the first demo session gets examples. An empty saved list is intentional.
+    if (favorites.isEmpty && _prefs?.containsKey('demo_favorites') != true) {
       favorites.addAll(const ['demo-4', 'demo-group']);
       _prefs?.setStringList('demo_favorites', favorites.toList());
     }

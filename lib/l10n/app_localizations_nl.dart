@@ -9,6 +9,59 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get inviteAudience => 'Soort uitnodiging';
+
+  @override
+  String get inviteGeneral => 'Algemene uitnodiging';
+
+  @override
+  String get inviteArrival => 'Nieuw in Eindhoven';
+
+  @override
+  String get inviteWeek => 'Deze week in Eindhoven';
+
+  @override
+  String get inviteLanguage => 'Taal van de uitnodiging';
+
+  @override
+  String get inviteArrivalText =>
+      'Welkom in Eindhoven! Bekijk de gids voor je eerste week op Elver. Oefen Nederlands, vraag hulp met je fiets of leer je buren kennen.';
+
+  @override
+  String get inviteWeekText =>
+      'Wat gaan we deze week doen in Eindhoven? Bekijk buurtactiviteiten en nieuwe oproepen van je buren op Elver.';
+
+  @override
+  String get weekTitle => 'Deze week in de buurt';
+
+  @override
+  String get weekIntro =>
+      'Activiteiten voor de komende 7 dagen en oproepen van de afgelopen 7 dagen.';
+
+  @override
+  String get weekRecent => 'Nieuwe oproepen';
+
+  @override
+  String get weekSaved => 'Bewaard';
+
+  @override
+  String get weekEmpty =>
+      'Er staat nog niets voor deze week. Organiseer zelf een ontmoeting.';
+
+  @override
+  String get weekSaveHint =>
+      'Tik op het hartje om iets voor deze week te bewaren. Open een activiteit om je aan te melden.';
+
+  @override
+  String get weekFresh => 'Nieuw';
+
+  @override
+  String get weekAllSeen => 'Je bent bij';
+
+  @override
+  String get weekMark => 'Markeer als gezien';
+
+  @override
   String get coverImage => 'Omslag';
 
   @override

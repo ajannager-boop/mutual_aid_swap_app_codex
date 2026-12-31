@@ -51,6 +51,8 @@ import '../widgets/live_name.dart';
 import '../widgets/tab_back_scope.dart';
 import 'chat_screen.dart';
 import 'invite_screen.dart';
+import '../../core/invite.dart';
+import 'weekly_screen.dart';
 import 'events_screen.dart';
 import 'arrival_screen.dart';
 import 'communities_screen.dart';
@@ -302,6 +304,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// feed proves the listing is not there; an empty first emission
   /// (still loading) keeps the link pending for the next one.
   void _consumeDeepLink(List<RequestModel> list) {
+    final visit = DeepLink.pendingVisit;
+    if (visit != null) {
+      DeepLink.pendingVisit = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (visit == InviteVisit.week) {
+          _openWeek(eindhoven: true);
+        } else if (visit == InviteVisit.eindhoven) {
+          Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) =>
+                  const ArrivalScreen(city: 'Eindhoven', country: 'NL')));
+        }
+      });
+      return;
+    }
     // Community invite link (?community=<id>&code=<code>): open
     // the community once; the screen auto-joins with a valid code.
     final communityId = DeepLink.pendingCommunityId;
@@ -1203,12 +1220,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _openEvents() => Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => EventsScreen(uid: _uid, city: _profile.city)));
 
+  void _openWeek({bool eindhoven = false}) =>
+      Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => WeeklyScreen(
+              city: eindhoven ? 'Eindhoven' : _profile.city,
+              country: eindhoven ? 'NL' : _profile.countryCode,
+              uid: _uid)));
+
   Widget? _arrivalEntry() {
     if (_profile.city.trim().isEmpty) return _spotlight();
-    return ArrivalEntry(
-        city: _profile.city,
-        country: _profile.countryCode,
-        group: _spotlight());
+    final t = AppLocalizations.of(context)!;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ArrivalEntry(
+          city: _profile.city,
+          country: _profile.countryCode,
+          group: _spotlight()),
+      Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Material(
+              color: const Color(0xffffefda),
+              borderRadius: BorderRadius.circular(20),
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                  onTap: () => _openWeek(),
+                  leading:
+                      const Icon(Icons.calendar_today_outlined, color: feedInk),
+                  title: Text(t.weekTitle,
+                      style: const TextStyle(
+                          color: feedInk,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16)),
+                  trailing:
+                      const Icon(Icons.arrow_forward_rounded, color: feedInk))))
+    ]);
   }
 
   Widget? _spotlight() {
@@ -4315,6 +4359,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               MaterialPageRoute(builder: (_) => const MyRequestsScreen()),
             );
           }),
+          if (kIsWeb)
+            _profileTile(
+                Icons.view_week_outlined, t.weekTitle, () => _openWeek()),
           if (kIsWeb)
             _profileTile(
                 Icons.calendar_month_rounded, t.eventsTitle, _openEvents),

@@ -8,6 +8,10 @@ import 'package:mutual_aid_swap_app/ui/screens/profile_edit_screen.dart';
 import 'package:mutual_aid_swap_app/ui/screens/public_profile_screen.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/neighbour_card.dart';
 import 'dart:convert';
+import 'package:mutual_aid_swap_app/core/invite.dart';
+import 'package:mutual_aid_swap_app/core/deep_link.dart';
+import 'package:mutual_aid_swap_app/ui/screens/weekly_screen.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:mutual_aid_swap_app/core/feed_personalization.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/feed_interests.dart';
 import 'package:mutual_aid_swap_app/core/event_calendar.dart';
@@ -207,7 +211,65 @@ void main() {
     expect(current.first, same(original.last));
     expect(original.length, 2);
   });
+  test(
+      'Invitation routes accept only known destinations and respect specific links',
+      () {
+    expect(visitUrl(InviteVisit.general), inviteUrl());
+    for (final visit in [InviteVisit.eindhoven, InviteVisit.week]) {
+      final url = Uri.parse(visitUrl(visit, language: 'nl'));
+      expect(url.path, '/get');
+      expect(DeepLink.parseVisit(url), visit);
+      expect(DeepLink.parseReferral(url), 'invite_${visit.name}');
+      expect(DeepLink.parseVisit(url.replace(host: 'example.org')), isNull);
+      expect(DeepLink.parseVisit(Uri.parse('$url&listing=123')), isNull);
+      expect(DeepLink.parseVisit(Uri.parse('$url&community=abc')), isNull);
+    }
+    expect(
+        DeepLink.parseVisit(Uri.parse('$kLandingUrl?visit=unknown')), isNull);
+  });
+  test('Demo reload respects explicitly cleared favorites', () async {
+    final store = DemoStore.instance;
+    for (final id in store.favorites.toList()) {
+      store.setFavorite(id, false);
+    }
+    await store.init();
+    expect(store.favorites, isEmpty);
+  });
   for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('Invitation QR matches chosen language $locale',
+        (tester) async {
+      await show(tester, const InviteScreen(initial: InviteVisit.eindhoven),
+          locale, 350);
+      final code = locale.languageCode == 'en' ? 'nl' : 'en';
+      await tester.tap(find.text(code == 'en' ? 'English' : 'Nederlands'));
+      await tester.pumpAndSettle();
+      expect(
+          tester.widget<QrImageView>(find.byType(QrImageView)).semanticsLabel,
+          visitUrl(InviteVisit.eindhoven, language: code));
+      expect(find.text(lookupAppLocalizations(Locale(code)).inviteArrivalText),
+          findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+    testWidgets(
+        'Weekly guide marks local events seen and saves a place for later $locale',
+        (tester) async {
+      await show(
+          tester,
+          const WeeklyScreen(
+              city: 'Eindhoven', country: 'NL', uid: DemoStore.demoUid),
+          locale,
+          350);
+      final t = AppLocalizations.of(tester.element(find.byType(WeeklyScreen)))!;
+      await tester.tap(find.textContaining(t.weekMark));
+      await tester.pumpAndSettle();
+      expect(find.text(t.weekAllSeen), findsOneWidget);
+      await tester.tap(find.byTooltip(t.favoriteAdd).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.weekSaved));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip(t.favoriteRemove), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
     testWidgets('Owner reply queue at 350px $locale', (tester) async {
       final store = DemoStore.instance;
       final translate = store.translateMessages;

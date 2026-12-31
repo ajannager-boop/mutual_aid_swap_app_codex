@@ -99,6 +99,102 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @inviteAudience.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation type'**
+  String get inviteAudience;
+
+  /// No description provided for @inviteGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General invitation'**
+  String get inviteGeneral;
+
+  /// No description provided for @inviteArrival.
+  ///
+  /// In en, this message translates to:
+  /// **'New to Eindhoven'**
+  String get inviteArrival;
+
+  /// No description provided for @inviteWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week in Eindhoven'**
+  String get inviteWeek;
+
+  /// No description provided for @inviteLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation language'**
+  String get inviteLanguage;
+
+  /// No description provided for @inviteArrivalText.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Eindhoven! Explore your first week on Elver to practise Dutch, get help with your bike or meet neighbours.'**
+  String get inviteArrivalText;
+
+  /// No description provided for @inviteWeekText.
+  ///
+  /// In en, this message translates to:
+  /// **'What shall we do in Eindhoven this week? Check out local events and new listings from neighbours on Elver.'**
+  String get inviteWeekText;
+
+  /// No description provided for @weekTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This week nearby'**
+  String get weekTitle;
+
+  /// No description provided for @weekIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Events in the next 7 days and local listings posted in the last 7 days.'**
+  String get weekIntro;
+
+  /// No description provided for @weekRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'New listings'**
+  String get weekRecent;
+
+  /// No description provided for @weekSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get weekSaved;
+
+  /// No description provided for @weekEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here this week yet. You could start a meetup.'**
+  String get weekEmpty;
+
+  /// No description provided for @weekSaveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a heart to save something for this week. To join an event, open it and request a place.'**
+  String get weekSaveHint;
+
+  /// No description provided for @weekFresh.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get weekFresh;
+
+  /// No description provided for @weekAllSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up'**
+  String get weekAllSeen;
+
+  /// No description provided for @weekMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as seen'**
+  String get weekMark;
+
   /// No description provided for @coverImage.
   ///
   /// In en, this message translates to:

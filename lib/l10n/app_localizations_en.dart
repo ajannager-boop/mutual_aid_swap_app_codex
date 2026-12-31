@@ -9,6 +9,59 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get inviteAudience => 'Invitation type';
+
+  @override
+  String get inviteGeneral => 'General invitation';
+
+  @override
+  String get inviteArrival => 'New to Eindhoven';
+
+  @override
+  String get inviteWeek => 'This week in Eindhoven';
+
+  @override
+  String get inviteLanguage => 'Invitation language';
+
+  @override
+  String get inviteArrivalText =>
+      'Welcome to Eindhoven! Explore your first week on Elver to practise Dutch, get help with your bike or meet neighbours.';
+
+  @override
+  String get inviteWeekText =>
+      'What shall we do in Eindhoven this week? Check out local events and new listings from neighbours on Elver.';
+
+  @override
+  String get weekTitle => 'This week nearby';
+
+  @override
+  String get weekIntro =>
+      'Events in the next 7 days and local listings posted in the last 7 days.';
+
+  @override
+  String get weekRecent => 'New listings';
+
+  @override
+  String get weekSaved => 'Saved';
+
+  @override
+  String get weekEmpty =>
+      'Nothing here this week yet. You could start a meetup.';
+
+  @override
+  String get weekSaveHint =>
+      'Tap a heart to save something for this week. To join an event, open it and request a place.';
+
+  @override
+  String get weekFresh => 'New';
+
+  @override
+  String get weekAllSeen => 'All caught up';
+
+  @override
+  String get weekMark => 'Mark as seen';
+
+  @override
   String get coverImage => 'Cover';
 
   @override

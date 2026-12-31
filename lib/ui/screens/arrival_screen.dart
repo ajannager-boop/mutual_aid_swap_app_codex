@@ -11,6 +11,8 @@ import '../widgets/elver_feed.dart';
 import '../widgets/error_state.dart';
 import '../widgets/section_page.dart';
 import 'communities_screen.dart';
+import '../../core/invite.dart';
+import 'invite_screen.dart';
 import 'request_detail_screen.dart';
 import 'request_form.dart';
 
@@ -125,7 +127,17 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
     final ink = feedForeground(context);
     return Scaffold(
         backgroundColor: feedSurface(context),
-        appBar: sectionBar(context, widget.city),
+        appBar: sectionBar(context, widget.city, actions: [
+          IconButton(
+              tooltip: t.inviteFriends,
+              icon: const Icon(Icons.ios_share_rounded),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => InviteScreen(
+                      initial: widget.city.toLowerCase() == 'eindhoven' &&
+                              widget.country == 'NL'
+                          ? InviteVisit.eindhoven
+                          : InviteVisit.general))))
+        ]),
         body: StreamBuilder<List<RequestModel>>(
             stream: stream,
             builder: (context, snap) {
