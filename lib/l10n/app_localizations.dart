@@ -99,6 +99,102 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @meetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting proposal'**
+  String get meetTitle;
+
+  /// No description provided for @meetSuggest.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest a meetup'**
+  String get meetSuggest;
+
+  /// No description provided for @meetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For a first meeting, choose a public place like a library. Enter the time in your local time zone.'**
+  String get meetHint;
+
+  /// No description provided for @meetDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a date'**
+  String get meetDay;
+
+  /// No description provided for @meetTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time'**
+  String get meetTime;
+
+  /// No description provided for @meetFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'Please choose a future date and time.'**
+  String get meetFuture;
+
+  /// No description provided for @meetPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting place'**
+  String get meetPlace;
+
+  /// No description provided for @meetInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to message'**
+  String get meetInsert;
+
+  /// No description provided for @meetLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local time'**
+  String get meetLocal;
+
+  /// No description provided for @meetAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Works for me'**
+  String get meetAgree;
+
+  /// No description provided for @meetOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest another time'**
+  String get meetOther;
+
+  /// No description provided for @meetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'That place and time work for me.'**
+  String get meetConfirm;
+
+  /// No description provided for @meetWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When are you free?'**
+  String get meetWhen;
+
+  /// No description provided for @meetOnWay.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m on my way.'**
+  String get meetOnWay;
+
+  /// No description provided for @meetThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you!'**
+  String get meetThanks;
+
+  /// No description provided for @meetLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages can be up to 2,000 characters.'**
+  String get meetLong;
+
   /// No description provided for @weekPersonal.
   ///
   /// In en, this message translates to:

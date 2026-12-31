@@ -9,6 +9,55 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get meetTitle => 'Afspraakvoorstel';
+
+  @override
+  String get meetSuggest => 'Afspraak voorstellen';
+
+  @override
+  String get meetHint =>
+      'Kies voor een eerste afspraak een openbare plek, zoals een bibliotheek. Vul de tijd in je eigen tijdzone in.';
+
+  @override
+  String get meetDay => 'Datum kiezen';
+
+  @override
+  String get meetTime => 'Tijd kiezen';
+
+  @override
+  String get meetFuture => 'Kies een datum en tijd in de toekomst.';
+
+  @override
+  String get meetPlace => 'Ontmoetingsplek';
+
+  @override
+  String get meetInsert => 'Aan bericht toevoegen';
+
+  @override
+  String get meetLocal => 'Lokale tijd';
+
+  @override
+  String get meetAgree => 'Dat past';
+
+  @override
+  String get meetOther => 'Andere tijd voorstellen';
+
+  @override
+  String get meetConfirm => 'Die plek en tijd komen me goed uit.';
+
+  @override
+  String get meetWhen => 'Wanneer heb je tijd?';
+
+  @override
+  String get meetOnWay => 'Ik ben onderweg.';
+
+  @override
+  String get meetThanks => 'Dank je wel!';
+
+  @override
+  String get meetLong => 'Een bericht mag maximaal 2000 tekens bevatten.';
+
+  @override
   String get weekPersonal => 'Voor jou';
 
   @override

@@ -9,6 +9,55 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get meetTitle => 'Treffvorschlag';
+
+  @override
+  String get meetSuggest => 'Treffen vorschlagen';
+
+  @override
+  String get meetHint =>
+      'Wähle für das erste Treffen einen öffentlichen Ort wie eine Bibliothek. Gib die Uhrzeit in deiner Zeitzone an.';
+
+  @override
+  String get meetDay => 'Datum wählen';
+
+  @override
+  String get meetTime => 'Uhrzeit wählen';
+
+  @override
+  String get meetFuture => 'Bitte wähle einen Zeitpunkt in der Zukunft.';
+
+  @override
+  String get meetPlace => 'Treffpunkt';
+
+  @override
+  String get meetInsert => 'Zur Nachricht hinzufügen';
+
+  @override
+  String get meetLocal => 'Ortszeit';
+
+  @override
+  String get meetAgree => 'Passt für mich';
+
+  @override
+  String get meetOther => 'Andere Zeit vorschlagen';
+
+  @override
+  String get meetConfirm => 'Ort und Zeit passen für mich.';
+
+  @override
+  String get meetWhen => 'Wann hast du Zeit?';
+
+  @override
+  String get meetOnWay => 'Ich bin unterwegs.';
+
+  @override
+  String get meetThanks => 'Danke dir!';
+
+  @override
+  String get meetLong => 'Nachrichten dürfen höchstens 2000 Zeichen lang sein.';
+
+  @override
   String get weekPersonal => 'Für dich';
 
   @override

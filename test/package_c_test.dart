@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:mutual_aid_swap_app/core/chat_meeting.dart';
+import 'package:mutual_aid_swap_app/ui/widgets/chat_meeting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mutual_aid_swap_app/core/chat_file.dart';
@@ -38,14 +40,16 @@ PickedChatFile _file(String name, int size) => PickedChatFile(
 
 class _FailingMessageRepository implements MessageRepository {
   final bool streamError;
-  _FailingMessageRepository({this.streamError = false});
+  final List<MessageModel> messages;
+  _FailingMessageRepository(
+      {this.streamError = false, this.messages = const []});
 
   @override
   Stream<List<MessageModel>> watchMessages(String applicationId,
           {int? limit}) =>
       streamError
           ? Stream.error(StateError('offline'))
-          : Stream.value(const []);
+          : Stream.value(messages);
 
   @override
   Future<void> sendMessage(
@@ -417,6 +421,90 @@ void main() {
           applicantId: DemoStore.demoUid,
           status: ApplicationStatus.active,
         );
+
+    test('Meeting text preserves the instant and rejects impossible dates', () {
+      const stamp =
+          '📅 Meeting proposal\n2032-03-01 01:15 UTC+02:00\n📍 Library';
+      final parsed = ChatMeeting.parse(stamp, meetingTitles)!;
+      expect(parsed.start.toUtc(), DateTime.utc(2032, 2, 29, 23, 15));
+      expect(parsed.place, 'Library');
+      expect(
+          ChatMeeting.parse(
+              stamp.replaceFirst('03-01', '02-30'), meetingTitles),
+          isNull);
+      expect(
+          ChatMeeting.parse(
+              stamp.replaceFirst('+02:00', '+02:60'), meetingTitles),
+          isNull);
+      expect(ChatMeeting.parse('$stamp\nNotes', meetingTitles), isNull);
+      for (final title in meetingTitles) {
+        expect(ChatMeeting.parse(parsed.message(title), meetingTitles)!.start,
+            parsed.start);
+      }
+    });
+
+    for (final locale in AppLocalizations.supportedLocales) {
+      testWidgets('Suggest and reply without sending at 350px $locale',
+          (tester) async {
+        DemoStore.instance.demoMode = true;
+        addTearDown(() => DemoStore.instance.demoMode = false);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(350, 740);
+        addTearDown(tester.view.reset);
+        final proposal = ChatMeeting(
+            DateTime.now().add(const Duration(days: 2)), 'Eindhoven Library');
+        final repo = _FailingMessageRepository(messages: [
+          MessageModel(
+              id: 'meet1',
+              senderId: 'owner-1',
+              applicationId: application().id,
+              text: proposal.message('Meeting proposal'))
+        ]);
+        await tester.pumpWidget(ProviderScope(
+            overrides: [messageRepositoryProvider.overrideWithValue(repo)],
+            child: MaterialApp(
+                locale: locale,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: ChatScreen(
+                    request: request(), application: application()))));
+        await tester.pumpAndSettle();
+        final t = AppLocalizations.of(tester.element(find.byType(ChatScreen)))!;
+        expect(find.text(t.meetTitle), findsOneWidget);
+        final input =
+            tester.widget<TextField>(find.byType(TextField)).controller!;
+        input.text = 'Hello';
+        await tester.tap(find.text(t.meetAgree));
+        await tester.pumpAndSettle();
+        expect(input.text, startsWith('Hello\n${t.meetConfirm}'));
+        expect(input.text, contains('Eindhoven Library'));
+        final before = input.text;
+        await tester.tap(find.text(t.meetOther));
+        await tester.pumpAndSettle();
+        expect(find.byType(MeetingEditor), findsOneWidget);
+        expect(find.text('Eindhoven Library'), findsWidgets);
+        expect(
+            tester
+                .widget<FilledButton>(
+                    find.widgetWithText(FilledButton, t.meetInsert))
+                .onPressed,
+            isNull);
+        await tester.tap(find.byTooltip(t.commonClose));
+        await tester.pumpAndSettle();
+        expect(input.text, before);
+        await tester.tap(find.text(t.meetSuggest));
+        await tester.pumpAndSettle();
+        expect(
+            tester
+                .widget<TextField>(find.descendant(
+                    of: find.byType(MeetingEditor),
+                    matching: find.byType(TextField)))
+                .controller!
+                .text,
+            isEmpty);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
 
     for (final capacity in [1, 4]) {
       testWidgets(

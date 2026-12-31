@@ -9,6 +9,55 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get meetTitle => 'Buluşma önerisi';
+
+  @override
+  String get meetSuggest => 'Buluşma öner';
+
+  @override
+  String get meetHint =>
+      'İlk buluşma için kütüphane gibi halka açık bir yer seç. Saati kendi yerel saatine göre gir.';
+
+  @override
+  String get meetDay => 'Gün seç';
+
+  @override
+  String get meetTime => 'Saat seç';
+
+  @override
+  String get meetFuture => 'Lütfen gelecekte bir tarih ve saat seç.';
+
+  @override
+  String get meetPlace => 'Buluşma yeri';
+
+  @override
+  String get meetInsert => 'Mesaja ekle';
+
+  @override
+  String get meetLocal => 'Yerel saat';
+
+  @override
+  String get meetAgree => 'Bana uyar';
+
+  @override
+  String get meetOther => 'Başka zaman öner';
+
+  @override
+  String get meetConfirm => 'Bu yer ve saat bana uyar.';
+
+  @override
+  String get meetWhen => 'Ne zaman müsaitsin?';
+
+  @override
+  String get meetOnWay => 'Yoldayım.';
+
+  @override
+  String get meetThanks => 'Teşekkür ederim!';
+
+  @override
+  String get meetLong => 'Mesaj en fazla 2000 karakter olabilir.';
+
+  @override
   String get weekPersonal => 'Sana özel';
 
   @override

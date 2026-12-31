@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../widgets/elver_feed.dart';
+import '../../core/chat_meeting.dart';
+import '../widgets/chat_meeting.dart';
 import '../../core/demo_listing_copy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/demo/demo_store.dart';
@@ -337,9 +339,68 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   bool _sending = false;
 
+  void _insert(String draft) {
+    if (!_canWrite || _sending) return;
+    final old = _controller.text;
+    final next = old.isEmpty ? draft : '$old\n$draft';
+    if (next.length > 2000) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.meetLong)));
+      return;
+    }
+    _controller.value = TextEditingValue(
+        text: next, selection: TextSelection.collapsed(offset: next.length));
+  }
+
+  Future<void> _suggest([ChatMeeting? previous]) async {
+    if (!_canWrite || _sending) return;
+    final result = await showModalBottomSheet<ChatMeeting>(
+        context: context,
+        useSafeArea: true,
+        isScrollControlled: true,
+        backgroundColor: feedSurface(context),
+        constraints: const BoxConstraints(maxWidth: 510),
+        shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+        builder: (_) => MeetingEditor(previous: previous));
+    if (!mounted || result == null) return;
+    _insert(result.message(AppLocalizations.of(context)!.meetTitle));
+  }
+
+  Widget _shortcuts(AppLocalizations t) {
+    final ink = feedForeground(context);
+    return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Row(children: [
+          FilledButton.icon(
+              onPressed: () => _suggest(),
+              icon: const Icon(Icons.calendar_month_outlined, size: 17),
+              label: Text(t.meetSuggest),
+              style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xff105b49),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 13))),
+          for (final reply in [t.meetWhen, t.meetOnWay, t.meetThanks])
+            Padding(
+                padding: const EdgeInsetsDirectional.only(start: 7),
+                child: ActionChip(
+                    label: Text(reply, style: TextStyle(color: ink)),
+                    backgroundColor: AppColors.softOf(context),
+                    shape: const StadiumBorder(),
+                    side: BorderSide.none,
+                    onPressed: () => _insert(reply))),
+        ]));
+  }
+
   Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty || !_canWrite || _sending) return;
+    if (text.length > 2000) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.meetLong)));
+      return;
+    }
     _sending = true;
     try {
       await _sendInner(text);
@@ -362,6 +423,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           content: Text(AppLocalizations.of(context)!.rateLimitReached)));
       return;
     }
+    if (!mounted || !_canWrite || _controller.text.trim() != text) return;
     _controller.clear();
     _typing.stop();
     await ref.read(messageRepositoryProvider).sendMessage(
@@ -1120,6 +1182,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           onSeen: _markSeen,
                           bubble: (context, m, separator, isLatest) {
                             final mine = m.senderId == _uid;
+                            final meeting = m.kind == 'text'
+                                ? ChatMeeting.parse(m.text, meetingTitles)
+                                : null;
+                            final reply = !mine &&
+                                isLatest &&
+                                _canWrite &&
+                                m.senderId == _otherUid;
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -1186,6 +1255,30 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                             else if (m.isFile)
                                               ChatFileBubble(
                                                   message: m, mine: mine)
+                                            else if (meeting != null)
+                                              MeetingBubble(
+                                                  meeting: meeting,
+                                                  mine: mine,
+                                                  agree: reply
+                                                      ? () {
+                                                          if (!meeting.start
+                                                              .isAfter(DateTime
+                                                                  .now())) {
+                                                            ScaffoldMessenger
+                                                                    .of(context)
+                                                                .showSnackBar(SnackBar(
+                                                                    content:
+                                                                        Text(l10n
+                                                                            .meetFuture)));
+                                                            return;
+                                                          }
+                                                          _insert(
+                                                              '${l10n.meetConfirm}\n${meeting.stamp}\n📍 ${meeting.place}');
+                                                        }
+                                                      : null,
+                                                  alternative: reply
+                                                      ? () => _suggest(meeting)
+                                                      : null)
                                             else if (!mine &&
                                                 DemoStore
                                                     .instance.translateMessages)
@@ -1236,6 +1329,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                   if (DemoStore.instance.presenceEnabled)
                     TypingIndicator(presence: _presence, selfUid: _uid),
+                  if (_canWrite && MediaQuery.viewInsetsOf(context).bottom == 0)
+                    _shortcuts(l10n),
                   if (!_canWrite && !_isArchive)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

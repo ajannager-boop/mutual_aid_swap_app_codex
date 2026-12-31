@@ -9,6 +9,55 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get meetTitle => 'Meeting proposal';
+
+  @override
+  String get meetSuggest => 'Suggest a meetup';
+
+  @override
+  String get meetHint =>
+      'For a first meeting, choose a public place like a library. Enter the time in your local time zone.';
+
+  @override
+  String get meetDay => 'Choose a date';
+
+  @override
+  String get meetTime => 'Choose a time';
+
+  @override
+  String get meetFuture => 'Please choose a future date and time.';
+
+  @override
+  String get meetPlace => 'Meeting place';
+
+  @override
+  String get meetInsert => 'Add to message';
+
+  @override
+  String get meetLocal => 'Local time';
+
+  @override
+  String get meetAgree => 'Works for me';
+
+  @override
+  String get meetOther => 'Suggest another time';
+
+  @override
+  String get meetConfirm => 'That place and time work for me.';
+
+  @override
+  String get meetWhen => 'When are you free?';
+
+  @override
+  String get meetOnWay => 'I’m on my way.';
+
+  @override
+  String get meetThanks => 'Thank you!';
+
+  @override
+  String get meetLong => 'Messages can be up to 2,000 characters.';
+
+  @override
   String get weekPersonal => 'For you';
 
   @override
