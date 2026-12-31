@@ -9,6 +9,55 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get arrivalIdeas => 'İlan fikirleri';
+
+  @override
+  String get arrivalIdeasHint =>
+      'Bir fikir seç, metni kendine göre düzenle. Yalnızca sen onayladığında yayımlanır.';
+
+  @override
+  String get arrivalReal => 'Komşuların açık ilanları';
+
+  @override
+  String get arrivalExamples => 'Örnek ilanlar · Demo';
+
+  @override
+  String get arrivalArea => 'Aynı mahalle';
+
+  @override
+  String get arrivalLanguageMatch => 'Profilindeki bir dil';
+
+  @override
+  String get arrivalRecent => 'Son 48 saatte eklendi';
+
+  @override
+  String get arrivalNone => 'Bu konuda şu an uygun ilan görünmüyor.';
+
+  @override
+  String get arrivalOther => 'Diğer konuları keşfet';
+
+  @override
+  String get tplCycleAskTitle => 'Bisikletimi kontrol edebilir misin?';
+
+  @override
+  String get tplCycleAskDesc =>
+      'Bisikletimde bir sorun var. Birlikte bakıp hangi parçanın tamir edilmesi gerektiğini anlamama yardımcı olabilir misin?';
+
+  @override
+  String get tplCoffeeTitle => 'Mahallede kahve buluşması';
+
+  @override
+  String get tplCoffeeDesc =>
+      'Yakınlarda yaşayanlarla tanışmak için bir kafede buluşalım. Uygun bir saat ve yeri birlikte seçebiliriz.';
+
+  @override
+  String get tplDutchTitle => 'Hollandaca pratik arkadaşı arıyorum';
+
+  @override
+  String get tplDutchDesc =>
+      'Günlük konularda Hollandaca konuşma pratiği yapmak istiyorum. Haftada bir kez kısa bir sohbet için buluşabilir miyiz?';
+
+  @override
   String get inviteAudience => 'Davet türü';
 
   @override

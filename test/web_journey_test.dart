@@ -465,6 +465,34 @@ void main() {
       expect(find.text(t.eventSchedule), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     });
+    testWidgets('Empty city offers editable ideas without publishing $locale',
+        (tester) async {
+      final before = DemoStore.instance.requests.length;
+      await show(tester, const ArrivalScreen(city: 'Teststad', country: 'NL'),
+          locale, 350);
+      final t =
+          AppLocalizations.of(tester.element(find.byType(ArrivalScreen)))!;
+      expect(find.text(t.arrivalIdeas), findsOneWidget);
+      expect(find.text(t.arrivalExamples), findsNothing);
+      expect(find.text(t.arrivalReal), findsNothing);
+      final idea = find.byKey(const ValueKey('idea-dutch_practice'));
+      await tester.ensureVisible(idea);
+      await tester.pumpAndSettle();
+      await tester.tap(idea);
+      await tester.pumpAndSettle();
+      expect(find.byType(RequestFormDialog), findsOneWidget);
+      expect(find.text(t.tplDutchTitle), findsWidgets);
+      await tester.enterText(find.byType(TextField).first, 'My draft');
+      await tester.tap(find.text(t.commonCancel));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(idea);
+      await tester.pumpAndSettle();
+      await tester.tap(idea);
+      await tester.pumpAndSettle();
+      expect(find.text('My draft'), findsOneWidget);
+      expect(DemoStore.instance.requests.length, before);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
     testWidgets('Arrival guide filters by city and topic $locale',
         (tester) async {
       DemoStore.instance.demoMode = true;

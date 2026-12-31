@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/arrival_recommendations.dart';
+import '../../core/listing_templates.dart';
+import '../../core/models/user_model.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/demo_listing_copy.dart';
 import '../../core/models/request_model.dart';
@@ -43,6 +47,18 @@ enum ArrivalTopic {
   bool matches(RequestModel r) =>
       skills.contains(r.subcategory) ||
       (this == social && r.offerCategory == 'social');
+
+  List<ListingTemplate> get ideas {
+    final ids = switch (this) {
+      language => ['dutch_practice', 'language_practice'],
+      home => ['moving_help', 'ladder_borrow'],
+      bike => ['cycle_ask', 'bike_repair'],
+      social => ['coffee_meet', 'walking_group'],
+    };
+    return [
+      for (final id in ids) kListingTemplates.firstWhere((t) => t.id == id)
+    ];
+  }
 }
 
 class ArrivalEntry extends StatelessWidget {
@@ -102,7 +118,113 @@ class ArrivalScreen extends ConsumerStatefulWidget {
 }
 
 class _ArrivalState extends ConsumerState<ArrivalScreen> {
+  late final uid =
+      DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
+  late UserModel viewer = UserModel(uid: uid, name: '');
+  Set<String> interests = {};
+  @override
+  void initState() {
+    super.initState();
+    _preferences();
+  }
+
+  Future<void> _preferences() async {
+    final store = DemoStore.instance;
+    try {
+      final saved = (await SharedPreferences.getInstance())
+          .getStringList('elver_feed_v1_$uid');
+      if (!mounted) return;
+      if (saved != null) setState(() => interests = saved.skip(1).toSet());
+    } catch (_) {/* Local preferences are optional. */}
+    if (!mounted || uid.isEmpty) return;
+    try {
+      final profile = store.demoMode
+          ? store.demoUser()
+          : await ref.read(userRepositoryProvider).getUser(uid);
+      if (mounted && profile != null) setState(() => viewer = profile);
+    } catch (_) {/* Keep city and topic suggestions when offline. */}
+  }
+
+  String _reason(ArrivalReason reason, AppLocalizations t) => switch (reason) {
+        ArrivalReason.skill => t.matchesYourSkills,
+        ArrivalReason.need => t.matchesYourRequest,
+        ArrivalReason.area => t.arrivalArea,
+        ArrivalReason.interest => t.feedTopicMatch,
+        ArrivalReason.language => t.arrivalLanguageMatch,
+        ArrivalReason.recent => t.arrivalRecent,
+      };
+  Widget _ideas(AppLocalizations t) => Container(
+      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+          color: const Color(0xffffefda),
+          borderRadius: BorderRadius.circular(22)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Icon(Icons.lightbulb_outline_rounded, color: Color(0xff9f4308)),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text(t.arrivalIdeas,
+                  style: const TextStyle(
+                      color: feedInk,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900)))
+        ]),
+        const SizedBox(height: 6),
+        Text(t.arrivalIdeasHint,
+            style: const TextStyle(color: feedInk, height: 1.35)),
+        for (final idea in selected.ideas)
+          Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Material(
+                  borderRadius: BorderRadius.circular(15),
+                  color: Colors.white,
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                      key: ValueKey('idea-${idea.id}'),
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 10),
+                      leading: CategoryArt(idea.category, size: 40),
+                      title: Text(idea.title(t),
+                          style: const TextStyle(
+                              color: feedInk,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800)),
+                      subtitle: Text(
+                          idea.groupActivity
+                              ? t.eventsTitle
+                              : idea.kind == 'offer'
+                                  ? t.badgeOffer
+                                  : t.feedRequest,
+                          style: const TextStyle(
+                              color: Color(0xff406355), fontSize: 12)),
+                      trailing: const Icon(Icons.edit_outlined,
+                          color: feedInk, size: 20),
+                      onTap: () => showDialog<bool>(
+                          context: context,
+                          builder: (_) => RequestFormDialog(
+                              idea: idea,
+                              initialSkill: idea.subcategory,
+                              startWithOffer: idea.kind == 'offer',
+                              guided: true))))),
+      ]));
   ArrivalTopic selected = ArrivalTopic.language;
+  final _scroll = ScrollController();
+  int limit = 3;
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _select(ArrivalTopic topic) {
+    setState(() {
+      selected = topic;
+      limit = 3;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
   bool busy = false;
   late final repo = ref.read(requestRepositoryProvider);
   late Stream<List<RequestModel>> stream = repo.watchRequests();
@@ -148,165 +270,225 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                 });
               }
               final store = DemoStore.instance;
-              final local = (snap.data ?? const <RequestModel>[])
-                  .where((r) =>
-                      r.isOpen &&
-                      !r.isExpired &&
-                      !store.isBlocked(r.ownerId) &&
-                      r.city.trim().toLowerCase() ==
-                          widget.city.trim().toLowerCase() &&
-                      (widget.country.isEmpty ||
-                          r.countryCode.isEmpty ||
-                          r.countryCode == widget.country))
-                  .toList();
-              final matches = local.where(selected.matches).toList()
-                ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-              return ListView(padding: sectionInsets(context), children: [
-                Text(t.arrivalWeek,
-                    style: TextStyle(
-                        color: ink,
-                        fontSize: 28,
-                        height: 1.1,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -.8)),
-                const SizedBox(height: 18),
-                LayoutBuilder(builder: (context, c) {
-                  final columns = c.maxWidth >= 620 ? 4 : 2;
-                  return Wrap(spacing: 10, runSpacing: 10, children: [
-                    for (final topic in ArrivalTopic.values)
-                      SizedBox(
-                          width: (c.maxWidth - (columns - 1) * 10) / columns,
-                          child: Semantics(
-                              selected: selected == topic,
-                              button: true,
-                              child: Material(
-                                  clipBehavior: Clip.antiAlias,
-                                  borderRadius: BorderRadius.circular(18),
-                                  color: selected == topic
-                                      ? const Color(0xff105b49)
-                                      : AppColors.surfaceOf(context),
-                                  child: InkWell(
-                                      onTap: () =>
-                                          setState(() => selected = topic),
-                                      child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                              vertical: 12, horizontal: 6),
-                                          child: Column(children: [
-                                            CategoryArt(topic.art, size: 54),
-                                            const SizedBox(height: 8),
-                                            SizedBox(
-                                                height: 24,
-                                                child: FittedBox(
-                                                    fit: BoxFit.scaleDown,
-                                                    child: Text(topic.label(t),
-                                                        style: TextStyle(
-                                                            fontSize: 16,
-                                                            fontWeight:
-                                                                FontWeight.w800,
-                                                            color: selected ==
-                                                                    topic
-                                                                ? Colors.white
-                                                                : ink)))),
-                                            Text(
-                                                t.mapListingsCount(local
-                                                    .where(topic.matches)
-                                                    .length),
-                                                style: TextStyle(
-                                                    fontSize: 12,
-                                                    color: selected == topic
-                                                        ? Colors.white
-                                                        : AppColors.mutedOf(
-                                                            context))),
-                                          ])))))),
-                  ]);
-                }),
-                const SizedBox(height: 18),
-                if (!snap.hasData)
-                  const LinearProgressIndicator()
-                else if (matches.isEmpty)
-                  Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Text(t.arrivalEmpty,
-                          style: TextStyle(color: ink, height: 1.5)))
-                else
-                  for (final r in matches)
-                    Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Material(
-                            color: AppColors.surfaceOf(context),
-                            clipBehavior: Clip.antiAlias,
-                            borderRadius: BorderRadius.circular(18),
-                            child: InkWell(
-                                onTap: () => Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                        builder: (_) =>
-                                            RequestDetailScreen(request: r))),
-                                child: Padding(
-                                    padding: const EdgeInsets.all(16),
-                                    child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(children: [
-                                            Icon(
-                                                r.isOffer
-                                                    ? Icons
-                                                        .volunteer_activism_outlined
-                                                    : Icons.front_hand_outlined,
-                                                size: 18,
-                                                color: AppColors.primaryOf(
-                                                    context)),
-                                            const SizedBox(width: 6),
-                                            Expanded(
-                                                child: Text(
-                                                    r.isOffer
-                                                        ? t.badgeOffer
-                                                        : t.feedRequest,
+              final guide = ArrivalRecommendations(
+                  viewer: viewer,
+                  interests: interests,
+                  now: DateTime.now(),
+                  city: widget.city,
+                  country: widget.country,
+                  source: snap.data ?? const <RequestModel>[],
+                  blocked: store.isBlocked);
+              final local = guide.matches;
+              final matches = guide.forTopic(selected.matches);
+              return ListView(
+                  controller: _scroll,
+                  padding: sectionInsets(context),
+                  children: [
+                    Text(t.arrivalWeek,
+                        style: TextStyle(
+                            color: ink,
+                            fontSize: 28,
+                            height: 1.1,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -.8)),
+                    const SizedBox(height: 18),
+                    LayoutBuilder(builder: (context, c) {
+                      final columns = c.maxWidth >= 620 ? 4 : 2;
+                      return Wrap(spacing: 10, runSpacing: 10, children: [
+                        for (final topic in ArrivalTopic.values)
+                          SizedBox(
+                              width:
+                                  (c.maxWidth - (columns - 1) * 10) / columns,
+                              child: Semantics(
+                                  selected: selected == topic,
+                                  button: true,
+                                  child: Material(
+                                      clipBehavior: Clip.antiAlias,
+                                      borderRadius: BorderRadius.circular(18),
+                                      color: selected == topic
+                                          ? const Color(0xff105b49)
+                                          : AppColors.surfaceOf(context),
+                                      child: InkWell(
+                                          onTap: () => _select(topic),
+                                          child: Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      vertical: 12,
+                                                      horizontal: 6),
+                                              child: Column(children: [
+                                                CategoryArt(topic.art,
+                                                    size: 54),
+                                                const SizedBox(height: 8),
+                                                SizedBox(
+                                                    height: 24,
+                                                    child: FittedBox(
+                                                        fit: BoxFit.scaleDown,
+                                                        child: Text(
+                                                            topic.label(t),
+                                                            style: TextStyle(
+                                                                fontSize: 16,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w800,
+                                                                color: selected ==
+                                                                        topic
+                                                                    ? Colors
+                                                                        .white
+                                                                    : ink)))),
+                                                Text(
+                                                    t.mapListingsCount(local
+                                                        .where(topic.matches)
+                                                        .length),
                                                     style: TextStyle(
-                                                        color:
-                                                            AppColors.primaryOf(
-                                                                context),
-                                                        fontWeight:
-                                                            FontWeight.w700))),
-                                            Icon(Icons.arrow_forward_rounded,
-                                                color: ink, size: 20),
-                                          ]),
-                                          const SizedBox(height: 6),
-                                          Text(r.displayTitle(context),
-                                              style: TextStyle(
-                                                  color: ink,
-                                                  fontSize: 19,
-                                                  fontWeight: FontWeight.w800)),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                              r.sampleCopy(context)?.body ??
-                                                  r.description,
-                                              maxLines: 3,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                  color: ink, height: 1.4)),
-                                        ]))))),
-                if (repo.hasMoreRequests)
-                  TextButton(
-                      onPressed: busy ? null : more,
-                      child: Text(t.arrivalMore)),
-                const SizedBox(height: 6),
-                FilledButton.icon(
-                    onPressed: () => showDialog<bool>(
-                        context: context,
-                        builder: (_) => RequestFormDialog(
-                            initialSkill: selected.skills.first)),
-                    icon: const Icon(Icons.add_rounded),
-                    label: Text('${t.addRequest} · ${selected.label(t)}')),
-                const SizedBox(height: 22),
-                if (widget.group != null) widget.group!,
-                OutlinedButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const CommunitiesScreen())),
-                    icon: const Icon(Icons.groups_outlined),
-                    label: Text(t.communitiesTitle)),
-              ]);
+                                                        fontSize: 12,
+                                                        color: selected == topic
+                                                            ? Colors.white
+                                                            : AppColors.mutedOf(
+                                                                context))),
+                                              ])))))),
+                      ]);
+                    }),
+                    const SizedBox(height: 18),
+                    if (snap.hasData && matches.isNotEmpty)
+                      Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Text(
+                              store.demoMode
+                                  ? t.arrivalExamples
+                                  : t.arrivalReal,
+                              style: TextStyle(
+                                  color: ink,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800))),
+                    if (!snap.hasData)
+                      const LinearProgressIndicator()
+                    else if (matches.isEmpty)
+                      Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(t.arrivalNone,
+                              style: TextStyle(color: ink, height: 1.5)))
+                    else
+                      for (final r in matches.take(limit))
+                        Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Material(
+                                color: AppColors.surfaceOf(context),
+                                clipBehavior: Clip.antiAlias,
+                                borderRadius: BorderRadius.circular(18),
+                                child: InkWell(
+                                    onTap: () => Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                            builder: (_) => RequestDetailScreen(
+                                                request: r))),
+                                    child: Padding(
+                                        padding: const EdgeInsets.all(16),
+                                        child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(children: [
+                                                Icon(
+                                                    r.isOffer
+                                                        ? Icons
+                                                            .volunteer_activism_outlined
+                                                        : Icons
+                                                            .front_hand_outlined,
+                                                    size: 18,
+                                                    color: AppColors.primaryOf(
+                                                        context)),
+                                                const SizedBox(width: 6),
+                                                Expanded(
+                                                    child: Text(
+                                                        r.isOffer
+                                                            ? t.badgeOffer
+                                                            : t.feedRequest,
+                                                        style: TextStyle(
+                                                            color: AppColors
+                                                                .primaryOf(
+                                                                    context),
+                                                            fontWeight:
+                                                                FontWeight
+                                                                    .w700))),
+                                                Icon(
+                                                    Icons.arrow_forward_rounded,
+                                                    color: ink,
+                                                    size: 20),
+                                              ]),
+                                              const SizedBox(height: 6),
+                                              Text(r.displayTitle(context),
+                                                  style: TextStyle(
+                                                      color: ink,
+                                                      fontSize: 19,
+                                                      fontWeight:
+                                                          FontWeight.w800)),
+                                              if (guide.ranks[r.id]?.reason
+                                                  case final reason?)
+                                                Padding(
+                                                    padding:
+                                                        const EdgeInsets.only(
+                                                            top: 4),
+                                                    child: Text(
+                                                        _reason(reason, t),
+                                                        style: TextStyle(
+                                                            fontSize: 12,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                            color: AppColors
+                                                                .primaryOf(
+                                                                    context)))),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                  r.sampleCopy(context)?.body ??
+                                                      r.description,
+                                                  maxLines: 3,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                      color: ink, height: 1.4)),
+                                            ]))))),
+                    if (matches.length > limit)
+                      TextButton(
+                          onPressed: () => setState(() => limit += 3),
+                          child: Text(t.feedShowMore(
+                              (matches.length - limit).clamp(1, 3).toInt()))),
+                    if (snap.hasData &&
+                        matches.isEmpty &&
+                        ArrivalTopic.values
+                            .any((topic) => local.any(topic.matches))) ...[
+                      Text(t.arrivalOther,
+                          style: TextStyle(
+                              color: ink, fontWeight: FontWeight.w800)),
+                      Wrap(spacing: 6, children: [
+                        for (final topic in ArrivalTopic.values)
+                          if (local.any(topic.matches))
+                            ActionChip(
+                                label: Text(
+                                    '${topic.label(t)} · ${local.where(topic.matches).length}'),
+                                onPressed: () => _select(topic))
+                      ]),
+                    ],
+                    if (snap.hasData && matches.length < 3) _ideas(t),
+                    if (repo.hasMoreRequests && matches.length <= limit)
+                      TextButton(
+                          onPressed: busy ? null : more,
+                          child: Text(t.arrivalMore)),
+                    const SizedBox(height: 6),
+                    FilledButton.icon(
+                        onPressed: () => showDialog<bool>(
+                            context: context,
+                            builder: (_) => RequestFormDialog(
+                                initialSkill: selected.skills.first)),
+                        icon: const Icon(Icons.add_rounded),
+                        label: Text('${t.addRequest} · ${selected.label(t)}')),
+                    const SizedBox(height: 22),
+                    if (widget.group != null) widget.group!,
+                    OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                                builder: (_) => const CommunitiesScreen())),
+                        icon: const Icon(Icons.groups_outlined),
+                        label: Text(t.communitiesTitle)),
+                  ]);
             }));
   }
 }

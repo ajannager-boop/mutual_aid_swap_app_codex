@@ -9,6 +9,55 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get arrivalIdeas => 'Ideeën voor een oproep';
+
+  @override
+  String get arrivalIdeasHint =>
+      'Kies een idee en pas de tekst aan. De oproep verschijnt pas na je bevestiging.';
+
+  @override
+  String get arrivalReal => 'Openstaande oproepen van buren';
+
+  @override
+  String get arrivalExamples => 'Voorbeeldoproepen · Demo';
+
+  @override
+  String get arrivalArea => 'Dezelfde buurt';
+
+  @override
+  String get arrivalLanguageMatch => 'Een taal uit je profiel';
+
+  @override
+  String get arrivalRecent => 'In de afgelopen 48 uur geplaatst';
+
+  @override
+  String get arrivalNone => 'Er zijn nu geen passende oproepen te zien.';
+
+  @override
+  String get arrivalOther => 'Ontdek andere onderwerpen';
+
+  @override
+  String get tplCycleAskTitle => 'Kun je mijn fiets nakijken?';
+
+  @override
+  String get tplCycleAskDesc =>
+      'Er is iets mis met mijn fiets. Kunnen we samen kijken wat er gerepareerd moet worden?';
+
+  @override
+  String get tplCoffeeTitle => 'Koffie met buurtgenoten';
+
+  @override
+  String get tplCoffeeDesc =>
+      'Laten we in een café afspreken om buurtgenoten te leren kennen. We kunnen samen een tijd en plek kiezen.';
+
+  @override
+  String get tplDutchTitle => 'Taalmaatje Nederlands gezocht';
+
+  @override
+  String get tplDutchDesc =>
+      'Ik wil graag Nederlands oefenen door over alledaagse dingen te praten. Kunnen we eens per week afspreken voor een kort gesprek?';
+
+  @override
   String get inviteAudience => 'Soort uitnodiging';
 
   @override

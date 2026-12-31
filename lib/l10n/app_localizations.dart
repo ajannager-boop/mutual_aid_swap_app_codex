@@ -99,6 +99,96 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @arrivalIdeas.
+  ///
+  /// In en, this message translates to:
+  /// **'Listing ideas'**
+  String get arrivalIdeas;
+
+  /// No description provided for @arrivalIdeasHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an idea and edit the text. Nothing is published until you confirm.'**
+  String get arrivalIdeasHint;
+
+  /// No description provided for @arrivalReal.
+  ///
+  /// In en, this message translates to:
+  /// **'Open listings from neighbours'**
+  String get arrivalReal;
+
+  /// No description provided for @arrivalExamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample listings · Demo'**
+  String get arrivalExamples;
+
+  /// No description provided for @arrivalArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Same neighbourhood'**
+  String get arrivalArea;
+
+  /// No description provided for @arrivalLanguageMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'A language on your profile'**
+  String get arrivalLanguageMatch;
+
+  /// No description provided for @arrivalRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Added in the last 48 hours'**
+  String get arrivalRecent;
+
+  /// No description provided for @arrivalNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No suitable listings here right now.'**
+  String get arrivalNone;
+
+  /// No description provided for @arrivalOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore other topics'**
+  String get arrivalOther;
+
+  /// No description provided for @tplCycleAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could you check my bike?'**
+  String get tplCycleAskTitle;
+
+  /// No description provided for @tplCycleAskDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Something is wrong with my bike. Could we take a look together and work out what needs fixing?'**
+  String get tplCycleAskDesc;
+
+  /// No description provided for @tplCoffeeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbourhood coffee meetup'**
+  String get tplCoffeeTitle;
+
+  /// No description provided for @tplCoffeeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Let’s meet in a café and get to know others who live nearby. We can choose a time and place together.'**
+  String get tplCoffeeDesc;
+
+  /// No description provided for @tplDutchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a Dutch practice partner'**
+  String get tplDutchTitle;
+
+  /// No description provided for @tplDutchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'I’d like to practise speaking Dutch about everyday topics. Could we meet for a short conversation once a week?'**
+  String get tplDutchDesc;
+
   /// No description provided for @inviteAudience.
   ///
   /// In en, this message translates to:

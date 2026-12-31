@@ -29,6 +29,9 @@ class ListingTemplate {
   });
 
   String title(AppLocalizations l10n) => switch (id) {
+        'cycle_ask' => l10n.tplCycleAskTitle,
+        'coffee_meet' => l10n.tplCoffeeTitle,
+        'dutch_practice' => l10n.tplDutchTitle,
         'groceries_request' => l10n.tplGroceriesRequestTitle,
         'ladder_borrow' => l10n.tplLadderBorrowTitle,
         'tools_offer' => l10n.tplToolsOfferTitle,
@@ -43,6 +46,9 @@ class ListingTemplate {
       };
 
   String description(AppLocalizations l10n) => switch (id) {
+        'cycle_ask' => l10n.tplCycleAskDesc,
+        'coffee_meet' => l10n.tplCoffeeDesc,
+        'dutch_practice' => l10n.tplDutchDesc,
         'groceries_request' => l10n.tplGroceriesRequestDesc,
         'ladder_borrow' => l10n.tplLadderBorrowDesc,
         'tools_offer' => l10n.tplToolsOfferDesc,
@@ -139,4 +145,24 @@ const List<ListingTemplate> kListingTemplates = [
     capacity: 2,
     validDays: 30,
   ),
+  ListingTemplate(
+      id: 'cycle_ask',
+      kind: 'request',
+      category: 'vehicle',
+      subcategory: 'bike_repair',
+      validDays: 7),
+  ListingTemplate(
+      id: 'coffee_meet',
+      kind: 'offer',
+      category: 'social',
+      subcategory: 'chat_companion',
+      capacity: 6,
+      groupActivity: true,
+      validDays: 30),
+  ListingTemplate(
+      id: 'dutch_practice',
+      kind: 'request',
+      category: 'education',
+      subcategory: 'dutch',
+      validDays: 14),
 ];

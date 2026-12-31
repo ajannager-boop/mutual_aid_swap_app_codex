@@ -32,6 +32,7 @@ class RequestFormDialog extends ConsumerStatefulWidget {
   final bool startWithOffer;
   final bool event;
   final String? initialSkill;
+  final ListingTemplate? idea;
   final bool guided;
   const RequestFormDialog(
       {super.key,
@@ -39,6 +40,7 @@ class RequestFormDialog extends ConsumerStatefulWidget {
       this.startWithOffer = false,
       this.event = false,
       this.initialSkill,
+      this.idea,
       this.guided = kIsWeb});
   @override
   ConsumerState<RequestFormDialog> createState() => _RequestFormDialogState();
@@ -191,11 +193,13 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     // Keep drafts scoped to the signed-in account, including the general form.
     final uid =
         DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
-    _draftKey = widget.event
-        ? '${kListingDraftPrefsKey}_event_$uid'
-        : _initialSkill.isEmpty
-            ? '${kListingDraftPrefsKey}_general_$uid'
-            : '${kListingDraftPrefsKey}_arrival_${uid}_$_initialSkill';
+    _draftKey = widget.idea != null
+        ? '${kListingDraftPrefsKey}_idea_${uid}_${widget.idea!.id}'
+        : widget.event
+            ? '${kListingDraftPrefsKey}_event_$uid'
+            : _initialSkill.isEmpty
+                ? '${kListingDraftPrefsKey}_general_$uid'
+                : '${kListingDraftPrefsKey}_arrival_${uid}_$_initialSkill';
     _title = TextEditingController(text: e?.title ?? '');
     _date = e?.isGroup == true ? eventStart(e!.description) : null;
     _desc = TextEditingController(
@@ -303,10 +307,17 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     _prefs = await SharedPreferences.getInstance();
     final draft = ListingDraft.decode(_prefs!.getString(_draftKey));
     _draftChecked = true;
-    if (draft == null || !mounted) return;
+    if (!mounted) return;
     if (_title.text.isNotEmpty ||
         _desc.text.isNotEmpty ||
         _reward.text.isNotEmpty) {
+      return;
+    }
+    if (draft == null) {
+      final idea = widget.idea;
+      if (idea != null && !_placeTouched && !_titleTouched && !_descTouched) {
+        _applyTemplate(idea, AppLocalizations.of(context)!);
+      }
       return;
     }
     setState(() {
@@ -632,6 +643,12 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
       );
       if (replace != true || !mounted) return;
     }
+    _applyTemplate(template, l10n);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.templateAppliedSnack)));
+  }
+
+  void _applyTemplate(ListingTemplate template, AppLocalizations l10n) {
     setState(() {
       _kind = template.kind;
       _category = template.category;
@@ -646,8 +663,6 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
       _titleTouched = false;
       _descTouched = false;
     });
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(l10n.templateAppliedSnack)));
   }
 
   Widget _review(AppLocalizations t) {
@@ -1037,21 +1052,24 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                             color: AppColors.primary.withOpacity(0.10),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              const Icon(Icons.drafts_rounded,
-                                  size: 17, color: AppColors.primary),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  AppLocalizations.of(context)!
-                                      .listingDraftRestored,
-                                  style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textOf(context)),
+                              Row(children: [
+                                const Icon(Icons.drafts_rounded,
+                                    size: 17, color: AppColors.primary),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    AppLocalizations.of(context)!
+                                        .listingDraftRestored,
+                                    style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textOf(context)),
+                                  ),
                                 ),
-                              ),
+                              ]),
                               TextButton(
                                 onPressed: _discardDraft,
                                 style: TextButton.styleFrom(

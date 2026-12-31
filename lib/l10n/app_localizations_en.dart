@@ -9,6 +9,55 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get arrivalIdeas => 'Listing ideas';
+
+  @override
+  String get arrivalIdeasHint =>
+      'Pick an idea and edit the text. Nothing is published until you confirm.';
+
+  @override
+  String get arrivalReal => 'Open listings from neighbours';
+
+  @override
+  String get arrivalExamples => 'Sample listings · Demo';
+
+  @override
+  String get arrivalArea => 'Same neighbourhood';
+
+  @override
+  String get arrivalLanguageMatch => 'A language on your profile';
+
+  @override
+  String get arrivalRecent => 'Added in the last 48 hours';
+
+  @override
+  String get arrivalNone => 'No suitable listings here right now.';
+
+  @override
+  String get arrivalOther => 'Explore other topics';
+
+  @override
+  String get tplCycleAskTitle => 'Could you check my bike?';
+
+  @override
+  String get tplCycleAskDesc =>
+      'Something is wrong with my bike. Could we take a look together and work out what needs fixing?';
+
+  @override
+  String get tplCoffeeTitle => 'Neighbourhood coffee meetup';
+
+  @override
+  String get tplCoffeeDesc =>
+      'Let’s meet in a café and get to know others who live nearby. We can choose a time and place together.';
+
+  @override
+  String get tplDutchTitle => 'Looking for a Dutch practice partner';
+
+  @override
+  String get tplDutchDesc =>
+      'I’d like to practise speaking Dutch about everyday topics. Could we meet for a short conversation once a week?';
+
+  @override
   String get inviteAudience => 'Invitation type';
 
   @override

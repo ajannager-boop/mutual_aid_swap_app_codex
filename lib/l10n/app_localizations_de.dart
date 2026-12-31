@@ -9,6 +9,55 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get arrivalIdeas => 'Ideen für Anzeigen';
+
+  @override
+  String get arrivalIdeasHint =>
+      'Wähle eine Idee und passe den Text an. Erst nach deiner Bestätigung wird die Anzeige veröffentlicht.';
+
+  @override
+  String get arrivalReal => 'Offene Anzeigen aus der Nachbarschaft';
+
+  @override
+  String get arrivalExamples => 'Beispielanzeigen · Demo';
+
+  @override
+  String get arrivalArea => 'Gleiches Viertel';
+
+  @override
+  String get arrivalLanguageMatch => 'Eine Sprache aus deinem Profil';
+
+  @override
+  String get arrivalRecent => 'In den letzten 48 Stunden erstellt';
+
+  @override
+  String get arrivalNone => 'Zurzeit sind keine passenden Anzeigen zu sehen.';
+
+  @override
+  String get arrivalOther => 'Weitere Themen entdecken';
+
+  @override
+  String get tplCycleAskTitle => 'Kannst du mein Fahrrad überprüfen?';
+
+  @override
+  String get tplCycleAskDesc =>
+      'Mit meinem Fahrrad stimmt etwas nicht. Können wir zusammen schauen, was repariert werden muss?';
+
+  @override
+  String get tplCoffeeTitle => 'Kaffee in der Nachbarschaft';
+
+  @override
+  String get tplCoffeeDesc =>
+      'Treffen wir uns in einem Café, um Leute aus der Nachbarschaft kennenzulernen. Zeit und Ort können wir gemeinsam wählen.';
+
+  @override
+  String get tplDutchTitle => 'Jemanden zum Niederländischüben gesucht';
+
+  @override
+  String get tplDutchDesc =>
+      'Ich möchte mich auf Niederländisch über Alltagsthemen unterhalten. Können wir uns einmal pro Woche für ein kurzes Gespräch treffen?';
+
+  @override
   String get inviteAudience => 'Art der Einladung';
 
   @override
