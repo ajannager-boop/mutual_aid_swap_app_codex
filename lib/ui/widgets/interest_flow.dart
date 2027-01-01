@@ -1,19 +1,21 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/demo/demo_store.dart';
+import '../../core/demo_listing_copy.dart';
 import '../../core/models/request_model.dart';
 import '../../core/providers.dart';
 import '../../core/rate_limiter.dart';
+import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
+import 'category_art.dart';
+import 'elver_feed.dart';
 
-final Set<String> _inFlight = {};
+// A disposed session must not leave the same listing locked on the next one.
+final _openApplications = Provider<Set<(String, String)>>((ref) => {});
 
-/// Shared "show interest" flow: optional intro dialog, apply (or
-/// waitlist when full), owner notification on newly created interest.
-/// Used by Home cards and the listing detail CTA so detail works from
-/// every entry point (public profile, chat header, moderation, deep
-/// link), not only when Home handles a pop result.
+/// Keep the same confirmation and validation across the feed and detail page.
 Future<void> showInterestFlow(
   BuildContext context,
   WidgetRef ref,
@@ -21,84 +23,288 @@ Future<void> showInterestFlow(
   required String uid,
   required String actorName,
 }) async {
-  final l10n = AppLocalizations.of(context)!;
+  final t = AppLocalizations.of(context)!;
   final messenger = ScaffoldMessenger.of(context);
-  if (request.ownerId == uid) {
-    messenger.showSnackBar(SnackBar(content: Text(l10n.ownListingHint)));
+  final key = (uid, request.id);
+  if (request.ownerId == uid ||
+      !request.isOpen ||
+      request.isExpired ||
+      DemoStore.instance.isBlocked(request.ownerId)) {
+    messenger.showSnackBar(SnackBar(
+        content: Text(request.ownerId == uid
+            ? t.ownListingHint
+            : DemoStore.instance.isBlocked(request.ownerId)
+                ? t.listingLinkBlocked
+                : t.statusClosed)));
     return;
   }
-  if (!request.isOpen || request.isExpired) {
-    messenger.showSnackBar(SnackBar(content: Text(l10n.statusClosed)));
-    return;
-  }
-  if (_inFlight.contains(request.id)) return;
-  final waitlist = request.isFull;
-  final introController = TextEditingController();
-  final send = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(l10n.introTitle),
-      content: TextField(
-        controller: introController,
-        maxLength: 280,
-        maxLines: 3,
-        decoration: InputDecoration(
-          hintText: l10n.introHint,
-          counterText: '',
-        ),
-      ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.commonCancel)),
-        FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l10n.sendInterest)),
-      ],
-    ),
-  );
-  if (send != true || !context.mounted) return;
-  if (!await RateLimiter.tryAcquire('applications', kApplicationLimit)) {
-    messenger.showSnackBar(SnackBar(content: Text(l10n.rateLimitReached)));
-    return;
-  }
-  _inFlight.add(request.id);
+  final inFlight = ref.read(_openApplications);
+  if (!inFlight.add(key)) return;
   try {
-    final created = await ref.read(applicationRepositoryProvider).apply(
-          requestId: request.id,
-          ownerId: request.ownerId,
-          applicantId: uid,
-          waitlist: waitlist,
-          intro: introController.text,
-        );
-    if (created) {
-      await ref.read(notificationRepositoryProvider).notify(
-            recipientId: request.ownerId,
-            type: NotificationType.applicationReceived,
-            actorId: uid,
-            actorName: actorName,
-            listingId: request.id,
-            listingTitle: request.title,
-            applicationId: '${request.id}_$uid',
-            dedupeKey: 'interest_${request.id}_$uid',
-          );
+    final listings = ref.read(requestRepositoryProvider);
+    final applications = ref.read(applicationRepositoryProvider);
+    final notices = ref.read(notificationRepositoryProvider);
+    final demo = DemoStore.instance.demoMode;
+    final result = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      enableDrag: false,
+      backgroundColor: feedSurface(context),
+      constraints: const BoxConstraints(maxWidth: 540),
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => InterestSheet(
+        request: request,
+        demo: demo,
+        refresh: () => listings.getRequest(request.id),
+        send: (intro, waitlist) async {
+          final created = await applications.apply(
+              requestId: request.id,
+              ownerId: request.ownerId,
+              applicantId: uid,
+              waitlist: waitlist,
+              intro: intro);
+          if (created) {
+            // The application is already saved even if the notification fails.
+            unawaited(Future<void>.sync(() => notices.notify(
+                  recipientId: request.ownerId,
+                  type: NotificationType.applicationReceived,
+                  actorId: uid,
+                  actorName: actorName,
+                  listingId: request.id,
+                  listingTitle: request.title,
+                  applicationId: '${request.id}_$uid',
+                  dedupeKey: 'interest_${request.id}_$uid',
+                )).catchError((Object _) {}));
+          }
+          return created;
+        },
+      ),
+    );
+    if (result != null && messenger.mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(result)));
     }
-    messenger.showSnackBar(
-      SnackBar(
-          content: Text(!created
-              ? l10n.alreadyInterestedSnack
-              : waitlist
-                  ? l10n.waitlistSnack
-                  : DemoStore.instance.demoMode
-                      ? l10n.demoOwnerReplied
-                      : l10n.interestSavedSnack)),
-    );
-  } catch (_) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.interestFailedSnack)),
-    );
   } finally {
-    _inFlight.remove(request.id);
-    introController.dispose();
+    inFlight.remove(key);
+  }
+}
+
+class InterestSheet extends StatefulWidget {
+  final RequestModel request;
+  final bool demo;
+  final Future<RequestModel?> Function() refresh;
+  final Future<bool> Function(String intro, bool waitlist) send;
+  const InterestSheet(
+      {super.key,
+      required this.request,
+      required this.demo,
+      required this.refresh,
+      required this.send});
+
+  @override
+  State<InterestSheet> createState() => _InterestSheetState();
+}
+
+class _InterestSheetState extends State<InterestSheet> {
+  final _note = TextEditingController();
+  late bool _waiting = widget.request.isFull;
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_sending) return;
+    final t = AppLocalizations.of(context)!;
+    final original = widget.request;
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      final current = await widget.refresh();
+      if (!mounted) return;
+      if (current == null ||
+          current.id != original.id ||
+          current.ownerId != original.ownerId ||
+          current.title != original.title ||
+          current.description != original.description ||
+          current.kind != original.kind ||
+          current.isGroup != original.isGroup ||
+          current.city != original.city ||
+          current.communityId != original.communityId ||
+          current.rewardNote != original.rewardNote) {
+        _error = t.applyUnavailable;
+        return;
+      }
+      if (!current.isOpen || current.isExpired) {
+        _error = t.statusClosed;
+        return;
+      }
+      if (current.isFull != _waiting) {
+        _waiting = current.isFull;
+        _error = t.applyChanged;
+        return;
+      }
+      if (!await RateLimiter.tryAcquire('applications', kApplicationLimit)) {
+        _error = t.rateLimitReached;
+        return;
+      }
+      if (!mounted) return;
+      if (DemoStore.instance.isBlocked(current.ownerId)) {
+        _error = t.listingLinkBlocked;
+        return;
+      }
+      final created = await widget.send(_note.text.trim(), _waiting);
+      if (!mounted) return;
+      Navigator.of(context).pop(!created
+          ? t.alreadyInterestedSnack
+          : _waiting
+              ? t.waitlistSnack
+              : widget.demo
+                  ? t.demoOwnerReplied
+                  : t.interestSavedSnack);
+    } catch (_) {
+      _error = t.interestFailedSnack;
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final r = widget.request;
+    final ink = feedForeground(context);
+    final action = _waiting
+        ? t.joinWaitlist
+        : r.isGroup
+            ? t.joinGroup
+            : t.sendInterest;
+    return PopScope(
+      canPop: !_sending,
+      child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+                20, 12, 20, 22 + MediaQuery.viewInsetsOf(context).bottom),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: [
+                    Expanded(
+                        child: Text(
+                            _waiting
+                                ? t.joinWaitlist
+                                : r.isGroup
+                                    ? t.joinGroup
+                                    : r.isOffer
+                                        ? t.iAmInterested
+                                        : t.iCanHelp,
+                            style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 22,
+                                color: ink))),
+                    IconButton(
+                        tooltip: t.commonClose,
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed:
+                            _sending ? null : () => Navigator.pop(context)),
+                  ]),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                        color: AppColors.surfaceOf(context),
+                        borderRadius: BorderRadius.circular(18)),
+                    child: Row(children: [
+                      CategoryArt(r.offerCategory, size: 56),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Text(r.displayTitle(context),
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16,
+                                    color: ink)),
+                            if (r.ownerName.isNotEmpty || r.city.isNotEmpty)
+                              Text(
+                                  [r.ownerName, r.city]
+                                      .where((s) => s.isNotEmpty)
+                                      .join(' · '),
+                                  style: TextStyle(
+                                      color: AppColors.mutedOf(context))),
+                          ])),
+                    ]),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                      widget.demo
+                          ? t.applyDemo
+                          : _waiting
+                              ? t.applyWait
+                              : t.applyNext,
+                      style: TextStyle(color: ink, height: 1.4)),
+                  if (widget.demo && _waiting) Text(t.applyWait),
+                  const SizedBox(height: 16),
+                  Text(t.introTitle,
+                      style:
+                          TextStyle(fontWeight: FontWeight.w700, color: ink)),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _note,
+                    readOnly: _sending,
+                    maxLength: 280,
+                    minLines: 2,
+                    maxLines: 4,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                        hintText: r.isOffer ? t.applyOfferHint : t.introHint,
+                        hintMaxLines: 3,
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16))),
+                  ),
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(Icons.shield_outlined,
+                        size: 18, color: AppColors.primaryOf(context)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                        child: Text(t.applyPrivacy,
+                            style: TextStyle(
+                                color: AppColors.mutedOf(context),
+                                height: 1.35))),
+                  ]),
+                  if (_error != null)
+                    Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Semantics(
+                            liveRegion: true,
+                            child: Text(_error!,
+                                style: TextStyle(
+                                    color: Theme.of(context).colorScheme.error,
+                                    fontWeight: FontWeight.w600)))),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(52),
+                          backgroundColor: const Color(0xff105b49),
+                          foregroundColor: Colors.white),
+                      onPressed: _sending ? null : _submit,
+                      icon: _sending
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.send_rounded, size: 18),
+                      label: Text(action, textAlign: TextAlign.center)),
+                ]),
+          )),
+    );
   }
 }

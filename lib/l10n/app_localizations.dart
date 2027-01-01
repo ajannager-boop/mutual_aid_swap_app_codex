@@ -99,6 +99,48 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @applyNext.
+  ///
+  /// In en, this message translates to:
+  /// **'The person who posted this will see your application. Check Connections for a reply.'**
+  String get applyNext;
+
+  /// No description provided for @applyWait.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no spots left. The organiser may contact you if one opens up.'**
+  String get applyWait;
+
+  /// No description provided for @applyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability changed. Check the new option before continuing.'**
+  String get applyChanged;
+
+  /// No description provided for @applyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The listing has changed or is unavailable. Check it again before applying.'**
+  String get applyUnavailable;
+
+  /// No description provided for @applyDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a demo. Your application won’t reach a real person.'**
+  String get applyDemo;
+
+  /// No description provided for @applyPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your phone number and home address out of this note.'**
+  String get applyPrivacy;
+
+  /// No description provided for @applyOfferHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the person who posted this know when you’re available.'**
+  String get applyOfferHint;
+
   /// No description provided for @mapSearch.
   ///
   /// In en, this message translates to:
@@ -2214,13 +2256,13 @@ abstract class AppLocalizations {
   /// No description provided for @interestSavedSnack.
   ///
   /// In en, this message translates to:
-  /// **'Interest saved — added to the Connections tab.'**
+  /// **'Application saved. Track it in Connections.'**
   String get interestSavedSnack;
 
   /// No description provided for @interestFailedSnack.
   ///
   /// In en, this message translates to:
-  /// **'Could not save your interest, please try again.'**
+  /// **'Couldn’t send your application. Your note is still here. Please try again.'**
   String get interestFailedSnack;
 
   /// No description provided for @requestNoLongerAvailable.
@@ -3654,7 +3696,7 @@ abstract class AppLocalizations {
   /// No description provided for @waitlistSnack.
   ///
   /// In en, this message translates to:
-  /// **'You are on the waitlist. If a spot opens, the owner can contact you from there.'**
+  /// **'You’re on the waitlist. Track it in Connections.'**
   String get waitlistSnack;
 
   /// No description provided for @members.
@@ -3978,19 +4020,19 @@ abstract class AppLocalizations {
   /// No description provided for @introTitle.
   ///
   /// In en, this message translates to:
-  /// **'Introduce yourself'**
+  /// **'Note to the organiser (optional)'**
   String get introTitle;
 
   /// No description provided for @introHint.
   ///
   /// In en, this message translates to:
-  /// **'Optional: when are you available, what can you bring?'**
+  /// **'Share when you’re free or how you can help.'**
   String get introHint;
 
   /// No description provided for @sendInterest.
   ///
   /// In en, this message translates to:
-  /// **'Send interest'**
+  /// **'Send application'**
   String get sendInterest;
 
   /// No description provided for @startChat.
@@ -4530,7 +4572,7 @@ abstract class AppLocalizations {
   /// No description provided for @ownStatusPending.
   ///
   /// In en, this message translates to:
-  /// **'Interest sent — waiting for the owner to reply.'**
+  /// **'Waiting for a reply from the person who posted this.'**
   String get ownStatusPending;
 
   /// No description provided for @ownStatusChatting.
@@ -4560,7 +4602,7 @@ abstract class AppLocalizations {
   /// No description provided for @ownStatusEnded.
   ///
   /// In en, this message translates to:
-  /// **'Your interest in this listing has ended.'**
+  /// **'Your previous application has ended.'**
   String get ownStatusEnded;
 
   /// No description provided for @placeRequired.
@@ -4764,7 +4806,7 @@ abstract class AppLocalizations {
   /// No description provided for @demoOwnerReplied.
   ///
   /// In en, this message translates to:
-  /// **'Demo: the owner replied and started a chat with you.'**
+  /// **'Demo application saved. Look for a sample reply in Connections.'**
   String get demoOwnerReplied;
 
   /// No description provided for @browseListings.
@@ -6018,7 +6060,7 @@ abstract class AppLocalizations {
   /// No description provided for @alreadyInterestedSnack.
   ///
   /// In en, this message translates to:
-  /// **'Your interest is already open for this listing.'**
+  /// **'You already have an application for this listing.'**
   String get alreadyInterestedSnack;
 
   /// No description provided for @selectConfirmBody.

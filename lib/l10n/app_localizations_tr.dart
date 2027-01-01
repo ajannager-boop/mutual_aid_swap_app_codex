@@ -9,6 +9,33 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get applyNext =>
+      'Başvurunu ilan sahibi görecek. Yanıtı Bağlantılar’dan takip edebilirsin.';
+
+  @override
+  String get applyWait =>
+      'Şu an yer yok. Yer açılırsa ilan sahibi seninle iletişime geçebilir.';
+
+  @override
+  String get applyChanged =>
+      'İlanın doluluk durumu değişti. Devam etmeden önce yeni seçeneği kontrol et.';
+
+  @override
+  String get applyUnavailable =>
+      'İlan değişmiş veya şu anda açılamıyor. Başvurmadan önce ilanı yeniden kontrol et.';
+
+  @override
+  String get applyDemo =>
+      'Bu bir deneme. Başvurun gerçek bir kişiye gitmeyecek.';
+
+  @override
+  String get applyPrivacy => 'Telefon numaranı ve açık adresini bu nota yazma.';
+
+  @override
+  String get applyOfferHint =>
+      'İlan sahibine ne zaman müsait olduğunu yazabilirsin.';
+
+  @override
   String get mapSearch => 'Haritada ilan ara';
 
   @override
@@ -1172,10 +1199,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get interestSavedSnack =>
-      'İlgi kaydedildi — Bağlantılar sekmesine eklendi.';
+      'Başvurun kaydedildi. Durumunu Bağlantılar’dan takip edebilirsin.';
 
   @override
-  String get interestFailedSnack => 'İlgi kaydedilemedi, tekrar deneyin.';
+  String get interestFailedSnack =>
+      'Başvuru gönderilemedi. Notun burada duruyor, tekrar deneyebilirsin.';
 
   @override
   String get requestNoLongerAvailable => 'İstek artık mevcut değil.';
@@ -1959,7 +1987,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get waitlistSnack =>
-      'Bekleme listesindesin. Yer açılırsa sahibi oradan seninle iletişime geçebilir.';
+      'Bekleme listesine katıldın. Durumunu Bağlantılar’dan takip edebilirsin.';
 
   @override
   String get members => 'Üyeler';
@@ -2146,14 +2174,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get viewListing => 'İlanı gör';
 
   @override
-  String get introTitle => 'Kendini tanıt';
+  String get introTitle => 'Başvuru notu (isteğe bağlı)';
 
   @override
   String get introHint =>
-      'İsteğe bağlı: ne zaman müsaitsin, ne getirebilirsin?';
+      'Ne zaman müsait olduğunu veya nasıl yardımcı olabileceğini yazabilirsin.';
 
   @override
-  String get sendInterest => 'İlgimi gönder';
+  String get sendInterest => 'Başvuruyu gönder';
 
   @override
   String get startChat => 'Sohbet başlat';
@@ -2460,8 +2488,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get setMyCity => 'Şehrimi ayarla';
 
   @override
-  String get ownStatusPending =>
-      'İlgin gönderildi — sahibinin yanıtı bekleniyor.';
+  String get ownStatusPending => 'İlan sahibinin yanıtını bekliyorsun.';
 
   @override
   String get ownStatusChatting =>
@@ -2477,7 +2504,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ownStatusCompleted => 'Bu bağlantı tamamlandı.';
 
   @override
-  String get ownStatusEnded => 'Bu ilana ilgin sona erdi.';
+  String get ownStatusEnded => 'Önceki başvurun sona erdi.';
 
   @override
   String get placeRequired =>
@@ -2598,7 +2625,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get demoOwnerReplied =>
-      'Demo: sahibi yanıt verdi ve seninle sohbet başlattı.';
+      'Demo başvurun kaydedildi. Örnek yanıtı Bağlantılar’da görebilirsin.';
 
   @override
   String get browseListings => 'İlanlara göz at';
@@ -3317,7 +3344,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu tarayıcı cihaz üzerinde çeviri yapar. Modeller dil çifti başına bir kez indirilir, sonra çevrimdışı çalışır.';
 
   @override
-  String get alreadyInterestedSnack => 'Bu ilan için ilgin zaten açık.';
+  String get alreadyInterestedSnack => 'Bu ilan için zaten bir başvurun var.';
 
   @override
   String selectConfirmBody(String name, int capacity, int active) {

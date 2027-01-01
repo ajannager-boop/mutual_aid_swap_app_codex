@@ -9,6 +9,34 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get applyNext =>
+      'De plaatser ziet je reactie. Kijk bij Verbindingen voor een antwoord.';
+
+  @override
+  String get applyWait =>
+      'Er is nu geen plek. De organisator kan contact opnemen als er een plek vrijkomt.';
+
+  @override
+  String get applyChanged =>
+      'De beschikbaarheid is veranderd. Controleer de nieuwe optie voordat je verdergaat.';
+
+  @override
+  String get applyUnavailable =>
+      'De oproep is gewijzigd of niet beschikbaar. Bekijk de oproep opnieuw voordat je reageert.';
+
+  @override
+  String get applyDemo =>
+      'Dit is een demo. Je reactie gaat niet naar een echte persoon.';
+
+  @override
+  String get applyPrivacy =>
+      'Zet geen telefoonnummer of huisadres in dit bericht.';
+
+  @override
+  String get applyOfferHint =>
+      'Laat de plaatser weten wanneer je beschikbaar bent.';
+
+  @override
   String get mapSearch => 'Zoek op de kaart';
 
   @override
@@ -1185,11 +1213,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get interestSavedSnack =>
-      'Interesse opgeslagen — toegevoegd aan het tabblad Verbindingen.';
+      'Je reactie is opgeslagen. Volg de status bij Verbindingen.';
 
   @override
   String get interestFailedSnack =>
-      'Interesse opslaan mislukt, probeer het opnieuw.';
+      'Versturen mislukt. Je bericht staat hier nog. Probeer het opnieuw.';
 
   @override
   String get requestNoLongerAvailable =>
@@ -1979,7 +2007,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get waitlistSnack =>
-      'Je staat op de wachtlijst. Als er plek vrijkomt, kan de eigenaar je van daaruit contacteren.';
+      'Je staat op de wachtlijst. Volg de status bij Verbindingen.';
 
   @override
   String get members => 'Leden';
@@ -2166,13 +2194,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get viewListing => 'Advertentie bekijken';
 
   @override
-  String get introTitle => 'Stel jezelf voor';
+  String get introTitle => 'Bericht bij je reactie (optioneel)';
 
   @override
-  String get introHint => 'Optioneel: wanneer kun je, wat kun je meebrengen?';
+  String get introHint => 'Vertel wanneer je kunt of hoe je wilt helpen.';
 
   @override
-  String get sendInterest => 'Interesse sturen';
+  String get sendInterest => 'Reactie versturen';
 
   @override
   String get startChat => 'Chat starten';
@@ -2485,8 +2513,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get setMyCity => 'Mijn stad instellen';
 
   @override
-  String get ownStatusPending =>
-      'Interesse verstuurd — wachten op reactie van de eigenaar.';
+  String get ownStatusPending => 'Je wacht op antwoord van de plaatser.';
 
   @override
   String get ownStatusChatting =>
@@ -2503,7 +2530,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get ownStatusCompleted => 'Deze verbinding is afgerond.';
 
   @override
-  String get ownStatusEnded => 'Je interesse in deze vermelding is beëindigd.';
+  String get ownStatusEnded => 'Je vorige reactie is afgesloten.';
 
   @override
   String get placeRequired =>
@@ -2624,7 +2651,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get demoOwnerReplied =>
-      'Demo: de eigenaar heeft gereageerd en een chat met je gestart.';
+      'Demoreactie opgeslagen. Je vindt een voorbeeldantwoord bij Verbindingen.';
 
   @override
   String get browseListings => 'Bekijk vermeldingen';
@@ -3345,8 +3372,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Deze browser vertaalt op het apparaat. Modellen downloaden één keer per taalpaar en werken daarna offline.';
 
   @override
-  String get alreadyInterestedSnack =>
-      'Je interesse voor deze oproep staat al open.';
+  String get alreadyInterestedSnack => 'Je hebt al op deze oproep gereageerd.';
 
   @override
   String selectConfirmBody(String name, int capacity, int active) {

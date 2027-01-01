@@ -9,6 +9,34 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get applyNext =>
+      'The person who posted this will see your application. Check Connections for a reply.';
+
+  @override
+  String get applyWait =>
+      'There are no spots left. The organiser may contact you if one opens up.';
+
+  @override
+  String get applyChanged =>
+      'Availability changed. Check the new option before continuing.';
+
+  @override
+  String get applyUnavailable =>
+      'The listing has changed or is unavailable. Check it again before applying.';
+
+  @override
+  String get applyDemo =>
+      'This is a demo. Your application won’t reach a real person.';
+
+  @override
+  String get applyPrivacy =>
+      'Keep your phone number and home address out of this note.';
+
+  @override
+  String get applyOfferHint =>
+      'Let the person who posted this know when you’re available.';
+
+  @override
   String get mapSearch => 'Search map listings';
 
   @override
@@ -1189,11 +1217,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get interestSavedSnack =>
-      'Interest saved — added to the Connections tab.';
+      'Application saved. Track it in Connections.';
 
   @override
   String get interestFailedSnack =>
-      'Could not save your interest, please try again.';
+      'Couldn’t send your application. Your note is still here. Please try again.';
 
   @override
   String get requestNoLongerAvailable => 'This request is no longer available.';
@@ -1978,7 +2006,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get waitlistSnack =>
-      'You are on the waitlist. If a spot opens, the owner can contact you from there.';
+      'You’re on the waitlist. Track it in Connections.';
 
   @override
   String get members => 'Members';
@@ -2163,14 +2191,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewListing => 'View listing';
 
   @override
-  String get introTitle => 'Introduce yourself';
+  String get introTitle => 'Note to the organiser (optional)';
 
   @override
-  String get introHint =>
-      'Optional: when are you available, what can you bring?';
+  String get introHint => 'Share when you’re free or how you can help.';
 
   @override
-  String get sendInterest => 'Send interest';
+  String get sendInterest => 'Send application';
 
   @override
   String get startChat => 'Start chat';
@@ -2476,7 +2503,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ownStatusPending =>
-      'Interest sent — waiting for the owner to reply.';
+      'Waiting for a reply from the person who posted this.';
 
   @override
   String get ownStatusChatting =>
@@ -2492,7 +2519,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownStatusCompleted => 'This connection is completed.';
 
   @override
-  String get ownStatusEnded => 'Your interest in this listing has ended.';
+  String get ownStatusEnded => 'Your previous application has ended.';
 
   @override
   String get placeRequired =>
@@ -2613,7 +2640,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get demoOwnerReplied =>
-      'Demo: the owner replied and started a chat with you.';
+      'Demo application saved. Look for a sample reply in Connections.';
 
   @override
   String get browseListings => 'Browse listings';
@@ -3332,7 +3359,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alreadyInterestedSnack =>
-      'Your interest is already open for this listing.';
+      'You already have an application for this listing.';
 
   @override
   String selectConfirmBody(String name, int capacity, int active) {

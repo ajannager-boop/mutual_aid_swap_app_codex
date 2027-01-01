@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
@@ -123,9 +124,15 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
 
   Widget _buildDetail(BuildContext context) {
     final style = categoryStyle(request.offerCategory);
-    final daysLeft = request.expiresAt.difference(DateTime.now()).inDays;
+    final remaining = request.expiresAt.difference(DateTime.now());
     final l10n = AppLocalizations.of(context)!;
-    final daysLabel = daysLeft < 0 ? l10n.expired : l10n.daysLeft(daysLeft + 1);
+    final daysLabel = !request.isOpen
+        ? l10n.statusClosed
+        : remaining.isNegative
+            ? l10n.expired
+            : l10n.daysLeft((remaining.inSeconds / Duration.secondsPerDay)
+                .ceil()
+                .clamp(1, 100000));
     final text = AppColors.textOf(context);
     final myUid =
         DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
@@ -138,8 +145,31 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     final webPhoto = kIsWeb && (request.hasPhoto || isGrocerySample(request));
     final muted = AppColors.mutedOf(context);
     final surface = AppColors.surfaceOf(context);
+    final pinned = kIsWeb &&
+        MediaQuery.sizeOf(context).height >= 540 &&
+        MediaQuery.textScalerOf(context).scale(16) <= 21;
+    final action = _DetailCta(request: request, myUid: myUid);
 
     return Scaffold(
+      bottomNavigationBar: !pinned
+          ? null
+          : Material(
+              color: surface,
+              elevation: 8,
+              child: SafeArea(
+                  top: false,
+                  child: Center(
+                      heightFactor: 1,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                            maxWidth: 800,
+                            maxHeight: MediaQuery.sizeOf(context).height * .38),
+                        child: SingleChildScrollView(
+                            primary: false,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 18, vertical: 10),
+                            child: action),
+                      )))),
       backgroundColor: kIsWeb
           ? feedSurface(context)
           : AppColors.isDark(context)
@@ -148,9 +178,9 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            expandedHeight: webPhoto || event ? kToolbarHeight : 218,
+            expandedHeight: kIsWeb ? kToolbarHeight : 218,
             pinned: true,
-            title: webPhoto || event
+            title: kIsWeb
                 ? Text(
                     event
                         ? l10n.groupActivity
@@ -202,7 +232,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                 onBlocked: () => Navigator.of(context).pop(),
               ),
             ],
-            flexibleSpace: webPhoto || event
+            flexibleSpace: kIsWeb
                 ? null
                 : FlexibleSpaceBar(
                     background: Container(
@@ -292,67 +322,81 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                           style: TextStyle(fontSize: 12, color: muted)),
                     ],
                   ),
-                  const SizedBox(height: 18),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: request.isOffer
-                            ? const Color(0xFFFF8F00).withOpacity(0.14)
-                            : AppColors.primary.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            request.isOffer
-                                ? Icons.volunteer_activism_rounded
-                                : Icons.front_hand_rounded,
-                            size: 15,
-                            color: request.isOffer
-                                ? const Color(0xFFBF360C)
-                                : AppColors.primary,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            request.isOffer
-                                ? l10n.badgeOffer
-                                : l10n.badgeRequest,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
+                  if (!kIsWeb) ...[
+                    const SizedBox(height: 18),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: request.isOffer
+                              ? const Color(0xFFFF8F00).withOpacity(0.14)
+                              : AppColors.primary.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              request.isOffer
+                                  ? Icons.volunteer_activism_rounded
+                                  : Icons.front_hand_rounded,
+                              size: 15,
                               color: request.isOffer
                                   ? const Color(0xFFBF360C)
-                                  : AppColors.primaryOf(context),
+                                  : AppColors.primary,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 6),
+                            Text(
+                              request.isOffer
+                                  ? l10n.badgeOffer
+                                  : l10n.badgeRequest,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: request.isOffer
+                                    ? const Color(0xFFBF360C)
+                                    : AppColors.primaryOf(context),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                   const SizedBox(height: 14),
-                  if (translateContent)
-                    TranslatableText(
-                      original: request.title,
-                      style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                          color: text,
-                          height: 1.25),
-                      mutedColor: muted,
-                    )
-                  else
-                    Text(
-                      demo?.title ?? request.title,
-                      style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                          color: text,
-                          height: 1.25),
-                    ),
+                  Builder(builder: (ctx) {
+                    final title = translateContent
+                        ? TranslatableText(
+                            original: request.title,
+                            style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                color: text,
+                                height: 1.25),
+                            mutedColor: muted,
+                          )
+                        : Text(
+                            demo?.title ?? request.title,
+                            style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                color: text,
+                                height: 1.25),
+                          );
+                    if (!kIsWeb || event || webPhoto) return title;
+                    return Row(children: [
+                      Expanded(child: title),
+                      const SizedBox(width: 12),
+                      Hero(
+                          tag: 'req-icon-${request.id}',
+                          child: CategoryArt(request.offerCategory,
+                              size: MediaQuery.sizeOf(ctx).width < 400
+                                  ? 72
+                                  : 98)),
+                    ]);
+                  }),
                   const SizedBox(height: 12),
                   if (event)
                     EventDetails(
@@ -556,7 +600,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 28),
-                  _DetailCta(request: request, myUid: myUid, style: style),
+                  if (!pinned) action,
                   _SimilarListings(current: request),
                 ],
               ),
@@ -829,9 +873,7 @@ class _SimilarListingsState extends ConsumerState<_SimilarListings> {
 class _DetailCta extends ConsumerStatefulWidget {
   final RequestModel request;
   final String myUid;
-  final CategoryStyle style;
-  const _DetailCta(
-      {required this.request, required this.myUid, required this.style});
+  const _DetailCta({required this.request, required this.myUid});
 
   @override
   ConsumerState<_DetailCta> createState() => _DetailCtaState();
@@ -840,8 +882,7 @@ class _DetailCta extends ConsumerStatefulWidget {
 class _DetailCtaState extends ConsumerState<_DetailCta> {
   RequestModel get request => widget.request;
   String get myUid => widget.myUid;
-  CategoryStyle get style => widget.style;
-  late final Stream<List<ApplicationModel>> _applications;
+  late Stream<List<ApplicationModel>> _applications;
 
   @override
   void initState() {
@@ -870,10 +911,11 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
     );
     if (ok != true || !context.mounted) return;
     try {
+      final notices = ref.read(notificationRepositoryProvider);
       await ref
           .read(applicationRepositoryProvider)
           .setStatus(app.id, ApplicationStatus.withdrawn);
-      await ref.read(notificationRepositoryProvider).notify(
+      unawaited(Future<void>.sync(() => notices.notify(
             recipientId: request.ownerId,
             type: NotificationType.applicantWithdrawn,
             actorId: myUid,
@@ -881,10 +923,10 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
             listingId: request.id,
             listingTitle: request.title,
             applicationId: app.id,
-          );
-      await ref
-          .read(notificationRepositoryProvider)
-          .removeNotification(request.ownerId, 'interest_${request.id}_$myUid');
+          )).catchError((Object _) {}));
+      unawaited(Future<void>.sync(() => notices.removeNotification(
+              request.ownerId, 'interest_${request.id}_$myUid'))
+          .catchError((Object _) {}));
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.withdrawnSnack)));
@@ -921,7 +963,7 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
           icon: const Icon(Icons.list_alt_rounded),
           label: Text(l10n.ownListingManage),
           style: FilledButton.styleFrom(
-            backgroundColor: style.color,
+            backgroundColor: const Color(0xff105b49),
             foregroundColor: Colors.white,
           ),
         ),
@@ -930,6 +972,20 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
     return StreamBuilder<List<ApplicationModel>>(
       stream: _applications,
       builder: (context, snap) {
+        if (snap.hasError) {
+          return OutlinedButton.icon(
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(l10n.commonRetry),
+              onPressed: () => setState(() {
+                    final repo = ref.read(applicationRepositoryProvider);
+                    repo.refreshApplications();
+                    _applications = repo.watchApplications(myUid);
+                  }));
+        }
+        if (!snap.hasData && snap.connectionState == ConnectionState.waiting) {
+          return const Padding(
+              padding: EdgeInsets.all(14), child: LinearProgressIndicator());
+        }
         final apps = snap.data ?? const <ApplicationModel>[];
         ApplicationModel? mine;
         for (final a in apps) {
@@ -971,9 +1027,17 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
                 child: Row(
                   children: [
                     Icon(
-                      live
-                          ? Icons.hourglass_top_rounded
-                          : Icons.info_outline_rounded,
+                      switch (status) {
+                        ApplicationStatus.pending ||
+                        ApplicationStatus.waitlisted =>
+                          Icons.hourglass_top_rounded,
+                        ApplicationStatus.chatting =>
+                          Icons.chat_bubble_outline_rounded,
+                        ApplicationStatus.active ||
+                        'completed' =>
+                          Icons.check_circle_outline_rounded,
+                        _ => Icons.info_outline_rounded,
+                      },
                       color: AppColors.primaryOf(context),
                       size: 20,
                     ),
@@ -990,56 +1054,54 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
+              if (status != ApplicationStatus.pending)
+                const SizedBox(height: 10),
             ],
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: live
-                  ? FilledButton.icon(
-                      onPressed: status == ApplicationStatus.pending
-                          ? null
-                          : () => _openChat(context, mine!),
-                      icon: const Icon(Icons.chat_bubble_rounded),
-                      label: Text(status == ApplicationStatus.pending
-                          ? l10n.waitingForAcceptance
-                          : l10n.chat),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: style.color,
-                        foregroundColor: Colors.white,
+            if (status != ApplicationStatus.pending)
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 52),
+                child: live
+                    ? FilledButton.icon(
+                        onPressed: () => _openChat(context, mine!),
+                        icon: const Icon(Icons.chat_bubble_rounded),
+                        label: Text(l10n.chat),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xff105b49),
+                          foregroundColor: Colors.white,
+                        ),
+                      )
+                    : FilledButton.icon(
+                        onPressed: closed
+                            ? null
+                            : () async {
+                                final me = await ref
+                                    .read(userRepositoryProvider)
+                                    .getUser(myUid)
+                                    .catchError((Object _) => null);
+                                if (!context.mounted) return;
+                                await showInterestFlow(context, ref, request,
+                                    uid: myUid,
+                                    actorName: (me?.name.isNotEmpty ?? false)
+                                        ? me!.name
+                                        : (currentFirebaseUser()?.displayName ??
+                                            ''));
+                              },
+                        icon: const Icon(Icons.favorite_rounded),
+                        label: Text(closed
+                            ? l10n.statusClosed
+                            : request.isFull
+                                ? l10n.joinWaitlist
+                                : request.isGroup
+                                    ? l10n.joinGroup
+                                    : (request.isOffer
+                                        ? l10n.iAmInterested
+                                        : l10n.iCanHelp)),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xff105b49),
+                          foregroundColor: Colors.white,
+                        ),
                       ),
-                    )
-                  : FilledButton.icon(
-                      onPressed: closed
-                          ? null
-                          : () async {
-                              final me = await ref
-                                  .read(userRepositoryProvider)
-                                  .getUser(myUid);
-                              if (!context.mounted) return;
-                              await showInterestFlow(context, ref, request,
-                                  uid: myUid,
-                                  actorName: (me?.name.isNotEmpty ?? false)
-                                      ? me!.name
-                                      : (currentFirebaseUser()?.displayName ??
-                                          ''));
-                            },
-                      icon: const Icon(Icons.favorite_rounded),
-                      label: Text(closed
-                          ? l10n.statusClosed
-                          : request.isFull
-                              ? l10n.joinWaitlist
-                              : request.isGroup
-                                  ? l10n.joinGroup
-                                  : (request.isOffer
-                                      ? l10n.iAmInterested
-                                      : l10n.iCanHelp)),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: style.color,
-                        foregroundColor: Colors.white,
-                      ),
-                    ),
-            ),
+              ),
             if (mine != null && canWithdraw(mine.status))
               Align(
                 alignment: Alignment.centerRight,
