@@ -9,6 +9,12 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get myInterests => 'Mijn reacties';
+
+  @override
+  String get ownerWaiting => 'Reacties die op je wachten';
+
+  @override
   String get searchWatch => 'Volg nieuwe advertenties';
 
   @override

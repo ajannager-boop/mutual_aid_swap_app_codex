@@ -1,4 +1,6 @@
 {
+  "myInterests": "Listings I responded to",
+  "ownerWaiting": "Replies waiting for you",
   "searchWatch": "Follow new listings",
   "searchApply": "View results",
   "searchRemoveTitle": "Delete saved search?",

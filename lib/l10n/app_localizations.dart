@@ -99,6 +99,18 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @myInterests.
+  ///
+  /// In en, this message translates to:
+  /// **'Listings I responded to'**
+  String get myInterests;
+
+  /// No description provided for @ownerWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Replies waiting for you'**
+  String get ownerWaiting;
+
   /// No description provided for @searchWatch.
   ///
   /// In en, this message translates to:

@@ -30,7 +30,9 @@ class MyRequestsScreen extends ConsumerStatefulWidget {
   /// Listing to surface first + highlight (notification deep link
   /// to the incoming-interest action surface).
   final String? focusListingId;
-  const MyRequestsScreen({super.key, this.focusListingId});
+  final bool reviewPending;
+  const MyRequestsScreen(
+      {super.key, this.focusListingId, this.reviewPending = false});
   @override
   ConsumerState<MyRequestsScreen> createState() => _MyRequestsScreenState();
 }
@@ -94,6 +96,9 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   void initState() {
     super.initState();
     _focus = widget.focusListingId;
+    if (widget.reviewPending && _focus == null) {
+      _bucket = ApplicationStatus.pending;
+    }
     _listen();
   }
 
@@ -495,7 +500,9 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     final t = AppLocalizations.of(context)!;
     final pending = <String, int>{};
     for (final a in _apps) {
-      if (a.ownerId == _uid && a.status == ApplicationStatus.pending) {
+      if (a.ownerId == _uid &&
+          a.status == ApplicationStatus.pending &&
+          !DemoStore.instance.isBlocked(a.applicantId)) {
         pending.update(a.requestId, (n) => n + 1, ifAbsent: () => 1);
       }
     }
@@ -645,7 +652,11 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
           final r = mine[i - 1];
           final art = CategoryArt(r.offerCategory, size: 52);
           final incoming = _apps
-              .where((a) => a.requestId == r.id && a.ownerId == _uid)
+              .where((a) =>
+                  a.requestId == r.id &&
+                  a.ownerId == _uid &&
+                  (a.status != ApplicationStatus.pending ||
+                      !DemoStore.instance.isBlocked(a.applicantId)))
               .toList()
             ..sort((a, b) {
               int rank(String s) => switch (s) {

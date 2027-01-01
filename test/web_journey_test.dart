@@ -538,6 +538,20 @@ void main() {
       expect(find.byTooltip(t.favoriteRemove), findsWidgets);
       expect(tester.takeException(), isNull);
     });
+    testWidgets('Profile shortcut opens pending responses $locale',
+        (tester) async {
+      final store = DemoStore.instance;
+      final translate = store.translateMessages;
+      store.translateMessages = false;
+      addTearDown(() => store.translateMessages = translate);
+      await show(
+          tester, const MyRequestsScreen(reviewPending: true), locale, 350);
+      final t =
+          AppLocalizations.of(tester.element(find.byType(MyRequestsScreen)))!;
+      expect(find.text(t.startChat), findsWidgets);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
     testWidgets('Owner reply queue at 350px $locale', (tester) async {
       final store = DemoStore.instance;
       final translate = store.translateMessages;

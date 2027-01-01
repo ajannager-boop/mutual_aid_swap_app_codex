@@ -134,13 +134,6 @@ Map<String, int> statusCounts<T>(
   required String Function(T) statusOf,
   int storedHelpGiven = 0,
 }) {
-  const live = {
-    ApplicationStatus.pending,
-    ApplicationStatus.chatting,
-    ApplicationStatus.waitlisted,
-    ApplicationStatus.active,
-    'completed'
-  };
   var interests = 0;
   var helps = 0;
   var sawAny = false;
@@ -149,7 +142,7 @@ Map<String, int> statusCounts<T>(
     final owned = ownerIdOf(a) == uid;
     if (!mine && !owned) continue;
     sawAny = true;
-    if (mine && live.contains(statusOf(a))) interests++;
+    if (mine && countsAsInterest(statusOf(a))) interests++;
     if (statusOf(a) == 'completed' && (mine || owned)) helps++;
   }
   return (
@@ -157,3 +150,11 @@ Map<String, int> statusCounts<T>(
     helps: sawAny ? helps : storedHelpGiven,
   );
 }
+
+bool countsAsInterest(String status) => const {
+      ApplicationStatus.pending,
+      ApplicationStatus.chatting,
+      ApplicationStatus.waitlisted,
+      ApplicationStatus.active,
+      ApplicationStatus.completed,
+    }.contains(status);

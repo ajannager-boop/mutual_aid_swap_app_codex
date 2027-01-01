@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import '../widgets/elver_feed.dart';
 import '../widgets/neighbourhood_feed.dart';
 import '../widgets/community_headers.dart';
+import '../widgets/profile_activity.dart';
 import '../widgets/category_art.dart';
 import '../widgets/listing_photo.dart';
 import '../../core/status.dart';
@@ -86,9 +87,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _connFilterTouched = false;
   final _connectionQuery = TextEditingController();
   bool _onlyUnreadThreads = false;
+  bool _completedOnly = false;
+  bool _interestOnly = false;
   void _clearConnectionSearch() {
     _connectionQuery.clear();
     _onlyUnreadThreads = false;
+    _completedOnly = false;
+    _interestOnly = false;
     _connVisibleCount = PageSizes.connectionsReveal;
     _connAutoLoadsUsed = 0;
   }
@@ -3204,19 +3209,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  bool _visibleConnection(ApplicationModel a) =>
+      !(a.status == ApplicationStatus.completed &&
+          a.chatReopenState != ChatReopenState.open &&
+          a.archiveHiddenFor.contains(_uid)) &&
+      (a.applicantId == _uid || a.ownerId == _uid);
+
   Widget _buildConnections() {
     final l10n = AppLocalizations.of(context)!;
     // Own applications plus owner-side connections, sorted by last
     // message activity, newest first.
-    final apps = _applications
-        .where((a) =>
-            // Completed archive deleted from my own view stays
-            // hidden until a reopen is accepted (accept unhides).
-            !(a.status == 'completed' &&
-                a.chatReopenState != ChatReopenState.open &&
-                a.archiveHiddenFor.contains(_uid)) &&
-            (a.applicantId == _uid || a.ownerId == _uid))
-        .toList()
+    final apps = _applications.where(_visibleConnection).toList()
       ..sort((a, b) {
         final ka = _threadKeyFor(a);
         final kb = _threadKeyFor(b);
@@ -3237,9 +3240,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ? 'waiting'
         : _connFilter;
     final query = foldForSearch(_connectionQuery.text.trim());
-    final searching = query.isNotEmpty || _onlyUnreadThreads;
+    final searching = query.isNotEmpty || _onlyUnreadThreads || _interestOnly;
     final filtered = apps.where((a) {
-      if (!searching) return connectionBucket(a.status) == effectiveFilter;
+      if (_interestOnly &&
+          (a.applicantId != _uid || !countsAsInterest(a.status))) {
+        return false;
+      }
+      if (_completedOnly && a.status != ApplicationStatus.completed) {
+        return false;
+      }
+      if (!searching) {
+        return connectionBucket(a.status) == effectiveFilter;
+      }
       if (_onlyUnreadThreads && _threadUnread(_threadKeyFor(a)) == 0) {
         return false;
       }
@@ -3411,11 +3423,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ],
                 ),
         ),
+        if (_interestOnly)
+          Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: inset),
+                  child: InputChip(
+                      label: Text(l10n.myInterests),
+                      onDeleted: () => setState(_clearConnectionSearch)))),
+        if (!_interestOnly && effectiveFilter == 'finished')
+          Padding(
+              padding: EdgeInsets.symmetric(horizontal: inset),
+              child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilterChip(
+                      label: Text(l10n.completedHelpsLabel),
+                      selected: _completedOnly,
+                      onSelected: (value) => setState(() {
+                            _completedOnly = value;
+                            _connVisibleCount = PageSizes.connectionsReveal;
+                            _connAutoLoadsUsed = 0;
+                          })))),
         Expanded(
           child: _appsError && apps.isEmpty
               ? ErrorState(onRetry: _retryApplications)
               : filtered.isEmpty
-                  ? searching
+                  ? searching || _completedOnly
                       ? SingleChildScrollView(
                           child: EmptyState(
                               icon: Icons.manage_search_rounded,
@@ -3423,7 +3456,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               hint: l10n.inboxEmptyHint,
                               actionLabel: l10n.clearSearch,
                               onAction: () => setState(_clearConnectionSearch)))
-                      : Center(
+                      : SingleChildScrollView(
                           child: EmptyState(
                             icon: Icons.handshake_outlined,
                             title: l10n.noConnectionsYet,
@@ -4153,14 +4186,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return currentFirebaseUser()?.displayName ?? '';
   }
 
+  void _editMyProfile() => Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const ProfileEditScreen()))
+          .then((_) {
+        if (mounted) _loadProfile();
+      });
+  void _openMyListings({bool pending = false}) =>
+      Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => MyRequestsScreen(reviewPending: pending)));
+  void _openMyReviews() => Navigator.of(context)
+      .push(MaterialPageRoute(builder: (_) => const MyReviewsScreen()));
+  void _openMyHistory() => setState(() {
+        _clearConnectionSearch();
+        _tab = 2;
+        _visitedTabs.add(2);
+        _connFilter = 'finished';
+        _completedOnly = true;
+        _connFilterTouched = true;
+      });
+
   Widget _buildProfile() {
+    final activeIds =
+        _openRequests.where((r) => r.ownerId == _uid).map((r) => r.id).toSet();
+    final pending = _applications
+        .where((a) =>
+            a.ownerId == _uid &&
+            a.status == ApplicationStatus.pending &&
+            activeIds.contains(a.requestId) &&
+            !DemoStore.instance.isBlocked(a.applicantId))
+        .length;
     final stats = profileStats(
-      _applications,
+      _applications.where(_visibleConnection).toList(),
       uid: _uid,
       applicantIdOf: (a) => a.applicantId,
       ownerIdOf: (a) => a.ownerId,
       statusOf: (a) => a.status,
-      storedHelpGiven: _profile.helpGiven,
+      storedHelpGiven: _applications.isEmpty ? _profile.helpGiven : 0,
     );
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
@@ -4210,10 +4271,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               verified: !DemoStore.instance.demoMode &&
                   (_profile.emailVerified ||
                       (currentFirebaseUser()?.emailVerified ?? false)),
-              onEdit: () => Navigator.of(context)
-                  .push(MaterialPageRoute(
-                      builder: (_) => const ProfileEditScreen()))
-                  .then((_) => _loadProfile()),
+              onEdit: _editMyProfile,
             )
           else ...[
             Container(
@@ -4292,96 +4350,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ],
           ],
+          const SizedBox(height: 14),
+          StreamBuilder<List<RewardModel>>(
+              stream: _ratingsStream,
+              builder: (ctx, snap) => ProfileActivity(
+                  listings: _loading || _feedError
+                      ? '—'
+                      : activeIds.length.toString(),
+                  helps: _appsError ? '—' : stats.helps.toString(),
+                  rating: reviewAverage(
+                      context, receivedReviews(_uid, snap.data ?? const [])),
+                  replies: _appsError ? 0 : pending,
+                  onListings: _openMyListings,
+                  onHelp: _openMyHistory,
+                  onRating: _openMyReviews,
+                  onReplies: () => _openMyListings(pending: true))),
           if (kIsWeb && DemoStore.instance.demoMode) _buildDemoBanner(),
-          if (_profile.city.isEmpty ||
-              _profile.skills.isEmpty ||
-              _profile.languages.isEmpty ||
-              _profile.bio.trim().isEmpty) ...[
-            const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.10),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(AppLocalizations.of(context)!.profileCompleteTitle,
-                      style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: text)),
-                  const SizedBox(height: 4),
-                  for (final item in [
-                    (t.location, _profile.city.isNotEmpty),
-                    (t.bioLabel, _profile.bio.trim().isNotEmpty),
-                    (t.languagesLabel, _profile.languages.isNotEmpty),
-                    (t.skillsLabel, _profile.skills.isNotEmpty)
-                  ])
-                    Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: Row(children: [
-                          Icon(
-                              item.$2
-                                  ? Icons.check_circle_rounded
-                                  : Icons.circle_outlined,
-                              size: 17,
-                              color: item.$2
-                                  ? AppColors.primaryOf(context)
-                                  : muted),
-                          const SizedBox(width: 8),
-                          Expanded(
-                              child: Text(item.$1,
-                                  style: TextStyle(
-                                      color: item.$2 ? muted : text,
-                                      fontSize: 13)))
-                        ])),
-                  const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: () => Navigator.of(context)
-                        .push(MaterialPageRoute(
-                            builder: (_) => const ProfileEditScreen()))
-                        .then((_) => _loadProfile()),
-                    child: Text(
-                        AppLocalizations.of(context)!.profileCompleteAction),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                  child: _profileStat('${stats.interests}', t.statInterests,
-                      Icons.favorite_rounded)),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: _profileStat('${stats.helps}', t.statHelps,
-                      Icons.volunteer_activism_rounded)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: StreamBuilder(
-                  stream: _ratingsStream,
-                  builder: (context, snap) {
-                    final reviews =
-                        receivedReviews(_uid, snap.data ?? const []);
-                    return Semantics(
-                        button: true,
-                        child: InkWell(
-                            borderRadius: BorderRadius.circular(16),
-                            onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                    builder: (_) => const MyReviewsScreen())),
-                            child: _profileStat(reviewAverage(context, reviews),
-                                t.myReviews, Icons.star_rounded)));
-                  },
-                ),
-              ),
-            ],
-          ),
+          if (!DemoStore.instance.demoMode)
+            ProfileProgress(missing: [
+              if (_profile.city.trim().isEmpty) t.location,
+              if (_profile.bio.trim().isEmpty) t.bioLabel,
+              if (_profile.languages.isEmpty) t.languagesLabel,
+              if (_profile.skills.isEmpty) t.skillsLabel,
+            ], onEdit: _editMyProfile),
+          const SizedBox(height: 14),
+          _profileTile(Icons.badge_outlined, t.profilePreview, () {
+            Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => PublicProfileScreen(
+                    uid: _uid, fallbackName: _profile.name)));
+          }),
           if (_profile.bio.isNotEmpty) ...[
             const SizedBox(height: 14),
             Text(_profile.bio,
@@ -4434,23 +4431,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
           const SizedBox(height: 20),
           _profileTile(
-              Icons.badge_rounded, AppLocalizations.of(context)!.viewProfile,
-              () {
-            Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) =>
-                  PublicProfileScreen(uid: _uid, fallbackName: _profile.name),
-            ));
-          }),
-          _profileTile(Icons.reviews_outlined, t.myReviews, () {
-            Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const MyReviewsScreen()));
-          }),
-          _profileTile(
-              Icons.list_alt_rounded, AppLocalizations.of(context)!.myRequests,
-              () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const MyRequestsScreen()),
-            );
+              Icons.bookmarks_outlined, t.savedSearches, _openSavedSearches),
+          _profileTile(Icons.favorite_border_rounded,
+              '${t.myInterests} · ${stats.interests}', () {
+            setState(() {
+              _clearConnectionSearch();
+              _interestOnly = true;
+              _connFilterTouched = false;
+              _connFilter = ApplicationStatus.active;
+              _tab = 2;
+              _visitedTabs.add(2);
+            });
           }),
           if (kIsWeb)
             _profileTile(
@@ -4514,44 +4505,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             )),
       );
 
-  Widget _profileStat(String value, String label, IconData icon) {
-    final muted = AppColors.mutedOf(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceOf(context),
-        border: kIsWeb ? Border.all(color: AppColors.borderOf(context)) : null,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          if (kIsWeb) ...[
-            Icon(icon,
-                size: 22,
-                color: icon == Icons.star_rounded
-                    ? AppColors.amber
-                    : icon == Icons.favorite_rounded
-                        ? const Color(0xffe36b58)
-                        : AppColors.primaryOf(context)),
-            const SizedBox(height: 4),
-          ],
-          Text(
-            value,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: AppColors.primaryOf(context)),
-          ),
-          const SizedBox(height: 2),
-          Text(label,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: muted)),
-        ],
-      ),
-    );
-  }
-
   Widget _profileTile(IconData icon, String label, VoidCallback onTap) {
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
@@ -4582,7 +4535,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 .withOpacity(AppColors.isDark(context) ? 0.22 : 0.10),
             borderRadius: BorderRadius.circular(11),
           ),
-          child: Icon(icon, color: AppColors.primary, size: 20),
+          child: Icon(icon, color: AppColors.primaryOf(context), size: 20),
         ),
         title: Text(
           label,

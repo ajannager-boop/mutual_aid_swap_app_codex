@@ -9,6 +9,12 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get myInterests => 'Listings I responded to';
+
+  @override
+  String get ownerWaiting => 'Replies waiting for you';
+
+  @override
   String get searchWatch => 'Follow new listings';
 
   @override

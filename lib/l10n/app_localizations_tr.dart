@@ -9,6 +9,12 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get myInterests => 'İlgilendiğim ilanlar';
+
+  @override
+  String get ownerWaiting => 'Yanıtını bekleyen başvurular';
+
+  @override
   String get searchWatch => 'Yeni ilanları takip et';
 
   @override
@@ -1166,7 +1172,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Çevrendeki istekler ve yardım teklifleri. Pinler tam adresi değil, yaklaşık bölgeyi gösterir.';
 
   @override
-  String get connectionsSubtitle => 'İlgilendiğin istekler ve durumları';
+  String get connectionsSubtitle => 'Sohbetlerin ve başvuruların';
 
   @override
   String get noConnectionsYet => 'Henüz bağlantı yok';
@@ -2517,7 +2523,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get demoBannerBody =>
-      'Örnek verileri inceliyorsun. Gerçekten paylaşmak ve bağlanmak için hesap oluştur.';
+      'Şu an örnek ilanları görüyorsun. İlan vermek ve komşularınla konuşmak için hesap oluştur.';
 
   @override
   String get demoOwnerReplied =>
@@ -2648,11 +2654,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get savedSearchEmptyHint =>
-      'Akışı filtreleyin, sonra yeni eşleşen ilanlardan haberdar olmak için yer imine dokunun.';
+      'Ana sayfada arama yap, filtreleri aç ve “Bu aramayı kaydet” seçeneğine dokun.';
 
   @override
   String get savedSearchAlertsHint =>
-      'Uygulamayı açtığınızda kontrol edilir; yeni eşleşmeler Bildirimlere düşer.';
+      'Elver’i açtığında aramalarına uyan yeni ilanları Bildirimler’de görebilirsin.';
 
   @override
   String get notifSavedSearchTitle => 'Kayıtlı aramanıza yeni ilan';

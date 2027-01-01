@@ -1,4 +1,6 @@
 {
+  "myInterests": "İlgilendiğim ilanlar",
+  "ownerWaiting": "Yanıtını bekleyen başvurular",
   "searchWatch": "Yeni ilanları takip et",
   "searchApply": "Sonuçları gör",
   "searchRemoveTitle": "Arama silinsin mi?",
@@ -406,7 +408,7 @@
   "sortEndingSoon": "Süresi yakın",
   "nearbyRequests": "Yakındaki İstekler",
   "nearbyRequestsHint": "Çevrendeki istekler ve yardım teklifleri. Pinler tam adresi değil, yaklaşık bölgeyi gösterir.",
-  "connectionsSubtitle": "İlgilendiğin istekler ve durumları",
+  "connectionsSubtitle": "Sohbetlerin ve başvuruların",
   "noConnectionsYet": "Henüz bağlantı yok",
   "noConnectionsHint": "Bir isteğe \"Yardım edebilirim\" deyince burada görünür.",
   "chat": "Sohbet",
@@ -990,7 +992,7 @@
     }
   },
   "demoSignUpCta": "Ücretsiz hesap oluştur",
-  "demoBannerBody": "Örnek verileri inceliyorsun. Gerçekten paylaşmak ve bağlanmak için hesap oluştur.",
+  "demoBannerBody": "Şu an örnek ilanları görüyorsun. İlan vermek ve komşularınla konuşmak için hesap oluştur.",
   "demoOwnerReplied": "Demo: sahibi yanıt verdi ve seninle sohbet başlattı.",
   "browseListings": "İlanlara göz at",
   "yourListing": "Senin ilanın",
@@ -1041,8 +1043,8 @@
   "savedSearchSaved": "Arama kaydedildi. Yeni eşleşmeler bildirimlerinizde görünür.",
   "savedSearchDeleted": "Kayıtlı arama silindi.",
   "savedSearchEmpty": "Henüz kayıtlı arama yok",
-  "savedSearchEmptyHint": "Akışı filtreleyin, sonra yeni eşleşen ilanlardan haberdar olmak için yer imine dokunun.",
-  "savedSearchAlertsHint": "Uygulamayı açtığınızda kontrol edilir; yeni eşleşmeler Bildirimlere düşer.",
+  "savedSearchEmptyHint": "Ana sayfada arama yap, filtreleri aç ve “Bu aramayı kaydet” seçeneğine dokun.",
+  "savedSearchAlertsHint": "Elver’i açtığında aramalarına uyan yeni ilanları Bildirimler’de görebilirsin.",
   "notifSavedSearchTitle": "Kayıtlı aramanıza yeni ilan",
   "notifSavedSearchBody": "\"{title}\" kayıtlı aramanızla eşleşiyor.",
   "@notifSavedSearchBody": {

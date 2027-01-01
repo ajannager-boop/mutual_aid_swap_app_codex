@@ -9,6 +9,12 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get myInterests => 'Meine Anfragen';
+
+  @override
+  String get ownerWaiting => 'Anfragen, die auf deine Antwort warten';
+
+  @override
   String get searchWatch => 'Neue Anzeigen verfolgen';
 
   @override
