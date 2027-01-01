@@ -1,0 +1,59 @@
+# Elver geliştirme devri
+
+Bu not 7396d1b sürümündeki durumu özetler. Yeni bir sohbette önce mevcut dalı, son commit’i ve kaydedilmemiş değişiklikleri kontrol et. Daha yeni değişiklikler varsa kodu esas al. Her büyük paketin sonunda yalnızca değişen bilgileri güncelle.
+
+## Çalışma alanı ve sınırlar
+
+- [GitHub deposu](https://github.com/nagerlabs/mutual_aid_swap_app_codex) içinde `codex/elver-redesign` dalında çalış. Yerel klasör adı `mutual_aid_swap_app_codex`. Mevcut kopyayı kullan, kullanıcının değişikliklerini koru.
+- Geliştirme ve deneme ortamı [elver-codex.web.app](https://elver-codex.web.app/). Firebase proje kimliği ve Hosting site adı `elver-codex`. Önce `.firebaserc` ve `firebase.json` ile doğrula.
+- Orijinal `mutual_aid_swap_app_meta` deposuna ve `elver.web.app` ortamına dokunma. Eski betiklerde başka çalışma dizinleri var. Özellikle `tool/build_web.ps1` dizin değiştiriyor. Komutları doğrulanmış depo kökünden çalıştır.
+- Web öncelikli. Android doğrulamasını kullanıcı isteyene kadar ertele. Android uygulama kimliği `com.elver`. Marka iletişim adresi `nagerlabs@gmail.com`.
+- Kullanıcıyla Türkçe konuş. Ürün ve tasarım kararlarında inisiyatif al. Kullanıcının önerilerini bağımsız değerlendir, katılmadığın noktaları gerekçelendir. Önemli varsayımları ve doğrulanmayan noktaları belirt.
+
+## Ürün ve tasarım
+
+Elver, komşuların yardım isteği veya teklif yayımlayabildiği, topluluklara katıldığı ve yardımlaşmayı sohbet üzerinden planladığı bir uygulama. İlk hedef Eindhoven ve çevresi, özellikle yeni taşınanlar ve ASML çevresindeki uluslararası çalışanlar. ASML ile resmî ortaklık varsayma. Öncelik gerçek yerel katılım ve tekrar kullanım. Gelir modeli henüz karara bağlanmadı.
+
+- Sıcak mahalle illüstrasyonları, kırık beyaz zemin, koyu yeşil ana eylemler ve turuncu vurgular kullan. Ana sayfadaki yuvarlak seçim düğmelerini, güncel Elver logosunu ve tutarlı yazı tipini koru. Yeni görseller ve kapsamlı yeniden tasarımlar serbest.
+- Önce 350–390 piksel mobil web görünümünü, ardından geniş ekranı düşün. Kontrastı, büyük metni, uzun çevirileri, klavye açıkken kullanılabilirliği ve koyu temayı gözet.
+- Türkçe, İngilizce, Hollandaca ve Almanca birlikte güncellenir. Metin kaynağı `lib/l10n/app_{tr,en,nl,de}.arb`. Üretilen Dart çeviri dosyalarını elle değiştirme.
+- Demo içerikleri açıkça ayırt edilsin. Örnek ilanlar Hollanda odaklı ve İngilizce veya Türkçe olsun. Gerçek ortamda sahte ilan, kullanıcı, puan veya etkinlik üretme. Öneriler yapay zekâ gerektirmeyen, açıklanabilir kurallara dayanıyor.
+- E-posta doğrulaması kimlik doğrulaması anlamına gelmez. Tam adresleri herkese açık gösterme. Engelleme, üyelik, arşiv görünürlüğü ve karşılıklı sohbet açma onaylarını koru.
+
+## Kod haritası
+
+Flutter ve Dart, Riverpod, Firebase Auth, Cloud Firestore ve Firebase Hosting kullanılıyor. Ana giriş noktaları aşağıda.
+
+| Alan | Dosyalar |
+| --- | --- |
+| Veri ve demo | `lib/core/providers.dart`, `lib/core/repositories/`, `lib/core/demo/demo_store.dart` |
+| Ana akış ve profil | `lib/ui/screens/home_screen.dart`, `lib/ui/widgets/profile_activity.dart`, `lib/ui/screens/my_reviews_screen.dart` |
+| Görsel sistem | `lib/core/theme/app_theme.dart`, `lib/ui/widgets/elver_feed.dart`, `lib/ui/widgets/neighbourhood_feed.dart` |
+| Şehre yeni gelenler | `lib/ui/screens/arrival_screen.dart`, `lib/core/arrival_recommendations.dart`, `lib/core/local_groups.dart`, `lib/ui/screens/communities_screen.dart` |
+| Davet ve haftalık keşif | `lib/core/invite.dart`, `lib/core/weekly_digest.dart`, `lib/ui/screens/weekly_screen.dart` |
+| Sohbet ve bildirimler | `lib/core/inbox.dart`, `lib/ui/screens/notifications_screen.dart`, `lib/ui/screens/chat_screen.dart`, `lib/ui/screens/group_chat_screen.dart` |
+| İzinler ve testler | `firestore.rules`, `scripts/emulator_reviews.mjs`, `test/web_journey_test.dart`, `test/package_c_test.dart`, `test/local_groups_test.dart` |
+
+## Son durum
+
+- İlan detayları, başvuru taslakları, harita ve alan araması, buluşma önerileri, davet ekranları ve profil güven açıklamaları geliştirildi.
+- `fc26ea0` bildirimlerden ilgili sohbete geçişi ve yanıt bekleyen başvuruları düzenledi.
+- `99d39cf` tamamlanan sohbetlerde iki tarafa ayrı ayrı puan verme ve başarısız kaydı yeniden deneme imkânı ekledi.
+- `e21c39b` alınan ve verilen değerlendirmeleri ayırdı. Puansız tamamlamada bildirim kuralı düzeltildi ve test projesine yayımlandı. Yerel emülatörde 10 bildirim ve 4 değerlendirme sorgusu kontrolü geçti.
+- `7396d1b` ana sayfa ve davet bağlantısı için ortak topluluk keşfi, şehir ve onaysız katılım filtreleri, cihazda hesap ve şehre göre son konu tercihi ekledi. Test sitesindeki web dosyaları derlemeyle eşleşti. Analiz temizdi. 482 test ilk turda, kalan 4 test ekran kaydırma adımı düzeltildikten sonra geçti.
+
+## Bilinen sınırlar ve önerilen sıradaki paket
+
+- Topluluk keşfi en yeni 200 grubu, değerlendirme ekranı en fazla 200 kaydı kullanıyor. İlan önerileri yüklenen kayıtlarla sınırlı. Şehir eşleşmesi grup yöneticisinin yazdığı bölge etiketine dayanıyor. Bunları eksiksiz toplam veya GPS ile doğrulanmış yakınlık gibi sunma.
+- Önerilen ilk çalışma, yeni gelen kullanıcının davet bağlantısından ilk gerçek yardımlaşmaya kadar olan yolunu incelemek. Önce mevcut haftalık rehberi, kayıtlı aramaları ve bildirimleri kontrol et. Aynı özelliği ikinci kez ekleme.
+- Uygun ilan yoksa seçilen şehir ve konuyu takip etme veya düzenlenebilir ilan taslağıyla başlama seçeneklerini değerlendir. Kullanıcı onayı olmadan ilan yayımlama veya gruba katılma. Tekrar gelen kullanıcıya yalnızca gerçekten yeni eşleşmeleri göster. Arka planda bildirim gönderimi doğrulanmadan böyle bir söz verme.
+- Ardından mobil web erişilebilirliği, yükleme ve hata durumları, büyük listelerde sayfalama ve gerçek pilot geri bildirimleri değerlendirilsin. Bunlar öneri, kesinleşmiş gereksinim değil.
+
+## Kota ve teslim düzeni
+
+1. Kısa çıktı al. Önce `git status -sb`, `git log -3 --oneline` ve hedefli `rg` kullan. Tüm geçmişi, büyük dosyaları ve uzun günlükleri yeniden okuma.
+2. İlişkili işleri tek pakette topla. Her küçük değişiklikte test çalıştırma. Büyük paket sonunda değişen dosyaları biçimlendir, analiz et, toplu testleri çalıştır. Hata olursa önce yalnızca ilgili testleri tekrarla. Görsel kaliteyi koru.
+3. Yerelleştirme değiştiyse `flutter gen-l10n` çalıştır. Bağımlılıklar hazırsa `flutter test --no-pub -r expanded` ve `flutter build web --release --no-pub --no-wasm-dry-run` kullan. Yeni ortamda gerekirse önce `flutter pub get`. Günlükleri dosyaya yönlendirip yalnızca hata ve sonuçları incele.
+4. İlgili kurallar değişirse yerel test için Java ile `firebase emulators:exec --project demo-elver --only auth,firestore "node scripts/emulator_reviews.mjs"` kullan. Bu betik yalnızca bildirim ve değerlendirme senaryolarını kapsar. İlgisiz kural değişikliklerini yayımlama.
+5. `git diff --check` ve dosya listesini kontrol et. Yalnızca pakete ait değişiklikleri commit et, geliştirme dalına gönder. Web paketi için `firebase deploy --only hosting:elver-codex --project elver-codex` kullan. Yayımlanan sürümü doğrula. Yalnızca belge değiştiğinde web derleme ve dağıtım gerekmez.
+6. Kullanıcıya kısa bir sonuç, test durumu, varsa sınırlamalar ve test bağlantısını ver. Kota yüzdesi veya kalan süre hakkında tahminde bulunma.
