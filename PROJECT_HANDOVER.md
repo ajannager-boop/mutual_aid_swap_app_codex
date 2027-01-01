@@ -1,6 +1,6 @@
 # Elver geliştirme devri
 
-Bu not 3c5a59b sürümündeki durumu özetler. Yeni bir sohbette önce mevcut dalı, son commit’i ve kaydedilmemiş değişiklikleri kontrol et. Daha yeni değişiklikler varsa kodu esas al. Her büyük paketin sonunda yalnızca değişen bilgileri güncelle.
+Bu not f00fc83 sürümündeki durumu özetler. Yeni bir sohbette önce mevcut dalı, son commit’i ve kaydedilmemiş değişiklikleri kontrol et. Daha yeni değişiklikler varsa kodu esas al. Her büyük paketin sonunda yalnızca değişen bilgileri güncelle.
 
 ## Çalışma alanı ve sınırlar
 
@@ -46,12 +46,15 @@ Flutter ve Dart, Riverpod, Firebase Auth, Cloud Firestore ve Firebase Hosting ku
 
 - `3c5a59b` ana akışta önbellek ve sunucu yanıtlarını ayırdı. Eski sayfalarda hata olursa tekrar denenebilir. Eksik herkese açık sayfalarda kayıtlı arama kontrolü ertelenir. Eşit zamanlı ilanlar için `lastCheckedId` kullanılır. Rehberde büyük yazı ve dar ekran düzeni iyileştirildi. Analiz temiz, 496 test ve emülatörde 27 kontrol geçti. Firestore kuralları ve web sürümü test projesine yayımlandı. Sunulan index.html ve main.dart.js derlemeyle eşleşti.
 
+- `f00fc83` başvuru notu ve ilk özel mesaj için düzenlenebilir örnekler, bekleyen başvurularda kendi notunu görüntüleme, bildirimden veya Bağlantılar’dan ilgili başvuruyu öne çıkarma ekledi. Uzun notlar mesajlarla kayıyor. Başvuru taslakları sekme belleğinde hesap ve ilan içeriğine göre tutuluyor (en fazla 20, yenileyince silinir). Analiz temiz, 504 test ilk turda, 4 dilde uzun notun altına kaydırma adımı düzeltilince kalan 4 test de geçti. Test sitesindeki index.html ve main.dart.js derlemeyle eşleşti.
+
 ## Bilinen sınırlar ve önerilen sıradaki paket
 
 - Topluluk keşfi en yeni 200 grubu, değerlendirme ekranı en fazla 200 kaydı kullanıyor. İlan önerileri yüklenen kayıtlarla sınırlı. Şehir eşleşmesi grup yöneticisinin yazdığı bölge etiketine dayanıyor. Bunları eksiksiz toplam veya GPS ile doğrulanmış yakınlık gibi sunma.
 - Takip, 20 kayıtlı arama sınırına dahil. Eşleşmeler uygulama açıldığında yüklenen ilanlar üzerinden kontrol ediliyor. Arama başına en fazla beş bildirim işleniyor. Arka plan bildirimi yok. İki gerçek hesapla uçtan uca doğrulama yapılmadı.
 - Kayıtlı aramalar için herkese açık ve eski tip ilan sorgularının son kontrole kadar yüklenmesi gerekir. Ana akıştaki düğme her basışta bir sonraki sayfayı yükler. Üyelere özel ilanların tüm geçmişi garanti edilmiyor. Gerçek tarayıcıda çevrimdışı kalıp yeniden bağlanma henüz doğrulanmadı.
-- Sıradaki paket için davet rehberinden ilan detayına, ilk mesaja ve karşı tarafın yanıtına kadar olan akışı mobil webde incele. Mevcut başvuru taslakları ve gelen kutusunu kullan. Özellikle ilk kez katılanların bir sonraki adımı anlayabildiğini, büyük yazıda sabit eylemlerin içeriği kapatmadığını kontrol et.
+- Bildirimden öne çıkarma, yüklenen başvurular ve bildirimdeki başvuru kimliğiyle sınırlı. Eski bildirimlerde yalnızca ilan açılabilir. İki hesapla canlı pilot yapılmadı.
+- Sıradaki paket için eski bildirimlerden ve Bağlantılar’dan açılan ilan veya başvurunun ilk sayfada olmadığı durumları incele. Mevcut tekil kayıt okuma yollarını, engelleme, arşiv ve topluluk izinlerini koru. Kayıt bulunamazsa veya erişim değişmişse kullanıcıya net bir dönüş yolu sun.
 
 ## Kota ve teslim düzeni
 
