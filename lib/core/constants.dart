@@ -21,4 +21,4 @@ int defaultValidDaysFor(String kind) => kind == 'offer' ? 30 : 14;
 /// from pubspec.yaml via --dart-define=APP_VERSION=<version>; the
 /// fallback must be bumped together with pubspec.yaml.
 const String kAppVersion =
-    String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0+1');
+    String.fromEnvironment('APP_VERSION', defaultValue: '1.0.2+3');

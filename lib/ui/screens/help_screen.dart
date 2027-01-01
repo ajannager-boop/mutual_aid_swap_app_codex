@@ -44,12 +44,12 @@ class HelpScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final items = [
-      (Icons.add_circle_outline, t.faqPost, t.faqPostAnswer),
-      (Icons.waving_hand_outlined, t.faqApply, t.faqApplyAnswer),
-      (Icons.groups_outlined, t.faqFull, t.faqFullAnswer),
-      (Icons.task_alt, t.faqDone, t.faqDoneAnswer),
-      (Icons.location_on_outlined, t.faqAddress, t.faqAddressAnswer),
-      (Icons.visibility_outlined, t.faqDemo, t.faqDemoAnswer),
+      (t.faqPost, t.faqPostAnswer),
+      (t.faqApply, t.faqApplyAnswer),
+      (t.faqFull, t.faqFullAnswer),
+      (t.faqDone, t.faqDoneAnswer),
+      (t.faqAddress, t.faqAddressAnswer),
+      (t.faqDemo, t.faqDemoAnswer),
     ];
     const body = TextStyle(fontSize: 16, height: 1.5);
     final narrow = MediaQuery.sizeOf(context).width < 360 ||
@@ -64,7 +64,7 @@ class HelpScreen extends StatelessWidget {
           if (privacy)
             SelectableText(t.privacyBody, style: body)
           else
-            for (final (icon, question, answer) in items)
+            for (final (index, (question, answer)) in items.indexed)
               Card(
                 margin: const EdgeInsets.only(bottom: 10),
                 elevation: 0,
@@ -72,7 +72,17 @@ class HelpScreen extends StatelessWidget {
                 child: ExpansionTile(
                   key: PageStorageKey(question),
                   shape: const Border(),
-                  leading: narrow ? null : Icon(icon),
+                  leading: narrow
+                      ? null
+                      : ExcludeSemantics(
+                          child: CircleAvatar(
+                          radius: 16,
+                          backgroundColor: const Color(0xffe1f4eb),
+                          foregroundColor: const Color(0xff074b3d),
+                          child: Text('${index + 1}',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w800)),
+                        )),
                   title: Text(question,
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   expandedAlignment: Alignment.centerLeft,
@@ -96,12 +106,12 @@ class HelpScreen extends StatelessWidget {
           ] else if (kIsWeb)
             ListTile(
                 title: Text(t.privacyFull),
-                trailing: const Icon(Icons.open_in_new),
+                trailing: const Text('↗', style: TextStyle(fontSize: 22)),
                 onTap: () => _openDocument(context, t.privacyFull, false)),
           if (kIsWeb)
             ListTile(
                 title: Text(t.childStandards),
-                trailing: const Icon(Icons.open_in_new),
+                trailing: const Text('↗', style: TextStyle(fontSize: 22)),
                 onTap: () => _openDocument(context, t.childStandards, true)),
         ],
       )),
