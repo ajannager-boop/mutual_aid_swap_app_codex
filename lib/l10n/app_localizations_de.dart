@@ -9,6 +9,24 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get rateHelp => 'Bewerten';
+
+  @override
+  String get ratingOnce =>
+      'Du kannst deine Bewertung nach dem Senden nicht ändern.';
+
+  @override
+  String get ratingSaved => 'Bewertung gespeichert';
+
+  @override
+  String get ratingFailed =>
+      'Nicht alle Bewertungen wurden gespeichert. Bitte versuche es erneut.';
+
+  @override
+  String get ratingAfterFinish =>
+      'Die Hilfe ist abgeschlossen. Deine Bewertung wurde nicht gespeichert. Versuche es in diesem Chat erneut.';
+
+  @override
   String get inboxApplications => 'Anfragen';
 
   @override

@@ -38,6 +38,31 @@ PickedChatFile _file(String name, int size) => PickedChatFile(
       bytes: Uint8List(size),
     );
 
+class _RetryRatings extends DemoRatingRepository {
+  int attempts = 0;
+  bool existing = false;
+  String? recipient;
+  String? note;
+  int? value;
+  @override
+  Future<bool> hasRated(String applicationId, String fromUid) async => existing;
+  @override
+  Future<void> addRating(
+      {required String applicationId,
+      required String requestId,
+      required String fromUid,
+      required String toUid,
+      required int stars,
+      String comment = ''}) async {
+    attempts++;
+    if (attempts == 1) throw StateError('offline');
+    existing = true;
+    recipient = toUid;
+    note = comment;
+    value = stars;
+  }
+}
+
 class _FailingMessageRepository implements MessageRepository {
   final bool streamError;
   final List<MessageModel> messages;
@@ -549,6 +574,71 @@ void main() {
         await tester.pumpAndSettle();
         expect(input.text,
             'Hi\n📅 ${t.meetTitle}\n${proposal.stamp}\n📍 City hall\nEntrance B');
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+
+    for (final locale in ['tr', 'en', 'de', 'nl']) {
+      testWidgets(
+          'Archived conversation preserves a failed review and permits one retry $locale',
+          (tester) async {
+        DemoStore.instance.demoMode = true;
+        addTearDown(() => DemoStore.instance.demoMode = false);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(350, 740);
+        addTearDown(tester.view.reset);
+        final ratings = _RetryRatings();
+        await tester.pumpWidget(ProviderScope(
+            overrides: [
+              messageRepositoryProvider
+                  .overrideWithValue(_FailingMessageRepository()),
+              ratingRepositoryProvider.overrideWithValue(ratings)
+            ],
+            child: MaterialApp(
+                locale: Locale(locale),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: ChatScreen(
+                    request: request(),
+                    application: application().copyWith(
+                        status: ApplicationStatus.completed,
+                        chatReopenState: ChatReopenState.requested,
+                        chatReopenRequestedBy: 'owner-1')))));
+        await tester.pumpAndSettle();
+        final t = AppLocalizations.of(tester.element(find.byType(ChatScreen)))!;
+        expect(find.text(t.chatReopenAccept), findsOneWidget);
+        expect(find.text(t.chatReopenDecline), findsOneWidget);
+        Future<void> tap(Finder f) async {
+          await tester.ensureVisible(f);
+          await tester.pumpAndSettle();
+          await tester.tap(f);
+          await tester.pumpAndSettle();
+        }
+
+        await tap(find.text(t.rateHelp));
+        expect(find.text(t.skipRating), findsNothing);
+        expect(
+            tester
+                .widget<FilledButton>(
+                    find.widgetWithText(FilledButton, t.commonSend))
+                .onPressed,
+            isNull);
+        await tap(find.byTooltip('4/5'));
+        await tester.enterText(
+            find.byKey(const ValueKey('rating-comment')), 'Thank you!');
+        await tap(find.text(t.commonSend));
+        expect(find.text(t.ratingFailed), findsOneWidget);
+        expect(find.text(t.ratingSaved), findsNothing);
+        await tap(find.text(t.rateHelp));
+        expect(find.text('Thank you!'), findsOneWidget);
+        await tap(find.text(t.commonSend));
+        expect(ratings.recipient, 'owner-1');
+        expect(ratings.value, 4);
+        expect(ratings.note, 'Thank you!');
+        expect(find.text(t.ratingSaved), findsOneWidget);
+        expect(find.text(t.rateHelp), findsNothing);
+        expect(find.text(t.chatReopenAccept), findsOneWidget);
+        expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       });
     }

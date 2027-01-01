@@ -1,4 +1,9 @@
 {
+  "rateHelp": "Bewerten",
+  "ratingOnce": "Du kannst deine Bewertung nach dem Senden nicht ändern.",
+  "ratingSaved": "Bewertung gespeichert",
+  "ratingFailed": "Nicht alle Bewertungen wurden gespeichert. Bitte versuche es erneut.",
+  "ratingAfterFinish": "Die Hilfe ist abgeschlossen. Deine Bewertung wurde nicht gespeichert. Versuche es in diesem Chat erneut.",
   "inboxApplications": "Anfragen",
   "inboxChatOpen": "Chat öffnen",
   "inboxCommunity": "Community ansehen",

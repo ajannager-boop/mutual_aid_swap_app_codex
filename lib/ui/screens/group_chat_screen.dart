@@ -542,9 +542,14 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     for (final app in apps) {
       if (app.requestId != _req.id || app.status != 'completed') continue;
       if (_ratedApps.contains(app.id)) continue;
-      final rated =
-          await ref.read(ratingRepositoryProvider).hasRated(app.id, _uid);
-      if (rated && mounted) setState(() => _ratedApps.add(app.id));
+      if (!mounted) return;
+      try {
+        final rated =
+            await ref.read(ratingRepositoryProvider).hasRated(app.id, _uid);
+        if (rated && mounted) setState(() => _ratedApps.add(app.id));
+      } catch (_) {
+        // The write transaction checks for an earlier submission again.
+      }
     }
   }
 
@@ -672,13 +677,14 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     }
     if (!mounted || targets.isEmpty) return;
     final stars = <String, int>{};
+    var saving = false;
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -695,27 +701,28 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                 for (final (app, _, name) in targets)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        CircleAvatar(
-                            child: Text(name.isNotEmpty ? name[0] : '?')),
-                        const SizedBox(width: 12),
-                        Expanded(
-                            child: Text(name,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700))),
-                        for (var i = 1; i <= 5; i++)
-                          IconButton(
-                            tooltip: '$i/5',
-                            icon: Icon(
-                              (stars[app.id] ?? 0) >= i
-                                  ? Icons.star_rounded
-                                  : Icons.star_border_rounded,
-                              color: AppColors.amberOf(context),
+                        Text(name,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w700)),
+                        Wrap(children: [
+                          for (var i = 1; i <= 5; i++)
+                            IconButton(
+                              tooltip: '$i/5',
+                              icon: Icon(
+                                (stars[app.id] ?? 0) >= i
+                                    ? Icons.star_rounded
+                                    : Icons.star_border_rounded,
+                                color: AppColors.amberOf(context),
+                              ),
+                              onPressed: saving
+                                  ? null
+                                  : () =>
+                                      setSheetState(() => stars[app.id] = i),
                             ),
-                            onPressed: () =>
-                                setSheetState(() => stars[app.id] = i),
-                          ),
+                        ]),
                       ],
                     ),
                   ),
@@ -723,41 +730,43 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: Text(l10n.skipRating),
+                    onPressed: saving ? null : () => Navigator.pop(ctx),
+                    child: Text(l10n.commonCancel),
                   ),
                 ),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    onPressed: stars.isEmpty
+                    onPressed: stars.isEmpty || saving
                         ? null
                         : () async {
+                            setSheetState(() => saving = true);
+                            final repo = ref.read(ratingRepositoryProvider);
+                            final actor = _uid;
+                            var failed = false;
                             for (final (app, toUid, _) in targets) {
                               final value = stars[app.id] ?? 0;
                               if (value == 0) continue;
                               try {
-                                await ref
-                                    .read(ratingRepositoryProvider)
-                                    .addRating(
-                                      applicationId: app.id,
-                                      requestId: _req.id,
-                                      fromUid: _uid,
-                                      toUid: toUid,
-                                      stars: value,
-                                    );
+                                await repo.addRating(
+                                  applicationId: app.id,
+                                  requestId: _req.id,
+                                  fromUid: actor,
+                                  toUid: toUid,
+                                  stars: value,
+                                );
+                                _ratedApps.add(app.id);
                               } catch (_) {
-                                // Already rated: one rating per
-                                // connection per rater, by design.
+                                failed = true;
                               }
-                              _ratedApps.add(app.id);
                             }
-                            if (!ctx.mounted) return;
-                            Navigator.of(ctx).pop();
+                            if (ctx.mounted) Navigator.of(ctx).pop();
                             if (!mounted) return;
                             setState(() {});
-                            ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(l10n.ratingsSent)));
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                content: Text(failed
+                                    ? l10n.ratingFailed
+                                    : l10n.ratingsSent)));
                           },
                     child: Text(l10n.submitRatings),
                   ),

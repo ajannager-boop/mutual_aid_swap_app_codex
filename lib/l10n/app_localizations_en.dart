@@ -9,6 +9,23 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get rateHelp => 'Rate experience';
+
+  @override
+  String get ratingOnce => 'You can’t edit your rating after sending it.';
+
+  @override
+  String get ratingSaved => 'Rating saved';
+
+  @override
+  String get ratingFailed =>
+      'Some ratings could not be saved. Please try again.';
+
+  @override
+  String get ratingAfterFinish =>
+      'Help completed. Your rating wasn’t saved. You can try again in this chat.';
+
+  @override
   String get inboxApplications => 'Applications';
 
   @override

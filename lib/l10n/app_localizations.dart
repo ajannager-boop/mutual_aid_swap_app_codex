@@ -99,6 +99,36 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @rateHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate experience'**
+  String get rateHelp;
+
+  /// No description provided for @ratingOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'You can’t edit your rating after sending it.'**
+  String get ratingOnce;
+
+  /// No description provided for @ratingSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating saved'**
+  String get ratingSaved;
+
+  /// No description provided for @ratingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Some ratings could not be saved. Please try again.'**
+  String get ratingFailed;
+
+  /// No description provided for @ratingAfterFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Help completed. Your rating wasn’t saved. You can try again in this chat.'**
+  String get ratingAfterFinish;
+
   /// No description provided for @inboxApplications.
   ///
   /// In en, this message translates to:

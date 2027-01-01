@@ -9,6 +9,24 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get rateHelp => 'Beoordelen';
+
+  @override
+  String get ratingOnce =>
+      'Na het versturen kun je je beoordeling niet meer wijzigen.';
+
+  @override
+  String get ratingSaved => 'Beoordeling opgeslagen';
+
+  @override
+  String get ratingFailed =>
+      'Niet alle beoordelingen zijn opgeslagen. Probeer het opnieuw.';
+
+  @override
+  String get ratingAfterFinish =>
+      'De hulp is afgerond. Je beoordeling is niet opgeslagen. Probeer het opnieuw in deze chat.';
+
+  @override
   String get inboxApplications => 'Aanmeldingen';
 
   @override

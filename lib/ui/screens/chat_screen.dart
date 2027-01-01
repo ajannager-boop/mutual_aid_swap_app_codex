@@ -49,6 +49,34 @@ class ChatScreen extends ConsumerStatefulWidget {
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   late String _status = widget.application.status;
   bool _completing = false;
+  bool? _rated;
+  bool _checkingRating = false;
+  int _retryStars = 0;
+  String _retryComment = '';
+
+  bool get _eligible =>
+      _status == ApplicationStatus.completed &&
+      !_otherBlocked &&
+      _uid.isNotEmpty &&
+      _otherUid.isNotEmpty &&
+      _otherUid != _uid &&
+      (_isOwner || _uid == _app.applicantId) &&
+      _app.requestId == widget.request.id;
+
+  Future<void> _checkRating() async {
+    if (!_eligible || _checkingRating || _rated != null || _completing) return;
+    setState(() => _checkingRating = true);
+    try {
+      final rated =
+          await ref.read(ratingRepositoryProvider).hasRated(_app.id, _uid);
+      if (mounted) setState(() => _rated = rated);
+    } catch (_) {
+      // Unknown is distinct from an unrated connection. Offer retry.
+    } finally {
+      if (mounted) setState(() => _checkingRating = false);
+    }
+  }
+
   late ApplicationModel _app = widget.application;
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
@@ -235,6 +263,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    _checkRating();
     _messages = _watch();
     ref.read(personalRepositoryProvider).markRead(_uid, widget.application.id);
     if (DemoStore.instance.presenceEnabled) {
@@ -277,6 +306,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           _app = live;
         }
       });
+      _checkRating();
     }, onError: (_) {});
   }
 
@@ -591,9 +621,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         .showSnackBar(SnackBar(content: Text(l10n.chatReopenSentSnack)));
   }
 
-  /// Archive actions (accept/decline/message again) live in the
-  /// app-bar menu and ask first; nothing actionable sits near
-  /// the composer.
+  /// Always confirm before changing access to a conversation.
   Future<void> _confirmArchiveAction(String action) async {
     final l10n = AppLocalizations.of(context)!;
     final (title, body) = switch (action) {
@@ -717,11 +745,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               Icon(Icons.inventory_2_outlined,
                   size: 17, color: AppColors.primaryOf(context)),
               const SizedBox(width: 6),
-              Text(l10n.chatArchiveTitle,
-                  style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primaryOf(context))),
+              Expanded(
+                  child: Text(l10n.chatArchiveTitle,
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primaryOf(context)))),
             ],
           ),
           const SizedBox(height: 4),
@@ -736,17 +765,61 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         : l10n.chatArchiveNote,
             style: TextStyle(fontSize: 12.5, height: 1.35, color: muted),
           ),
-          // Actions are in the app-bar archive menu (with
-          // confirmations), not in this banner.
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            if (state == ChatReopenState.requested && !requestedByMe) ...[
+              FilledButton(
+                  onPressed: _otherBlocked
+                      ? null
+                      : () => _confirmArchiveAction('accept'),
+                  child: Text(l10n.chatReopenAccept)),
+              OutlinedButton(
+                  onPressed: () => _confirmArchiveAction('decline'),
+                  child: Text(l10n.chatReopenDecline)),
+            ] else if (canAsk &&
+                state != ChatReopenState.requested &&
+                !_otherBlocked)
+              OutlinedButton.icon(
+                  onPressed: () => _confirmArchiveAction('request'),
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
+                  label: Text(l10n.chatMessageAgain)),
+            if (_eligible && !_completing)
+              if (_checkingRating)
+                const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+              else if (_rated == true)
+                Chip(
+                    avatar: const Icon(Icons.check_circle_outline, size: 17),
+                    label: Text(l10n.ratingSaved))
+              else
+                FilledButton.icon(
+                    onPressed: _rated == null
+                        ? _checkRating
+                        : () => _complete(later: true),
+                    icon: Icon(
+                        _rated == null
+                            ? Icons.refresh_rounded
+                            : Icons.star_outline_rounded,
+                        size: 18),
+                    label: Text(
+                        _rated == null ? l10n.commonRetry : l10n.rateHelp)),
+          ]),
         ],
       ),
     );
   }
 
-  Future<void> _complete() async {
-    if (_completing || _status != ApplicationStatus.active) return;
-    var comment = "";
-    var selected = 0;
+  Future<void> _complete({bool later = false}) async {
+    if (_completing ||
+        (later
+            ? !_eligible || _rated != false
+            : _status != ApplicationStatus.active)) {
+      return;
+    }
+    if (_retryStars > 0) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    var comment = _retryComment;
+    var selected = _retryStars;
     final stars = await showDialog<int>(
       context: context,
       builder: (ctx) {
@@ -760,7 +833,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: Text(AppLocalizations.of(ctx)!.completeHelpTitle),
+            title: Text(later
+                ? AppLocalizations.of(ctx)!.rateHelp
+                : AppLocalizations.of(ctx)!.completeHelpTitle),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -780,9 +855,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                 fontWeight: FontWeight.w800)),
                         const SizedBox(height: 5),
                         Text(
-                            widget.request.capacity == 1
-                                ? AppLocalizations.of(ctx)!.finishSingle
-                                : AppLocalizations.of(ctx)!.finishGroup,
+                            later
+                                ? _partnerName
+                                : widget.request.capacity == 1
+                                    ? AppLocalizations.of(ctx)!.finishSingle
+                                    : AppLocalizations.of(ctx)!.finishGroup,
                             style: TextStyle(
                                 color: AppColors.textOf(ctx),
                                 fontSize: 13,
@@ -792,7 +869,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 const SizedBox(height: 16),
                 Text(AppLocalizations.of(ctx)!.howWasExperience),
                 const SizedBox(height: 4),
-                Text(AppLocalizations.of(ctx)!.ratingPickStars,
+                Text(
+                    later || selected > 0
+                        ? AppLocalizations.of(ctx)!.ratingOnce
+                        : AppLocalizations.of(ctx)!.ratingPickStars,
                     style: TextStyle(
                         fontSize: 12.5, color: AppColors.mutedOf(ctx))),
                 const SizedBox(height: 10),
@@ -817,7 +897,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
                 const SizedBox(height: 10),
                 if (selected > 0)
-                  TextField(
+                  TextFormField(
+                    key: const ValueKey('rating-comment'),
+                    initialValue: comment,
                     onChanged: (v) => comment = v,
                     maxLength: 300,
                     maxLines: 2,
@@ -832,21 +914,49 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               TextButton(
                   onPressed: () => Navigator.pop(ctx),
                   child: Text(AppLocalizations.of(ctx)!.commonCancel)),
-              TextButton(
-                  onPressed: () => Navigator.pop(ctx, -1),
-                  child: Text(AppLocalizations.of(ctx)!.skipRating)),
+              if (!later)
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx, -1),
+                    child: Text(AppLocalizations.of(ctx)!.skipRating)),
               FilledButton(
                   onPressed:
                       selected == 0 ? null : () => Navigator.pop(ctx, selected),
-                  child: Text(AppLocalizations.of(ctx)!.commonComplete)),
+                  child: Text(later
+                      ? AppLocalizations.of(ctx)!.commonSend
+                      : AppLocalizations.of(ctx)!.commonComplete)),
             ],
           ),
         );
       },
     );
-    if (stars == null || !mounted || _status != ApplicationStatus.active) {
+    if (stars == null || !mounted || _completing || _otherBlocked) {
       return;
     }
+    if (later) {
+      if (!_eligible || _rated != false || stars < 1) return;
+      setState(() => _completing = true);
+      try {
+        await ref.read(ratingRepositoryProvider).addRating(
+            applicationId: _app.id,
+            requestId: widget.request.id,
+            fromUid: _uid,
+            toUid: _otherUid,
+            stars: stars,
+            comment: comment.trim());
+        if (mounted) setState(() => _rated = true);
+      } catch (_) {
+        _retryStars = stars;
+        _retryComment = comment;
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(AppLocalizations.of(context)!.ratingFailed)));
+        }
+      } finally {
+        if (mounted) setState(() => _completing = false);
+      }
+      return;
+    }
+    if (_status != ApplicationStatus.active) return;
     setState(() => _completing = true);
     var completed = false;
     final actor = _uid;
@@ -856,14 +966,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final listing = widget.request;
     try {
       final applicationRepo = ref.read(applicationRepositoryProvider);
-      final requestRepo = ref.read(requestRepositoryProvider);
       final notificationRepo = ref.read(notificationRepositoryProvider);
       final ratingRepo = ref.read(ratingRepositoryProvider);
       await applicationRepo.setStatus(
           connection.id, ApplicationStatus.completed);
       completed = true;
-      if (listing.capacity == 1) {
-        await requestRepo.setStatus(listing.id, 'completed');
+      if (mounted) {
+        setState(() {
+          _status = ApplicationStatus.completed;
+          _app = _app.copyWith(status: _status);
+        });
+      }
+      // Both repositories close single-place listings with the application.
+      if (listing.capacity == 1 && actor == connection.ownerId) {
         // Everyone else gets a kind closing note, not silence.
         try {
           final apps = await applicationRepo.watchApplications(actor).first;
@@ -877,7 +992,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 other.id, ApplicationStatus.notSelected);
             await notificationRepo.notify(
               recipientId: other.applicantId,
-              type: NotificationType.notSelected,
+              type: NotificationType.listingClosed,
               actorId: actor,
               actorName: listing.ownerName,
               listingId: listing.id,
@@ -901,6 +1016,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           stars: stars,
           comment: comment.trim(),
         );
+        _rated = true;
+      } else {
+        _rated = false;
       }
       await notificationRepo.notify(
         recipientId: otherUid,
@@ -915,6 +1033,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     } catch (_) {
       if (!mounted) return;
       final t = AppLocalizations.of(context)!;
+      if (completed && stars > 0 && _rated != true) {
+        _retryStars = stars;
+        _retryComment = comment;
+        _rated = false;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(t.ratingAfterFinish)));
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(completed ? t.finishPartial : t.finishError)));
       if (completed && ModalRoute.of(context)?.isCurrent == true) {
@@ -1035,6 +1161,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       icon: const Icon(Icons.task_alt_rounded, size: 17),
                       label: Text(l10n.commonComplete),
                     ))),
+          if (!_isArchive &&
+              _eligible &&
+              !_completing &&
+              !_checkingRating &&
+              _rated != true)
+            IconButton(
+                tooltip: _rated == null ? l10n.commonRetry : l10n.rateHelp,
+                onPressed: _rated == null
+                    ? _checkRating
+                    : () => _complete(later: true),
+                icon: Icon(_rated == null
+                    ? Icons.refresh_rounded
+                    : Icons.star_outline_rounded)),
           if (_isArchive)
             PopupMenuButton<String>(
               icon: const Icon(Icons.inventory_2_outlined),
@@ -1142,7 +1281,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         ],
                       ),
                     ),
-                  if (_isArchive) _archiveBanner(),
+                  if (_isArchive)
+                    ConstrainedBox(
+                        constraints: BoxConstraints(
+                            maxHeight: MediaQuery.sizeOf(context).height * .36),
+                        child: SingleChildScrollView(child: _archiveBanner())),
                   Expanded(
                     child: StreamBuilder<List<MessageModel>>(
                       stream: _messages,

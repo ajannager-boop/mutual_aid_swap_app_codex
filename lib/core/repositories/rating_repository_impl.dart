@@ -24,27 +24,23 @@ class RatingRepositoryImpl implements RatingRepository {
       stars: stars.clamp(1, 5),
       comment: comment,
     );
-    try {
-      await _db.collection('ratings').doc(id).set(rating.toJson()
-        ..remove('id')
-        ..['createdAtTs'] = FieldValue.serverTimestamp());
-    } on FirebaseException catch (e) {
-      // Already rated (rules deny updates) — treat as done.
-      if (e.code != 'permission-denied') rethrow;
-    }
+    final ref = _db.collection('ratings').doc(id);
+    await _db.runTransaction((transaction) async {
+      // A retry is idempotent. A rejected write must still reach the UI.
+      if ((await transaction.get(ref)).exists) return;
+      transaction.set(
+          ref,
+          rating.toJson()
+            ..remove('id')
+            ..['createdAtTs'] = FieldValue.serverTimestamp());
+    });
   }
 
   @override
   Future<bool> hasRated(String applicationId, String fromUid) async {
-    try {
-      final doc = await _db
-          .collection('ratings')
-          .doc('${applicationId}_$fromUid')
-          .get();
-      return doc.exists;
-    } catch (_) {
-      return false;
-    }
+    final doc =
+        await _db.collection('ratings').doc('${applicationId}_$fromUid').get();
+    return doc.exists;
   }
 
   @override

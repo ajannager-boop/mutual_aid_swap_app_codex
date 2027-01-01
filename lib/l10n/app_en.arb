@@ -1,4 +1,9 @@
 {
+  "rateHelp": "Rate experience",
+  "ratingOnce": "You can’t edit your rating after sending it.",
+  "ratingSaved": "Rating saved",
+  "ratingFailed": "Some ratings could not be saved. Please try again.",
+  "ratingAfterFinish": "Help completed. Your rating wasn’t saved. You can try again in this chat.",
   "inboxApplications": "Applications",
   "inboxChatOpen": "Open chat",
   "inboxCommunity": "View community",

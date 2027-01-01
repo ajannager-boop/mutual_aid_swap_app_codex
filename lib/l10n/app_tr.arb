@@ -1,4 +1,9 @@
 {
+  "rateHelp": "Puan ver",
+  "ratingOnce": "Puanını gönderdikten sonra değiştiremezsin.",
+  "ratingSaved": "Puanın kaydedildi",
+  "ratingFailed": "Bazı puanlar kaydedilemedi. Lütfen tekrar dene.",
+  "ratingAfterFinish": "Yardımlaşma tamamlandı. Puanın kaydedilemedi. Bu sohbetten tekrar deneyebilirsin.",
   "inboxApplications": "Başvurular",
   "inboxChatOpen": "Sohbeti aç",
   "inboxCommunity": "Topluluğu gör",
@@ -515,7 +520,7 @@
   "notifMessageReceivedTitle": "Yeni mesaj",
   "notifMessageReceivedBody": "{actor}, “{listing}” hakkında sana mesaj gönderdi.",
   "notifHelpCompletedTitle": "Yardım tamamlandı",
-  "notifHelpCompletedBody": "{actor}, “{listing}” yardımını tamamlandı işaretledi ve {stars} yıldız verdi.",
+  "notifHelpCompletedBody": "{actor}, “{listing}” için yardımlaşmayı tamamladı ve sana {stars} yıldız verdi.",
   "mapApproximateArea": "Yaklaşık bölge",
   "mapNoListings": "Haritada henüz ilan yok",
   "mapListingsCount": "{count} ilan",
@@ -851,7 +856,7 @@
     }
   },
   "notifListingClosedTitle": "İlan kapandı",
-  "notifListingClosedBody": "\"{title}\" kapandı veya süresi doldu, ilgin sona erdi. Teklifin için teşekkürler!",
+  "notifListingClosedBody": "“{title}” ilanı kapandı veya süresi doldu. Başvurun sona erdi.",
   "@notifListingClosedBody": {
     "placeholders": {
       "title": {
@@ -1464,7 +1469,7 @@
   "feedbackCopied": "Geri bildirim kopyalandı — e-posta uygulamana yapıştır.",
   "feedbackSettingsSubtitle": "Hata, öneri veya fikir — bize yaz",
   "chatArchiveTitle": "Sohbet arşivi",
-  "chatArchiveNote": "Bu yardım tamamlandı, sohbet salt okunur. Geçmiş burada senin için duruyor.",
+  "chatArchiveNote": "Yardımlaşma tamamlandı. Mesajları burada okuyabilirsin. Yeniden yazışmak için ikinizin de onayı gerekiyor.",
   "chatArchiveOpen": "Arşiv",
   "chatMessageAgain": "Tekrar yaz",
   "chatReopenIncoming": "{name}, tamamlanan bu yardım hakkında tekrar yazmak istiyor.",

@@ -1,4 +1,9 @@
 {
+  "rateHelp": "Beoordelen",
+  "ratingOnce": "Na het versturen kun je je beoordeling niet meer wijzigen.",
+  "ratingSaved": "Beoordeling opgeslagen",
+  "ratingFailed": "Niet alle beoordelingen zijn opgeslagen. Probeer het opnieuw.",
+  "ratingAfterFinish": "De hulp is afgerond. Je beoordeling is niet opgeslagen. Probeer het opnieuw in deze chat.",
   "inboxApplications": "Aanmeldingen",
   "inboxChatOpen": "Chat openen",
   "inboxCommunity": "Groep bekijken",

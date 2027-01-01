@@ -9,6 +9,22 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get rateHelp => 'Puan ver';
+
+  @override
+  String get ratingOnce => 'Puanını gönderdikten sonra değiştiremezsin.';
+
+  @override
+  String get ratingSaved => 'Puanın kaydedildi';
+
+  @override
+  String get ratingFailed => 'Bazı puanlar kaydedilemedi. Lütfen tekrar dene.';
+
+  @override
+  String get ratingAfterFinish =>
+      'Yardımlaşma tamamlandı. Puanın kaydedilemedi. Bu sohbetten tekrar deneyebilirsin.';
+
+  @override
   String get inboxApplications => 'Başvurular';
 
   @override
@@ -1492,7 +1508,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String notifHelpCompletedBody(String actor, String listing, int stars) {
-    return '$actor, “$listing” yardımını tamamlandı işaretledi ve $stars yıldız verdi.';
+    return '$actor, “$listing” için yardımlaşmayı tamamladı ve sana $stars yıldız verdi.';
   }
 
   @override
@@ -2314,7 +2330,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String notifListingClosedBody(String title) {
-    return '\"$title\" kapandı veya süresi doldu, ilgin sona erdi. Teklifin için teşekkürler!';
+    return '“$title” ilanı kapandı veya süresi doldu. Başvurun sona erdi.';
   }
 
   @override
@@ -3664,7 +3680,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get chatArchiveNote =>
-      'Bu yardım tamamlandı, sohbet salt okunur. Geçmiş burada senin için duruyor.';
+      'Yardımlaşma tamamlandı. Mesajları burada okuyabilirsin. Yeniden yazışmak için ikinizin de onayı gerekiyor.';
 
   @override
   String get chatArchiveOpen => 'Arşiv';
