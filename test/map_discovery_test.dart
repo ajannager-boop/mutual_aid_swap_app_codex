@@ -151,6 +151,10 @@ void main() {
                   requests: [
                 sample('Walk',
                     start: DateTime.now().add(const Duration(days: 2))),
+                sample('Full',
+                    full: true,
+                    city: '',
+                    start: DateTime.now().add(const Duration(days: 1))),
                 sample('Shelf', group: false, city: '')
               ],
                   feedFiltered: true,
@@ -161,7 +165,16 @@ void main() {
       await tester.pump();
       final t = AppLocalizations.of(tester.element(find.byType(ListingMap)))!;
       await tester.tap(find.text(t.eventsTitle));
-      await tester.pump();
+      await tester.pumpAndSettle();
+      Finder option(String title) =>
+          find.widgetWithText(CheckedPopupMenuItem<(MapPeriod, bool)>, title);
+      await tester.tap(option(t.mapNextDays));
+      await tester.pumpAndSettle();
+      expect(find.text(t.mapListingsCount(2)), findsOneWidget);
+      await tester.tap(find.text(t.mapNextDays));
+      await tester.pumpAndSettle();
+      await tester.tap(option(t.eventsAvailable));
+      await tester.pumpAndSettle();
       expect(find.text(t.mapListingsCount(1)), findsOneWidget);
       await tester.tap(find.text(t.mapListingsCount(1)));
       await tester.pumpAndSettle();

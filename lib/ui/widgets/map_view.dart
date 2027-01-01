@@ -30,6 +30,7 @@ class ListingMap extends StatefulWidget {
   final String centerLabel;
   final bool feedFiltered;
   final Object? filterKey;
+  final int resetVersion;
   final VoidCallback? loadMore, clearFeed;
   final bool loadingMore;
 
@@ -42,6 +43,7 @@ class ListingMap extends StatefulWidget {
     required this.centerLabel,
     this.feedFiltered = false,
     this.filterKey,
+    this.resetVersion = 0,
     this.loadMore,
     this.clearFeed,
     this.loadingMore = false,
@@ -88,12 +90,18 @@ class _ListingMapState extends State<ListingMap> {
   @override
   void didUpdateWidget(ListingMap oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.resetVersion != oldWidget.resetVersion) {
+      _resetLocalFilters();
+      _selected = null;
+    }
     if (oldWidget.centerLat != widget.centerLat ||
         oldWidget.centerLng != widget.centerLng) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _recenter();
       });
-    } else if (widget.feedFiltered && oldWidget.filterKey != widget.filterKey) {
+    } else if (widget.feedFiltered &&
+        (oldWidget.filterKey != widget.filterKey ||
+            widget.resetVersion != oldWidget.resetVersion)) {
       _selected = null;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -149,12 +157,15 @@ class _ListingMapState extends State<ListingMap> {
     if (fit) _fit(_visible);
   }
 
-  void _clearLocal() => _change(() {
-        _city = '';
-        _period = MapPeriod.all;
-        _available = false;
-        _area = null;
-      });
+  void _resetLocalFilters() {
+    _city = '';
+    _period = MapPeriod.all;
+    _available = false;
+    _area = null;
+    _moved = false;
+  }
+
+  void _clearLocal() => _change(_resetLocalFilters);
   void _focus(RequestModel r) {
     final p = _pinPoint(r);
     if (p == null) return;
@@ -166,8 +177,56 @@ class _ListingMapState extends State<ListingMap> {
     });
   }
 
+  Widget _eventMenu(BuildContext context, AppLocalizations t) {
+    final active = _period != MapPeriod.all;
+    final label = _period == MapPeriod.week ? t.mapNextDays : t.eventsTitle;
+    final ink = active ? Colors.white : feedForeground(context);
+    return PopupMenuButton<(MapPeriod, bool)>(
+      tooltip: t.eventsTitle,
+      position: PopupMenuPosition.under,
+      onSelected: (choice) => _change(() {
+        _period = choice.$1;
+        _available = choice.$2;
+      }, fit: _area == null),
+      itemBuilder: (_) => [
+        for (final (period, title) in [
+          (MapPeriod.all, t.categoryAll),
+          (MapPeriod.events, t.eventsTitle),
+          (MapPeriod.week, t.mapNextDays),
+        ])
+          CheckedPopupMenuItem(
+              value: (period, period != MapPeriod.all && _available),
+              checked: period == _period,
+              child: Text(title)),
+        const PopupMenuDivider(),
+        CheckedPopupMenuItem(
+            value: (active ? _period : MapPeriod.events, !_available),
+            checked: _available,
+            child: Text(t.eventsAvailable)),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+            color: active ? feedInk : AppColors.softOf(context),
+            borderRadius: BorderRadius.circular(24)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(_available ? Icons.check_rounded : Icons.event_outlined,
+              size: 18, color: ink),
+          const SizedBox(width: 6),
+          Flexible(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: ink, fontWeight: FontWeight.w700))),
+          Icon(Icons.expand_more_rounded, size: 18, color: ink),
+        ]),
+      ),
+    );
+  }
+
   Widget _tools(BuildContext context) {
     final t = AppLocalizations.of(context)!;
+    final compact = MediaQuery.sizeOf(context).width < 700;
     final cities = widget.requests
         .map((r) => r.city.trim())
         .where((c) => c.isNotEmpty)
@@ -196,7 +255,7 @@ class _ListingMapState extends State<ListingMap> {
                           checked: _city == city,
                           child: Text(city.isEmpty ? t.mapCities : city))
                   ],
-              child: MediaQuery.sizeOf(context).width < 700
+              child: compact
                   ? Padding(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 10),
@@ -205,7 +264,9 @@ class _ListingMapState extends State<ListingMap> {
                             color: _city.isEmpty
                                 ? feedOrange
                                 : AppColors.primaryOf(context)),
-                        if (_city.isNotEmpty)
+                        if (_city.isNotEmpty &&
+                            (_period == MapPeriod.all ||
+                                MediaQuery.sizeOf(context).width >= 420))
                           ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 64),
                               child:
@@ -237,44 +298,50 @@ class _ListingMapState extends State<ListingMap> {
                                 : Colors.white)
                       ]))),
           const SizedBox(width: 7),
-          Expanded(
-              child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(children: [
-                    for (final entry in [
-                      (MapPeriod.events, t.eventsTitle),
-                      (MapPeriod.week, t.mapNextDays)
-                    ])
-                      Padding(
-                          padding: const EdgeInsets.only(right: 7),
-                          child: FilterChip(
-                              showCheckmark: false,
-                              avatar: Icon(
-                                  entry.$1 == MapPeriod.events
-                                      ? Icons.event_outlined
-                                      : Icons.date_range_rounded,
-                                  size: 17,
-                                  color: _period == entry.$1
-                                      ? Colors.white
-                                      : AppColors.primaryOf(context)),
-                              selectedColor: feedInk,
-                              label: Text(entry.$2,
-                                  style: TextStyle(
-                                      color: _period == entry.$1
-                                          ? Colors.white
-                                          : feedForeground(context))),
-                              selected: _period == entry.$1,
-                              onSelected: (yes) => _change(() {
-                                    _period = yes ? entry.$1 : MapPeriod.all;
-                                    if (!yes) _available = false;
-                                  }, fit: _area == null))),
-                    if (_period != MapPeriod.all)
-                      FilterChip(
-                          label: Text(t.eventsAvailable),
-                          selected: _available,
-                          onSelected: (v) => _change(() => _available = v,
-                              fit: _area == null)),
-                  ]))),
+          if (compact)
+            Expanded(
+                child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _eventMenu(context, t)))
+          else
+            Expanded(
+                child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: [
+                      for (final entry in [
+                        (MapPeriod.events, t.eventsTitle),
+                        (MapPeriod.week, t.mapNextDays)
+                      ])
+                        Padding(
+                            padding: const EdgeInsets.only(right: 7),
+                            child: FilterChip(
+                                showCheckmark: false,
+                                avatar: Icon(
+                                    entry.$1 == MapPeriod.events
+                                        ? Icons.event_outlined
+                                        : Icons.date_range_rounded,
+                                    size: 17,
+                                    color: _period == entry.$1
+                                        ? Colors.white
+                                        : AppColors.primaryOf(context)),
+                                selectedColor: feedInk,
+                                label: Text(entry.$2,
+                                    style: TextStyle(
+                                        color: _period == entry.$1
+                                            ? Colors.white
+                                            : feedForeground(context))),
+                                selected: _period == entry.$1,
+                                onSelected: (yes) => _change(() {
+                                      _period = yes ? entry.$1 : MapPeriod.all;
+                                      if (!yes) _available = false;
+                                    }, fit: _area == null))),
+                      if (_period != MapPeriod.all)
+                        FilterChip(
+                            label: Text(t.eventsAvailable),
+                            selected: _available,
+                            onSelected: (v) => _change(() => _available = v,
+                                fit: _area == null)),
+                    ]))),
           IconButton(
               tooltip: t.mapFit,
               onPressed: () => _change(() => _area = null),

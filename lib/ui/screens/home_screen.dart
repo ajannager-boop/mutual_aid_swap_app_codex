@@ -110,6 +110,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
   final _mapSearchFocus = FocusNode();
+  int _mapResetVersion = 0;
   final _feedScroll = ScrollController();
   // Incremental feed reveal: render the first page of cards, then
   // grow on scroll / "show more" instead of building every card
@@ -938,6 +939,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _debounce?.cancel();
     _searchController.clear();
     setState(() {
+      _mapResetVersion++;
       _query = '';
       _kindFilter = 'all';
       _category = 'all';
@@ -3193,6 +3195,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 inset, kIsWeb ? 2 : 20, inset, kIsWeb ? 12 : 20),
             child: ListingMap(
               feedFiltered: kIsWeb,
+              resetVersion: _mapResetVersion,
               filterKey: _filtersActive
                   ? (
                       _query,
