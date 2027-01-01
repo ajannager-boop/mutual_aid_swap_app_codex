@@ -179,10 +179,14 @@ class _ListingMapState extends State<ListingMap> {
 
   Widget _eventMenu(BuildContext context, AppLocalizations t) {
     final active = _period != MapPeriod.all;
-    final label = _period == MapPeriod.week ? t.mapNextDays : t.eventsTitle;
+    final label = _period == MapPeriod.week ? t.durationDays(7) : t.eventsTitle;
     final ink = active ? Colors.white : feedForeground(context);
     return PopupMenuButton<(MapPeriod, bool)>(
-      tooltip: t.eventsTitle,
+      tooltip: [
+        t.eventsTitle,
+        if (_period == MapPeriod.week) t.mapNextDays,
+        if (_available) t.eventsAvailable,
+      ].join(' · '),
       position: PopupMenuPosition.under,
       onSelected: (choice) => _change(() {
         _period = choice.$1;

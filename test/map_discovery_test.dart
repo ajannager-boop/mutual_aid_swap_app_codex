@@ -171,7 +171,7 @@ void main() {
       await tester.tap(option(t.mapNextDays));
       await tester.pumpAndSettle();
       expect(find.text(t.mapListingsCount(2)), findsOneWidget);
-      await tester.tap(find.text(t.mapNextDays));
+      await tester.tap(find.text(t.durationDays(7)));
       await tester.pumpAndSettle();
       await tester.tap(option(t.eventsAvailable));
       await tester.pumpAndSettle();
