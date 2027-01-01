@@ -1,4 +1,8 @@
 {
+  "inboxApplications": "Anfragen",
+  "inboxChatOpen": "Chat öffnen",
+  "inboxCommunity": "Community ansehen",
+  "inboxReview": "Anfragen ansehen",
   "applyNext": "Wer den Eintrag erstellt hat, sieht deine Anfrage. Die Antwort findest du unter Verbindungen.",
   "applyWait": "Zurzeit ist kein Platz frei. Wenn sich das ändert, kann sich die Organisation bei dir melden.",
   "applyChanged": "Die Verfügbarkeit hat sich geändert. Prüfe die neue Option, bevor du fortfährst.",

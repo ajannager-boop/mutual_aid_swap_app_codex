@@ -1,3 +1,6 @@
+import 'dart:async';
+import '../../core/inbox.dart';
+import '../../core/models/application_model.dart';
 import '../../core/chat_format.dart';
 import '../../core/demo_listing_copy.dart';
 import '../widgets/section_page.dart';
@@ -35,14 +38,7 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   int _filter = 0;
-  static const _chats = {
-    NotificationType.messageReceived,
-    NotificationType.groupMessage,
-    NotificationType.chatStarted,
-    NotificationType.chatReopenRequest,
-    NotificationType.chatReopenAccepted,
-    NotificationType.chatReopenDeclined
-  };
+  String? _opening;
   Future<void> _bulk({required bool clear}) async {
     final t = AppLocalizations.of(context)!;
     if (clear) {
@@ -320,86 +316,96 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     };
   }
 
+  String? _action(AppLocalizations t, AppNotification n) =>
+      switch (inboxTarget(n)) {
+        InboxTarget.community => t.inboxCommunity,
+        InboxTarget.manage =>
+          inboxApplications.contains(n.type) ? t.inboxReview : t.myRequests,
+        InboxTarget.chat ||
+        InboxTarget.group ||
+        InboxTarget.archive =>
+          t.inboxChatOpen,
+        InboxTarget.waiting => t.connFilterWaiting,
+        InboxTarget.finished => t.connFilterFinished,
+        InboxTarget.listing => t.viewListing,
+        InboxTarget.none => null,
+      };
+
+  Future<ApplicationModel?> _application(AppNotification n, String uid) async {
+    if (n.type == NotificationType.groupMessage ||
+        n.type == NotificationType.eventCompleted) {
+      return null;
+    }
+    final repo = ref.read(applicationRepositoryProvider);
+    if (n.applicationId.isNotEmpty) {
+      return repo.getApplication(n.applicationId, uid);
+    }
+    // Older notifications can lack the application ID.
+    final apps = await repo.watchApplications(uid).first;
+    return apps
+        .where((a) =>
+            a.requestId == n.listingId &&
+            (a.applicantId == uid ||
+                (a.ownerId == uid && a.applicantId == n.actorId)))
+        .firstOrNull;
+  }
+
   Future<void> _open(AppNotification n) async {
-    // Tapping marks exactly this notification read; merely opening
-    // the inbox no longer clears everything.
+    if (_opening != null) return;
+    final uid = _uid;
     if (!n.read) {
-      ref.read(notificationRepositoryProvider).markRead(_uid, n.id);
+      unawaited(ref
+          .read(notificationRepositoryProvider)
+          .markRead(uid, n.id)
+          .catchError((Object _) {}));
     }
-    // Community join events: listingId is the community id, not a
-    // listing; land on the community screen (approval queue for
-    // leaders, membership state for the requester).
-    if (n.type == NotificationType.communityJoinRequest ||
-        n.type == NotificationType.communityJoinApproved ||
-        n.type == NotificationType.communityJoinRejected ||
-        n.type == NotificationType.communityListingRemoved ||
-        n.type == NotificationType.communityOwnershipTransferred ||
-        n.type == NotificationType.communityOwnerChanged) {
-      if (n.listingId.isNotEmpty) {
+    final target = inboxTarget(n);
+    switch (target) {
+      case InboxTarget.none:
+        return;
+      case InboxTarget.community:
         Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => CommunityDetailScreen(communityId: n.listingId),
-        ));
-      }
-      return;
-    }
-    // Owner-action events land on My Listings, focused on the
-    // listing's incoming-interest section — not the public detail.
-    if (n.type == NotificationType.applicationReceived ||
-        n.type == NotificationType.applicantWithdrawn ||
-        n.type == NotificationType.listingExpired ||
-        n.type == NotificationType.listingRepublished) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
+            builder: (_) => CommunityDetailScreen(communityId: n.listingId)));
+        return;
+      case InboxTarget.manage:
+        Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => MyRequestsScreen(
-                focusListingId: n.listingId.isEmpty ? null : n.listingId)),
-      );
-      return;
+                focusListingId: n.listingId.isEmpty ? null : n.listingId)));
+        return;
+      case InboxTarget.listing:
+        if (widget.onOpenListing != null) {
+          Navigator.of(context).pop();
+          widget.onOpenListing!(n.listingId);
+        }
+        return;
+      default:
+        break;
     }
-    // Exact-thread routing where the event identifies a connection:
-    // resolve the application + listing and open that chat/group
-    // directly instead of dropping the user on a bucket.
-    const threadTypes = {
-      NotificationType.messageReceived,
-      NotificationType.chatStarted,
-      NotificationType.applicationAccepted,
-      NotificationType.helpCompleted,
-      NotificationType.groupMessage,
-      NotificationType.eventCompleted,
-      NotificationType.chatReopenRequest,
-      NotificationType.chatReopenAccepted,
-      NotificationType.chatReopenDeclined,
-    };
-    if (threadTypes.contains(n.type) && n.listingId.isNotEmpty) {
+    if (n.listingId.isNotEmpty &&
+        (target == InboxTarget.chat ||
+            target == InboxTarget.group ||
+            target == InboxTarget.archive)) {
+      setState(() => _opening = n.id);
       try {
-        final listing =
-            await ref.read(requestRepositoryProvider).getRequest(n.listingId);
-        if (listing != null && mounted) {
-          final apps = await ref
-              .read(applicationRepositoryProvider)
-              .watchApplications(_uid)
-              .first;
-          final app = apps
-              .where((a) =>
-                  a.requestId == n.listingId &&
-                  (a.ownerId == _uid || a.applicantId == _uid) &&
-                  (n.applicationId.isNotEmpty
-                      ? a.id == n.applicationId
-                      : a.applicantId == _uid))
-              .firstOrNull;
-          if (!mounted) return;
-          final groupThread = listing.isGroup &&
-              !n.type.startsWith('chat_reopen') &&
-              (n.type == NotificationType.groupMessage ||
-                  n.type == NotificationType.eventCompleted ||
-                  (app != null &&
-                      (app.status == ApplicationStatus.active ||
-                          app.status == 'completed')));
-          if (groupThread) {
+        const limit = Duration(seconds: 8);
+        final (listing, app) = await (
+          ref.read(requestRepositoryProvider).getRequest(n.listingId),
+          _application(n, uid)
+        ).wait.timeout(limit);
+        if (!mounted ||
+            ModalRoute.of(context)?.isCurrent != true ||
+            uid != _uid) {
+          return;
+        }
+        if (listing != null) {
+          final destination =
+              threadTarget(n, listing, app, uid, DemoStore.instance.isBlocked);
+          if (destination == InboxTarget.group) {
             Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => GroupChatScreen(request: listing)));
             return;
           }
-          if (app != null) {
+          if (destination == InboxTarget.chat && app != null) {
             Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) =>
                     ChatScreen(request: listing, application: app)));
@@ -407,43 +413,23 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           }
         }
       } catch (_) {
-        // Fall through to bucket routing below.
+        // Deleted or inaccessible records fall back to Connections.
+      } finally {
+        if (mounted) setState(() => _opening = null);
       }
-      if (!mounted) return;
     }
-    // Applicant/connection events land on the Connections tab.
-    if (n.type == NotificationType.applicationAccepted ||
-        n.type == NotificationType.applicationRejected ||
-        n.type == NotificationType.messageReceived ||
-        n.type == NotificationType.groupMessage ||
-        n.type == NotificationType.eventCancelled ||
-        n.type == NotificationType.participantRemoved ||
-        n.type == NotificationType.eventNoShow ||
-        n.type == NotificationType.helpCompleted ||
-        n.type == NotificationType.eventCompleted ||
-        n.type == NotificationType.chatStarted ||
-        n.type == NotificationType.notSelected ||
-        n.type == NotificationType.spotOpened ||
-        n.type == NotificationType.listingClosed) {
-      Navigator.of(context).pop();
-      widget.onOpenConnections?.call(switch (n.type) {
-        NotificationType.applicationRejected ||
-        NotificationType.eventCancelled ||
-        NotificationType.participantRemoved ||
-        NotificationType.eventNoShow ||
-        NotificationType.helpCompleted ||
-        NotificationType.eventCompleted ||
-        NotificationType.listingClosed =>
-          'finished',
-        NotificationType.notSelected ||
-        NotificationType.spotOpened =>
-          'waiting',
-        _ => ApplicationStatus.active,
-      });
-    } else if (n.listingId.isNotEmpty) {
-      Navigator.of(context).pop();
-      widget.onOpenListing?.call(n.listingId);
+    if (!mounted ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        uid != _uid ||
+        widget.onOpenConnections == null) {
+      return;
     }
+    Navigator.of(context).pop();
+    widget.onOpenConnections!(switch (target) {
+      InboxTarget.archive || InboxTarget.finished => 'finished',
+      InboxTarget.waiting => 'waiting',
+      _ => ApplicationStatus.active,
+    });
   }
 
   @override
@@ -501,7 +487,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           final unread = list.where((n) => !n.read).toList();
           final visible = (switch (_filter) {
             1 => unread,
-            2 => list.where((n) => _chats.contains(n.type)).toList(),
+            2 => list.where((n) => inboxChats.contains(n.type)).toList(),
+            3 => list.where((n) => inboxApplications.contains(n.type)).toList(),
             _ => [...list]
           })
             ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -518,17 +505,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     child: SectionFilters([
                       l10n.categoryAll,
                       l10n.unreadCount(unread.length),
-                      l10n.inboxChats
+                      l10n.inboxChats,
+                      l10n.inboxApplications
                     ], _filter, (index) => setState(() => _filter = index)));
               }
               if (visible.isEmpty) {
-                return SectionIntro(
-                    _filter == 1 ? l10n.inboxDone : l10n.inboxEmpty,
-                    l10n.noNotificationsHint,
-                    'social');
+                return Column(children: [
+                  SectionIntro(_filter == 1 ? l10n.inboxDone : l10n.inboxEmpty,
+                      l10n.noNotificationsHint, 'social'),
+                  TextButton(
+                      onPressed: () => setState(() => _filter = 0),
+                      child: Text(l10n.categoryAll)),
+                ]);
               }
               final n = visible[i - 1];
               final rendered = _render(n);
+              final action = _action(l10n, n);
               return Column(
                   key: ValueKey(n.id),
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -656,6 +648,28 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                           style: TextStyle(
                                               fontSize: 11, color: muted),
                                         ),
+                                        if (_opening == n.id)
+                                          const Padding(
+                                              padding: EdgeInsets.only(top: 10),
+                                              child: LinearProgressIndicator())
+                                        else if (action != null)
+                                          Padding(
+                                              padding:
+                                                  const EdgeInsets.only(top: 6),
+                                              child: Row(children: [
+                                                Flexible(
+                                                    child: Text(action,
+                                                        style: TextStyle(
+                                                            color: text,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                            fontSize: 13))),
+                                                const SizedBox(width: 4),
+                                                Icon(
+                                                    Icons.arrow_forward_rounded,
+                                                    size: 16,
+                                                    color: text),
+                                              ])),
                                       ],
                                     ),
                                   ),

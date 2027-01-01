@@ -99,6 +99,30 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @inboxApplications.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications'**
+  String get inboxApplications;
+
+  /// No description provided for @inboxChatOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open chat'**
+  String get inboxChatOpen;
+
+  /// No description provided for @inboxCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'View community'**
+  String get inboxCommunity;
+
+  /// No description provided for @inboxReview.
+  ///
+  /// In en, this message translates to:
+  /// **'View applications'**
+  String get inboxReview;
+
   /// No description provided for @applyNext.
   ///
   /// In en, this message translates to:

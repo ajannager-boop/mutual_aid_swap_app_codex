@@ -3235,6 +3235,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _buildConnections() {
     final l10n = AppLocalizations.of(context)!;
+    final pending = _appsError ? 0 : _pendingReplies(_myOpenIds);
     // Own applications plus owner-side connections, sorted by last
     // message activity, newest first.
     final apps = _applications.where(_visibleConnection).toList()
@@ -3314,6 +3315,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             .clamp(14.0, double.infinity)
         : 20.0;
 
+    final showReplies =
+        pending > 0 && !searching && effectiveFilter != 'finished';
+    Widget repliesTile() => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: PendingRepliesTile(
+            replies: pending, onReplies: () => _openMyListings(pending: true)));
     Widget chip(String bucket, String label) {
       final selected = !searching && effectiveFilter == bucket;
       void choose() => setState(() {
@@ -3466,30 +3473,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: _appsError && apps.isEmpty
               ? ErrorState(onRetry: _retryApplications)
               : filtered.isEmpty
-                  ? searching || _completedOnly
-                      ? SingleChildScrollView(
-                          child: EmptyState(
-                              icon: Icons.manage_search_rounded,
-                              title: l10n.inboxEmpty,
-                              hint: l10n.inboxEmptyHint,
-                              actionLabel: l10n.clearSearch,
-                              onAction: () => setState(_clearConnectionSearch)))
-                      : SingleChildScrollView(
-                          child: EmptyState(
-                            icon: Icons.handshake_outlined,
-                            title: l10n.noConnectionsYet,
-                            hint: l10n.noConnectionsHint,
-                            actionLabel: l10n.browseListings,
-                            actionIcon: Icons.explore_rounded,
-                            onAction: () => setState(() => _tab = 0),
-                          ),
-                        )
+                  ? ListView(
+                      padding:
+                          EdgeInsets.symmetric(horizontal: inset, vertical: 10),
+                      children: [
+                          if (showReplies) repliesTile(),
+                          if (connHasMore)
+                            _loadingMoreApps
+                                ? const LinearProgressIndicator()
+                                : OutlinedButton(
+                                    onPressed: _loadMoreApps,
+                                    child: Text(l10n.moreActivity))
+                          else if (searching || _completedOnly)
+                            EmptyState(
+                                icon: Icons.manage_search_rounded,
+                                title: l10n.inboxEmpty,
+                                hint: l10n.inboxEmptyHint,
+                                actionLabel: l10n.clearSearch,
+                                onAction: () =>
+                                    setState(_clearConnectionSearch))
+                          else
+                            EmptyState(
+                              icon: Icons.handshake_outlined,
+                              title: apps.isEmpty
+                                  ? l10n.noConnectionsYet
+                                  : l10n.inboxEmpty,
+                              hint: apps.isEmpty
+                                  ? l10n.noConnectionsHint
+                                  : l10n.inboxEmptyHint,
+                              actionLabel: l10n.browseListings,
+                              actionIcon: Icons.explore_rounded,
+                              onAction: () => setState(() => _tab = 0),
+                            ),
+                        ])
                   : ListView.builder(
                       controller: _connScroll,
                       padding: EdgeInsets.fromLTRB(
                           inset, kIsWeb ? 10 : 20, inset, 20),
-                      itemCount: connVisible + (connHasMore ? 1 : 0),
-                      itemBuilder: (ctx, i) {
+                      itemCount: connVisible +
+                          (connHasMore ? 1 : 0) +
+                          (showReplies ? 1 : 0),
+                      itemBuilder: (ctx, index) {
+                        if (showReplies && index == 0) return repliesTile();
+                        final i = showReplies ? index - 1 : index;
                         if (i >= connVisible) {
                           return Padding(
                             padding: const EdgeInsets.only(top: 6),
@@ -4223,16 +4249,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _connFilterTouched = true;
       });
 
-  Widget _buildProfile() {
-    final activeIds =
-        _openRequests.where((r) => r.ownerId == _uid).map((r) => r.id).toSet();
-    final pending = _applications
+  Set<String> get _myOpenIds =>
+      _openRequests.where((r) => r.ownerId == _uid).map((r) => r.id).toSet();
+
+  int _pendingReplies(Set<String> activeIds) {
+    return _applications
         .where((a) =>
             a.ownerId == _uid &&
             a.status == ApplicationStatus.pending &&
             activeIds.contains(a.requestId) &&
             !DemoStore.instance.isBlocked(a.applicantId))
         .length;
+  }
+
+  Widget _buildProfile() {
+    final activeIds = _myOpenIds;
+    final pending = _pendingReplies(activeIds);
     final stats = profileStats(
       _applications.where(_visibleConnection).toList(),
       uid: _uid,

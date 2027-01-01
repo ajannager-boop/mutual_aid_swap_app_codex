@@ -26,6 +26,16 @@ class _AppQuery {
 class ApplicationRepositoryImpl implements ApplicationRepository {
   final _db = FirebaseFirestore.instance;
 
+  @override
+  Future<ApplicationModel?> getApplication(String id, String uid) async {
+    if (uid.isEmpty || id.isEmpty || id.contains('/')) return null;
+    final doc = await _db.collection('applications').doc(id).get();
+    final data = doc.data();
+    if (data == null) return null;
+    final app = ApplicationModel.fromJson(data, id: doc.id);
+    return app.ownerId == uid || app.applicantId == uid ? app : null;
+  }
+
   // Shared paging state, same pattern as the feed: every
   // watchApplications() caller listens to one broadcast stream so
   // load-more pages are visible to connections, chat and routing

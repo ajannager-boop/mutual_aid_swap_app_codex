@@ -9,6 +9,18 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get inboxApplications => 'Başvurular';
+
+  @override
+  String get inboxChatOpen => 'Sohbeti aç';
+
+  @override
+  String get inboxCommunity => 'Topluluğu gör';
+
+  @override
+  String get inboxReview => 'Başvuruları gör';
+
+  @override
   String get applyNext =>
       'Başvurunu ilan sahibi görecek. Yanıtı Bağlantılar’dan takip edebilirsin.';
 
@@ -1119,7 +1131,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ownListingManage => 'İlanlarım’da yönet';
 
   @override
-  String get reviewInterest => 'İlgiyi incele';
+  String get reviewInterest => 'Başvuruyu incele';
 
   @override
   String get myRequests => 'İlanlarım';
@@ -1444,11 +1456,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get signInRequired => 'Devam etmek için lütfen tekrar giriş yap.';
 
   @override
-  String get notifApplicationReceivedTitle => 'Yeni ilgi';
+  String get notifApplicationReceivedTitle => 'Yeni başvuru';
 
   @override
   String notifApplicationReceivedBody(String actor, String listing) {
-    return '$actor, “$listing” ilanınla ilgileniyor.';
+    return '$actor, “$listing” ilanına başvurdu.';
   }
 
   @override
@@ -2248,7 +2260,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String notifNotSelectedBody(String title) {
-    return '\"$title\" için sahibi başka biriyle anlaştı. Bekleme listesindesin; yer açılırsa haber vereceğiz. İlgin için teşekkürler!';
+    return '“$title” için başka biri seçildi. Bekleme listesindesin. Yer açılırsa ilan sahibi seninle iletişime geçebilir.';
   }
 
   @override
@@ -3731,11 +3743,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get connHintPendingApplicant =>
-      'İlgin gönderildi. İlan sahibi henüz cevap vermedi.';
+      'Başvurun gönderildi. İlan sahibinin yanıtı bekleniyor.';
 
   @override
   String get connHintPendingOwner =>
-      'Bu kişi ilgileniyor. İncele, sohbet başlat ya da seç.';
+      'Başvuruyu inceleyip sohbet başlatabilir veya bu kişiyi seçebilirsin.';
 
   @override
   String get connHintChatting => 'Sohbet ediyorsunuz. Henüz kimse seçilmedi.';

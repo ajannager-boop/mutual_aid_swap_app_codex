@@ -1,4 +1,8 @@
 {
+  "inboxApplications": "Applications",
+  "inboxChatOpen": "Open chat",
+  "inboxCommunity": "View community",
+  "inboxReview": "View applications",
   "applyNext": "The person who posted this will see your application. Check Connections for a reply.",
   "applyWait": "There are no spots left. The organiser may contact you if one opens up.",
   "applyChanged": "Availability changed. Check the new option before continuing.",

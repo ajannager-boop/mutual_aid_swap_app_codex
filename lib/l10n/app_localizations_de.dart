@@ -9,6 +9,18 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get inboxApplications => 'Anfragen';
+
+  @override
+  String get inboxChatOpen => 'Chat öffnen';
+
+  @override
+  String get inboxCommunity => 'Community ansehen';
+
+  @override
+  String get inboxReview => 'Anfragen ansehen';
+
+  @override
   String get applyNext =>
       'Wer den Eintrag erstellt hat, sieht deine Anfrage. Die Antwort findest du unter Verbindungen.';
 

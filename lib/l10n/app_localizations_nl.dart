@@ -9,6 +9,18 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get inboxApplications => 'Aanmeldingen';
+
+  @override
+  String get inboxChatOpen => 'Chat openen';
+
+  @override
+  String get inboxCommunity => 'Groep bekijken';
+
+  @override
+  String get inboxReview => 'Aanmeldingen bekijken';
+
+  @override
   String get applyNext =>
       'De plaatser ziet je reactie. Kijk bij Verbindingen voor een antwoord.';
 

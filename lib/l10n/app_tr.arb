@@ -1,4 +1,8 @@
 {
+  "inboxApplications": "Başvurular",
+  "inboxChatOpen": "Sohbeti aç",
+  "inboxCommunity": "Topluluğu gör",
+  "inboxReview": "Başvuruları gör",
   "applyNext": "Başvurunu ilan sahibi görecek. Yanıtı Bağlantılar’dan takip edebilirsin.",
   "applyWait": "Şu an yer yok. Yer açılırsa ilan sahibi seninle iletişime geçebilir.",
   "applyChanged": "İlanın doluluk durumu değişti. Devam etmeden önce yeni seçeneği kontrol et.",
@@ -357,7 +361,7 @@
   "connectionCompletedThanks": "Bağlantı tamamlandı. Teşekkürler!",
   "ownListingHint": "Bu senin kendi ilanın",
   "ownListingManage": "İlanlarım’da yönet",
-  "reviewInterest": "İlgiyi incele",
+  "reviewInterest": "Başvuruyu incele",
   "myRequests": "İlanlarım",
   "noRequestsYet": "Henüz ilan oluşturmadın",
   "noRequestsYetHint": "Ana sayfadaki \"Yeni İlan\" ile başlayabilirsin.",
@@ -502,8 +506,8 @@
   "waitingForAcceptance": "Bekleniyor",
   "passwordTooShort": "En az 6 karakter",
   "signInRequired": "Devam etmek için lütfen tekrar giriş yap.",
-  "notifApplicationReceivedTitle": "Yeni ilgi",
-  "notifApplicationReceivedBody": "{actor}, “{listing}” ilanınla ilgileniyor.",
+  "notifApplicationReceivedTitle": "Yeni başvuru",
+  "notifApplicationReceivedBody": "{actor}, “{listing}” ilanına başvurdu.",
   "notifApplicationAcceptedTitle": "İlgin kabul edildi",
   "notifApplicationAcceptedBody": "“{listing}” için ilgin kabul edildi. Sohbete başlayabilirsin.",
   "notifApplicationRejectedTitle": "İlgin kabul edilmedi",
@@ -811,7 +815,7 @@
     }
   },
   "notifNotSelectedTitle": "Başka biri seçildi",
-  "notifNotSelectedBody": "\"{title}\" için sahibi başka biriyle anlaştı. Bekleme listesindesin; yer açılırsa haber vereceğiz. İlgin için teşekkürler!",
+  "notifNotSelectedBody": "“{title}” için başka biri seçildi. Bekleme listesindesin. Yer açılırsa ilan sahibi seninle iletişime geçebilir.",
   "@notifNotSelectedBody": {
     "placeholders": {
       "title": {
@@ -1519,8 +1523,8 @@
       }
     }
   },
-  "connHintPendingApplicant": "İlgin gönderildi. İlan sahibi henüz cevap vermedi.",
-  "connHintPendingOwner": "Bu kişi ilgileniyor. İncele, sohbet başlat ya da seç.",
+  "connHintPendingApplicant": "Başvurun gönderildi. İlan sahibinin yanıtı bekleniyor.",
+  "connHintPendingOwner": "Başvuruyu inceleyip sohbet başlatabilir veya bu kişiyi seçebilirsin.",
   "connHintChatting": "Sohbet ediyorsunuz. Henüz kimse seçilmedi.",
   "connHintActive": "Seçildi. Yardım kararlaştırıldı, sohbet açık.",
   "connHintWaitlisted": "Kontenjan dolu. Yer açılırsa bekleme listesindesin.",

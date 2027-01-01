@@ -143,6 +143,14 @@ class DemoApplicationRepository implements ApplicationRepository {
   final _store = DemoStore.instance;
 
   @override
+  Future<ApplicationModel?> getApplication(String id, String uid) async {
+    if (uid.isEmpty || id.isEmpty) return null;
+    return _store.applications
+        .where((a) => a.id == id && (a.ownerId == uid || a.applicantId == uid))
+        .firstOrNull;
+  }
+
+  @override
   bool get hasMoreApplications => false;
 
   @override

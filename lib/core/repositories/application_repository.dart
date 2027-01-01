@@ -1,6 +1,9 @@
 import '../models/application_model.dart';
 
 abstract class ApplicationRepository {
+  /// Resolve a notification even when the thread predates the loaded pages.
+  Future<ApplicationModel?> getApplication(String id, String uid);
+
   /// Applications where [uid] is a party (applicant or listing owner).
   /// Scoped queries are required: Firestore rules only allow party reads,
   /// so an unscoped collection query would be denied outright.

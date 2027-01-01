@@ -122,29 +122,44 @@ class ProfileActivity extends StatelessWidget {
           })),
       if (replies > 0) ...[
         const SizedBox(height: 10),
-        Material(
-            color: const Color(0xffffefda),
-            borderRadius: BorderRadius.circular(16),
-            clipBehavior: Clip.antiAlias,
-            child: ListTile(
-                onTap: onReplies,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                leading: CircleAvatar(
-                    radius: 17,
-                    backgroundColor: feedInk,
-                    child: Text('$replies',
-                        style: const TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.w800))),
-                title: Text(t.ownerWaiting,
-                    style: const TextStyle(
-                        color: feedInk,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700)),
-                trailing: const Icon(Icons.arrow_forward_rounded,
-                    size: 19, color: feedInk)))
+        PendingRepliesTile(replies: replies, onReplies: onReplies)
       ],
     ]);
+  }
+}
+
+class PendingRepliesTile extends StatelessWidget {
+  final int replies;
+  final VoidCallback onReplies;
+  const PendingRepliesTile(
+      {super.key, required this.replies, required this.onReplies});
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    return Material(
+        color: const Color(0xffffefda),
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+            onTap: onReplies,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            leading: CircleAvatar(
+                radius: 17,
+                backgroundColor: feedInk,
+                child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('$replies',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800))))),
+            title: Text(t.ownerWaiting,
+                style: const TextStyle(
+                    color: feedInk, fontSize: 14, fontWeight: FontWeight.w700)),
+            trailing: const Icon(Icons.arrow_forward_rounded,
+                size: 19, color: feedInk)));
   }
 }
 

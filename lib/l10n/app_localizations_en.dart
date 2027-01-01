@@ -9,6 +9,18 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get inboxApplications => 'Applications';
+
+  @override
+  String get inboxChatOpen => 'Open chat';
+
+  @override
+  String get inboxCommunity => 'View community';
+
+  @override
+  String get inboxReview => 'View applications';
+
+  @override
   String get applyNext =>
       'The person who posted this will see your application. Check Connections for a reply.';
 

@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:mutual_aid_swap_app/ui/screens/chat_screen.dart';
 import 'package:mutual_aid_swap_app/core/saved_search.dart';
 import 'package:mutual_aid_swap_app/core/repositories/personal_repository.dart';
 import 'package:mutual_aid_swap_app/ui/screens/saved_searches_screen.dart';
@@ -642,6 +643,12 @@ void main() {
       await show(tester, const NotificationsScreen(), locale, 350);
       final t = AppLocalizations.of(
           tester.element(find.byType(NotificationsScreen)))!;
+      await tester.tap(find.text(t.inboxApplications));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('notif-demo-notif-application')),
+          findsOneWidget);
+      expect(
+          find.byKey(const ValueKey('notif-demo-notif-message')), findsNothing);
       await tester.tap(find.text(t.inboxChats));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('notif-demo-notif-message')),
@@ -654,6 +661,11 @@ void main() {
       await tester.tap(find.text(t.commonCancel));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
+      final message = find.byKey(const ValueKey('notif-demo-notif-message'));
+      await tester.ensureVisible(message);
+      await tester.tap(message);
+      await tester.pumpAndSettle();
+      expect(find.byType(ChatScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
     testWidgets('Private draft preview at 350px $locale', (tester) async {

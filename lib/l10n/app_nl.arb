@@ -1,4 +1,8 @@
 {
+  "inboxApplications": "Aanmeldingen",
+  "inboxChatOpen": "Chat openen",
+  "inboxCommunity": "Groep bekijken",
+  "inboxReview": "Aanmeldingen bekijken",
   "applyNext": "De plaatser ziet je reactie. Kijk bij Verbindingen voor een antwoord.",
   "applyWait": "Er is nu geen plek. De organisator kan contact opnemen als er een plek vrijkomt.",
   "applyChanged": "De beschikbaarheid is veranderd. Controleer de nieuwe optie voordat je verdergaat.",
