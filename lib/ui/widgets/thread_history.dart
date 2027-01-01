@@ -6,6 +6,8 @@ import '../../l10n/app_localizations.dart';
 import 'elver_feed.dart';
 
 class ThreadHistory extends StatefulWidget {
+  /// Non-message context scrolls away with the oldest loaded messages.
+  final Widget? introduction;
   final List<MessageModel> messages;
   final String uid;
   final ScrollController controller;
@@ -16,6 +18,7 @@ class ThreadHistory extends StatefulWidget {
       {super.key,
       required this.uid,
       required this.messages,
+      this.introduction,
       required this.controller,
       required this.bubble,
       required this.onSeen});
@@ -148,8 +151,10 @@ class _ThreadHistoryState extends State<ThreadHistory> {
                       reverse: true,
                       controller: widget.controller,
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-                      itemCount: list.length,
+                      itemCount: list.length +
+                          (!filtered && widget.introduction != null ? 1 : 0),
                       itemBuilder: (context, index) {
+                        if (index == list.length) return widget.introduction!;
                         final i = list.length - 1 - index;
                         final m = list[i];
                         return KeyedSubtree(

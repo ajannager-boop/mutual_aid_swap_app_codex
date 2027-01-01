@@ -29,6 +29,7 @@ import '../widgets/translatable_text.dart';
 import '../widgets/map_view.dart';
 import '../widgets/request_card.dart';
 import '../widgets/interest_flow.dart';
+import '../widgets/application_intro.dart';
 import '../widgets/live_name.dart';
 import 'chat_screen.dart';
 import 'group_chat_screen.dart';
@@ -955,7 +956,6 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
     if (request.ownerId == myUid) {
       return SizedBox(
         width: double.infinity,
-        height: 54,
         child: FilledButton.icon(
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => MyRequestsScreen(focusListingId: request.id),
@@ -963,6 +963,7 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
           icon: const Icon(Icons.list_alt_rounded),
           label: Text(l10n.ownListingManage),
           style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(54),
             backgroundColor: const Color(0xff105b49),
             foregroundColor: Colors.white,
           ),
@@ -1064,7 +1065,9 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
                     ? FilledButton.icon(
                         onPressed: () => _openChat(context, mine!),
                         icon: const Icon(Icons.chat_bubble_rounded),
-                        label: Text(l10n.chat),
+                        label: Text(status == ApplicationStatus.waitlisted
+                            ? l10n.chatHistoryOnly
+                            : l10n.chat),
                         style: FilledButton.styleFrom(
                           backgroundColor: const Color(0xff105b49),
                           foregroundColor: Colors.white,
@@ -1103,15 +1106,22 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
                       ),
               ),
             if (mine != null && canWithdraw(mine.status))
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () => _withdraw(context, ref, mine!),
-                  icon: const Icon(Icons.undo_rounded, size: 16),
-                  label: Text(mine.status == ApplicationStatus.active
-                      ? l10n.giveUpSpot
-                      : l10n.withdrawInterest),
-                ),
+              Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (mine.intro.isNotEmpty &&
+                      (status == ApplicationStatus.pending ||
+                          status == ApplicationStatus.waitlisted))
+                    SentNoteButton(application: mine),
+                  TextButton.icon(
+                    onPressed: () => _withdraw(context, ref, mine!),
+                    icon: const Icon(Icons.undo_rounded, size: 16),
+                    label: Text(mine.status == ApplicationStatus.active
+                        ? l10n.giveUpSpot
+                        : l10n.withdrawInterest),
+                  )
+                ],
               ),
           ],
         );

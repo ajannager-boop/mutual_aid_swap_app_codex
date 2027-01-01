@@ -67,6 +67,63 @@ class AppLocalizationsNl extends AppLocalizations {
   String get inboxReview => 'Aanmeldingen bekijken';
 
   @override
+  String get noteInsert => 'Voorbeeldtekst invoegen';
+
+  @override
+  String get noteAsk => 'Hoi, ik help graag. Welke dag en tijd komen jou uit?';
+
+  @override
+  String get noteOffer =>
+      'Hoi, ik heb interesse in je aanbod. Kunnen we de details bespreken?';
+
+  @override
+  String get noteEvent =>
+      'Hoi, ik doe graag mee. Moet ik van tevoren iets voorbereiden?';
+
+  @override
+  String get noteRestored =>
+      'Je niet-verstuurde bericht is in dit tabblad bewaard.';
+
+  @override
+  String get noteView => 'Mijn bericht bekijken';
+
+  @override
+  String get noteMine => 'Je bericht bij de aanmelding';
+
+  @override
+  String get reviewChatHint =>
+      'Je kunt eerst privé chatten zonder deze persoon al te kiezen.';
+
+  @override
+  String get firstChatOwner => 'Reageer op de aanmelding';
+
+  @override
+  String get firstChatApplicant => 'De plaatser heeft de chat geopend';
+
+  @override
+  String get firstChatActive => 'Bespreek de details';
+
+  @override
+  String get firstChatIntro =>
+      'Deze chat is privé. De aanmelding is nog niet goedgekeurd.';
+
+  @override
+  String get firstChatEdit => 'Voorbeeldantwoord aanpassen';
+
+  @override
+  String get firstChatPrivate =>
+      'Hoi, bedankt voor je reactie. Wanneer komt het jou uit?';
+
+  @override
+  String get firstChatDetails => 'Hoi, kunnen we de details samen doornemen?';
+
+  @override
+  String get firstChatGroup => 'Hoi, moet ik nog iets weten voordat ik meedoe?';
+
+  @override
+  String get chatHistoryOnly => 'Chatgeschiedenis';
+
+  @override
   String get applyNext =>
       'De plaatser ziet je reactie. Kijk bij Verbindingen voor een antwoord.';
 

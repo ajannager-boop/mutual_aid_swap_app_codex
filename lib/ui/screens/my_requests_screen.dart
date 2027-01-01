@@ -29,10 +29,13 @@ import 'new_listing.dart';
 class MyRequestsScreen extends ConsumerStatefulWidget {
   /// Listing to surface first + highlight (notification deep link
   /// to the incoming-interest action surface).
-  final String? focusListingId;
+  final String? focusListingId, focusApplicationId;
   final bool reviewPending;
   const MyRequestsScreen(
-      {super.key, this.focusListingId, this.reviewPending = false});
+      {super.key,
+      this.focusListingId,
+      this.focusApplicationId,
+      this.reviewPending = false});
   @override
   ConsumerState<MyRequestsScreen> createState() => _MyRequestsScreenState();
 }
@@ -342,7 +345,21 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   /// selecting. Capped at 5 open chats per listing — except
   /// unlimited offers, where everyone may be chatted with and
   /// selected (that is the point of lending to many neighbours).
+  final _starting = <String>{};
   Future<void> _startChat(ApplicationModel a) async {
+    if (_starting.contains(a.id) ||
+        DemoStore.instance.isBlocked(a.applicantId)) {
+      return;
+    }
+    setState(() => _starting.add(a.id));
+    try {
+      await _openPrivateChat(a);
+    } finally {
+      if (mounted) setState(() => _starting.remove(a.id));
+    }
+  }
+
+  Future<void> _openPrivateChat(ApplicationModel a) async {
     final l10n = AppLocalizations.of(context)!;
     final chatting = _apps
         .where((x) =>
@@ -362,7 +379,11 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     });
     if (!done) return;
     final listing = _listingOf(a);
-    if (!mounted || listing == null) return;
+    if (!mounted ||
+        listing == null ||
+        DemoStore.instance.isBlocked(a.applicantId)) {
+      return;
+    }
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => ChatScreen(
           request: listing,
@@ -642,6 +663,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
           }
           final r = mine[i - 1];
           final art = CategoryArt(r.offerCategory, size: 52);
+          bool focused(ApplicationModel a) =>
+              r.id == _focus && a.id == widget.focusApplicationId;
           final incoming = _apps
               .where((a) =>
                   a.requestId == r.id &&
@@ -650,6 +673,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                       !DemoStore.instance.isBlocked(a.applicantId)))
               .toList()
             ..sort((a, b) {
+              if (focused(a) != focused(b)) return focused(a) ? -1 : 1;
               int rank(String s) => switch (s) {
                     ApplicationStatus.pending => 0,
                     ApplicationStatus.chatting => 1,
@@ -793,6 +817,10 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                       margin: const EdgeInsets.only(top: 10),
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
+                          border: focused(a)
+                              ? Border.all(
+                                  color: AppColors.primaryOf(context), width: 2)
+                              : null,
                           color: a.status == ApplicationStatus.pending
                               ? Color.alphaBlend(
                                   feedOrange.withAlpha(23), surface)
@@ -838,7 +866,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                   ),
                                 ),
                               ),
-                              Container(
+                              Flexible(
+                                  child: Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
@@ -848,7 +877,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                 child: Text(statusText,
                                     style:
                                         TextStyle(fontSize: 11, color: muted)),
-                              ),
+                              )),
                             ],
                           ),
                           if (a.intro.isNotEmpty)
@@ -862,6 +891,18 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                       color: muted,
                                       height: 1.35)),
                             ),
+                          if (active(r) &&
+                              (a.status == ApplicationStatus.pending ||
+                                  a.status == ApplicationStatus.waitlisted) &&
+                              a == incoming.first)
+                            Padding(
+                                padding:
+                                    const EdgeInsets.only(top: 10, bottom: 3),
+                                child: Text(l10n.reviewChatHint,
+                                    style: TextStyle(
+                                        color: text,
+                                        fontSize: 13,
+                                        height: 1.35))),
                           Wrap(
                             spacing: 4,
                             children: [
@@ -869,7 +910,11 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                   (a.status == ApplicationStatus.pending ||
                                       a.status == ApplicationStatus.waitlisted))
                                 TextButton.icon(
-                                  onPressed: () => _startChat(a),
+                                  onPressed: _starting.contains(a.id) ||
+                                          DemoStore.instance
+                                              .isBlocked(a.applicantId)
+                                      ? null
+                                      : () => _startChat(a),
                                   icon: const Icon(
                                       Icons.chat_bubble_outline_rounded,
                                       size: 16),
@@ -905,7 +950,9 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                         borderRadius: BorderRadius.circular(
                                             AppRadius.pill)),
                                   ),
-                                  onPressed: listingFull || !active(r)
+                                  onPressed: _starting.contains(a.id) ||
+                                          listingFull ||
+                                          !active(r)
                                       ? null
                                       : () => _select(a),
                                   child: Text(listingFull
@@ -916,7 +963,9 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                   a.status == ApplicationStatus.chatting ||
                                   a.status == ApplicationStatus.waitlisted)
                                 TextButton(
-                                  onPressed: () => _reject(a),
+                                  onPressed: _starting.contains(a.id)
+                                      ? null
+                                      : () => _reject(a),
                                   child: Text(l10n.commonReject),
                                 ),
                               if (a.status == ApplicationStatus.active)

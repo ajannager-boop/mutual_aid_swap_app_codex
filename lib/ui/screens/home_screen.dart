@@ -44,6 +44,7 @@ import '../widgets/map_view.dart';
 import '../widgets/request_card.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/interest_flow.dart';
+import '../widgets/application_intro.dart';
 import '../widgets/error_state.dart';
 import '../widgets/translatable_text.dart';
 import '../widgets/shimmer_card.dart';
@@ -4071,7 +4072,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 borderRadius: BorderRadius.circular(AppRadius.pill)),
           ),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => MyRequestsScreen(focusListingId: app.requestId))),
+              builder: (_) => MyRequestsScreen(
+                  focusListingId: app.requestId, focusApplicationId: app.id))),
           child: Text(AppLocalizations.of(context)!.reviewInterest),
         )
       else if (app.status == ApplicationStatus.pending ||
@@ -4307,6 +4309,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 spacing: 8,
                 runSpacing: 4,
                 children: [
+                  if (app.applicantId == _uid &&
+                      app.intro.isNotEmpty &&
+                      (app.status == ApplicationStatus.pending ||
+                          app.status == ApplicationStatus.waitlisted))
+                    SentNoteButton(application: app),
                   if (app.applicantId == _uid && canWithdraw(app.status))
                     TextButton.icon(
                       onPressed: () => _withdraw(app),

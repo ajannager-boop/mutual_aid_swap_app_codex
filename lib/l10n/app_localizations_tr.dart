@@ -65,6 +65,64 @@ class AppLocalizationsTr extends AppLocalizations {
   String get inboxReview => 'Başvuruları gör';
 
   @override
+  String get noteInsert => 'Örnek not ekle';
+
+  @override
+  String get noteAsk =>
+      'Merhaba, yardımcı olmak isterim. Hangi gün ve saat sana uyar?';
+
+  @override
+  String get noteOffer =>
+      'Merhaba, teklifinle ilgileniyorum. Ayrıntıları konuşabilir miyiz?';
+
+  @override
+  String get noteEvent =>
+      'Merhaba, katılmak isterim. Önceden hazırlamam gereken bir şey var mı?';
+
+  @override
+  String get noteRestored => 'Göndermediğin not bu sekmede saklandı.';
+
+  @override
+  String get noteView => 'Notumu gör';
+
+  @override
+  String get noteMine => 'Gönderdiğin başvuru notu';
+
+  @override
+  String get reviewChatHint =>
+      'Sohbet başlatmak bu kişiyi seçmez. Önce özel olarak konuşabilirsiniz.';
+
+  @override
+  String get firstChatOwner => 'Başvuruya yanıt ver';
+
+  @override
+  String get firstChatApplicant => 'İlan sahibi sohbeti açtı';
+
+  @override
+  String get firstChatActive => 'Ayrıntıları netleştirin';
+
+  @override
+  String get firstChatIntro => 'Bu sohbet özel. Başvuru henüz onaylanmadı.';
+
+  @override
+  String get firstChatEdit => 'Örnek yanıtı düzenle';
+
+  @override
+  String get firstChatPrivate =>
+      'Merhaba, başvurun için teşekkürler. Senin için hangi zaman uygun?';
+
+  @override
+  String get firstChatDetails =>
+      'Merhaba, ayrıntıları birlikte netleştirelim mi?';
+
+  @override
+  String get firstChatGroup =>
+      'Merhaba, katılım için bilmem gereken bir şey var mı?';
+
+  @override
+  String get chatHistoryOnly => 'Sohbet geçmişi';
+
+  @override
   String get applyNext =>
       'Başvurunu ilan sahibi görecek. Yanıtı Bağlantılar’dan takip edebilirsin.';
 

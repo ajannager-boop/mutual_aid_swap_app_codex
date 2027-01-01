@@ -6,11 +6,13 @@ import 'elver_feed.dart';
 /// One input layout for neighbour, group and community threads.
 class ChatComposer extends StatelessWidget {
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final VoidCallback send, photo, file;
   final bool enabled;
   const ChatComposer(
       {super.key,
       required this.controller,
+      this.focusNode,
       required this.enabled,
       required this.send,
       required this.photo,
@@ -67,9 +69,13 @@ class ChatComposer extends StatelessWidget {
                       Expanded(
                           child: TextField(
                               controller: controller,
+                              focusNode: focusNode,
                               enabled: enabled,
                               minLines: 1,
-                              maxLines: MediaQuery.sizeOf(context).height < 520
+                              maxLines: MediaQuery.sizeOf(context).height -
+                                          MediaQuery.viewInsetsOf(context)
+                                              .bottom <
+                                      520
                                   ? 2
                                   : 4,
                               textInputAction: TextInputAction.send,

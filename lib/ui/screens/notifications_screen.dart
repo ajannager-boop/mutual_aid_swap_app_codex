@@ -370,6 +370,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       case InboxTarget.manage:
         Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => MyRequestsScreen(
+                focusApplicationId:
+                    n.applicationId.isEmpty ? null : n.applicationId,
                 focusListingId: n.listingId.isEmpty ? null : n.listingId)));
         return;
       case InboxTarget.listing:

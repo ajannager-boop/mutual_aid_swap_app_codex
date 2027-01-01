@@ -67,6 +67,66 @@ class AppLocalizationsDe extends AppLocalizations {
   String get inboxReview => 'Anfragen ansehen';
 
   @override
+  String get noteInsert => 'Beispiel einfügen';
+
+  @override
+  String get noteAsk =>
+      'Hallo, ich würde gerne helfen. Welcher Tag und welche Uhrzeit passen dir?';
+
+  @override
+  String get noteOffer =>
+      'Hallo, ich interessiere mich für dein Angebot. Können wir die Details besprechen?';
+
+  @override
+  String get noteEvent =>
+      'Hallo, ich wäre gern dabei. Soll ich etwas vorbereiten?';
+
+  @override
+  String get noteRestored =>
+      'Deine ungesendete Nachricht wurde in diesem Tab behalten.';
+
+  @override
+  String get noteView => 'Meine Nachricht ansehen';
+
+  @override
+  String get noteMine => 'Deine Nachricht zur Anfrage';
+
+  @override
+  String get reviewChatHint =>
+      'Ihr könnt erst privat chatten, ohne dass du diese Person auswählst.';
+
+  @override
+  String get firstChatOwner => 'Antworte auf die Anfrage';
+
+  @override
+  String get firstChatApplicant => 'Der Chat wurde für dich geöffnet';
+
+  @override
+  String get firstChatActive => 'Klärt die Einzelheiten';
+
+  @override
+  String get firstChatIntro =>
+      'Dieser Chat ist privat. Die Anfrage ist noch nicht bestätigt.';
+
+  @override
+  String get firstChatEdit => 'Beispielantwort bearbeiten';
+
+  @override
+  String get firstChatPrivate =>
+      'Hallo, danke für deine Anfrage. Wann passt es dir?';
+
+  @override
+  String get firstChatDetails =>
+      'Hallo, können wir die Einzelheiten zusammen besprechen?';
+
+  @override
+  String get firstChatGroup =>
+      'Hallo, gibt es etwas, das ich vor der Teilnahme wissen sollte?';
+
+  @override
+  String get chatHistoryOnly => 'Chatverlauf';
+
+  @override
   String get applyNext =>
       'Wer den Eintrag erstellt hat, sieht deine Anfrage. Die Antwort findest du unter Verbindungen.';
 

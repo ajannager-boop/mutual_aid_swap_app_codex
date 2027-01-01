@@ -66,6 +66,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inboxReview => 'View applications';
 
   @override
+  String get noteInsert => 'Add a sample note';
+
+  @override
+  String get noteAsk =>
+      'Hi, I’d like to help. What day and time would work for you?';
+
+  @override
+  String get noteOffer =>
+      'Hi, I’m interested in your offer. Could we talk about the details?';
+
+  @override
+  String get noteEvent =>
+      'Hi, I’d like to join. Should I prepare anything beforehand?';
+
+  @override
+  String get noteRestored => 'Your unsent note was kept in this tab.';
+
+  @override
+  String get noteView => 'View my note';
+
+  @override
+  String get noteMine => 'Your application note';
+
+  @override
+  String get reviewChatHint =>
+      'Starting a private chat lets you talk before choosing this person.';
+
+  @override
+  String get firstChatOwner => 'Reply to the application';
+
+  @override
+  String get firstChatApplicant => 'The owner opened the chat';
+
+  @override
+  String get firstChatActive => 'Work out the details';
+
+  @override
+  String get firstChatIntro =>
+      'This chat is private. The application is still under review.';
+
+  @override
+  String get firstChatEdit => 'Edit a sample reply';
+
+  @override
+  String get firstChatPrivate =>
+      'Hi, thanks for reaching out. What time would work for you?';
+
+  @override
+  String get firstChatDetails => 'Hi, could we go over the details together?';
+
+  @override
+  String get firstChatGroup =>
+      'Hi, is there anything I should know before joining?';
+
+  @override
+  String get chatHistoryOnly => 'Chat history';
+
+  @override
   String get applyNext =>
       'The person who posted this will see your application. Check Connections for a reply.';
 

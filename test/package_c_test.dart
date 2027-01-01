@@ -495,6 +495,59 @@ void main() {
     });
 
     for (final locale in AppLocalizations.supportedLocales) {
+      testWidgets(
+          'First private reply is editable at 350px with keyboard $locale',
+          (tester) async {
+        DemoStore.instance.demoMode = true;
+        addTearDown(() => DemoStore.instance.demoMode = false);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(350, 740);
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final app = ApplicationModel(
+            id: 'first-private',
+            requestId: 'req-c1',
+            ownerId: DemoStore.demoUid,
+            applicantId: 'other',
+            status: ApplicationStatus.chatting,
+            intro: 'Saturday morning. ' * 15);
+        await tester.pumpWidget(ProviderScope(
+            overrides: [
+              messageRepositoryProvider
+                  .overrideWithValue(_FailingMessageRepository())
+            ],
+            child: MaterialApp(
+                locale: locale,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: ChatScreen(
+                    request: request().copyWith(ownerId: DemoStore.demoUid),
+                    application: app))));
+        await tester.pumpAndSettle();
+        final t = AppLocalizations.of(tester.element(find.byType(ChatScreen)))!;
+        expect(find.text(t.firstChatOwner), findsOneWidget);
+        expect(find.text(t.firstChatIntro), findsOneWidget);
+        final action = find.text(t.firstChatEdit);
+        await tester.scrollUntilVisible(action, 220,
+            scrollable: find
+                .descendant(
+                    of: find.byType(ListView),
+                    matching: find.byType(Scrollable))
+                .first);
+        await tester.pumpAndSettle();
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        tester.view.viewInsets = const FakeViewPadding(bottom: 325);
+        await tester.pumpAndSettle();
+        final field = tester.widget<TextField>(find.byType(TextField));
+        expect(field.controller!.text, t.firstChatPrivate);
+        expect(field.focusNode!.hasFocus, isTrue);
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.text(t.firstChatEdit), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
       testWidgets('Suggest and reply without sending at 350px $locale',
           (tester) async {
         DemoStore.instance.demoMode = true;

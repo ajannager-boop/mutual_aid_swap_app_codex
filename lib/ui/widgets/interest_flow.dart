@@ -15,6 +15,10 @@ import 'elver_feed.dart';
 // A disposed session must not leave the same listing locked on the next one.
 final _openApplications = Provider<Set<(String, String)>>((ref) => {});
 
+// Session-only, never written to browser storage. A changed listing starts fresh.
+typedef _NoteKey = (String, String, String, String, String, String, bool);
+final _applicationNotes = Provider<Map<_NoteKey, String>>((ref) => {});
+
 /// Keep the same confirmation and validation across the feed and detail page.
 Future<void> showInterestFlow(
   BuildContext context,
@@ -45,6 +49,16 @@ Future<void> showInterestFlow(
     final applications = ref.read(applicationRepositoryProvider);
     final notices = ref.read(notificationRepositoryProvider);
     final demo = DemoStore.instance.demoMode;
+    final drafts = ref.read(_applicationNotes);
+    final noteKey = (
+      uid,
+      request.id,
+      request.ownerId,
+      request.title,
+      request.description,
+      request.kind,
+      request.isGroup
+    );
     final result = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -57,6 +71,13 @@ Future<void> showInterestFlow(
       builder: (ctx) => InterestSheet(
         request: request,
         demo: demo,
+        initialNote: drafts[noteKey] ?? '',
+        onNote: (value) {
+          drafts.remove(noteKey);
+          if (value.trim().isEmpty) return;
+          if (drafts.length >= 20) drafts.remove(drafts.keys.first);
+          drafts[noteKey] = value;
+        },
         refresh: () => listings.getRequest(request.id),
         send: (intro, waitlist) async {
           final created = await applications.apply(
@@ -65,6 +86,7 @@ Future<void> showInterestFlow(
               applicantId: uid,
               waitlist: waitlist,
               intro: intro);
+          drafts.remove(noteKey);
           if (created) {
             // The application is already saved even if the notification fails.
             unawaited(Future<void>.sync(() => notices.notify(
@@ -93,12 +115,16 @@ Future<void> showInterestFlow(
 class InterestSheet extends StatefulWidget {
   final RequestModel request;
   final bool demo;
+  final String initialNote;
+  final ValueChanged<String>? onNote;
   final Future<RequestModel?> Function() refresh;
   final Future<bool> Function(String intro, bool waitlist) send;
   const InterestSheet(
       {super.key,
       required this.request,
       required this.demo,
+      this.initialNote = '',
+      this.onNote,
       required this.refresh,
       required this.send});
 
@@ -107,13 +133,30 @@ class InterestSheet extends StatefulWidget {
 }
 
 class _InterestSheetState extends State<InterestSheet> {
-  final _note = TextEditingController();
+  late final _note = TextEditingController(text: widget.initialNote);
+  final _focus = FocusNode();
+  late bool _restored = widget.initialNote.isNotEmpty;
+
+  void _changed(String value) {
+    widget.onNote?.call(value);
+    if (_restored) setState(() => _restored = false);
+  }
+
+  void _insertNote(String value) {
+    if (_sending || _note.text.isNotEmpty) return;
+    _note.value = TextEditingValue(
+        text: value, selection: TextSelection.collapsed(offset: value.length));
+    _changed(value);
+    _focus.requestFocus();
+  }
+
   late bool _waiting = widget.request.isFull;
   bool _sending = false;
   String? _error;
 
   @override
   void dispose() {
+    _focus.dispose();
     _note.dispose();
     super.dispose();
   }
@@ -258,7 +301,12 @@ class _InterestSheetState extends State<InterestSheet> {
                       style:
                           TextStyle(fontWeight: FontWeight.w700, color: ink)),
                   const SizedBox(height: 8),
+                  if (_restored)
+                    Text(t.noteRestored,
+                        style: TextStyle(color: AppColors.primaryOf(context))),
                   TextField(
+                    focusNode: _focus,
+                    onChanged: _changed,
                     controller: _note,
                     readOnly: _sending,
                     maxLength: 280,
@@ -271,6 +319,22 @@ class _InterestSheetState extends State<InterestSheet> {
                         border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16))),
                   ),
+                  ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _note,
+                      builder: (context, value, _) => value.text.isNotEmpty
+                          ? const SizedBox.shrink()
+                          : Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: TextButton.icon(
+                                  icon: const Icon(Icons.edit_note_rounded),
+                                  label: Text(t.noteInsert),
+                                  onPressed: _sending
+                                      ? null
+                                      : () => _insertNote(r.isGroup
+                                          ? t.noteEvent
+                                          : r.isOffer
+                                              ? t.noteOffer
+                                              : t.noteAsk)))),
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Icon(Icons.shield_outlined,
                         size: 18, color: AppColors.primaryOf(context)),

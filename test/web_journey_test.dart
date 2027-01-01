@@ -679,6 +679,23 @@ void main() {
       expect(find.byTooltip(t.favoriteRemove), findsWidgets);
       expect(tester.takeException(), isNull);
     });
+    testWidgets('A specific application comes first on owner review $locale',
+        (tester) async {
+      DemoStore.instance.demoMode = true;
+      await show(
+          tester,
+          const MyRequestsScreen(
+              focusListingId: 'demo-own',
+              focusApplicationId: 'demo-app-pending2'),
+          locale,
+          350);
+      final t =
+          AppLocalizations.of(tester.element(find.byType(MyRequestsScreen)))!;
+      expect(tester.getTopLeft(find.text(t.demoLadderSunday)).dy,
+          lessThan(tester.getTopLeft(find.text(t.demoLadderSaturday)).dy));
+      expect(find.text(t.reviewChatHint), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
     testWidgets('Profile shortcut opens pending responses $locale',
         (tester) async {
       final store = DemoStore.instance;

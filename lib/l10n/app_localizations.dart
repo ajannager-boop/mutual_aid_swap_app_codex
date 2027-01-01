@@ -207,6 +207,108 @@ abstract class AppLocalizations {
   /// **'View applications'**
   String get inboxReview;
 
+  /// No description provided for @noteInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a sample note'**
+  String get noteInsert;
+
+  /// No description provided for @noteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi, I’d like to help. What day and time would work for you?'**
+  String get noteAsk;
+
+  /// No description provided for @noteOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi, I’m interested in your offer. Could we talk about the details?'**
+  String get noteOffer;
+
+  /// No description provided for @noteEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi, I’d like to join. Should I prepare anything beforehand?'**
+  String get noteEvent;
+
+  /// No description provided for @noteRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Your unsent note was kept in this tab.'**
+  String get noteRestored;
+
+  /// No description provided for @noteView.
+  ///
+  /// In en, this message translates to:
+  /// **'View my note'**
+  String get noteView;
+
+  /// No description provided for @noteMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your application note'**
+  String get noteMine;
+
+  /// No description provided for @reviewChatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting a private chat lets you talk before choosing this person.'**
+  String get reviewChatHint;
+
+  /// No description provided for @firstChatOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to the application'**
+  String get firstChatOwner;
+
+  /// No description provided for @firstChatApplicant.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner opened the chat'**
+  String get firstChatApplicant;
+
+  /// No description provided for @firstChatActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Work out the details'**
+  String get firstChatActive;
+
+  /// No description provided for @firstChatIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat is private. The application is still under review.'**
+  String get firstChatIntro;
+
+  /// No description provided for @firstChatEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit a sample reply'**
+  String get firstChatEdit;
+
+  /// No description provided for @firstChatPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi, thanks for reaching out. What time would work for you?'**
+  String get firstChatPrivate;
+
+  /// No description provided for @firstChatDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi, could we go over the details together?'**
+  String get firstChatDetails;
+
+  /// No description provided for @firstChatGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi, is there anything I should know before joining?'**
+  String get firstChatGroup;
+
+  /// No description provided for @chatHistoryOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat history'**
+  String get chatHistoryOnly;
+
   /// No description provided for @applyNext.
   ///
   /// In en, this message translates to:

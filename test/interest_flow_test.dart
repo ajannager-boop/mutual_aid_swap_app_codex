@@ -119,6 +119,36 @@ void main() {
   }
 
   for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('Editable intro stays in this tab until submission $locale',
+        (tester) async {
+      final t = await open(tester, locale);
+      final insert = find.text(t.noteInsert);
+      await tester.ensureVisible(insert);
+      await tester.pumpAndSettle();
+      await tester.tap(insert);
+      await tester.pumpAndSettle();
+      expect(find.text(t.noteAsk), findsOneWidget);
+      expect(applications.sent, isEmpty);
+      await tester.enterText(find.byType(TextField), 'Saturday 11');
+      await tester.pumpAndSettle();
+      expect(find.text(t.noteInsert), findsNothing);
+      Future<void> reopen() async {
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await reopen();
+      expect(find.text(t.noteRestored), findsOneWidget);
+      expect(find.text('Saturday 11'), findsOneWidget);
+      await submit(tester);
+      expect(applications.sent, [('Saturday 11', false)]);
+      await reopen();
+      expect(find.text('Saturday 11'), findsNothing);
+      expect(find.text(t.noteRestored), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
     testWidgets('Confirm a newly full listing and retain note $locale',
         (tester) async {
       final t = await open(tester, locale);

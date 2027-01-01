@@ -25,7 +25,6 @@ import '../widgets/application_intro.dart';
 import '../widgets/chat_bits.dart';
 import '../widgets/presence_bits.dart';
 import '../../core/chat_presence.dart';
-import '../widgets/empty_state.dart';
 import '../widgets/error_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/safety_menu.dart';
@@ -79,6 +78,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   late ApplicationModel _app = widget.application;
   final _controller = TextEditingController();
+  final _messageFocus = FocusNode();
   final _scrollController = ScrollController();
   DateTime? _readMarkedThrough;
   late Stream<List<MessageModel>> _messages;
@@ -359,6 +359,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _appSub?.cancel();
     _presenceSub?.cancel();
     _typing.dispose();
+    _messageFocus.dispose();
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -403,6 +404,105 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (!mounted || result == null || _controller.text != original) return;
     _insert(result.message(AppLocalizations.of(context)!.meetTitle),
         replace: draft);
+  }
+
+  Widget _introCard(AppLocalizations t) {
+    final muted = AppColors.mutedOf(context);
+    final style =
+        TextStyle(color: feedForeground(context), fontSize: 14, height: 1.45);
+    return Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+            color: AppColors.softOf(context),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.borderOf(context))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_isOwner ? t.partnerIntroLabel : t.noteMine,
+              style: TextStyle(
+                  color: AppColors.primaryOf(context),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          if (_isOwner)
+            ApplicationIntro(application: _app, style: style, muted: muted)
+          else
+            Text(_app.intro, style: style)
+        ]));
+  }
+
+  Widget _startPanel(AppLocalizations t) {
+    final chatting = _status == ApplicationStatus.chatting;
+    final canStart =
+        _canWrite && (chatting || _status == ApplicationStatus.active);
+    final sample = _isOwner
+        ? t.firstChatPrivate
+        : widget.request.isGroup
+            ? t.firstChatGroup
+            : t.firstChatDetails;
+    return ListView(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+        children: [
+          if (canStart) ...[
+            Row(children: [
+              const CircleAvatar(
+                  backgroundColor: Color(0xffffe6ce),
+                  foregroundColor: feedInk,
+                  child: Icon(Icons.forum_outlined)),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: Text(
+                      !chatting
+                          ? t.firstChatActive
+                          : _isOwner
+                              ? t.firstChatOwner
+                              : t.firstChatApplicant,
+                      style: TextStyle(
+                          color: feedForeground(context),
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2)))
+            ]),
+            if (chatting)
+              Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(t.firstChatIntro,
+                      style: TextStyle(
+                          color: AppColors.mutedOf(context), height: 1.4))),
+            const SizedBox(height: 16)
+          ],
+          if (_app.intro.trim().isNotEmpty) _introCard(t),
+          if (canStart)
+            ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _controller,
+                builder: (_, value, child) => value.text.isNotEmpty || _sending
+                    ? const SizedBox.shrink()
+                    : child!,
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(sample,
+                          style: TextStyle(
+                              color: feedForeground(context), height: 1.45)),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                          icon: const Icon(Icons.edit_note_rounded),
+                          label: Text(t.firstChatEdit,
+                              textAlign: TextAlign.center),
+                          onPressed: () {
+                            if (_controller.text.isNotEmpty ||
+                                !_canWrite ||
+                                _sending) {
+                              return;
+                            }
+                            _insert(sample);
+                            _messageFocus.requestFocus();
+                          })
+                    ]))
+          else if (_canWrite)
+            Text(t.noMessagesYet, textAlign: TextAlign.center)
+        ]);
   }
 
   Widget _shortcuts(AppLocalizations t) {
@@ -1065,6 +1165,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final surface = AppColors.surfaceOf(context);
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
+    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    final compact = MediaQuery.sizeOf(context).width < 340 ||
+        (scale > 1.2 && MediaQuery.sizeOf(context).width < 520);
+    final full =
+        widget.request.capacity > 0 && _activeCount >= widget.request.capacity;
     return Scaffold(
       backgroundColor: kIsWeb ? feedSurface(context) : null,
       appBar: AppBar(
@@ -1072,7 +1177,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         titleSpacing: kIsWeb ? 0 : null,
         backgroundColor: kIsWeb ? surface : null,
         foregroundColor: kIsWeb ? feedForeground(context) : null,
-        toolbarHeight: kIsWeb ? 70 : null,
+        toolbarHeight: scale > 1.2
+            ? (44 * scale).clamp(72, 144).toDouble()
+            : kIsWeb
+                ? 70
+                : null,
         title: Column(
           crossAxisAlignment:
               kIsWeb ? CrossAxisAlignment.start : CrossAxisAlignment.center,
@@ -1128,39 +1237,50 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ],
         ),
         actions: [
-          if (_isOwner && _status == ApplicationStatus.chatting)
-            Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: FilledButton.icon(
-                onPressed: widget.request.capacity > 0 &&
-                        _activeCount >= widget.request.capacity
-                    ? null
-                    : _confirmSelect,
-                icon: const Icon(Icons.how_to_reg_rounded, size: 17),
-                label: Text(widget.request.capacity > 0 &&
-                        _activeCount >= widget.request.capacity
-                    ? AppLocalizations.of(context)!.groupFull
-                    : AppLocalizations.of(context)!.selectPerson),
-                style: FilledButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          if (_isOwner &&
+              _status == ApplicationStatus.chatting &&
+              !_otherBlocked)
+            if (compact)
+              IconButton.filled(
+                  tooltip: full ? l10n.groupFull : l10n.selectPerson,
+                  onPressed: full ? null : _confirmSelect,
+                  icon: const Icon(Icons.how_to_reg_rounded))
+            else
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: FilledButton.icon(
+                  onPressed: full ? null : _confirmSelect,
+                  icon: const Icon(Icons.how_to_reg_rounded, size: 17),
+                  label: Text(full
+                      ? AppLocalizations.of(context)!.groupFull
+                      : AppLocalizations.of(context)!.selectPerson),
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  ),
                 ),
               ),
-            ),
           if (_status == ApplicationStatus.active)
-            Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Tooltip(
-                    message: l10n.completeAndRateTooltip,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 10)),
-                      onPressed: _completing ? null : _complete,
-                      icon: const Icon(Icons.task_alt_rounded, size: 17),
-                      label: Text(l10n.commonComplete),
-                    ))),
+            if (compact)
+              IconButton.filled(
+                  tooltip: l10n.completeAndRateTooltip,
+                  onPressed: _completing ? null : _complete,
+                  icon: const Icon(Icons.task_alt_rounded))
+            else
+              Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Tooltip(
+                      message: l10n.completeAndRateTooltip,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 10)),
+                        onPressed: _completing ? null : _complete,
+                        icon: const Icon(Icons.task_alt_rounded, size: 17),
+                        label: Text(l10n.commonComplete),
+                      ))),
           if (!_isArchive &&
               _eligible &&
               !_completing &&
@@ -1252,35 +1372,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   maxWidth: kIsWeb ? 840 : double.infinity),
               child: Column(
                 children: [
-                  if (widget.application.intro.isNotEmpty)
-                    Container(
-                      width: double.infinity,
-                      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.softOf(context),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.borderOf(context)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            AppLocalizations.of(context)!.partnerIntroLabel,
-                            style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.primaryOf(context)),
-                          ),
-                          const SizedBox(height: 4),
-                          ApplicationIntro(
-                              application: widget.application,
-                              muted: muted,
-                              style: TextStyle(
-                                  fontSize: 13, height: 1.4, color: text)),
-                        ],
-                      ),
-                    ),
                   if (_isArchive)
                     ConstrainedBox(
                         constraints: BoxConstraints(
@@ -1295,17 +1386,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         if (snap.hasError && list.isEmpty) {
                           return ErrorState(onRetry: _retry);
                         }
-                        if (list.isEmpty) {
-                          return Center(
-                            child: EmptyState(
-                              icon: Icons.chat_bubble_outline_rounded,
-                              title:
-                                  AppLocalizations.of(context)!.noMessagesYet,
-                            ),
-                          );
+                        if (!snap.hasData) {
+                          return const Center(
+                              child: CircularProgressIndicator());
                         }
-
+                        if (list.isEmpty) return _startPanel(l10n);
                         return ThreadHistory(
+                          introduction: _app.intro.trim().isEmpty
+                              ? null
+                              : _introCard(l10n),
                           uid: _uid,
                           messages: list,
                           controller: _scrollController,
@@ -1445,7 +1534,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                   if (DemoStore.instance.presenceEnabled)
                     TypingIndicator(presence: _presence, selfUid: _uid),
-                  if (_canWrite && MediaQuery.viewInsetsOf(context).bottom == 0)
+                  if (_canWrite &&
+                      MediaQuery.viewInsetsOf(context).bottom == 0 &&
+                      MediaQuery.sizeOf(context).height >= 440)
                     _shortcuts(l10n),
                   if (!_canWrite && !_isArchive)
                     Padding(
@@ -1461,6 +1552,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           style: TextStyle(fontSize: 12.5, color: muted)),
                     ),
                   ChatComposer(
+                      focusNode: _messageFocus,
                       controller: _controller,
                       enabled: _canWrite,
                       send: _send,

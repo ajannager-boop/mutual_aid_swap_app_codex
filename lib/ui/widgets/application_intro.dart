@@ -54,3 +54,28 @@ class ApplicationIntro extends StatelessWidget {
         original: application.intro, style: style, mutedColor: muted);
   }
 }
+
+/// Only used on the applicant's own pending or waitlisted connection.
+class SentNoteButton extends StatelessWidget {
+  final ApplicationModel application;
+  const SentNoteButton({super.key, required this.application});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    return TextButton.icon(
+        icon: const Icon(Icons.sticky_note_2_outlined, size: 18),
+        label: Text(t.noteView),
+        onPressed: () => showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+                    scrollable: true,
+                    title: Text(t.noteMine),
+                    content: SelectableText(application.intro),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: Text(t.commonClose))
+                    ])));
+  }
+}
