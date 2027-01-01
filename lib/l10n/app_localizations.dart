@@ -99,6 +99,12 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @meetEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit meeting proposal'**
+  String get meetEdit;
+
   /// No description provided for @demoLadderSaturday.
   ///
   /// In en, this message translates to:

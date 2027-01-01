@@ -9,10 +9,15 @@ final meetingTitles = {
   for (final locale in AppLocalizations.supportedLocales)
     lookupAppLocalizations(locale).meetTitle
 };
+final meetingReplies = {
+  for (final locale in AppLocalizations.supportedLocales)
+    lookupAppLocalizations(locale).meetConfirm
+};
 
 class MeetingEditor extends StatefulWidget {
   final ChatMeeting? previous;
-  const MeetingEditor({super.key, this.previous});
+  final bool editing;
+  const MeetingEditor({super.key, this.previous, this.editing = false});
   @override
   State<MeetingEditor> createState() => _MeetingEditorState();
 }
@@ -23,6 +28,16 @@ class _MeetingEditorState extends State<MeetingEditor> {
   TimeOfDay? time;
   bool invalid = false;
   @override
+  void initState() {
+    super.initState();
+    final start = widget.previous?.start;
+    if (widget.editing && start != null) {
+      day = DateUtils.dateOnly(start);
+      time = TimeOfDay.fromDateTime(start);
+    }
+  }
+
+  @override
   void dispose() {
     place.dispose();
     super.dispose();
@@ -31,11 +46,14 @@ class _MeetingEditorState extends State<MeetingEditor> {
   Future<void> _day() async {
     final now = DateTime.now();
     final first = DateUtils.dateOnly(now);
+    final last = DateTime(now.year + 1, now.month, now.day);
     final picked = await showDatePicker(
         context: context,
         firstDate: first,
-        lastDate: DateTime(now.year + 1, now.month, now.day),
-        initialDate: day != null && !day!.isBefore(first) ? day : first);
+        lastDate: last,
+        initialDate: day != null && !day!.isBefore(first) && !day!.isAfter(last)
+            ? day
+            : first);
     if (picked != null && mounted) {
       setState(() {
         day = picked;
@@ -87,7 +105,7 @@ class _MeetingEditorState extends State<MeetingEditor> {
                 children: [
                   Row(children: [
                     Expanded(
-                        child: Text(t.meetSuggest,
+                        child: Text(widget.editing ? t.meetEdit : t.meetSuggest,
                             style: TextStyle(
                                 fontSize: 21,
                                 fontWeight: FontWeight.w900,
@@ -136,7 +154,8 @@ class _MeetingEditorState extends State<MeetingEditor> {
                           ? _add
                           : null,
                       icon: const Icon(Icons.add_comment_outlined),
-                      label: Text(t.meetInsert)),
+                      label:
+                          Text(widget.editing ? t.commonSave : t.meetInsert)),
                 ])));
   }
 }
@@ -144,11 +163,16 @@ class _MeetingEditorState extends State<MeetingEditor> {
 class MeetingBubble extends StatelessWidget {
   final ChatMeeting meeting;
   final bool mine;
+  final bool isReply;
+  final Widget? before, after;
   final VoidCallback? agree, alternative;
   const MeetingBubble(
       {super.key,
       required this.meeting,
       required this.mine,
+      this.isReply = false,
+      this.before,
+      this.after,
       this.agree,
       this.alternative});
   @override
@@ -166,7 +190,8 @@ class MeetingBubble extends StatelessWidget {
                   style: TextStyle(color: ink, fontSize: 14, height: 1.35))),
         ]));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(t.meetTitle,
+      if (before != null) ...[before!, const Divider(height: 22)],
+      Text(isReply ? t.meetConfirm : t.meetTitle,
           style:
               TextStyle(color: ink, fontWeight: FontWeight.w900, fontSize: 16)),
       line(Icons.calendar_month_outlined,
@@ -174,7 +199,9 @@ class MeetingBubble extends StatelessWidget {
       line(Icons.schedule_rounded,
           '${TimeOfDay.fromDateTime(start).format(context)} · ${t.meetLocal}'),
       line(Icons.place_outlined, meeting.place),
-      if (agree != null &&
+      if (after != null) ...[const Divider(height: 22), after!],
+      if (!isReply &&
+          agree != null &&
           alternative != null &&
           start.isAfter(DateTime.now())) ...[
         const SizedBox(height: 10),

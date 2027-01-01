@@ -9,6 +9,9 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get meetEdit => 'Buluşma önerisini düzenle';
+
+  @override
   String get demoLadderSaturday =>
       'Merdivenim var, cumartesi öğleden sonra getirebilirim.';
 

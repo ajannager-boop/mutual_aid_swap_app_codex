@@ -9,6 +9,9 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get meetEdit => 'Afspraakvoorstel wijzigen';
+
+  @override
   String get demoLadderSaturday => 'Ik kan mijn ladder zaterdagmiddag brengen.';
 
   @override

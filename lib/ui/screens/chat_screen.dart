@@ -336,10 +336,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   bool _sending = false;
 
-  void _insert(String draft) {
+  void _insert(String draft, {MeetingMessage? replace}) {
     if (!_canWrite || _sending) return;
     final old = _controller.text;
-    final next = old.isEmpty ? draft : '$old\n$draft';
+    final next =
+        replace?.replaceWith(draft) ?? (old.isEmpty ? draft : '$old\n$draft');
     if (next.length > 2000) {
       ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppLocalizations.of(context)!.meetLong)));
@@ -349,8 +350,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         text: next, selection: TextSelection.collapsed(offset: next.length));
   }
 
+  MeetingMessage? _draftMeeting() {
+    final block =
+        MeetingMessage.read(_controller.text, meetingTitles, meetingReplies);
+    return block != null && !block.isReply ? block : null;
+  }
+
   Future<void> _suggest([ChatMeeting? previous]) async {
     if (!_canWrite || _sending) return;
+    final original = _controller.text;
+    final draft = _draftMeeting();
     final result = await showModalBottomSheet<ChatMeeting>(
         context: context,
         useSafeArea: true,
@@ -359,9 +368,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         constraints: const BoxConstraints(maxWidth: 510),
         shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-        builder: (_) => MeetingEditor(previous: previous));
-    if (!mounted || result == null) return;
-    _insert(result.message(AppLocalizations.of(context)!.meetTitle));
+        builder: (_) => MeetingEditor(
+            previous: draft?.meeting ?? previous, editing: draft != null));
+    if (!mounted || result == null || _controller.text != original) return;
+    _insert(result.message(AppLocalizations.of(context)!.meetTitle),
+        replace: draft);
   }
 
   Widget _shortcuts(AppLocalizations t) {
@@ -370,14 +381,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         child: Row(children: [
-          FilledButton.icon(
-              onPressed: () => _suggest(),
-              icon: const Icon(Icons.calendar_month_outlined, size: 17),
-              label: Text(t.meetSuggest),
-              style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xff105b49),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 13))),
+          ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _controller,
+              builder: (_, value, child) => FilledButton.icon(
+                  onPressed: () => _suggest(),
+                  icon: const Icon(Icons.calendar_month_outlined, size: 17),
+                  label: Text(
+                      _draftMeeting() == null ? t.meetSuggest : t.meetEdit),
+                  style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xff105b49),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 13)))),
           for (final reply in [t.meetWhen, t.meetOnWay, t.meetThanks])
             Padding(
                 padding: const EdgeInsetsDirectional.only(start: 7),
@@ -1155,9 +1169,32 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           onSeen: _markSeen,
                           bubble: (context, m, separator, isLatest) {
                             final mine = m.senderId == _uid;
-                            final meeting = m.kind == 'text'
-                                ? ChatMeeting.parse(m.text, meetingTitles)
+                            final block = m.kind == 'text'
+                                ? MeetingMessage.read(
+                                    m.text, meetingTitles, meetingReplies)
                                 : null;
+                            final meeting = block?.meeting;
+                            Widget contents(String content, String part) {
+                              final style = TextStyle(
+                                  fontSize: 14,
+                                  height: 1.35,
+                                  color: mine ? Colors.white : text);
+                              if (!mine &&
+                                  DemoStore.instance.translateMessages) {
+                                return TranslatableText(
+                                    key: ValueKey('tr-${m.id}-$part'),
+                                    original: content,
+                                    messageId: m.id,
+                                    style: style,
+                                    mutedColor: muted);
+                              }
+                              return LinkifiedText(
+                                  text: content,
+                                  style: style,
+                                  linkColor:
+                                      mine ? Colors.white : AppColors.primary);
+                            }
+
                             final reply = !mine &&
                                 isLatest &&
                                 _canWrite &&
@@ -1201,9 +1238,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                             else if (m.isFile)
                                               ChatFileBubble(
                                                   message: m, mine: mine)
-                                            else if (meeting != null)
+                                            else if (meeting != null &&
+                                                block != null)
                                               MeetingBubble(
                                                   meeting: meeting,
+                                                  isReply: block.isReply,
+                                                  before: block.before
+                                                          .trim()
+                                                          .isEmpty
+                                                      ? null
+                                                      : contents(
+                                                          block.before.trim(),
+                                                          'before'),
+                                                  after: block.after
+                                                          .trim()
+                                                          .isEmpty
+                                                      ? null
+                                                      : contents(
+                                                          block.after.trim(),
+                                                          'after'),
                                                   mine: mine,
                                                   agree: reply
                                                       ? () {
@@ -1225,34 +1278,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                                   alternative: reply
                                                       ? () => _suggest(meeting)
                                                       : null)
-                                            else if (!mine &&
-                                                DemoStore
-                                                    .instance.translateMessages)
-                                              TranslatableText(
-                                                key: ValueKey('tr-${m.id}'),
-                                                original: m.text,
-                                                messageId: m.id,
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  height: 1.35,
-                                                  color: text,
-                                                ),
-                                                mutedColor: muted,
-                                              )
                                             else
-                                              LinkifiedText(
-                                                text: m.text,
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  height: 1.35,
-                                                  color: mine
-                                                      ? Colors.white
-                                                      : text,
-                                                ),
-                                                linkColor: mine
-                                                    ? Colors.white
-                                                    : AppColors.primary,
-                                              ),
+                                              contents(m.text, 'body'),
                                           ],
                                         ),
                                       ),

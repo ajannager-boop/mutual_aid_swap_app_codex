@@ -443,6 +443,32 @@ void main() {
       }
     });
 
+    test('Meeting notes remain intact and ambiguous blocks stay plain', () {
+      final proposal =
+          ChatMeeting(DateTime.utc(2031, 8, 24, 15, 30), 'Library');
+      MeetingMessage? read(String text) =>
+          MeetingMessage.read(text, meetingTitles, meetingReplies);
+      for (final title in meetingTitles) {
+        final block = proposal.message(title);
+        final message = read('Hello\n\n$block\nEntrance B')!;
+        expect(message.isReply, isFalse);
+        expect(message.meeting.start.toUtc(), proposal.start);
+        expect(message.replaceWith('updated'), 'Hello\n\nupdated\nEntrance B');
+        expect(read('$block\n$block'), isNull);
+        expect(read('📅 Unknown\n${proposal.stamp}\n📍 Library'), isNull);
+        expect(read(block.replaceFirst('08-24', '02-30')), isNull);
+        expect(
+            read('Hi\r\n${block.replaceAll('\n', '\r\n')}\r\nBye')!
+                .replaceWith('new'),
+            'Hi\r\nnew\r\nBye');
+      }
+      for (final reply in meetingReplies) {
+        final response = read('OK\n$reply\n${proposal.stamp}\n📍 Library')!;
+        expect(response.isReply, isTrue);
+        expect(response.meeting.start.toUtc(), proposal.start);
+      }
+    });
+
     for (final locale in AppLocalizations.supportedLocales) {
       testWidgets('Suggest and reply without sending at 350px $locale',
           (tester) async {
@@ -458,7 +484,7 @@ void main() {
               id: 'meet1',
               senderId: 'owner-1',
               applicationId: application().id,
-              text: proposal.message('Meeting proposal'))
+              text: 'Hi\n${proposal.message('Meeting proposal')}\nEntrance B')
         ]);
         await tester.pumpWidget(ProviderScope(
             overrides: [messageRepositoryProvider.overrideWithValue(repo)],
@@ -471,6 +497,10 @@ void main() {
         await tester.pumpAndSettle();
         final t = AppLocalizations.of(tester.element(find.byType(ChatScreen)))!;
         expect(find.text(t.meetTitle), findsOneWidget);
+        expect(find.byType(MeetingBubble), findsOneWidget);
+        final bubble = tester.widget<MeetingBubble>(find.byType(MeetingBubble));
+        expect(bubble.before, isNotNull);
+        expect(bubble.after, isNotNull);
         final input =
             tester.widget<TextField>(find.byType(TextField)).controller!;
         input.text = 'Hello';
@@ -502,6 +532,23 @@ void main() {
                 .controller!
                 .text,
             isEmpty);
+        await tester.tap(find.byTooltip(t.commonClose));
+        await tester.pumpAndSettle();
+        input.text = 'Hi\n${proposal.message(t.meetTitle)}\nEntrance B';
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(t.meetEdit));
+        await tester.pumpAndSettle();
+        final place = find.descendant(
+            of: find.byType(MeetingEditor), matching: find.byType(TextField));
+        expect(tester.widget<TextField>(place).controller!.text,
+            'Eindhoven Library');
+        await tester.enterText(place, 'City hall');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text(t.commonSave));
+        await tester.tap(find.text(t.commonSave));
+        await tester.pumpAndSettle();
+        expect(input.text,
+            'Hi\n📅 ${t.meetTitle}\n${proposal.stamp}\n📍 City hall\nEntrance B');
         await tester.pumpWidget(const SizedBox.shrink());
       });
     }
