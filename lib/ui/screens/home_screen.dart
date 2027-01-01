@@ -26,7 +26,6 @@ import '../../core/translation_service.dart';
 import '../../core/map_discovery.dart';
 import '../../core/local_notifications.dart';
 import '../../core/models/application_model.dart';
-import '../../core/models/community_model.dart';
 import '../../core/models/reward_model.dart';
 import '../../core/models/request_model.dart';
 import '../../core/models/user_model.dart';
@@ -134,10 +133,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String _category = 'all';
   bool _myCommunitiesOnly = false;
   bool _webFiltersOpen = false;
-  List<CommunityModel> _groups = const [];
   final Map<String, int> _topicCounts = {};
   Set<String> _myCommunityIds = {};
-  StreamSubscription<List<CommunityModel>>? _communitySub;
   String _kindFilter = 'all'; // all | request | offer
   String _query = '';
   String _sort = 'new';
@@ -489,16 +486,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _ratingsStream = ref.read(ratingRepositoryProvider).watchRatingsFor(_uid);
     _subscribeRequests();
     _subscribeApplications();
-    _communitySub =
-        ref.read(communityRepositoryProvider).watchCommunities().listen((list) {
-      if (!mounted) return;
+    ref.listenManual(discoveryGroupsProvider, (_, next) {
+      final list = next.asData?.value;
+      if (!mounted || list == null) return;
       final mine = list.where((c) => c.isMember(_uid)).map((c) => c.id).toSet();
       setState(() {
-        _groups = list;
         _myCommunityIds = mine;
         _filteredCache = null;
       });
-    }, onError: (_) {});
+    }, fireImmediately: true);
     _notifSub = ref
         .read(notificationRepositoryProvider)
         .watchNotifications(_uid)
@@ -954,7 +950,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _debounce?.cancel();
     _reqSub?.cancel();
     _appSub?.cancel();
-    _communitySub?.cancel();
     _storeSub.cancel();
     _notifSub.cancel();
     _favSub?.cancel();
@@ -1304,7 +1299,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget? _arrivalEntry() {
-    if (_profile.city.trim().isEmpty) return _spotlight();
+    if (_profile.city.trim().isEmpty) return null;
     final t = AppLocalizations.of(context)!;
     final digest = _interests.isEmpty || _weeklyPrefs == null
         ? null
@@ -1322,10 +1317,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             blocked: DemoStore.instance.isBlocked);
     final fresh = digest?.fresh ?? 0;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      ArrivalEntry(
-          city: _profile.city,
-          country: _profile.countryCode,
-          group: _spotlight()),
+      ArrivalEntry(city: _profile.city, country: _profile.countryCode),
       Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Material(
@@ -1353,25 +1345,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   trailing:
                       const Icon(Icons.arrow_forward_rounded, color: feedInk))))
     ]);
-  }
-
-  Widget? _spotlight() {
-    final city = _profile.city.trim().toLowerCase();
-    if (city.isEmpty) return null;
-    final nearby = _groups
-        .where((c) =>
-            !c.isMember(_uid) &&
-            c.areaLabel
-                .toLowerCase()
-                .split(RegExp(r'[,/&]'))
-                .any((part) => part.trim() == city))
-        .toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    if (nearby.isEmpty) return null;
-    final group = nearby.first;
-    return GroupSpotlight(group,
-        open: () => Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => CommunityDetailScreen(communityId: group.id))));
   }
 
   Widget _homeLayout() {
@@ -1402,7 +1375,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         onSaved: _openSavedSearches,
                         onCommunities: () => Navigator.of(context).push(
                             MaterialPageRoute(
-                                builder: (_) => const CommunitiesScreen())),
+                                builder: (_) =>
+                                    CommunitiesScreen(city: _profile.city))),
                         spotlight: _arrivalEntry(),
                       )),
                 ]))));
@@ -2752,7 +2726,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           const SizedBox(width: 8),
           TextButton.icon(
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CommunitiesScreen()),
+              MaterialPageRoute(
+                  builder: (_) => CommunitiesScreen(city: _profile.city)),
             ),
             icon: const Icon(Icons.explore_outlined, size: 16),
             label: Text(l10n.communitiesTitle),
@@ -4510,7 +4485,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           _profileTile(Icons.groups_rounded,
               AppLocalizations.of(context)!.communitiesTitle, () {
             Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CommunitiesScreen()),
+              MaterialPageRoute(
+                  builder: (_) => CommunitiesScreen(city: _profile.city)),
             );
           }),
           if (!kIsWeb)

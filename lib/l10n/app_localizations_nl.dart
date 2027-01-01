@@ -9,6 +9,18 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get groupOpen => 'Direct lid worden';
+
+  @override
+  String get groupSameCity => 'Een groep in je stad';
+
+  @override
+  String get groupWithListing => 'Heeft een oproep over dit onderwerp';
+
+  @override
+  String get groupReset => 'Alle groepen tonen';
+
+  @override
   String get reviewsReceived => 'Ontvangen';
 
   @override

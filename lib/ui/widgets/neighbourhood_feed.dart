@@ -93,7 +93,10 @@ class DesktopMenu extends StatelessWidget {
 class GroupSpotlight extends StatelessWidget {
   final CommunityModel group;
   final VoidCallback open;
-  const GroupSpotlight(this.group, {super.key, required this.open});
+  final String? heading;
+  final String art;
+  const GroupSpotlight(this.group,
+      {super.key, required this.open, this.heading, this.art = 'social'});
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
@@ -111,14 +114,14 @@ class GroupSpotlight extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(children: [
-                            const CategoryArt('social', size: 62),
+                            CategoryArt(art, size: 62),
                             const SizedBox(width: 12),
                             Expanded(
                                 child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                  Text(t.communitiesTitle,
+                                  Text(heading ?? t.communitiesTitle,
                                       style: const TextStyle(
                                           fontSize: 13,
                                           color: Color(0xff93430d),
@@ -133,6 +136,13 @@ class GroupSpotlight extends StatelessWidget {
                                           fontWeight: FontWeight.w900)),
                                 ])),
                           ]),
+                          const SizedBox(height: 10),
+                          Text(
+                              '${t.communityMembersCount(group.memberCount)} · ${group.isApproval ? t.approvalBadge : t.groupOpen}',
+                              style: const TextStyle(
+                                  color: feedInk,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13)),
                           if (group.description.isNotEmpty) ...[
                             const SizedBox(height: 12),
                             Text(group.description,

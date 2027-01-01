@@ -99,6 +99,30 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @groupOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open to join'**
+  String get groupOpen;
+
+  /// No description provided for @groupSameCity.
+  ///
+  /// In en, this message translates to:
+  /// **'A group in your city'**
+  String get groupSameCity;
+
+  /// No description provided for @groupWithListing.
+  ///
+  /// In en, this message translates to:
+  /// **'Has a listing on this topic'**
+  String get groupWithListing;
+
+  /// No description provided for @groupReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all groups'**
+  String get groupReset;
+
   /// No description provided for @reviewsReceived.
   ///
   /// In en, this message translates to:

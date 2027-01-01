@@ -1,4 +1,8 @@
 {
+  "groupOpen": "Onaysız katılım",
+  "groupSameCity": "Şehrindeki bir topluluk",
+  "groupWithListing": "Bu konuda ilanı var",
+  "groupReset": "Tüm toplulukları göster",
   "reviewsReceived": "Aldıklarım",
   "reviewsSent": "Verdiklerim",
   "reviewsGivenHint": "Verdiğin puanlar profil ortalamanı etkilemez. Gönderdiğin yorumları karşı taraf görebilir.",

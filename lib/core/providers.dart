@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'demo/demo_store.dart';
+import 'models/community_model.dart';
 import 'repositories/application_repository.dart';
 import 'repositories/application_repository_impl.dart';
 import 'repositories/auth_repository.dart';
@@ -70,6 +71,10 @@ final communityRepositoryProvider = Provider<CommunityRepository>((ref) {
   ref.watch(demoModeProvider);
   return CommunityRepository.create();
 });
+
+final discoveryGroupsProvider =
+    StreamProvider.autoDispose<List<CommunityModel>>(
+        (ref) => ref.watch(communityRepositoryProvider).watchCommunities());
 
 final userRepositoryProvider = Provider<UserRepository>((ref) {
   final demo = ref.watch(demoModeProvider);

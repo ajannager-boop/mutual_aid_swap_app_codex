@@ -9,6 +9,18 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get groupOpen => 'Onaysız katılım';
+
+  @override
+  String get groupSameCity => 'Şehrindeki bir topluluk';
+
+  @override
+  String get groupWithListing => 'Bu konuda ilanı var';
+
+  @override
+  String get groupReset => 'Tüm toplulukları göster';
+
+  @override
   String get reviewsReceived => 'Aldıklarım';
 
   @override

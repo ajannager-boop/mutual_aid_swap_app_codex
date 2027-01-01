@@ -1,4 +1,8 @@
 {
+  "groupOpen": "Open to join",
+  "groupSameCity": "A group in your city",
+  "groupWithListing": "Has a listing on this topic",
+  "groupReset": "Show all groups",
   "reviewsReceived": "Received",
   "reviewsSent": "Given",
   "reviewsGivenHint": "Ratings you give don’t affect your profile average. The recipient can read your comment.",

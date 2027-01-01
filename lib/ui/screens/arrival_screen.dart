@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/arrival_recommendations.dart';
+import '../../core/local_groups.dart';
+import '../widgets/neighbourhood_feed.dart';
+import 'community_detail_screen.dart';
 import '../../core/listing_templates.dart';
 import '../../core/models/user_model.dart';
 import '../../core/demo/demo_store.dart';
@@ -21,21 +24,22 @@ import 'request_detail_screen.dart';
 import 'new_listing.dart';
 
 enum ArrivalTopic {
-  language('education',
+  language(LocalTopic.language, 'education',
       ['conversation_practice', 'dutch', 'english', 'turkish', 'german']),
-  home('home_repair', [
+  home(LocalTopic.home, 'home_repair', [
     'furniture_assembly',
     'moving_help',
     'moving_transport',
     'heavy_lifting',
     'small_repairs'
   ]),
-  bike('vehicle', ['bike_repair', 'cycling_tour']),
-  social('social', ['walking_buddy']);
+  bike(LocalTopic.bike, 'vehicle', ['bike_repair', 'cycling_tour']),
+  social(LocalTopic.social, 'social', ['walking_buddy']);
 
   final String art;
   final List<String> skills;
-  const ArrivalTopic(this.art, this.skills);
+  final LocalTopic topic;
+  const ArrivalTopic(this.topic, this.art, this.skills);
 
   String label(AppLocalizations t) => switch (this) {
         language => t.arrivalLanguage,
@@ -63,9 +67,7 @@ enum ArrivalTopic {
 
 class ArrivalEntry extends StatelessWidget {
   final String city, country;
-  final Widget? group;
-  const ArrivalEntry(
-      {super.key, required this.city, required this.country, this.group});
+  const ArrivalEntry({super.key, required this.city, required this.country});
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
@@ -77,8 +79,8 @@ class ArrivalEntry extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => ArrivalScreen(
-                        city: city, country: country, group: group))),
+                    builder: (_) =>
+                        ArrivalScreen(city: city, country: country))),
                 child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Row(children: [
@@ -110,9 +112,7 @@ class ArrivalEntry extends StatelessWidget {
 
 class ArrivalScreen extends ConsumerStatefulWidget {
   final String city, country;
-  final Widget? group;
-  const ArrivalScreen(
-      {super.key, required this.city, required this.country, this.group});
+  const ArrivalScreen({super.key, required this.city, required this.country});
   @override
   ConsumerState<ArrivalScreen> createState() => _ArrivalState();
 }
@@ -122,6 +122,9 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
       DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
   late UserModel viewer = UserModel(uid: uid, name: '');
   Set<String> interests = {};
+  bool _picked = false;
+  String get _topicKey =>
+      'arrival_topic_v1_${uid}_${widget.country}_${widget.city.trim().toLowerCase()}';
   @override
   void initState() {
     super.initState();
@@ -131,10 +134,19 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
   Future<void> _preferences() async {
     final store = DemoStore.instance;
     try {
-      final saved = (await SharedPreferences.getInstance())
-          .getStringList('elver_feed_v1_$uid');
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getStringList('elver_feed_v1_$uid');
       if (!mounted) return;
-      if (saved != null) setState(() => interests = saved.skip(1).toSet());
+      final previous = prefs.getString(_topicKey);
+      setState(() {
+        if (saved != null) interests = saved.skip(1).toSet();
+        if (!_picked && uid.isNotEmpty) {
+          selected = ArrivalTopic.values
+                  .where((v) => v.name == previous)
+                  .firstOrNull ??
+              selected;
+        }
+      });
     } catch (_) {/* Local preferences are optional. */}
     if (!mounted || uid.isEmpty) return;
     try {
@@ -215,12 +227,19 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
     super.dispose();
   }
 
-  void _select(ArrivalTopic topic) {
+  Future<void> _select(ArrivalTopic topic) async {
     setState(() {
+      _picked = true;
       selected = topic;
       limit = 3;
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
+    if (uid.isEmpty) return;
+    final key = _topicKey;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (selected == topic) await prefs.setString(key, topic.name);
+    } catch (_) {/* A local preference should not interrupt discovery. */}
   }
 
   bool busy = false;
@@ -245,6 +264,7 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final ink = feedForeground(context);
+    final communities = ref.watch(discoveryGroupsProvider).asData?.value;
     return Scaffold(
         backgroundColor: feedSurface(context),
         appBar: sectionBar(context, widget.city, actions: [
@@ -278,6 +298,18 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                   blocked: store.isBlocked);
               final local = guide.matches;
               final matches = guide.forTopic(selected.matches);
+              final nearby = communities == null
+                  ? null
+                  : suggestLocalGroup(
+                      groups: communities,
+                      city: widget.city,
+                      uid: uid,
+                      topic: selected.topic,
+                      matchingGroupIds: matches
+                          .map((r) => r.communityId)
+                          .where((id) => id.isNotEmpty)
+                          .toSet(),
+                      blocked: store.isBlocked);
               return ListView(
                   controller: _scroll,
                   padding: sectionInsets(context),
@@ -465,6 +497,8 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                                 onPressed: () => _select(topic))
                       ]),
                     ],
+                    if (snap.hasData && matches.isEmpty && nearby != null)
+                      _spotlight(nearby, t),
                     if (snap.hasData && matches.length < 3) _ideas(t),
                     if (repo.hasMoreRequests && matches.length <= limit)
                       TextButton(
@@ -477,14 +511,30 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                         icon: const Icon(Icons.add_rounded),
                         label: Text('${t.addRequest} · ${selected.label(t)}')),
                     const SizedBox(height: 22),
-                    if (widget.group != null) widget.group!,
+                    if (matches.isNotEmpty && nearby != null)
+                      _spotlight(nearby, t),
                     OutlinedButton.icon(
                         onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute(
-                                builder: (_) => const CommunitiesScreen())),
+                                builder: (_) => CommunitiesScreen(
+                                    city: widget.city, localOnly: true))),
                         icon: const Icon(Icons.groups_outlined),
-                        label: Text(t.communitiesTitle)),
+                        label: Text('${t.communitiesTitle} · ${widget.city}')),
                   ]);
             }));
+  }
+
+  Widget _spotlight(NearbyGroup pick, AppLocalizations t) {
+    final heading = switch (pick.reason) {
+      GroupReason.area => t.groupSameCity,
+      GroupReason.listing => t.groupWithListing,
+      _ => '${t.communitiesTitle} · ${selected.label(t)}',
+    };
+    return GroupSpotlight(pick.group,
+        heading: heading,
+        art: pick.reason == GroupReason.area ? 'social' : selected.art,
+        open: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) =>
+                CommunityDetailScreen(communityId: pick.group.id))));
   }
 }

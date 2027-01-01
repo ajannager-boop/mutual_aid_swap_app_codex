@@ -886,6 +886,11 @@ void main() {
       await tester.tap(find.text(t.arrivalBike));
       await tester.pumpAndSettle();
       expect(find.text('Bisiklet tamiri yapabilirim'), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, -1200));
+      await tester.pumpAndSettle();
+      expect(find.text('Eindhoven Bike Helpers'), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, 1200));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(t.arrivalSocial));
       await tester.pumpAndSettle();
       expect(
@@ -952,6 +957,14 @@ void main() {
       await tester.tap(find.text(labels.exploreGroups));
       await tester.pumpAndSettle();
       expect(find.text('Strijp Neighbours'), findsNothing);
+      final open = find.byKey(const ValueKey('community-open'));
+      await tester.ensureVisible(open);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(find.text('Eindhoven Bike Helpers'), findsNothing);
+      expect(find.text('Eindhoven Newcomers'), findsOneWidget);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
       await tester.enterText(
           find.byKey(const ValueKey('community-search')), 'veldhoven');
       await tester.pumpAndSettle();

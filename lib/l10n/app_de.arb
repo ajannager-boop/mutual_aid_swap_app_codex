@@ -1,4 +1,8 @@
 {
+  "groupOpen": "Ohne Freigabe",
+  "groupSameCity": "Eine Gruppe in deiner Stadt",
+  "groupWithListing": "Anzeige zu diesem Thema",
+  "groupReset": "Alle Gruppen anzeigen",
   "reviewsReceived": "Erhalten",
   "reviewsSent": "Vergeben",
   "reviewsGivenHint": "Deine abgegebenen Bewertungen ändern deinen Profildurchschnitt nicht. Die andere Person kann deinen Kommentar lesen.",

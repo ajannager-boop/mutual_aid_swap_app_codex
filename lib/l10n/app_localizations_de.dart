@@ -9,6 +9,18 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get groupOpen => 'Ohne Freigabe';
+
+  @override
+  String get groupSameCity => 'Eine Gruppe in deiner Stadt';
+
+  @override
+  String get groupWithListing => 'Anzeige zu diesem Thema';
+
+  @override
+  String get groupReset => 'Alle Gruppen anzeigen';
+
+  @override
   String get reviewsReceived => 'Erhalten';
 
   @override

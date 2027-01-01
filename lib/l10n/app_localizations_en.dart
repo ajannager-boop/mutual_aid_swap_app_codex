@@ -9,6 +9,18 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get groupOpen => 'Open to join';
+
+  @override
+  String get groupSameCity => 'A group in your city';
+
+  @override
+  String get groupWithListing => 'Has a listing on this topic';
+
+  @override
+  String get groupReset => 'Show all groups';
+
+  @override
   String get reviewsReceived => 'Received';
 
   @override
