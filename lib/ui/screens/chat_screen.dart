@@ -21,6 +21,7 @@ import '../../core/rate_limiter.dart';
 import '../../core/theme/app_theme.dart';
 import '../widgets/thread_history.dart';
 import '../widgets/translatable_text.dart';
+import '../widgets/application_intro.dart';
 import '../widgets/chat_bits.dart';
 import '../widgets/presence_bits.dart';
 import '../../core/chat_presence.dart';
@@ -290,12 +291,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     } catch (_) {}
     if (!mounted) return;
     setState(() {
-      _partnerName = switch (_otherUid) {
-        'seed-demo-7' => 'Ayşe K.',
-        'seed-demo-5' => 'Jonas B.',
-        'seed-demo-group' => 'Elif D.',
-        _ => AppLocalizations.of(context)?.userFallback ?? '',
-      };
+      _partnerName = AppLocalizations.of(context)?.userFallback ?? '';
     });
   }
 
@@ -1124,17 +1120,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                 color: AppColors.primaryOf(context)),
                           ),
                           const SizedBox(height: 4),
-                          if (DemoStore.instance.translateMessages)
-                            TranslatableText(
-                              original: widget.application.intro,
+                          ApplicationIntro(
+                              application: widget.application,
+                              muted: muted,
                               style: TextStyle(
-                                  fontSize: 13, height: 1.4, color: text),
-                              mutedColor: muted,
-                            )
-                          else
-                            Text(widget.application.intro,
-                                style: TextStyle(
-                                    fontSize: 13, height: 1.4, color: text)),
+                                  fontSize: 13, height: 1.4, color: text)),
                         ],
                       ),
                     ),

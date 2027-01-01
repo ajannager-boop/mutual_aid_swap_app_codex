@@ -9,6 +9,18 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get demoLadderSaturday =>
+      'Merdivenim var, cumartesi öğleden sonra getirebilirim.';
+
+  @override
+  String get demoLadderSunday =>
+      'Uzatmalı merdivenim var. Pazar günü de getirebilirim.';
+
+  @override
+  String get demoLadderCar =>
+      'Uzun bir merdivenim ve arabam var. Cumartesi sabahı uygunum.';
+
+  @override
   String get myInterests => 'İlgilendiğim ilanlar';
 
   @override

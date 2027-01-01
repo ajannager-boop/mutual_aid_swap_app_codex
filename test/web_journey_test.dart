@@ -542,12 +542,16 @@ void main() {
         (tester) async {
       final store = DemoStore.instance;
       final translate = store.translateMessages;
-      store.translateMessages = false;
+      store.translateMessages = true;
       addTearDown(() => store.translateMessages = translate);
       await show(
           tester, const MyRequestsScreen(reviewPending: true), locale, 350);
       final t =
           AppLocalizations.of(tester.element(find.byType(MyRequestsScreen)))!;
+      expect(find.text('Marta V.'), findsOneWidget);
+      expect(find.text('Ayşe K.'), findsOneWidget);
+      expect(find.text(t.demoLadderSunday), findsOneWidget);
+      expect(find.text(t.demoLadderSaturday), findsOneWidget);
       expect(find.text(t.startChat), findsWidgets);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

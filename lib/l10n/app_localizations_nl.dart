@@ -9,6 +9,17 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get demoLadderSaturday => 'Ik kan mijn ladder zaterdagmiddag brengen.';
+
+  @override
+  String get demoLadderSunday =>
+      'Ik heb een uitschuifladder. Ik kan hem ook zondag brengen.';
+
+  @override
+  String get demoLadderCar =>
+      'Ik heb een lange ladder en een auto. Zaterdagochtend komt goed uit.';
+
+  @override
   String get myInterests => 'Mijn reacties';
 
   @override

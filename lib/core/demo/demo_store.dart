@@ -478,8 +478,14 @@ class DemoStore {
         ('demo-8', 'seed-demo-8', 'Berlin') => placeById('nl-rotterdam'),
         _ => null,
       };
+      if (r.id == 'demo-8' &&
+          r.ownerId == 'seed-demo-8' &&
+          r.ownerName == 'Lukas H.') {
+        requests[i] = r.copyWith(ownerName: 'Marta V.');
+        migrated = true;
+      }
       if (destination != null) {
-        requests[i] = r.copyWith(
+        requests[i] = requests[i].copyWith(
           locationLabel: destination.areaLabel,
           city: destination.city,
           countryCode: destination.countryCode,
@@ -2067,7 +2073,7 @@ class DemoStore {
       ),
       listing(
         id: 'demo-8',
-        owner: 'Lukas H.',
+        owner: 'Marta V.',
         title: 'Hilfe beim Streichen angeboten',
         description:
             'Ich streiche gerne und habe am Wochenende Zeit für ein Zimmer. Farbe und Material bitte bereitstellen.',

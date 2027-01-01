@@ -9,6 +9,18 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get demoLadderSaturday =>
+      'I can bring my ladder on Saturday afternoon.';
+
+  @override
+  String get demoLadderSunday =>
+      'I have an extension ladder. I can bring it on Sunday too.';
+
+  @override
+  String get demoLadderCar =>
+      'I have a tall ladder and a car. Saturday morning works for me.';
+
+  @override
   String get myInterests => 'Listings I responded to';
 
   @override

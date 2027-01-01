@@ -99,6 +99,24 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @demoLadderSaturday.
+  ///
+  /// In en, this message translates to:
+  /// **'I can bring my ladder on Saturday afternoon.'**
+  String get demoLadderSaturday;
+
+  /// No description provided for @demoLadderSunday.
+  ///
+  /// In en, this message translates to:
+  /// **'I have an extension ladder. I can bring it on Sunday too.'**
+  String get demoLadderSunday;
+
+  /// No description provided for @demoLadderCar.
+  ///
+  /// In en, this message translates to:
+  /// **'I have a tall ladder and a car. Saturday morning works for me.'**
+  String get demoLadderCar;
+
   /// No description provided for @myInterests.
   ///
   /// In en, this message translates to:

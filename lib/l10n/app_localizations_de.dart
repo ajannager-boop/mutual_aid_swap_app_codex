@@ -9,6 +9,18 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get demoLadderSaturday =>
+      'Ich kann meine Leiter am Samstagnachmittag vorbeibringen.';
+
+  @override
+  String get demoLadderSunday =>
+      'Ich habe eine Schiebeleiter. Ich kann sie auch am Sonntag bringen.';
+
+  @override
+  String get demoLadderCar =>
+      'Ich habe eine lange Leiter und ein Auto. Samstagvormittag passt mir.';
+
+  @override
   String get myInterests => 'Meine Anfragen';
 
   @override

@@ -19,7 +19,7 @@ import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 
 import '../widgets/empty_state.dart';
-import '../widgets/translatable_text.dart';
+import '../widgets/application_intro.dart';
 import 'public_profile_screen.dart';
 import 'chat_screen.dart';
 import 'group_chat_screen.dart';
@@ -210,19 +210,10 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     if (cached != null) return cached;
     final fallback = AppLocalizations.of(context)!.userFallback;
     var name = '';
-    if (!DemoStore.instance.demoMode) {
-      try {
-        name =
-            (await ref.read(userRepositoryProvider).getUser(uid))?.name ?? '';
-      } catch (_) {}
-    }
-    if (name.isEmpty) {
-      name = switch (uid) {
-        'seed-demo-7' => 'Ayşe K.',
-        'seed-demo-5' => 'Jonas B.',
-        _ => fallback,
-      };
-    }
+    try {
+      name = (await ref.read(userRepositoryProvider).getUser(uid))?.name ?? '';
+    } catch (_) {}
+    if (name.isEmpty) name = fallback;
     _names[uid] = name;
     return name;
   }
@@ -863,20 +854,13 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                           if (a.intro.isNotEmpty)
                             Padding(
                               padding: const EdgeInsets.only(top: 3, left: 22),
-                              child: DemoStore.instance.translateMessages
-                                  ? TranslatableText(
-                                      original: a.intro,
-                                      style: TextStyle(
-                                          fontSize: 12.5,
-                                          color: muted,
-                                          height: 1.35),
-                                      mutedColor: muted,
-                                    )
-                                  : Text(a.intro,
-                                      style: TextStyle(
-                                          fontSize: 12.5,
-                                          color: muted,
-                                          height: 1.35)),
+                              child: ApplicationIntro(
+                                  application: a,
+                                  muted: muted,
+                                  style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: muted,
+                                      height: 1.35)),
                             ),
                           Wrap(
                             spacing: 4,
