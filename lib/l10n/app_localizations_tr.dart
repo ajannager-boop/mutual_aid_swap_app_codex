@@ -338,6 +338,26 @@ class AppLocalizationsTr extends AppLocalizations {
   String get arrivalFollowing => 'Takip ediliyor';
 
   @override
+  String get feedUnconfirmed =>
+      'İlanlar henüz güncellenmedi. Bağlantı kurulunca kayıtlı aramaların kontrol edilecek.';
+
+  @override
+  String get feedAlertError => 'Bazı kayıtlı aramalar kontrol edilemedi.';
+
+  @override
+  String get feedAlertGap =>
+      'Kayıtlı aramalarını son kontrolünden bu yana yayımlanan tüm ilanlarla karşılaştırmak için daha eski ilanları yükle.';
+
+  @override
+  String get feedContinueCheck => 'Eski ilanları kontrol et';
+
+  @override
+  String get feedLoadingOlder => 'İlanlar yükleniyor…';
+
+  @override
+  String get feedOlderFailed => 'Daha eski ilanlar yüklenemedi.';
+
+  @override
   String get arrivalNone => 'Bu konuda şu an uygun ilan görünmüyor.';
 
   @override

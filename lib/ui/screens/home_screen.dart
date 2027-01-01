@@ -233,7 +233,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   // Filtered-feed cache: _filteredRequests() is called several
   // times per build (header count, feed, map) and sorts with a
   // match-score lookup; recompute only when inputs change.
+  final _checkedSearchIds = <String>{};
   bool _savedSearchesChecked = false;
+  bool _checkingAlerts = false;
+  bool _alertsFailed = false;
+  bool _pageFailed = false;
+  SavedSearch? _waitingSearch;
   bool _profileLoaded = false;
   List<RequestModel>? _filteredCache;
   String _filteredCacheKey = '';
@@ -263,8 +268,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       });
       _syncThreads();
       _consumeDeepLink(list);
-      _checkSavedSearches(list);
-      _handleExpiredListings(list);
+      _checkSavedSearches();
+      if (ref.read(requestRepositoryProvider).feedConfirmed) {
+        _handleExpiredListings(list);
+      }
       if (mounted) {
         final l10n = AppLocalizations.of(context);
         if (l10n != null) {
@@ -394,7 +401,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (pos.pixels < pos.maxScrollExtent - 600) return;
     if (_visibleCount < _filteredCount) {
       setState(() => _visibleCount += _feedPageSize);
-    } else {
+    } else if (!_pageFailed) {
       _loadMoreFeed();
     }
   }
@@ -402,10 +409,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _loadMoreFeed() async {
     final repo = ref.read(requestRepositoryProvider);
     if (_loadingMoreFeed || !repo.hasMoreRequests) return;
-    setState(() => _loadingMoreFeed = true);
+    setState(() {
+      _loadingMoreFeed = true;
+      _pageFailed = false;
+    });
     try {
       await repo.loadMoreRequests();
       if (mounted) setState(() => _visibleCount += _feedPageSize);
+    } catch (_) {
+      if (mounted) setState(() => _pageFailed = true);
     } finally {
       if (mounted) setState(() => _loadingMoreFeed = false);
     }
@@ -438,6 +450,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _retryFeed() {
     setState(() {
+      _pageFailed = false;
+      _alertsFailed = false;
+      _autoLoadsUsed = 0;
       _feedError = false;
       _loading = _allRequests.isEmpty;
     });
@@ -724,64 +739,97 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _loadProfile() async {
-    SafetyRepository().loadBlocks(_uid);
+    final blocks = SafetyRepository().loadBlocks(_uid);
     try {
       final user = await ref.read(userRepositoryProvider).getUser(_uid);
       if (user != null && mounted) setState(() => _profile = user);
     } catch (_) {}
+    await blocks;
+    if (!mounted) return;
     _profileLoaded = true;
-    if (_allRequests.isNotEmpty) _checkSavedSearches(_allRequests);
+    _checkSavedSearches();
   }
 
   /// Saved-search alerts, checked once per app open (no push
   /// sender on Spark): new listings matching a saved search land
   /// in the in-app inbox with a deterministic dedupe id, then the
   /// search's lastCheckedAt advances so nothing alerts twice.
-  Future<void> _checkSavedSearches(List<RequestModel> list) async {
-    // Encountering expired listings here sweeps them too (the
-    // session tried-set makes repeat calls no-ops).
-    _handleExpiredListings(list);
-    if (list.isEmpty || _savedSearchesChecked || _uid.isEmpty) return;
+  Future<void> _checkSavedSearches() async {
+    final uid = _uid;
+    if (!mounted ||
+        uid.isEmpty ||
+        _savedSearchesChecked ||
+        _checkingAlerts ||
+        _alertsFailed) {
+      return;
+    }
     if (!DemoStore.instance.demoMode && !_profileLoaded) return;
-    _savedSearchesChecked = true;
+    final repo = ref.read(requestRepositoryProvider);
+    if (!repo.feedConfirmed) return;
+    bool covered(SavedSearch s) => repo.coversPublicFeed(s.lastCheckedAt,
+        includeBoundary: s.lastCheckedId.isNotEmpty);
+    final waiting = _waitingSearch;
+    if (waiting != null && !covered(waiting)) return;
+    _checkingAlerts = true;
+    final version = _requestsVersion;
+    final now = DateTime.now().toUtc();
     try {
       final personal = ref.read(personalRepositoryProvider);
-      final searches = await personal.watchSavedSearches(_uid).first;
-      final now = DateTime.now();
+      final searches = await personal.searchesForAlerts(uid);
+      if (!mounted || uid != _uid || !repo.feedConfirmed) return;
       final notified = <String>{};
+      SavedSearch? pending;
       for (final search in searches) {
-        final matches = savedSearchNewMatches(
-          search,
-          checkedAt: now,
-          list.where((r) => !DemoStore.instance.isBlocked(r.ownerId)),
-          uid: _uid,
-          distanceKm: _distanceKm,
-        );
-        for (final r in matches) {
-          if (!notified.add(r.id)) continue;
-          await ref.read(notificationRepositoryProvider).notify(
-                recipientId: _uid,
+        if (!mounted || uid != _uid || !repo.feedConfirmed) return;
+        if (_checkedSearchIds.contains(search.id)) continue;
+        // Don't skip older, unloaded results by checkpointing a partial window.
+        if (!covered(search)) {
+          if (pending == null ||
+              search.lastCheckedAt.isAfter(pending.lastCheckedAt)) {
+            pending = search;
+          }
+          continue;
+        }
+        try {
+          final matches = savedSearchNewMatches(
+              search,
+              _allRequests
+                  .where((r) => !DemoStore.instance.isBlocked(r.ownerId)),
+              checkedAt: now,
+              uid: uid,
+              distanceKm: _distanceKm);
+          for (final r in matches) {
+            if (!mounted || uid != _uid) return;
+            if (notified.contains(r.id)) continue;
+            await ref.read(notificationRepositoryProvider).notify(
+                recipientId: uid,
                 type: NotificationType.savedSearchMatch,
-                actorId: _uid,
+                actorId: uid,
                 listingId: r.id,
                 listingTitle: r.title,
-                dedupeKey: 'ss_listing_${r.id}',
-              );
+                dedupeKey: 'ss_listing_${r.id}');
+            notified.add(r.id);
+          }
+          if (!mounted || uid != _uid) return;
+          await personal.markSearchChecked(
+              uid, search.afterAlerts(matches, now));
+          _checkedSearchIds.add(search.id);
+        } catch (_) {
+          _alertsFailed = true;
         }
-        await personal.markSearchChecked(
-            _uid,
-            search.copyWith(
-                lastCheckedAt: savedSearchWatermark(
-              alerted: matches,
-              cap: 5,
-              now: now,
-              previous: search.lastCheckedAt,
-            )));
       }
+      _waitingSearch = pending;
+      _savedSearchesChecked = pending == null && !_alertsFailed;
     } catch (_) {
-      // Alerts are best-effort; a failed check retries next open
-      // because lastCheckedAt only advances on success per search.
-      _savedSearchesChecked = false;
+      _alertsFailed = true;
+    } finally {
+      _checkingAlerts = false;
+      if (mounted) {
+        setState(() {});
+        if (version != _requestsVersion && !_savedSearchesChecked) {
+          _checkSavedSearches();
+        }
+      }
     }
   }
 
@@ -846,6 +894,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _openSettings() async {
     final picked = await Navigator.of(context).push<SavedSearch>(
         MaterialPageRoute(builder: (_) => const SettingsScreen()));
+    _refreshPendingSearches();
     if (picked != null && mounted) _applySearch(picked);
   }
 
@@ -853,8 +902,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final picked = await Navigator.of(context).push<SavedSearch>(
       MaterialPageRoute(builder: (_) => const SavedSearchesScreen()),
     );
+    _refreshPendingSearches();
     if (picked == null || !mounted) return;
     _applySearch(picked);
+  }
+
+  void _refreshPendingSearches() {
+    if (!mounted || _waitingSearch == null) return;
+    _waitingSearch = null;
+    _checkSavedSearches();
   }
 
   void _applySearch(SavedSearch picked) {
@@ -1521,12 +1577,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       resultCount: filtered.length,
       revealWindow: _feedPageSize,
       hasMore: ref.read(requestRepositoryProvider).hasMoreRequests,
-      loadingMore: _loadingMoreFeed,
+      loadingMore: _loadingMoreFeed || _pageFailed,
       autoLoadsUsed: _autoLoadsUsed,
     )) {
       _autoLoadsUsed++;
       WidgetsBinding.instance.addPostFrameCallback((_) => _loadMoreFeed());
     }
+    final confirmed = ref.read(requestRepositoryProvider).feedConfirmed;
     final visibleCount =
         _visibleCount < filtered.length ? _visibleCount : filtered.length;
     final width = MediaQuery.sizeOf(context).width;
@@ -1687,49 +1744,67 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 _buildSectionTitle(filtered.length),
                 const SizedBox(height: 6),
                 if (visibleCount < 2 && spotlight != null) spotlight,
+                if (!_loading &&
+                    !_feedError &&
+                    (!confirmed || _alertsFailed || _waitingSearch != null))
+                  _feedNotice(l10n, confirmed),
                 if (_loading)
                   ...List.generate(3, (_) => const ShimmerCard())
                 else if (_feedError && _allRequests.isEmpty)
                   ErrorState(onRetry: _retryFeed)
-                else if (filtered.isEmpty)
+                else if (filtered.isEmpty && confirmed && !_loadingMoreFeed)
                   _buildEmptyState()
                 else ...[
                   for (int i = 0; i < visibleCount; i++) ...[
                     _animatedCard(i, filtered[i]),
                     if (i == 1 && spotlight != null) spotlight,
                   ],
-                  if (visibleCount < filtered.length ||
-                      ref.read(requestRepositoryProvider).hasMoreRequests)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: OutlinedButton(
-                        onPressed: _loadingMoreFeed
-                            ? null
-                            : () {
-                                if (visibleCount < filtered.length) {
-                                  setState(
-                                      () => _visibleCount += _feedPageSize);
-                                } else {
-                                  _loadMoreFeed();
-                                }
-                              },
-                        child: _loadingMoreFeed
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : Text(AppLocalizations.of(context)!.feedShowMore(
-                                visibleCount < filtered.length
-                                    ? (filtered.length - visibleCount >
-                                            _feedPageSize
-                                        ? _feedPageSize
-                                        : filtered.length - visibleCount)
-                                    : _feedPageSize)),
-                      ),
-                    ),
                 ],
+                if (_pageFailed && confirmed)
+                  Semantics(
+                      liveRegion: true,
+                      child: Text(l10n.feedOlderFailed,
+                          textAlign: TextAlign.center)),
+                if (!_loading &&
+                    !_feedError &&
+                    (visibleCount < filtered.length ||
+                        ref.read(requestRepositoryProvider).hasMoreRequests ||
+                        _loadingMoreFeed ||
+                        (_pageFailed && confirmed)))
+                  Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: OutlinedButton.icon(
+                          onPressed: _loadingMoreFeed
+                              ? null
+                              : () {
+                                  if (visibleCount < filtered.length &&
+                                      !_pageFailed) {
+                                    setState(
+                                        () => _visibleCount += _feedPageSize);
+                                  } else {
+                                    _loadMoreFeed();
+                                  }
+                                },
+                          icon: _loadingMoreFeed
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2))
+                              : Icon(_pageFailed
+                                  ? Icons.refresh_rounded
+                                  : Icons.expand_more_rounded),
+                          label: Text(
+                              _loadingMoreFeed
+                                  ? l10n.feedLoadingOlder
+                                  : _pageFailed
+                                      ? l10n.commonRetry
+                                      : visibleCount < filtered.length
+                                          ? l10n.feedShowMore(
+                                              (filtered.length - visibleCount)
+                                                  .clamp(1, _feedPageSize)
+                                                  .toInt())
+                                          : l10n.arrivalMore,
+                              textAlign: TextAlign.center))),
               ],
             ),
           ),
@@ -2985,6 +3060,63 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onTap: () => _openDetail(r),
       ),
     );
+  }
+
+  Widget _feedNotice(AppLocalizations t, bool confirmed) {
+    final retry = !confirmed || _alertsFailed;
+    return Semantics(
+        liveRegion: true,
+        child: Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+            decoration: BoxDecoration(
+                color: AppColors.surfaceOf(context),
+                border: Border.all(color: AppColors.borderOf(context)),
+                borderRadius: BorderRadius.circular(18)),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(
+                        !confirmed
+                            ? Icons.cloud_off_outlined
+                            : Icons.bookmark_outline_rounded,
+                        color: AppColors.primaryOf(context)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: Text(
+                            !confirmed
+                                ? t.feedUnconfirmed
+                                : _alertsFailed
+                                    ? t.feedAlertError
+                                    : t.feedAlertGap,
+                            style: TextStyle(
+                                color: feedForeground(context), height: 1.4))),
+                  ]),
+                  TextButton(
+                      onPressed: _loadingMoreFeed || _checkingAlerts
+                          ? null
+                          : () {
+                              if (!confirmed) {
+                                _retryFeed();
+                              } else if (_alertsFailed) {
+                                setState(() {
+                                  _alertsFailed = false;
+                                  _waitingSearch = null;
+                                });
+                                _checkSavedSearches();
+                              } else {
+                                _loadMoreFeed();
+                              }
+                            },
+                      child: Text(
+                          retry
+                              ? t.commonRetry
+                              : _loadingMoreFeed
+                                  ? t.feedLoadingOlder
+                                  : t.feedContinueCheck,
+                          textAlign: TextAlign.center))
+                ])));
   }
 
   Widget _buildEmptyState() {

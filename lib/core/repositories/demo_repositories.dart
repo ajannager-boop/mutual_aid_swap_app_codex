@@ -40,6 +40,11 @@ class DemoRequestRepository implements RequestRepository {
   }
 
   @override
+  bool get feedConfirmed => true;
+  @override
+  bool coversPublicFeed(DateTime since, {required bool includeBoundary}) =>
+      true;
+  @override
   bool get hasMoreRequests => false;
 
   @override

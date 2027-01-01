@@ -145,6 +145,49 @@ void main() {
   });
 
   group('pagination', () {
+    final day = DateTime.utc(2027, 1, 1);
+    test('a short cached page never closes the server window', () {
+      final window = FeedWindow();
+      window.live(fromCache: true, count: 1, limit: 60, tail: day);
+      expect(window.canPage, isFalse);
+      expect(window.exhausted, isFalse);
+      expect(window.covers(day, includeBoundary: false), isFalse);
+      window.live(fromCache: false, count: 60, limit: 60, tail: day);
+      expect(window.canPage, isTrue);
+      expect(window.covers(day, includeBoundary: false), isTrue);
+      expect(window.covers(day, includeBoundary: true), isFalse);
+      expect(
+          window.covers(day.subtract(const Duration(hours: 1)),
+              includeBoundary: false),
+          isFalse);
+    });
+    test('older pages survive metadata changes and reset after an offline gap',
+        () {
+      final window = FeedWindow();
+      final older = day.subtract(const Duration(days: 2));
+      window.live(fromCache: false, count: 60, limit: 60, tail: day);
+      window.append(count: 60, limit: 60, tail: older);
+      window.live(fromCache: true, count: 0, limit: 60, tail: null);
+      expect(window.canPage, isFalse);
+      expect(window.covers(day, includeBoundary: false), isFalse);
+      window.live(fromCache: false, count: 60, limit: 60, tail: day);
+      expect(window.oldest, older);
+      expect(window.covers(day, includeBoundary: true), isTrue);
+      window.append(count: 0, limit: 60, tail: null);
+      expect(window.canPage, isFalse);
+      expect(window.covers(DateTime.utc(2000), includeBoundary: true), isTrue);
+      window.reset();
+      window.live(fromCache: false, count: 60, limit: 60, tail: day);
+      expect(window.covers(older, includeBoundary: false), isFalse);
+    });
+    test('only a confirmed empty page establishes an empty feed', () {
+      final window = FeedWindow();
+      window.live(fromCache: true, count: 0, limit: 60, tail: null);
+      expect(window.covers(day, includeBoundary: false), isFalse);
+      window.live(fromCache: false, count: 0, limit: 60, tail: null);
+      expect(window.covers(day, includeBoundary: false), isTrue);
+      expect(window.canPage, isFalse);
+    });
     test('merge dedupes by id, later copy wins, newest first', () {
       final older = _listing(
           id: 'a', title: 'old copy', createdAt: DateTime(2026, 12, 25));

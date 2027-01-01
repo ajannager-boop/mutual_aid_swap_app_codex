@@ -79,4 +79,8 @@ const alert={type:'saved_search_match',actorId:owner.localId,actorName:'',listin
   applicationId:'',listingTitle:'Bike',stars:0,read:false};
 await write('users/'+owner.localId+'/notifications/ss_listing_bike',alert,owner);
 await write('users/'+applicant.localId+'/notifications/ss_listing_bike',alert,owner,403);
-console.log('9 saved search checks passed');
+await write(savedPath,{...local,lastCheckedId:'listing_5'},owner);
+await write(savedPath,{...local,lastCheckedId:''},owner);
+await write(savedPath,{...local,lastCheckedId:'x'.repeat(201)},owner,403);
+await write(savedPath,{...local,lastCheckedId:123},owner,403);
+console.log('13 saved search checks passed');

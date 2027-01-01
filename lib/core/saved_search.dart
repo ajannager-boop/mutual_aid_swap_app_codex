@@ -22,6 +22,25 @@ class SavedSearch {
   final int? radiusKm;
   final DateTime createdAt;
   final DateTime lastCheckedAt;
+  // Nonempty only while paging through a capped batch.
+  final String lastCheckedId;
+
+  bool isNew(RequestModel r) =>
+      r.createdAt.isAfter(lastCheckedAt) ||
+      (lastCheckedId.isNotEmpty &&
+          r.createdAt.isAtSameMomentAs(lastCheckedAt) &&
+          r.id.compareTo(lastCheckedId) > 0);
+
+  SavedSearch afterAlerts(List<RequestModel> alerted, DateTime now,
+      {int cap = 5}) {
+    final time = savedSearchWatermark(
+        alerted: alerted, cap: cap, now: now, previous: lastCheckedAt);
+    if (time.isBefore(lastCheckedAt)) return this;
+    return copyWith(
+        lastCheckedAt: time,
+        lastCheckedId:
+            alerted.isNotEmpty && alerted.length >= cap ? alerted.last.id : '');
+  }
 
   bool sameCriteria(SavedSearch other) =>
       query.trim().toLowerCase() == other.query.trim().toLowerCase() &&
@@ -42,6 +61,7 @@ class SavedSearch {
     this.kind = 'all',
     this.radiusKm,
     required this.createdAt,
+    this.lastCheckedId = '',
     required this.lastCheckedAt,
   });
 
@@ -82,7 +102,8 @@ class SavedSearch {
     return listingMatchesQuery(r, query.trim().toLowerCase());
   }
 
-  SavedSearch copyWith({DateTime? lastCheckedAt}) => SavedSearch(
+  SavedSearch copyWith({DateTime? lastCheckedAt, String? lastCheckedId}) =>
+      SavedSearch(
         id: id,
         city: city,
         country: country,
@@ -92,6 +113,8 @@ class SavedSearch {
         kind: kind,
         radiusKm: radiusKm,
         createdAt: createdAt,
+        lastCheckedId:
+            lastCheckedId ?? (lastCheckedAt == null ? this.lastCheckedId : ''),
         lastCheckedAt: lastCheckedAt ?? this.lastCheckedAt,
       );
 
@@ -102,6 +125,7 @@ class SavedSearch {
         'kind': kind,
         'radiusKm': radiusKm,
         'createdAt': createdAt.toIso8601String(),
+        if (lastCheckedId.isNotEmpty) 'lastCheckedId': lastCheckedId,
         'lastCheckedAt': lastCheckedAt.toIso8601String(),
       };
 
@@ -119,6 +143,7 @@ class SavedSearch {
           ? null
           : parseInt(json['radiusKm']).clamp(1, 500),
       createdAt: created,
+      lastCheckedId: parseString(json['lastCheckedId']),
       lastCheckedAt: parseDate(json['lastCheckedAt'], fallback: created),
     );
   }
@@ -144,10 +169,13 @@ List<RequestModel> savedSearchNewMatches(
           r.ownerId != uid &&
           !r.participants.contains(uid) &&
           !r.createdAt.isAfter(now) &&
-          r.createdAt.isAfter(search.lastCheckedAt) &&
+          search.isNew(r) &&
           search.matches(r, distanceKm: distanceKm?.call(r)))
       .toList()
-    ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    ..sort((a, b) {
+      final time = a.createdAt.compareTo(b.createdAt);
+      return time != 0 ? time : a.id.compareTo(b.id);
+    });
   return out.length <= cap ? out : out.sublist(0, cap);
 }
 

@@ -21,10 +21,11 @@ class _FeedQuery {
 
   final Query<Map<String, dynamic>> base;
   final int pageSize;
-  List<RequestModel> live = const [];
+  List<RequestModel> live = const [], confirmedLive = const [];
   final Map<String, RequestModel> retained = {};
   DocumentSnapshot<Map<String, dynamic>>? cursor;
-  bool exhausted = false;
+  final window = FeedWindow();
+  bool failed = false;
   bool answered = false;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? sub;
 
@@ -58,11 +59,29 @@ class RequestRepositoryImpl implements RequestRepository {
   // consumers (notification routing) see an empty list.
   int _initialPending = 0;
   bool _initialDone = false;
-  bool _loadingMore = false;
+  Future<void>? _pageLoad;
+  int _generation = 0;
   List<RequestModel> _lastEmitted = const [];
 
   @override
-  bool get hasMoreRequests => _queries.values.any((q) => !q.exhausted);
+  bool get hasMoreRequests =>
+      _queries.values.any((q) => q.window.canPage && !q.failed);
+
+  Iterable<_FeedQuery> get _publicQueries => [
+        if (_queries['public'] case final query?) query,
+        if (_queries['legacy'] case final query?) query,
+      ];
+  @override
+  bool get feedConfirmed =>
+      _initialDone &&
+      _publicQueries.length == 2 &&
+      _publicQueries.every((q) => q.window.confirmed && !q.failed);
+
+  @override
+  bool coversPublicFeed(DateTime since, {required bool includeBoundary}) =>
+      feedConfirmed &&
+      _publicQueries.every(
+          (q) => q.window.covers(since, includeBoundary: includeBoundary));
 
   void _emit() {
     final controller = _controller;
@@ -85,22 +104,42 @@ class RequestRepositoryImpl implements RequestRepository {
 
   void _listenQuery(String key, _FeedQuery query, {bool initial = false}) {
     _queries[key] = query;
-    query.sub = query._ordered.limit(query.pageSize).snapshots().listen(
+    query.sub = query._ordered
+        .limit(query.pageSize)
+        .snapshots(includeMetadataChanges: true)
+        .listen(
       (snap) {
+        if (_queries[key] != query) return;
+        final cached =
+            snap.metadata.isFromCache || snap.metadata.hasPendingWrites;
         final next = snap.docs
             .map((d) => RequestModel.fromJson(d.data(), id: d.id))
             .toList();
-        // Keep cards pushed out of the live page by newer
-        // arrivals; a non-full page means absences are deletions.
-        for (final pushed in pushedOutOfLivePage(query.live, next,
-            pageSize: query.pageSize, idOf: (r) => r.id)) {
-          query.retained[pushed.id] = pushed;
+        // Never retain an unconfirmed cached row as an older server result.
+        if (!cached) {
+          // A whole page may have arrived while offline. An old cursor
+          // beyond the new head would permanently skip the intervening gap.
+          final previousIds = query.confirmedLive.map((r) => r.id).toSet();
+          if (previousIds.isNotEmpty &&
+              !next.any((r) => previousIds.contains(r.id))) {
+            query.cursor = null;
+            query.window.reset();
+            query.retained.clear();
+            query.confirmedLive = const [];
+          }
+          for (final pushed in pushedOutOfLivePage(query.confirmedLive, next,
+              pageSize: query.pageSize, idOf: (r) => r.id)) {
+            query.retained[pushed.id] = pushed;
+          }
+          query.confirmedLive = next;
         }
         query.live = next;
-        if (snap.docs.isNotEmpty && query.cursor == null) {
-          query.cursor = snap.docs.last;
-        }
-        if (snap.docs.length < query.pageSize) query.exhausted = true;
+        query.window.live(
+            fromCache: cached,
+            count: next.length,
+            limit: query.pageSize,
+            tail: next.lastOrNull?.createdAt);
+        if (!cached && snap.docs.isNotEmpty) query.cursor ??= snap.docs.last;
         if (key == 'own') _migrateOwnLegacy(snap.docs);
         if (initial && !query.answered) {
           query.answered = true;
@@ -112,7 +151,8 @@ class RequestRepositoryImpl implements RequestRepository {
       // initial failure still counts as answered so the feed can
       // emit what it has instead of loading forever.
       onError: (_) {
-        query.exhausted = true;
+        if (_queries[key] != query) return;
+        query.failed = true;
         if (initial && !query.answered) {
           query.answered = true;
           if (--_initialPending <= 0) _initialDone = true;
@@ -165,6 +205,7 @@ class RequestRepositoryImpl implements RequestRepository {
   }
 
   void _startFeed() {
+    final generation = _generation;
     final uid = _feedUid;
     final requests = _db.collection('requests');
     _initialPending = uid.isEmpty ? 2 : 3;
@@ -232,7 +273,10 @@ class RequestRepositoryImpl implements RequestRepository {
     // Moderators see everything (admin list rule); checked once,
     // best effort.
     _db.collection('admins').doc(uid).get().then((doc) {
-      if (doc.exists && _controller != null && !_controller!.isClosed) {
+      if (generation == _generation &&
+          doc.exists &&
+          _controller != null &&
+          !_controller!.isClosed) {
         _isAdmin = true;
         _listenQuery('adminAll', _FeedQuery(requests, PageSizes.feedAdmin));
         _emit();
@@ -252,7 +296,8 @@ class RequestRepositoryImpl implements RequestRepository {
     _memberCommunityIds = {};
     _isAdmin = false;
     _initialDone = false;
-    _loadingMore = false;
+    _generation++;
+    _pageLoad = null;
   }
 
   @override
@@ -264,36 +309,50 @@ class RequestRepositoryImpl implements RequestRepository {
   }
 
   @override
-  Future<void> loadMoreRequests() async {
-    if (_loadingMore || _controller == null) return;
-    final pending =
-        _queries.values.where((q) => !q.exhausted && q.cursor != null).toList();
+  Future<void> loadMoreRequests() {
+    final generation = _generation;
+    return _pageLoad ??= _fetchOlder(generation).whenComplete(() {
+      if (generation == _generation) _pageLoad = null;
+    });
+  }
+
+  Future<void> _fetchOlder(int generation) async {
+    final pending = _queries.values
+        .where((q) => !q.failed && q.window.canPage && q.cursor != null)
+        .toList();
     if (pending.isEmpty) return;
-    _loadingMore = true;
-    try {
-      await Future.wait(pending.map((q) async {
-        try {
-          final snap = await q._ordered
-              .startAfterDocument(q.cursor!)
-              .limit(q.pageSize)
-              .get();
-          for (final d in snap.docs) {
-            final model = RequestModel.fromJson(d.data(), id: d.id);
-            q.retained[model.id] = model;
-          }
-          if (snap.docs.isNotEmpty) q.cursor = snap.docs.last;
-          if (pageExhausted(fetched: snap.docs.length, pageSize: q.pageSize)) {
-            q.exhausted = true;
-          }
-        } catch (_) {
-          // One failing sub-query (index building, offline) must
-          // not block the others; it stays unexhausted for retry.
+    Object? failure;
+    await Future.wait(pending.map((q) async {
+      try {
+        final cursor = q.cursor!;
+        final snap = await q._ordered
+            .startAfterDocument(cursor)
+            .limit(q.pageSize)
+            .get(const GetOptions(source: Source.server));
+        if (generation != _generation ||
+            !_queries.containsValue(q) ||
+            !identical(cursor, q.cursor)) {
+          return;
         }
-      }));
-      _emit();
-    } finally {
-      _loadingMore = false;
-    }
+        final models = snap.docs
+            .map((d) => RequestModel.fromJson(d.data(), id: d.id))
+            .toList();
+        for (final model in models) {
+          q.retained[model.id] = model;
+        }
+        if (snap.docs.isNotEmpty) q.cursor = snap.docs.last;
+        q.window.append(
+            count: models.length,
+            limit: q.pageSize,
+            tail: models.lastOrNull?.createdAt);
+      } catch (error) {
+        if (_queries.containsValue(q)) failure ??= error;
+      }
+    }));
+    if (generation != _generation) return;
+    _emit();
+    // Successful queries keep their progress. Failed cursors remain retryable.
+    if (failure != null) throw failure!;
   }
 
   @override

@@ -358,6 +358,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get arrivalFollowing => 'Following';
 
   @override
+  String get feedUnconfirmed =>
+      'Listings are not up to date yet. Saved searches will be checked when you reconnect.';
+
+  @override
+  String get feedAlertError => 'Some saved searches could not be checked.';
+
+  @override
+  String get feedAlertGap =>
+      'Load older listings to check your saved searches back to your last visit.';
+
+  @override
+  String get feedContinueCheck => 'Check older listings';
+
+  @override
+  String get feedLoadingOlder => 'Loading listings…';
+
+  @override
+  String get feedOlderFailed => 'Could not load older listings.';
+
+  @override
   String get arrivalNone => 'No suitable listings here right now.';
 
   @override

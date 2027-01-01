@@ -54,6 +54,38 @@ import 'package:mutual_aid_swap_app/ui/screens/onboarding_screen.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/community_headers.dart';
 
 void main() {
+  test('saved search resumes equal timestamps in id order across app opens',
+      () {
+    final end = DateTime.now().toUtc();
+    final start = end.subtract(const Duration(hours: 2));
+    final tie = end.subtract(const Duration(hours: 1));
+    var search =
+        SavedSearch(id: 'saved', createdAt: start, lastCheckedAt: start);
+    final rows = [
+      for (final id in ['g', 'b', 'f', 'a', 'c', 'e', 'd'])
+        RequestModel(
+            id: id,
+            ownerId: 'other',
+            title: id,
+            description: '',
+            offerCategory: 'vehicle',
+            createdAt: tie,
+            expiresAt: end.add(const Duration(days: 1)))
+    ];
+    final first =
+        savedSearchNewMatches(search, rows, uid: 'me', checkedAt: end);
+    expect(first.map((r) => r.id), ['a', 'b', 'c', 'd', 'e']);
+    search = SavedSearch.fromJson(search.afterAlerts(first, end).toJson(),
+        id: search.id);
+    expect(search.lastCheckedId, 'e');
+    final second =
+        savedSearchNewMatches(search, rows.reversed, uid: 'me', checkedAt: end);
+    expect(second.map((r) => r.id), ['f', 'g']);
+    search = search.afterAlerts(second, end);
+    expect(search.lastCheckedId, isEmpty);
+    expect(savedSearchNewMatches(search, rows, uid: 'me'), isEmpty);
+    expect(search.afterAlerts([], start).lastCheckedAt, end);
+  });
   test(
       'Topic alerts only include new, joinable local posts and survive storage',
       () {
@@ -384,6 +416,33 @@ void main() {
     expect(sharedHistory(rows, 'b', 'a'), (completed: 2, active: 1));
     expect(sharedHistory(rows, 'a', 'a'), (completed: 0, active: 0));
     expect(sharedHistory(rows, '', 'b'), (completed: 0, active: 0));
+  });
+  testWidgets('Large German text wraps on a dark 350px arrival screen',
+      (tester) async {
+    DemoStore.instance.demoMode = true;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(350, 780);
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(ProviderScope(
+        child: MaterialApp(
+            locale: const Locale('de'),
+            theme: AppTheme.dark(),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: const ArrivalScreen(city: 'Eindhoven', country: 'NL'))));
+    await tester.pumpAndSettle();
+    final t = AppLocalizations.of(tester.element(find.byType(ArrivalScreen)))!;
+    expect(find.text(t.arrivalLanguage), findsOneWidget);
+    expect(
+        find.ancestor(
+            of: find.text(t.arrivalLanguage), matching: find.byType(FittedBox)),
+        findsNothing);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -510));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
   for (final locale in AppLocalizations.supportedLocales) {
     testWidgets('Saved search controls and deletion at 350px $locale',

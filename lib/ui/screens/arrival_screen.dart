@@ -439,7 +439,13 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                             letterSpacing: -.8)),
                     const SizedBox(height: 18),
                     LayoutBuilder(builder: (context, c) {
-                      final columns = c.maxWidth >= 620 ? 4 : 2;
+                      final scale =
+                          MediaQuery.textScalerOf(context).scale(16) / 16;
+                      final columns = c.maxWidth >= 620 * scale
+                          ? 4
+                          : c.maxWidth >= 270 * scale.clamp(1, 1.35)
+                              ? 2
+                              : 1;
                       return Wrap(spacing: 10, runSpacing: 10, children: [
                         for (final topic in LocalTopic.values)
                           SizedBox(
@@ -465,26 +471,21 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                                                 CategoryArt(topic.art,
                                                     size: 54),
                                                 const SizedBox(height: 8),
-                                                SizedBox(
-                                                    height: 24,
-                                                    child: FittedBox(
-                                                        fit: BoxFit.scaleDown,
-                                                        child: Text(
-                                                            topic.label(t),
-                                                            style: TextStyle(
-                                                                fontSize: 16,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w800,
-                                                                color: selected ==
-                                                                        topic
-                                                                    ? Colors
-                                                                        .white
-                                                                    : ink)))),
+                                                Text(topic.label(t),
+                                                    textAlign: TextAlign.center,
+                                                    style: TextStyle(
+                                                        fontSize: 16,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color: selected == topic
+                                                            ? Colors.white
+                                                            : ink)),
+                                                const SizedBox(height: 3),
                                                 Text(
                                                     t.mapListingsCount(local
                                                         .where(topic.matches)
                                                         .length),
+                                                    textAlign: TextAlign.center,
                                                     style: TextStyle(
                                                         fontSize: 12,
                                                         color: selected == topic
@@ -495,6 +496,13 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                       ]);
                     }),
                     const SizedBox(height: 18),
+                    if (snap.hasData && !repo.feedConfirmed)
+                      Semantics(
+                          liveRegion: true,
+                          child: Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Text(t.feedUnconfirmed,
+                                  style: TextStyle(color: ink)))),
                     if (snap.hasData && matches.isNotEmpty)
                       Padding(
                           padding: const EdgeInsets.only(bottom: 10),
@@ -509,7 +517,7 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                     if (!snap.hasData)
                       const LinearProgressIndicator()
                     else if (matches.isEmpty && uid.isNotEmpty)
-                      _follow(t, true)
+                      _follow(t, repo.feedConfirmed)
                     else if (matches.isEmpty)
                       Padding(
                           padding: const EdgeInsets.all(12),
@@ -623,7 +631,8 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                     if (repo.hasMoreRequests && matches.length <= limit)
                       TextButton(
                           onPressed: busy ? null : more,
-                          child: Text(t.arrivalMore)),
+                          child:
+                              Text(busy ? t.feedLoadingOlder : t.arrivalMore)),
                     const SizedBox(height: 6),
                     FilledButton.icon(
                         onPressed: () => showNewListing(context,

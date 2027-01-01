@@ -7,6 +7,9 @@ abstract class RequestRepository {
   /// still has an unfetched page.
   Stream<List<RequestModel>> watchRequests();
 
+  bool get feedConfirmed;
+  bool coversPublicFeed(DateTime since, {required bool includeBoundary});
+
   bool get hasMoreRequests;
 
   /// Fetches the next cursor page of every feed sub-query that is

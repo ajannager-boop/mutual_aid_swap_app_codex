@@ -687,6 +687,42 @@ abstract class AppLocalizations {
   /// **'Following'**
   String get arrivalFollowing;
 
+  /// No description provided for @feedUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Listings are not up to date yet. Saved searches will be checked when you reconnect.'**
+  String get feedUnconfirmed;
+
+  /// No description provided for @feedAlertError.
+  ///
+  /// In en, this message translates to:
+  /// **'Some saved searches could not be checked.'**
+  String get feedAlertError;
+
+  /// No description provided for @feedAlertGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Load older listings to check your saved searches back to your last visit.'**
+  String get feedAlertGap;
+
+  /// No description provided for @feedContinueCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check older listings'**
+  String get feedContinueCheck;
+
+  /// No description provided for @feedLoadingOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading listings…'**
+  String get feedLoadingOlder;
+
+  /// No description provided for @feedOlderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load older listings.'**
+  String get feedOlderFailed;
+
   /// No description provided for @arrivalNone.
   ///
   /// In en, this message translates to:

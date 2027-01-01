@@ -105,3 +105,46 @@ List<T> pushedOutOfLivePage<T>(
   final nextIds = next.map(idOf).toSet();
   return previous.where((item) => !nextIds.contains(idOf(item))).toList();
 }
+
+/// Only a confirmed server page can establish a boundary for older reads.
+/// Cached rows can still be displayed while waiting for confirmation.
+class FeedWindow {
+  bool confirmed = false;
+  bool exhausted = false;
+  DateTime? oldest;
+  void reset() {
+    oldest = null;
+    confirmed = false;
+    exhausted = false;
+  }
+
+  bool get canPage => confirmed && !exhausted && oldest != null;
+
+  void live(
+      {required bool fromCache,
+      required int count,
+      required int limit,
+      required DateTime? tail}) {
+    confirmed = !fromCache;
+    if (fromCache) return;
+    if (oldest == null) {
+      oldest = tail;
+      exhausted = count < limit;
+    }
+  }
+
+  void append(
+      {required int count, required int limit, required DateTime? tail}) {
+    oldest = tail ?? oldest;
+    exhausted = pageExhausted(fetched: count, pageSize: limit);
+  }
+
+  bool covers(DateTime since, {required bool includeBoundary}) {
+    if (!confirmed) return false;
+    if (exhausted) return true;
+    final end = oldest;
+    return end != null &&
+        (end.isBefore(since) ||
+            (!includeBoundary && end.isAtSameMomentAs(since)));
+  }
+}

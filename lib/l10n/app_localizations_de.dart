@@ -352,6 +352,27 @@ class AppLocalizationsDe extends AppLocalizations {
   String get arrivalFollowing => 'Du folgst diesem Thema';
 
   @override
+  String get feedUnconfirmed =>
+      'Die Anzeigen sind noch nicht aktuell. Sobald du wieder online bist, prüfen wir deine gespeicherten Suchen.';
+
+  @override
+  String get feedAlertError =>
+      'Einige gespeicherte Suchen konnten nicht geprüft werden.';
+
+  @override
+  String get feedAlertGap =>
+      'Lade ältere Anzeigen, um deine gespeicherten Suchen bis zu deinem letzten Besuch zu prüfen.';
+
+  @override
+  String get feedContinueCheck => 'Ältere Anzeigen prüfen';
+
+  @override
+  String get feedLoadingOlder => 'Anzeigen werden geladen…';
+
+  @override
+  String get feedOlderFailed => 'Ältere Anzeigen konnten nicht geladen werden.';
+
+  @override
   String get arrivalNone => 'Zurzeit sind keine passenden Anzeigen zu sehen.';
 
   @override

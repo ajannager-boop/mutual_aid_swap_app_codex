@@ -121,6 +121,20 @@ class PersonalRepository {
             .toList());
   }
 
+  // The first stream snapshot may contain only a subset cached offline.
+  Future<List<SavedSearch>> searchesForAlerts(String uid) async {
+    if (_demo) return List.of(DemoStore.instance.savedSearches);
+    final snap = await _db
+        .collection('users')
+        .doc(uid)
+        .collection('savedSearches')
+        .limit(savedSearchLimit)
+        .get(const GetOptions(source: Source.server));
+    return snap.docs
+        .map((d) => SavedSearch.fromJson(d.data(), id: d.id))
+        .toList();
+  }
+
   Future<void> saveSavedSearch(String uid, SavedSearch search) async {
     if (_demo) {
       DemoStore.instance.upsertSavedSearch(search);
@@ -151,7 +165,10 @@ class PersonalRepository {
           .doc(uid)
           .collection('savedSearches')
           .doc(search.id)
-          .update({'lastCheckedAt': search.lastCheckedAt.toIso8601String()});
+          .update({
+        'lastCheckedAt': search.lastCheckedAt.toUtc().toIso8601String(),
+        'lastCheckedId': search.lastCheckedId
+      });
     } on FirebaseException catch (e) {
       if (e.code != 'not-found') rethrow;
     }

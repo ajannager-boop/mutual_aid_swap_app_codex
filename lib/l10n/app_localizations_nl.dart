@@ -353,6 +353,27 @@ class AppLocalizationsNl extends AppLocalizations {
   String get arrivalFollowing => 'Je volgt dit onderwerp';
 
   @override
+  String get feedUnconfirmed =>
+      'De advertenties zijn nog niet bijgewerkt. Je opgeslagen zoekopdrachten worden gecontroleerd zodra je weer verbinding hebt.';
+
+  @override
+  String get feedAlertError =>
+      'Niet alle opgeslagen zoekopdrachten konden worden gecontroleerd.';
+
+  @override
+  String get feedAlertGap =>
+      'Laad oudere advertenties om je opgeslagen zoekopdrachten te controleren tot aan je vorige bezoek.';
+
+  @override
+  String get feedContinueCheck => 'Oudere advertenties controleren';
+
+  @override
+  String get feedLoadingOlder => 'Advertenties laden…';
+
+  @override
+  String get feedOlderFailed => 'Oudere advertenties laden is niet gelukt.';
+
+  @override
   String get arrivalNone => 'Er zijn nu geen passende oproepen te zien.';
 
   @override
