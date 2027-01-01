@@ -1,6 +1,6 @@
 # Elver geliştirme devri
 
-Bu not 7396d1b sürümündeki durumu özetler. Yeni bir sohbette önce mevcut dalı, son commit’i ve kaydedilmemiş değişiklikleri kontrol et. Daha yeni değişiklikler varsa kodu esas al. Her büyük paketin sonunda yalnızca değişen bilgileri güncelle.
+Bu not 352811e sürümündeki durumu özetler. Yeni bir sohbette önce mevcut dalı, son commit’i ve kaydedilmemiş değişiklikleri kontrol et. Daha yeni değişiklikler varsa kodu esas al. Her büyük paketin sonunda yalnızca değişen bilgileri güncelle.
 
 ## Çalışma alanı ve sınırlar
 
@@ -42,18 +42,19 @@ Flutter ve Dart, Riverpod, Firebase Auth, Cloud Firestore ve Firebase Hosting ku
 - `e21c39b` alınan ve verilen değerlendirmeleri ayırdı. Puansız tamamlamada bildirim kuralı düzeltildi ve test projesine yayımlandı. Yerel emülatörde 10 bildirim ve 4 değerlendirme sorgusu kontrolü geçti.
 - `7396d1b` ana sayfa ve davet bağlantısı için ortak topluluk keşfi, şehir ve onaysız katılım filtreleri, cihazda hesap ve şehre göre son konu tercihi ekledi. Test sitesindeki web dosyaları derlemeyle eşleşti. Analiz temizdi. 482 test ilk turda, kalan 4 test ekran kaydırma adımı düzeltildikten sonra geçti.
 
+- `352811e` davet ve ilk hafta rehberinde şehir ve konu takibini mevcut kayıtlı aramalara ekledi. Kayıtlı aramadan ilgili rehbere dönülebiliyor. Gerçek hesapların kendi eşleşme bildirimlerini engelleyen kontrol ve demoda arama kimliklerinin kaybolması düzeltildi. Aynı ilan için ortak bildirim kimliği kullanılıyor. Firestore kuralları ve web sürümü test projesine yayımlandı. Sunulan index.html ve main.dart.js derlemeyle eşleşti. Emülatörde 23 kontrol geçti. Analiz temiz, 479 test ilk turda, 12 test kaydırma adımı düzeltildikten sonra geçti.
+
 ## Bilinen sınırlar ve önerilen sıradaki paket
 
 - Topluluk keşfi en yeni 200 grubu, değerlendirme ekranı en fazla 200 kaydı kullanıyor. İlan önerileri yüklenen kayıtlarla sınırlı. Şehir eşleşmesi grup yöneticisinin yazdığı bölge etiketine dayanıyor. Bunları eksiksiz toplam veya GPS ile doğrulanmış yakınlık gibi sunma.
-- Önerilen ilk çalışma, yeni gelen kullanıcının davet bağlantısından ilk gerçek yardımlaşmaya kadar olan yolunu incelemek. Önce mevcut haftalık rehberi, kayıtlı aramaları ve bildirimleri kontrol et. Aynı özelliği ikinci kez ekleme.
-- Uygun ilan yoksa seçilen şehir ve konuyu takip etme veya düzenlenebilir ilan taslağıyla başlama seçeneklerini değerlendir. Kullanıcı onayı olmadan ilan yayımlama veya gruba katılma. Tekrar gelen kullanıcıya yalnızca gerçekten yeni eşleşmeleri göster. Arka planda bildirim gönderimi doğrulanmadan böyle bir söz verme.
-- Ardından mobil web erişilebilirliği, yükleme ve hata durumları, büyük listelerde sayfalama ve gerçek pilot geri bildirimleri değerlendirilsin. Bunlar öneri, kesinleşmiş gereksinim değil.
+- Takip, 20 kayıtlı arama sınırına dahil. Eşleşmeler uygulama açıldığında yüklenen ilanlar üzerinden kontrol ediliyor. Arama başına en fazla beş bildirim işleniyor. Arka plan bildirimi yok. İki gerçek hesapla uçtan uca doğrulama yapılmadı.
+- Sıradaki paket için ana akışta ve kayıtlı aramalarda sayfalama ile çevrimdışı dönüşü incele. İlk önbellek sonucu eksikse yeni eşleşmelerin atlanmasını önle. Aynı zaman damgasına sahip beşten fazla ilanda kontrol noktasını test et. Mobil web erişilebilirliği ve büyük metin davranışını da gözden geçir.
 
 ## Kota ve teslim düzeni
 
 1. Kısa çıktı al. Önce `git status -sb`, `git log -3 --oneline` ve hedefli `rg` kullan. Tüm geçmişi, büyük dosyaları ve uzun günlükleri yeniden okuma.
 2. İlişkili işleri tek pakette topla. Her küçük değişiklikte test çalıştırma. Büyük paket sonunda değişen dosyaları biçimlendir, analiz et, toplu testleri çalıştır. Hata olursa önce yalnızca ilgili testleri tekrarla. Görsel kaliteyi koru.
 3. Yerelleştirme değiştiyse `flutter gen-l10n` çalıştır. Bağımlılıklar hazırsa `flutter test --no-pub -r expanded` ve `flutter build web --release --no-pub --no-wasm-dry-run` kullan. Yeni ortamda gerekirse önce `flutter pub get`. Günlükleri dosyaya yönlendirip yalnızca hata ve sonuçları incele.
-4. İlgili kurallar değişirse yerel test için Java ile `firebase emulators:exec --project demo-elver --only auth,firestore "node scripts/emulator_reviews.mjs"` kullan. Bu betik yalnızca bildirim ve değerlendirme senaryolarını kapsar. İlgisiz kural değişikliklerini yayımlama.
+4. İlgili kurallar değişirse yerel test için Java ile `firebase emulators:exec --project demo-elver --only auth,firestore "node scripts/emulator_reviews.mjs"` kullan. Bu betik bildirim, değerlendirme ve kayıtlı arama senaryolarını kapsar. İlgisiz kural değişikliklerini yayımlama.
 5. `git diff --check` ve dosya listesini kontrol et. Yalnızca pakete ait değişiklikleri commit et, geliştirme dalına gönder. Web paketi için `firebase deploy --only hosting:elver-codex --project elver-codex` kullan. Yayımlanan sürümü doğrula. Yalnızca belge değiştiğinde web derleme ve dağıtım gerekmez.
 6. Kullanıcıya kısa bir sonuç, test durumu, varsa sınırlamalar ve test bağlantısını ver. Kota yüzdesi veya kalan süre hakkında tahminde bulunma.
