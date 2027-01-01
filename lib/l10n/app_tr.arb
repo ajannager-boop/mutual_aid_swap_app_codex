@@ -1,4 +1,8 @@
 {
+  "mapSearch": "Haritada ilan ara",
+  "mapResetArea": "Alanı temizle",
+  "mapNoMatches": "Bu filtrelerle ilan bulunamadı",
+  "mapUpdateArea": "Yeni alanda ara",
   "meetEdit": "Buluşma önerisini düzenle",
   "demoLadderSaturday": "Merdivenim var, cumartesi öğleden sonra getirebilirim.",
   "demoLadderSunday": "Uzatmalı merdivenim var. Pazar günü de getirebilirim.",

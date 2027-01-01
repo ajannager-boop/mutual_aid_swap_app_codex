@@ -99,6 +99,30 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @mapSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search map listings'**
+  String get mapSearch;
+
+  /// No description provided for @mapResetArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear area'**
+  String get mapResetArea;
+
+  /// No description provided for @mapNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No listings match these filters'**
+  String get mapNoMatches;
+
+  /// No description provided for @mapUpdateArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Search new area'**
+  String get mapUpdateArea;
+
   /// No description provided for @meetEdit.
   ///
   /// In en, this message translates to:

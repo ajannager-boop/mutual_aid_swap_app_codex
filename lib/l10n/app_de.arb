@@ -1,4 +1,8 @@
 {
+  "mapSearch": "Auf der Karte suchen",
+  "mapResetArea": "Bereich aufheben",
+  "mapNoMatches": "Keine Einträge für diese Filter",
+  "mapUpdateArea": "Hier erneut suchen",
   "meetEdit": "Treffvorschlag bearbeiten",
   "demoLadderSaturday": "Ich kann meine Leiter am Samstagnachmittag vorbeibringen.",
   "demoLadderSunday": "Ich habe eine Schiebeleiter. Ich kann sie auch am Sonntag bringen.",

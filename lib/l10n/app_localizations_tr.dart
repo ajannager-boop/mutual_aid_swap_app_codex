@@ -9,6 +9,18 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get mapSearch => 'Haritada ilan ara';
+
+  @override
+  String get mapResetArea => 'Alanı temizle';
+
+  @override
+  String get mapNoMatches => 'Bu filtrelerle ilan bulunamadı';
+
+  @override
+  String get mapUpdateArea => 'Yeni alanda ara';
+
+  @override
   String get meetEdit => 'Buluşma önerisini düzenle';
 
   @override

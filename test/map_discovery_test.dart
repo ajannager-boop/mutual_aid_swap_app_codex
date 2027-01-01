@@ -61,7 +61,79 @@ void main() {
         ], now: now, period: MapPeriod.all),
         isEmpty);
   });
+  test('Distance uses the pin area, ignores invalid or conflicting locations',
+      () {
+    final local = sample('Local').copyWith(countryCode: 'NL');
+    final area = listingArea(local)!;
+    expect(areaDistanceKm(area.lat, area.lng, local), 0);
+    expect(areaDistanceKm(0, 0, local), isNull);
+    expect(areaDistanceKm(double.nan, 5, local), isNull);
+    expect(listingArea(local.copyWith(countryCode: 'DE')), isNull);
+    expect(listingArea(local.copyWith(latitude: 101, longitude: 5)), isNull);
+    expect(listingArea(local.copyWith(latitude: 0, longitude: 0)), area);
+    expect(listingArea(sample('No pin', city: '')), isNull);
+    final remote = sample('Remote', city: 'Amsterdam');
+    expect(areaDistanceKm(area.lat, area.lng, remote), greaterThan(90));
+  });
   for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('List stays open after loading and changing filters $locale',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 620);
+      addTearDown(tester.view.reset);
+      final rows = ValueNotifier([sample('First', group: false)]);
+      addTearDown(rows.dispose);
+      await tester.pumpWidget(MaterialApp(
+        theme: ThemeData.dark(),
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+            body: ValueListenableBuilder<List<RequestModel>>(
+          valueListenable: rows,
+          builder: (_, items, child) => ListingMap(
+            feedFiltered: true,
+            requests: items,
+            filterKey: items.isEmpty ? 'empty' : null,
+            clearFeed:
+                items.isEmpty ? () => rows.value = [sample('Restored')] : null,
+            loadMore: items.length == 1
+                ? () => rows.value = [...items, sample('Second')]
+                : null,
+            centerLat: 51.44,
+            centerLng: 5.48,
+            centerLabel: 'Eindhoven',
+            onTapRequest: (_) {},
+          ),
+        )),
+      ));
+      await tester.pumpAndSettle();
+      final t = AppLocalizations.of(tester.element(find.byType(ListingMap)))!;
+      await tester.tap(find.text(t.mapListingsCount(1)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.arrivalMore));
+      await tester.pumpAndSettle();
+      expect(find.text('Second'), findsOneWidget);
+      rows.value = [];
+      await tester.pumpAndSettle();
+      expect(find.text('First'), findsNothing);
+      expect(find.text(t.mapNoMatches), findsWidgets);
+      await tester.tap(find.text(t.clearAllFilters));
+      await tester.pumpAndSettle();
+      expect(find.text('Restored'), findsOneWidget);
+      await tester.tap(find.text(t.navMap));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.mapAreaOnly));
+      await tester.pumpAndSettle();
+      expect(find.text(t.mapResetArea), findsOneWidget);
+      await tester.tap(find.byTooltip(t.mapZoomIn));
+      await tester.pumpAndSettle();
+      expect(find.text(t.mapUpdateArea), findsOneWidget);
+      await tester.tap(find.text(t.mapUpdateArea));
+      await tester.pumpAndSettle();
+      expect(find.text(t.mapResetArea), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
     testWidgets('Map results on phone and desktop $locale', (tester) async {
       final original = DemoStore.instance.translateMessages;
       DemoStore.instance.translateMessages = false;

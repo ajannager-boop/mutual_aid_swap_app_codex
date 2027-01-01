@@ -9,6 +9,18 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get mapSearch => 'Search map listings';
+
+  @override
+  String get mapResetArea => 'Clear area';
+
+  @override
+  String get mapNoMatches => 'No listings match these filters';
+
+  @override
+  String get mapUpdateArea => 'Search new area';
+
+  @override
   String get meetEdit => 'Edit meeting proposal';
 
   @override

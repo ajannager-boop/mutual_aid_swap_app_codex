@@ -9,6 +9,18 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get mapSearch => 'Auf der Karte suchen';
+
+  @override
+  String get mapResetArea => 'Bereich aufheben';
+
+  @override
+  String get mapNoMatches => 'Keine Einträge für diese Filter';
+
+  @override
+  String get mapUpdateArea => 'Hier erneut suchen';
+
+  @override
   String get meetEdit => 'Treffvorschlag bearbeiten';
 
   @override

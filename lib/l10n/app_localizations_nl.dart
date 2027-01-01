@@ -9,6 +9,18 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get mapSearch => 'Zoek op de kaart';
+
+  @override
+  String get mapResetArea => 'Gebied wissen';
+
+  @override
+  String get mapNoMatches => 'Geen resultaten met deze filters';
+
+  @override
+  String get mapUpdateArea => 'Zoek in nieuw gebied';
+
+  @override
   String get meetEdit => 'Afspraakvoorstel wijzigen';
 
   @override

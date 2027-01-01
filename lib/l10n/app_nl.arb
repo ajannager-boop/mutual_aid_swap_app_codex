@@ -1,4 +1,8 @@
 {
+  "mapSearch": "Zoek op de kaart",
+  "mapResetArea": "Gebied wissen",
+  "mapNoMatches": "Geen resultaten met deze filters",
+  "mapUpdateArea": "Zoek in nieuw gebied",
   "meetEdit": "Afspraakvoorstel wijzigen",
   "demoLadderSaturday": "Ik kan mijn ladder zaterdagmiddag brengen.",
   "demoLadderSunday": "Ik heb een uitschuifladder. Ik kan hem ook zondag brengen.",

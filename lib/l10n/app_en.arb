@@ -1,4 +1,8 @@
 {
+  "mapSearch": "Search map listings",
+  "mapResetArea": "Clear area",
+  "mapNoMatches": "No listings match these filters",
+  "mapUpdateArea": "Search new area",
   "meetEdit": "Edit meeting proposal",
   "demoLadderSaturday": "I can bring my ladder on Saturday afternoon.",
   "demoLadderSunday": "I have an extension ladder. I can bring it on Sunday too.",

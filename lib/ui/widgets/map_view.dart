@@ -8,7 +8,6 @@ import 'package:latlong2/latlong.dart';
 import '../../core/geo.dart';
 import '../../core/map_clustering.dart';
 import '../../core/models/request_model.dart';
-import '../../core/places.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import 'category_style.dart';
@@ -30,6 +29,7 @@ class ListingMap extends StatefulWidget {
   final double centerLng;
   final String centerLabel;
   final bool feedFiltered;
+  final Object? filterKey;
   final VoidCallback? loadMore, clearFeed;
   final bool loadingMore;
 
@@ -41,6 +41,7 @@ class ListingMap extends StatefulWidget {
     required this.centerLng,
     required this.centerLabel,
     this.feedFiltered = false,
+    this.filterKey,
     this.loadMore,
     this.clearFeed,
     this.loadingMore = false,
@@ -62,7 +63,7 @@ class _ListingMapState extends State<ListingMap> {
 
   /// No profile city = no invented home. The map opens on a world
   /// view instead of pretending the user lives in Eindhoven.
-  bool get _hasCenter => !(widget.centerLat == 0 && widget.centerLng == 0);
+  bool get _hasCenter => hasAreaCoordinates(widget.centerLat, widget.centerLng);
 
   LatLng get _center => _hasCenter
       ? LatLng(widget.centerLat, widget.centerLng)
@@ -74,6 +75,8 @@ class _ListingMapState extends State<ListingMap> {
   String _city = '';
   bool _available = false;
   LatLngBounds? _area;
+  bool _moved = false;
+  bool _listOpen = false;
   final _results = ScrollController();
   @override
   void dispose() {
@@ -89,6 +92,13 @@ class _ListingMapState extends State<ListingMap> {
         oldWidget.centerLng != widget.centerLng) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _recenter();
+      });
+    } else if (widget.feedFiltered && oldWidget.filterKey != widget.filterKey) {
+      _selected = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (_results.hasClients) _results.jumpTo(0);
+        if (_area == null) _fit(_visible);
       });
     }
   }
@@ -133,6 +143,7 @@ class _ListingMapState extends State<ListingMap> {
     setState(() {
       _selected = null;
       update();
+      if (_area == null) _moved = false;
     });
     if (_results.hasClients) _results.jumpTo(0);
     if (fit) _fit(_visible);
@@ -148,7 +159,11 @@ class _ListingMapState extends State<ListingMap> {
     final p = _pinPoint(r);
     if (p == null) return;
     _controller.move(p, 15);
-    setState(() => _selected = r);
+    setState(() {
+      _selected = r;
+      _listOpen = false;
+      if (_area != null) _moved = true;
+    });
   }
 
   Widget _tools(BuildContext context) {
@@ -159,7 +174,7 @@ class _ListingMapState extends State<ListingMap> {
         .toSet()
         .toList()
       ..sort();
-    final options = {'', ...cities};
+    final options = {'', ...cities, _city};
     return SizedBox(
         height: 52,
         child: Row(children: [
@@ -271,6 +286,7 @@ class _ListingMapState extends State<ListingMap> {
     final t = AppLocalizations.of(ctx)!;
     final when = r.isGroup ? eventStart(r.description) : null;
     final place = r.city.isNotEmpty ? r.city : r.locationLabel;
+    final distance = areaDistanceKm(widget.centerLat, widget.centerLng, r);
     return [
       if (r.isGroup)
         when == null
@@ -279,6 +295,7 @@ class _ListingMapState extends State<ListingMap> {
       else
         localizedCategory(ctx, r.offerCategory),
       if (place.isNotEmpty) place,
+      if (distance != null) _distanceLabel(t, distance),
       if (_pinPoint(r) == null) t.mapNoPin,
       if (r.isGroup && r.capacity > 0)
         r.isFull
@@ -287,8 +304,15 @@ class _ListingMapState extends State<ListingMap> {
     ].join(' · ');
   }
 
+  String _emptyLabel(AppLocalizations t) {
+    if (_period != MapPeriod.all) return t.eventEmpty;
+    return _local || widget.clearFeed != null
+        ? t.mapNoMatches
+        : t.mapNoListings;
+  }
+
   Widget _rows(BuildContext ctx, List<RequestModel> list,
-      {bool modal = false}) {
+      {bool modal = false, bool compact = false}) {
     final t = AppLocalizations.of(ctx)!;
     void run(VoidCallback action) {
       if (modal) Navigator.pop(ctx);
@@ -298,11 +322,19 @@ class _ListingMapState extends State<ListingMap> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Text(t.mapListingsCount(list.length),
-              style: TextStyle(
-                  color: feedForeground(ctx),
-                  fontWeight: FontWeight.w900,
-                  fontSize: 19))),
+          child: Row(children: [
+            Expanded(
+                child: Text(t.mapListingsCount(list.length),
+                    style: TextStyle(
+                        color: feedForeground(ctx),
+                        fontWeight: FontWeight.w900,
+                        fontSize: 19))),
+            if (compact)
+              TextButton.icon(
+                  onPressed: () => setState(() => _listOpen = false),
+                  icon: const Icon(Icons.map_outlined),
+                  label: Text(t.navMap)),
+          ])),
       Expanded(
           child: ListView.builder(
               controller: modal ? null : _results,
@@ -315,9 +347,7 @@ class _ListingMapState extends State<ListingMap> {
                     if (list.isEmpty)
                       Padding(
                           padding: const EdgeInsets.all(14),
-                          child: Text(_period == MapPeriod.all
-                              ? t.mapNoListings
-                              : t.eventEmpty)),
+                          child: Text(_emptyLabel(t))),
                     if (_local)
                       TextButton(
                           onPressed: () => run(_clearLocal),
@@ -379,18 +409,8 @@ class _ListingMapState extends State<ListingMap> {
   /// Null when the listing has no usable coordinates: such pins
   /// are skipped rather than dumped on a default city.
   LatLng? _areaCentre(RequestModel r) {
-    double? lat = r.latitude;
-    double? lng = r.longitude;
-    if (lat == null || lng == null || (lat == 0 && lng == 0)) {
-      final place = placeByLabel(r.city.isNotEmpty ? r.city : r.locationLabel);
-      if (place == null) return null;
-      lat = place.latitude;
-      lng = place.longitude;
-    }
-    if (!lat.isFinite || !lng.isFinite || lat.abs() > 90 || lng.abs() > 180) {
-      return null;
-    }
-    return LatLng(lat, lng);
+    final area = listingArea(r);
+    return area == null ? null : LatLng(area.lat, area.lng);
   }
 
   LatLng? _pinPoint(RequestModel r) {
@@ -408,6 +428,7 @@ class _ListingMapState extends State<ListingMap> {
     setState(() {
       _selected = null;
       _area = null;
+      _moved = false;
       _zoom = _initialZoom;
       _rotation = 0;
     });
@@ -451,7 +472,16 @@ class _ListingMapState extends State<ListingMap> {
         Expanded(
             child:
                 Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: _canvas(context, visible, wide)),
+          Expanded(
+              child: Stack(fit: StackFit.expand, children: [
+            ExcludeSemantics(
+                excluding: !wide && _listOpen,
+                child: _canvas(context, visible, wide)),
+            if (!wide && _listOpen)
+              Material(
+                  color: feedSurface(context),
+                  child: _rows(context, visible, compact: true)),
+          ])),
           if (wide) ...[
             const SizedBox(width: 12),
             SizedBox(width: 350, child: _rows(context, visible))
@@ -473,9 +503,11 @@ class _ListingMapState extends State<ListingMap> {
             options: MapOptions(
               initialCenter: _center,
               onMapReady: () {
-                if (widget.feedFiltered && !_hasCenter && visible.isNotEmpty) {
+                if (widget.feedFiltered &&
+                    (!_hasCenter || widget.filterKey != null) &&
+                    visible.isNotEmpty) {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted) _fit(visible);
+                    if (mounted && _area == null) _fit(_visible);
                   });
                 }
               },
@@ -490,8 +522,13 @@ class _ListingMapState extends State<ListingMap> {
                     : InteractiveFlag.all,
               ),
               onTap: (_, __) => setState(() => _selected = null),
-              onPositionChanged: (camera, _) {
+              onPositionChanged: (camera, gesture) {
                 if (!mounted) return;
+                if ((gesture || (camera.zoom - _zoom).abs() > 0.01) &&
+                    _area != null &&
+                    !_moved) {
+                  setState(() => _moved = true);
+                }
                 if ((camera.zoom - _zoom).abs() > 0.01 ||
                     (camera.rotation - _rotation).abs() > 0.1) {
                   setState(() {
@@ -644,7 +681,10 @@ class _ListingMapState extends State<ListingMap> {
                     child: Wrap(spacing: 6, runSpacing: 4, children: [
                       if (!wide)
                         FilledButton.icon(
-                            onPressed: () => _showList(visible),
+                            onPressed: () {
+                              FocusScope.of(context).unfocus();
+                              setState(() => _listOpen = true);
+                            },
                             style: FilledButton.styleFrom(
                                 backgroundColor: feedInk,
                                 foregroundColor: Colors.white,
@@ -666,17 +706,22 @@ class _ListingMapState extends State<ListingMap> {
                               elevation: 3,
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 11)),
-                          onPressed: () => _change(
-                              () => _area = _area == null
-                                  ? _controller.camera.visibleBounds
-                                  : null,
-                              fit: false),
+                          onPressed: () => _change(() {
+                                _area = _area == null || _moved
+                                    ? _controller.camera.visibleBounds
+                                    : null;
+                                _moved = false;
+                              }, fit: false),
                           icon: Icon(
-                              _area == null
+                              _area == null || _moved
                                   ? Icons.crop_free_rounded
                                   : Icons.close,
                               size: 17),
-                          label: Text(l10n.mapAreaOnly))
+                          label: Text(_area == null
+                              ? l10n.mapAreaOnly
+                              : _moved
+                                  ? l10n.mapUpdateArea
+                                  : l10n.mapResetArea))
                     ])))
           else
             Positioned(
@@ -851,7 +896,7 @@ class _ListingMapState extends State<ListingMap> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        l10n.mapNoListings,
+                        _emptyLabel(l10n),
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -871,14 +916,8 @@ class _ListingMapState extends State<ListingMap> {
               child: _SelectedCard(
                 illustrated: widget.feedFiltered,
                 request: selected,
-                distanceKm: _hasCenter && _areaCentre(selected) != null
-                    ? haversineKm(
-                        _center.latitude,
-                        _center.longitude,
-                        _areaCentre(selected)!.latitude,
-                        _areaCentre(selected)!.longitude,
-                      )
-                    : null,
+                distanceKm: areaDistanceKm(
+                    widget.centerLat, widget.centerLng, selected),
                 onTap: () => widget.onTapRequest(selected),
               ),
             )
@@ -1097,6 +1136,10 @@ class _MapArt extends StatelessWidget {
   }
 }
 
+String _distanceLabel(AppLocalizations t, double km) => km < 1
+    ? t.mapDistanceKm('<1')
+    : '≈ ${t.mapDistanceKm(NumberFormat(km < 10 ? '0.0' : '0', t.localeName).format(km))}';
+
 class _SelectedCard extends StatelessWidget {
   final bool illustrated;
   final RequestModel request;
@@ -1190,7 +1233,7 @@ class _SelectedCard extends StatelessWidget {
                           localizedCategory(context, request.offerCategory),
                         if (location.isNotEmpty) location,
                         if (distanceKm != null && distanceKm! >= 0.1)
-                          '≈ ${l10n.mapDistanceKm(distanceKm!.toStringAsFixed(1))}',
+                          _distanceLabel(l10n, distanceKm!),
                       ].join(' · '),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,

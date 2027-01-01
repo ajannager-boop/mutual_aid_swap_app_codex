@@ -23,7 +23,7 @@ import '../../core/feed_personalization.dart';
 import '../widgets/feed_interests.dart';
 import '../../core/listing_discovery.dart';
 import '../../core/translation_service.dart';
-import '../../core/geo.dart';
+import '../../core/map_discovery.dart';
 import '../../core/local_notifications.dart';
 import '../../core/models/application_model.dart';
 import '../../core/models/community_model.dart';
@@ -109,6 +109,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   late final StreamSubscription<List<AppNotification>> _notifSub;
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
+  final _mapSearchFocus = FocusNode();
   final _feedScroll = ScrollController();
   // Incremental feed reveal: render the first page of cards, then
   // grow on scroll / "show more" instead of building every card
@@ -466,6 +467,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _feedScroll.addListener(_onFeedScroll);
     _connScroll.addListener(_onConnScroll);
     _loadRecentSearches();
+    _mapSearchFocus.addListener(() {
+      if (mounted && !_mapSearchFocus.hasFocus) {
+        _commitRecentSearch(_searchController.text);
+      }
+    });
     if (kIsWeb) {
       if (DemoStore.instance.demoMode) _sort = 'featured';
       _readFeedPreferences();
@@ -957,6 +963,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     _searchController.dispose();
     _searchFocus.dispose();
+    _mapSearchFocus.dispose();
     _feedScroll.dispose();
     _connScroll.dispose();
     _connectionQuery.dispose();
@@ -1097,18 +1104,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   bool get _hasProfileLocation =>
-      _profile.latitude != null && _profile.longitude != null;
+      hasAreaCoordinates(_profile.latitude, _profile.longitude);
 
-  double? _distanceKm(RequestModel r) {
-    final plat = _profile.latitude;
-    final plng = _profile.longitude;
-    final rlat = r.latitude;
-    final rlng = r.longitude;
-    if (plat == null || plng == null || rlat == null || rlng == null) {
-      return null;
-    }
-    return haversineKm(plat, plng, rlat, rlng);
-  }
+  double? _distanceKm(RequestModel r) =>
+      areaDistanceKm(_profile.latitude, _profile.longitude, r);
 
   String? _matchLabel(RequestModel r) {
     if (r.ownerId == _uid) return null;
@@ -1270,6 +1269,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       );
 
   void _selectTab(int index) {
+    if (_tab != index) {
+      _searchFocus.unfocus();
+      _mapSearchFocus.unfocus();
+    }
     if (_tab == 0 && index == 0 && _feedScroll.hasClients) {
       _feedScroll.animateTo(0,
           duration: const Duration(milliseconds: 280), curve: Curves.easeOut);
@@ -1409,10 +1412,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final isDark = AppColors.isDark(context);
     return TabBackScope(
       tab: _tab,
-      onSelectTab: (i) => setState(() {
-        _tab = i;
-        _visitedTabs.add(i);
-      }),
+      onSelectTab: _selectTab,
       child: Scaffold(
         backgroundColor: kIsWeb
             ? feedSurface(context)
@@ -1461,10 +1461,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ? FeedNavigation(
                     tab: _tab,
                     unread: _totalUnread,
-                    select: (i) => setState(() {
-                          _tab = i;
-                          _visitedTabs.add(i);
-                        }),
+                    select: _selectTab,
                     create: _chooseWebListing)
                 : NavigationBar(
                     selectedIndex: _tab,
@@ -1688,29 +1685,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     spacing: 8,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      if (kIsWeb && !_webFiltersOpen) ...[
-                        if (_category != 'all')
-                          InputChip(
-                              label:
-                                  Text(localizedCategory(context, _category)),
-                              onDeleted: () =>
-                                  setState(() => _category = 'all')),
-                        if (_radiusKm != null)
-                          InputChip(
-                              label: Text('$_radiusKm km'),
-                              onDeleted: () =>
-                                  setState(() => _radiusKm = null)),
-                        if (_kindFilter == 'favorites')
-                          InputChip(
-                              label: Text(l10n.favorites),
-                              onDeleted: () =>
-                                  setState(() => _kindFilter = 'all')),
-                        if (_myCommunitiesOnly)
-                          InputChip(
-                              label: Text(l10n.myCommunitiesFilter),
-                              onDeleted: () =>
-                                  setState(() => _myCommunitiesOnly = false)),
-                      ],
+                      if (kIsWeb && !_webFiltersOpen)
+                        ..._activeFilterChips(l10n),
                       TextButton.icon(
                         onPressed: _clearAllFilters,
                         icon:
@@ -2357,7 +2333,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildSearchField() {
+  Widget _buildSearchField({bool onMap = false}) {
     final muted = AppColors.mutedOf(context);
     final l10n = AppLocalizations.of(context)!;
     final canSave = _query.isNotEmpty ||
@@ -2369,7 +2345,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         Expanded(
           child: TextField(
             controller: _searchController,
-            focusNode: _searchFocus,
+            focusNode: onMap ? _mapSearchFocus : _searchFocus,
             textInputAction: TextInputAction.search,
             onSubmitted: _commitRecentSearch,
             onChanged: (v) {
@@ -2380,7 +2356,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               });
             },
             decoration: InputDecoration(
-              hintText: kIsWeb ? l10n.feedSearch : l10n.searchRequestsHint,
+              hintText: onMap
+                  ? l10n.mapSearch
+                  : kIsWeb
+                      ? l10n.feedSearch
+                      : l10n.searchRequestsHint,
               filled: kIsWeb ? true : null,
               fillColor: kIsWeb
                   ? (AppColors.isDark(context)
@@ -2408,7 +2388,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
         ),
-        if (kIsWeb) ...[
+        if (onMap) ...[
+          const SizedBox(width: 8),
+          IconButton(
+              tooltip: l10n.webFilters,
+              onPressed: _mapFilters,
+              style: IconButton.styleFrom(
+                  backgroundColor:
+                      _filtersActive ? feedInk : AppColors.softOf(context),
+                  minimumSize: const Size.square(46),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13))),
+              icon: CustomPaint(
+                  size: const Size.square(24),
+                  painter: FeedFilterIcon(_filtersActive
+                      ? Colors.white
+                      : feedForeground(context)))),
+        ] else if (kIsWeb) ...[
           const SizedBox(width: 8),
           IconButton(
               tooltip: l10n.eventsTitle,
@@ -3038,7 +3034,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _mapFilters() async {
     final t = AppLocalizations.of(context)!;
-    String search = _query, category = _category;
+    _mapSearchFocus.unfocus();
+    String category = _category;
     int? radius = _radiusKm;
     bool favorites = _kindFilter == 'favorites',
         communities = _myCommunitiesOnly;
@@ -3068,13 +3065,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ]),
                           Text(t.mapShared),
                           const SizedBox(height: 16),
-                          TextFormField(
-                              initialValue: search,
-                              onChanged: (value) => search = value,
-                              decoration: InputDecoration(
-                                  prefixIcon: const Icon(Icons.search_rounded),
-                                  hintText: t.feedSearch)),
-                          const SizedBox(height: 12),
                           Wrap(spacing: 6, children: [
                             for (final km in <int?>[null, 5, 25, 50, 100])
                               ChoiceChip(
@@ -3118,10 +3108,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               onPressed: () => Navigator.pop(ctx, true))
                         ])))));
     if (!mounted || apply != true) return;
-    _debounce?.cancel();
-    _searchController.text = search.trim();
     setState(() {
-      _query = search.trim().toLowerCase();
       _radiusKm = radius;
       _category = category;
       _myCommunitiesOnly = communities;
@@ -3133,7 +3120,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  List<Widget> _activeFilterChips(AppLocalizations l10n) => [
+        if (_category != 'all')
+          InputChip(
+              label: Text(localizedCategory(context, _category)),
+              onDeleted: () => setState(() => _category = 'all')),
+        if (_radiusKm != null)
+          InputChip(
+              label: Text('$_radiusKm km'),
+              onDeleted: () => setState(() => _radiusKm = null)),
+        if (_kindFilter == 'favorites')
+          InputChip(
+              label: Text(l10n.favorites),
+              onDeleted: () => setState(() => _kindFilter = 'all')),
+        if (_myCommunitiesOnly)
+          InputChip(
+              label: Text(l10n.myCommunitiesFilter),
+              onDeleted: () => setState(() => _myCommunitiesOnly = false)),
+      ];
+
   Widget _buildMap() {
+    final chips = _activeFilterChips(AppLocalizations.of(context)!);
     final t = AppLocalizations.of(context)!;
     final inset = kIsWeb
         ? ((MediaQuery.sizeOf(context).width - 1220) / 2)
@@ -3146,31 +3153,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             padding: EdgeInsets.fromLTRB(inset, 10, inset, 4),
             child: Column(children: [
               Row(children: [
-                Expanded(
-                    child: Text(t.mapExplore,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 24,
-                            letterSpacing: -.8,
-                            fontWeight: FontWeight.w800,
-                            color: feedForeground(context)))),
-                if (_kindFilter == 'favorites')
-                  Flexible(
-                      child:
-                          Text(t.favorites, overflow: TextOverflow.ellipsis)),
+                if (_desktop)
+                  Padding(
+                      padding: const EdgeInsets.only(right: 20),
+                      child: Text(t.mapExplore,
+                          style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 23,
+                              color: feedForeground(context)))),
+                Expanded(child: _buildSearchField(onMap: true)),
                 if (_filtersActive)
                   IconButton(
                       tooltip: t.clearAllFilters,
                       onPressed: _clearAllFilters,
                       icon: const Icon(Icons.filter_alt_off_rounded)),
-                IconButton(
-                    tooltip: t.webFilters,
-                    onPressed: _mapFilters,
-                    icon: CustomPaint(
-                        size: const Size.square(24),
-                        painter: FeedFilterIcon(feedForeground(context)))),
               ]),
+              if (chips.isNotEmpty)
+                SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: [
+                      for (final chip in chips)
+                        Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: chip)
+                    ])),
               FeedTabs(
                   selected: _kindFilter,
                   onSelect: (kind) => setState(() => _kindFilter = kind)),
@@ -3187,6 +3193,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 inset, kIsWeb ? 2 : 20, inset, kIsWeb ? 12 : 20),
             child: ListingMap(
               feedFiltered: kIsWeb,
+              filterKey: _filtersActive
+                  ? (
+                      _query,
+                      _category,
+                      _radiusKm,
+                      _kindFilter,
+                      _myCommunitiesOnly
+                    )
+                  : null,
               loadMore: ref.read(requestRepositoryProvider).hasMoreRequests
                   ? _loadMoreFeed
                   : null,
