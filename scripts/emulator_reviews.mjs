@@ -19,7 +19,7 @@ async function write(path,data,actor,expected=200){
   const fields = Object.fromEntries(Object.entries(data).map(([k,v])=>[k,
     typeof v==='string'?{stringValue:v}:typeof v==='boolean'?{booleanValue:v}:{integerValue:String(v)}]));
   const write={update:{name:root+'/'+path,fields}};
-  if(actor) write.updateTransforms=[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}];
+  if(actor && !path.includes("/savedSearches/")) write.updateTransforms=[{fieldPath:'createdAt',setToServerValue:'REQUEST_TIME'}];
   const response=await fetch('http://'+db+'/v1/'+root+':commit',{
     method:'POST',headers:{Authorization:'Bearer '+(actor?.idToken??'owner'),'Content-Type':'application/json'},
     body:JSON.stringify({writes:[write]})
@@ -62,3 +62,21 @@ await history(applicant,'toUid',applicant.localId,200);
 await history(other,'fromUid',owner.localId,403);
 await history(other,'toUid',applicant.localId,403);
 console.log('4 review history query checks passed');
+
+const savedPath = 'users/'+owner.localId+'/savedSearches/topic';
+const date = new Date().toISOString();
+const basic = {query:'',category:'all',kind:'all',createdAt:date,lastCheckedAt:date};
+const local = {...basic,topic:'bike',city:'Eindhoven',country:'NL'};
+await write(savedPath,basic,owner);
+await write(savedPath,local,owner);
+await write(savedPath,local,other,403);
+await write(savedPath,{...local,topic:'invalid'},owner,403);
+await write(savedPath,{...local,city:''},owner,403);
+await write(savedPath,{...basic,city:'Eindhoven'},owner,403);
+await write(savedPath,{...local,country:'invalid'},owner,403);
+await write('requests/bike',{ownerId:other.localId,status:'open'});
+const alert={type:'saved_search_match',actorId:owner.localId,actorName:'',listingId:'bike',
+  applicationId:'',listingTitle:'Bike',stars:0,read:false};
+await write('users/'+owner.localId+'/notifications/ss_listing_bike',alert,owner);
+await write('users/'+applicant.localId+'/notifications/ss_listing_bike',alert,owner,403);
+console.log('9 saved search checks passed');

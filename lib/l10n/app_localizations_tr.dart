@@ -325,6 +325,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String get arrivalRecent => 'Son 48 saatte eklendi';
 
   @override
+  String get arrivalFollow => 'Konuyu takip et';
+
+  @override
+  String get arrivalUnfollow => 'Takibi bırak';
+
+  @override
+  String get arrivalFollowHint =>
+      'Elver’i açtığında bu şehir ve konudaki yeni ilanları Bildirimler’de görebilirsin.';
+
+  @override
+  String get arrivalFollowing => 'Takip ediliyor';
+
+  @override
   String get arrivalNone => 'Bu konuda şu an uygun ilan görünmüyor.';
 
   @override

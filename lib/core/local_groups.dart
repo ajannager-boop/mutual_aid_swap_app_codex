@@ -1,3 +1,4 @@
+import 'models/request_model.dart';
 import 'listing_discovery.dart';
 import 'models/community_model.dart';
 
@@ -74,6 +75,28 @@ enum LocalTopic {
 
   final Set<String> terms;
   const LocalTopic(this.terms);
+  List<String> get skills => switch (this) {
+        LocalTopic.language => const [
+            'conversation_practice',
+            'dutch',
+            'english',
+            'turkish',
+            'german'
+          ],
+        LocalTopic.home => const [
+            'furniture_assembly',
+            'moving_help',
+            'moving_transport',
+            'heavy_lifting',
+            'small_repairs'
+          ],
+        LocalTopic.bike => const ['bike_repair', 'cycling_tour'],
+        LocalTopic.social => const ['walking_buddy'],
+      };
+  bool matches(RequestModel r) =>
+      skills.contains(r.subcategory) ||
+      (this == LocalTopic.social && r.offerCategory == 'social');
+
   bool mentions(String text) => foldForSearch(text)
       .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
       .any(terms.contains);

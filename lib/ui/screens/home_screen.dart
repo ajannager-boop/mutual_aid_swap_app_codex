@@ -741,28 +741,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // Encountering expired listings here sweeps them too (the
     // session tried-set makes repeat calls no-ops).
     _handleExpiredListings(list);
-    if (_savedSearchesChecked || _uid.isEmpty) return;
+    if (list.isEmpty || _savedSearchesChecked || _uid.isEmpty) return;
     if (!DemoStore.instance.demoMode && !_profileLoaded) return;
     _savedSearchesChecked = true;
     try {
       final personal = ref.read(personalRepositoryProvider);
       final searches = await personal.watchSavedSearches(_uid).first;
       final now = DateTime.now();
+      final notified = <String>{};
       for (final search in searches) {
         final matches = savedSearchNewMatches(
           search,
+          checkedAt: now,
           list.where((r) => !DemoStore.instance.isBlocked(r.ownerId)),
           uid: _uid,
           distanceKm: _distanceKm,
         );
         for (final r in matches) {
+          if (!notified.add(r.id)) continue;
           await ref.read(notificationRepositoryProvider).notify(
                 recipientId: _uid,
                 type: NotificationType.savedSearchMatch,
                 actorId: _uid,
                 listingId: r.id,
                 listingTitle: r.title,
-                dedupeKey: 'ss_${search.id}_${r.id}',
+                dedupeKey: 'ss_listing_${r.id}',
               );
         }
         await personal.markSearchChecked(

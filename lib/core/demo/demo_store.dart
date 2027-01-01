@@ -306,7 +306,8 @@ class DemoStore {
       try {
         savedSearches.addAll((jsonDecode(savedRaw) as List<dynamic>)
             .whereType<Map>()
-            .map((e) => SavedSearch.fromJson(Map<String, dynamic>.from(e))));
+            .map((e) => SavedSearch.fromJson(Map<String, dynamic>.from(e),
+                id: e['id'] as String? ?? 'legacy${savedSearches.length}')));
       } catch (_) {}
     }
     favorites
@@ -1594,8 +1595,10 @@ class DemoStore {
   // ---- Saved searches (demo mirror of users/{uid}/savedSearches) ----
   final List<SavedSearch> savedSearches = [];
 
-  void _persistSavedSearches() => _saveString('demo_saved_searches',
-      jsonEncode(savedSearches.map((e) => e.toJson()).toList()));
+  void _persistSavedSearches() => _saveString(
+      'demo_saved_searches',
+      jsonEncode(
+          savedSearches.map((e) => {'id': e.id, ...e.toJson()}).toList()));
 
   void upsertSavedSearch(SavedSearch search) {
     final i = savedSearches.indexWhere((e) => e.id == search.id);

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/arrival_recommendations.dart';
 import '../../core/local_groups.dart';
+import '../../core/saved_search.dart';
+import '../../core/repositories/personal_repository.dart';
 import '../widgets/neighbourhood_feed.dart';
 import 'community_detail_screen.dart';
 import '../../core/listing_templates.dart';
@@ -23,41 +25,26 @@ import 'invite_screen.dart';
 import 'request_detail_screen.dart';
 import 'new_listing.dart';
 
-enum ArrivalTopic {
-  language(LocalTopic.language, 'education',
-      ['conversation_practice', 'dutch', 'english', 'turkish', 'german']),
-  home(LocalTopic.home, 'home_repair', [
-    'furniture_assembly',
-    'moving_help',
-    'moving_transport',
-    'heavy_lifting',
-    'small_repairs'
-  ]),
-  bike(LocalTopic.bike, 'vehicle', ['bike_repair', 'cycling_tour']),
-  social(LocalTopic.social, 'social', ['walking_buddy']);
-
-  final String art;
-  final List<String> skills;
-  final LocalTopic topic;
-  const ArrivalTopic(this.topic, this.art, this.skills);
-
-  String label(AppLocalizations t) => switch (this) {
-        language => t.arrivalLanguage,
-        home => t.arrivalHome,
-        bike => t.arrivalBike,
-        social => t.arrivalSocial,
+extension ArrivalPresentation on LocalTopic {
+  String get art => switch (this) {
+        LocalTopic.language => 'education',
+        LocalTopic.home => 'home_repair',
+        LocalTopic.bike => 'vehicle',
+        LocalTopic.social => 'social',
       };
-
-  bool matches(RequestModel r) =>
-      skills.contains(r.subcategory) ||
-      (this == social && r.offerCategory == 'social');
+  String label(AppLocalizations t) => switch (this) {
+        LocalTopic.language => t.arrivalLanguage,
+        LocalTopic.home => t.arrivalHome,
+        LocalTopic.bike => t.arrivalBike,
+        LocalTopic.social => t.arrivalSocial,
+      };
 
   List<ListingTemplate> get ideas {
     final ids = switch (this) {
-      language => ['dutch_practice', 'language_practice'],
-      home => ['moving_help', 'ladder_borrow'],
-      bike => ['cycle_ask', 'bike_repair'],
-      social => ['coffee_meet', 'walking_group'],
+      LocalTopic.language => ['dutch_practice', 'language_practice'],
+      LocalTopic.home => ['moving_help', 'ladder_borrow'],
+      LocalTopic.bike => ['cycle_ask', 'bike_repair'],
+      LocalTopic.social => ['coffee_meet', 'walking_group'],
     };
     return [
       for (final id in ids) kListingTemplates.firstWhere((t) => t.id == id)
@@ -112,7 +99,12 @@ class ArrivalEntry extends StatelessWidget {
 
 class ArrivalScreen extends ConsumerStatefulWidget {
   final String city, country;
-  const ArrivalScreen({super.key, required this.city, required this.country});
+  final LocalTopic? initialTopic;
+  const ArrivalScreen(
+      {super.key,
+      this.initialTopic,
+      required this.city,
+      required this.country});
   @override
   ConsumerState<ArrivalScreen> createState() => _ArrivalState();
 }
@@ -140,11 +132,10 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
       final previous = prefs.getString(_topicKey);
       setState(() {
         if (saved != null) interests = saved.skip(1).toSet();
-        if (!_picked && uid.isNotEmpty) {
-          selected = ArrivalTopic.values
-                  .where((v) => v.name == previous)
-                  .firstOrNull ??
-              selected;
+        if (!_picked && widget.initialTopic == null && uid.isNotEmpty) {
+          selected =
+              LocalTopic.values.where((v) => v.name == previous).firstOrNull ??
+                  selected;
         }
       });
     } catch (_) {/* Local preferences are optional. */}
@@ -218,7 +209,7 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                           startWithOffer: idea.kind == 'offer',
                           guided: true)))),
       ]));
-  ArrivalTopic selected = ArrivalTopic.language;
+  late LocalTopic selected = widget.initialTopic ?? LocalTopic.language;
   final _scroll = ScrollController();
   int limit = 3;
   @override
@@ -227,7 +218,7 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
     super.dispose();
   }
 
-  Future<void> _select(ArrivalTopic topic) async {
+  Future<void> _select(LocalTopic topic) async {
     setState(() {
       _picked = true;
       selected = topic;
@@ -240,6 +231,131 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
       final prefs = await SharedPreferences.getInstance();
       if (selected == topic) await prefs.setString(key, topic.name);
     } catch (_) {/* A local preference should not interrupt discovery. */}
+  }
+
+  late final personal = ref.read(personalRepositoryProvider);
+  late Stream<List<SavedSearch>> searches = personal.watchSavedSearches(uid);
+  bool saving = false;
+
+  Future<void> _toggle(
+      SavedSearch? active, SavedSearch target, int count) async {
+    if (saving) return;
+    final t = AppLocalizations.of(context)!;
+    setState(() => saving = true);
+    try {
+      if (active != null) {
+        await personal.deleteSavedSearch(uid, active.id);
+      } else if (count >= PersonalRepository.savedSearchLimit) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(t.searchLimit)));
+      } else {
+        final now = DateTime.now().toUtc();
+        await personal.saveSavedSearch(
+            uid,
+            SavedSearch(
+                id: 'ss${now.microsecondsSinceEpoch}',
+                city: target.city,
+                country: target.country,
+                topic: target.topic,
+                createdAt: now,
+                lastCheckedAt: now));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(t.actionFailedRetry)));
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Widget _follow(AppLocalizations t, bool empty) {
+    final ink = feedForeground(context);
+    return StreamBuilder<List<SavedSearch>>(
+        stream: searches,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return TextButton.icon(
+                onPressed: () =>
+                    setState(() => searches = personal.watchSavedSearches(uid)),
+                icon: const Icon(Icons.refresh),
+                label: Text(t.actionFailedRetry));
+          }
+          final list = snapshot.data;
+          if (list == null) return const LinearProgressIndicator();
+          final now = DateTime.now();
+          final target = SavedSearch(
+              id: '',
+              city: widget.city.trim(),
+              country: widget.country.trim().toUpperCase(),
+              topic: selected.name,
+              createdAt: now,
+              lastCheckedAt: now);
+          final active = list.where(target.sameCriteria).firstOrNull;
+          final following = active != null;
+          return Container(
+              margin: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                  color: AppColors.surfaceOf(context),
+                  border: Border.all(color: AppColors.borderOf(context)),
+                  borderRadius: BorderRadius.circular(20)),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(children: [
+                      CircleAvatar(
+                          radius: 20,
+                          backgroundColor: following
+                              ? const Color(0xffdbefe5)
+                              : const Color(0xffffe6ce),
+                          child: Icon(
+                              following
+                                  ? Icons.bookmark_added_rounded
+                                  : Icons.bookmark_add_outlined,
+                              color: feedInk)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: Text(
+                              [selected.label(t), widget.city].join(' · '),
+                              style: TextStyle(
+                                  color: ink,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 17))),
+                    ]),
+                    const SizedBox(height: 10),
+                    if (empty)
+                      Text(t.arrivalNone,
+                          style: TextStyle(
+                              color: ink, fontWeight: FontWeight.w600)),
+                    Text(t.arrivalFollowHint,
+                        style: TextStyle(color: ink, height: 1.4)),
+                    const SizedBox(height: 12),
+                    if (saving)
+                      const LinearProgressIndicator()
+                    else if (following)
+                      Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Semantics(
+                                liveRegion: true,
+                                child: Text(t.arrivalFollowing,
+                                    style: TextStyle(
+                                        color: AppColors.primaryOf(context),
+                                        fontWeight: FontWeight.w700))),
+                            TextButton(
+                                onPressed: () =>
+                                    _toggle(active, target, list.length),
+                                child: Text(t.arrivalUnfollow))
+                          ])
+                    else
+                      FilledButton(
+                          onPressed: () => _toggle(null, target, list.length),
+                          child: Text(t.arrivalFollow)),
+                  ]));
+        });
   }
 
   bool busy = false;
@@ -304,7 +420,7 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                       groups: communities,
                       city: widget.city,
                       uid: uid,
-                      topic: selected.topic,
+                      topic: selected,
                       matchingGroupIds: matches
                           .map((r) => r.communityId)
                           .where((id) => id.isNotEmpty)
@@ -325,7 +441,7 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                     LayoutBuilder(builder: (context, c) {
                       final columns = c.maxWidth >= 620 ? 4 : 2;
                       return Wrap(spacing: 10, runSpacing: 10, children: [
-                        for (final topic in ArrivalTopic.values)
+                        for (final topic in LocalTopic.values)
                           SizedBox(
                               width:
                                   (c.maxWidth - (columns - 1) * 10) / columns,
@@ -392,6 +508,8 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                                   fontWeight: FontWeight.w800))),
                     if (!snap.hasData)
                       const LinearProgressIndicator()
+                    else if (matches.isEmpty && uid.isNotEmpty)
+                      _follow(t, true)
                     else if (matches.isEmpty)
                       Padding(
                           padding: const EdgeInsets.all(12),
@@ -476,6 +594,8 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                                                   style: TextStyle(
                                                       color: ink, height: 1.4)),
                                             ]))))),
+                    if (snap.hasData && matches.isNotEmpty && uid.isNotEmpty)
+                      _follow(t, false),
                     if (matches.length > limit)
                       TextButton(
                           onPressed: () => setState(() => limit += 3),
@@ -483,13 +603,13 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
                               (matches.length - limit).clamp(1, 3).toInt()))),
                     if (snap.hasData &&
                         matches.isEmpty &&
-                        ArrivalTopic.values
+                        LocalTopic.values
                             .any((topic) => local.any(topic.matches))) ...[
                       Text(t.arrivalOther,
                           style: TextStyle(
                               color: ink, fontWeight: FontWeight.w800)),
                       Wrap(spacing: 6, children: [
-                        for (final topic in ArrivalTopic.values)
+                        for (final topic in LocalTopic.values)
                           if (local.any(topic.matches))
                             ActionChip(
                                 label: Text(

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/providers.dart';
 import '../../core/saved_search.dart';
+import 'arrival_screen.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/category_style.dart';
@@ -108,7 +109,10 @@ class _SavedSearchesState extends ConsumerState<SavedSearchesScreen> {
   }
 
   Widget _item(SavedSearch s, AppLocalizations t) {
+    final topic = s.localTopic;
     final parts = [
+      if (topic != null) topic.label(t),
+      if (s.local) [s.city, s.country].where((v) => v.isNotEmpty).join(' · '),
       if (s.query.trim().isNotEmpty) '“${s.query.trim()}”',
       if (s.category != 'all') localizedCategory(context, s.category),
       if (s.kind == 'request') t.filterRequests,
@@ -126,11 +130,24 @@ class _SavedSearchesState extends ConsumerState<SavedSearchesScreen> {
                 side: BorderSide(color: AppColors.borderOf(context))),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-                onTap: busy ? null : () => Navigator.pop(context, s),
+                onTap: busy
+                    ? null
+                    : () {
+                        if (!s.local) return Navigator.pop(context, s);
+                        if (topic != null) {
+                          Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => ArrivalScreen(
+                                  city: s.city,
+                                  country: s.country,
+                                  initialTopic: topic)));
+                        }
+                      },
                 child: Padding(
                     padding: const EdgeInsets.fromLTRB(13, 16, 6, 16),
                     child: Row(children: [
-                      if (s.category != 'all')
+                      if (topic != null)
+                        CategoryArt(topic.art, size: 48)
+                      else if (s.category != 'all')
                         CategoryArt(s.category, size: 48)
                       else
                         const CircleAvatar(

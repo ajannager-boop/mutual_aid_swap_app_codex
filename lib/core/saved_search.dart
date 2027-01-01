@@ -1,3 +1,5 @@
+import 'event_time.dart';
+import 'local_groups.dart';
 import 'listing_discovery.dart';
 import 'model_parse.dart';
 import 'models/request_model.dart';
@@ -10,6 +12,10 @@ import 'models/request_model.dart';
 /// sender on the Spark plan, so alerts are generated on open.
 class SavedSearch {
   final String id;
+  final String city, country, topic;
+  LocalTopic? get localTopic =>
+      LocalTopic.values.where((v) => v.name == topic).firstOrNull;
+  bool get local => topic.isNotEmpty || city.isNotEmpty || country.isNotEmpty;
   final String query;
   final String category; // 'all' or a category code
   final String kind; // 'all' | 'request' | 'offer'
@@ -19,12 +25,18 @@ class SavedSearch {
 
   bool sameCriteria(SavedSearch other) =>
       query.trim().toLowerCase() == other.query.trim().toLowerCase() &&
+      city.trim().toLowerCase() == other.city.trim().toLowerCase() &&
+      country == other.country &&
+      topic == other.topic &&
       category == other.category &&
       kind == other.kind &&
       radiusKm == other.radiusKm;
 
   const SavedSearch({
     required this.id,
+    this.city = '',
+    this.country = '',
+    this.topic = '',
     this.query = '',
     this.category = 'all',
     this.kind = 'all',
@@ -37,6 +49,7 @@ class SavedSearch {
   /// category/kind names around this where needed).
   String get label {
     final parts = <String>[
+      if (local) ...[city, topic],
       if (query.trim().isNotEmpty) '"${query.trim()}"',
       if (category != 'all') category,
       if (kind != 'all') kind,
@@ -46,6 +59,20 @@ class SavedSearch {
   }
 
   bool matches(RequestModel r, {double? distanceKm}) {
+    if (local) {
+      if (city.trim().isEmpty ||
+          city.trim().toLowerCase() != r.city.trim().toLowerCase() ||
+          (country.isNotEmpty &&
+              r.countryCode.isNotEmpty &&
+              country.toUpperCase() != r.countryCode.toUpperCase()) ||
+          localTopic?.matches(r) != true ||
+          r.isFull ||
+          r.isCommunityOnly) {
+        return false;
+      }
+      final start = r.isGroup ? eventStart(r.description) : null;
+      if (start != null && !start.isAfter(DateTime.now())) return false;
+    }
     if (!r.isOpen || r.isExpired) return false;
     if (kind != 'all' && r.kind != kind) return false;
     if (category != 'all' && r.offerCategory != category) return false;
@@ -57,6 +84,9 @@ class SavedSearch {
 
   SavedSearch copyWith({DateTime? lastCheckedAt}) => SavedSearch(
         id: id,
+        city: city,
+        country: country,
+        topic: topic,
         query: query,
         category: category,
         kind: kind,
@@ -66,6 +96,7 @@ class SavedSearch {
       );
 
   Map<String, dynamic> toJson() => {
+        if (local) ...{'city': city, 'country': country, 'topic': topic},
         'query': query,
         'category': category,
         'kind': kind,
@@ -78,6 +109,9 @@ class SavedSearch {
     final created = parseDate(json['createdAt']);
     return SavedSearch(
       id: id ?? parseString(json['id']),
+      city: parseString(json['city']),
+      country: parseString(json['country']),
+      topic: parseString(json['topic']),
       query: parseString(json['query']),
       category: parseString(json['category'], 'all'),
       kind: parseString(json['kind'], 'all'),
@@ -101,11 +135,15 @@ List<RequestModel> savedSearchNewMatches(
   Iterable<RequestModel> listings, {
   required String uid,
   double? Function(RequestModel)? distanceKm,
+  DateTime? checkedAt,
   int cap = 5,
 }) {
+  final now = checkedAt ?? DateTime.now();
   final out = listings
       .where((r) =>
           r.ownerId != uid &&
+          !r.participants.contains(uid) &&
+          !r.createdAt.isAfter(now) &&
           r.createdAt.isAfter(search.lastCheckedAt) &&
           search.matches(r, distanceKm: distanceKm?.call(r)))
       .toList()

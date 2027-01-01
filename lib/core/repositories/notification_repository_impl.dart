@@ -150,6 +150,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
     // expiry/republish, own interest ended by an expiry sweep).
     // Rules verify each against live state.
     if (recipientId == actorId &&
+        type != NotificationType.savedSearchMatch &&
         type != 'listing_expired' &&
         type != 'listing_closed' &&
         type != 'event_reminder' &&
@@ -183,6 +184,13 @@ class NotificationRepositoryImpl implements NotificationRepository {
               day: DateTime.now(),
             );
       final doc = _inbox(recipientId).doc(key);
+      if (type == NotificationType.savedSearchMatch) {
+        // A retry or overlapping searches must preserve read status.
+        await doc.firestore.runTransaction((tx) async {
+          if (!(await tx.get(doc)).exists) tx.set(doc, data);
+        });
+        return;
+      }
       // Fresh-replace lifecycle notices so repeat events surface
       // unread again — except listing_closed with an explicit
       // dedupe key: that is the expiry notice, exactly-once by
@@ -201,6 +209,8 @@ class NotificationRepositoryImpl implements NotificationRepository {
       }
       await doc.set(data);
     } catch (_) {
+      // Do not advance a saved search after failed delivery.
+      if (type == NotificationType.savedSearchMatch) rethrow;
       // Notification delivery must never fail the underlying action.
     }
   }

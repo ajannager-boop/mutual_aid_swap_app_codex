@@ -340,6 +340,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String get arrivalRecent => 'In de afgelopen 48 uur geplaatst';
 
   @override
+  String get arrivalFollow => 'Onderwerp volgen';
+
+  @override
+  String get arrivalUnfollow => 'Ontvolgen';
+
+  @override
+  String get arrivalFollowHint =>
+      'Open Elver en kijk bij Meldingen voor nieuwe advertenties over dit onderwerp in deze stad.';
+
+  @override
+  String get arrivalFollowing => 'Je volgt dit onderwerp';
+
+  @override
   String get arrivalNone => 'Er zijn nu geen passende oproepen te zien.';
 
   @override

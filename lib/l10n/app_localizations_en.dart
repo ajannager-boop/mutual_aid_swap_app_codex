@@ -345,6 +345,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get arrivalRecent => 'Added in the last 48 hours';
 
   @override
+  String get arrivalFollow => 'Follow topic';
+
+  @override
+  String get arrivalUnfollow => 'Unfollow';
+
+  @override
+  String get arrivalFollowHint =>
+      'When you open Elver, check Notifications for new listings on this topic in this city.';
+
+  @override
+  String get arrivalFollowing => 'Following';
+
+  @override
   String get arrivalNone => 'No suitable listings here right now.';
 
   @override

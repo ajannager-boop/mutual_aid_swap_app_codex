@@ -54,6 +54,60 @@ import 'package:mutual_aid_swap_app/ui/screens/onboarding_screen.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/community_headers.dart';
 
 void main() {
+  test(
+      'Topic alerts only include new, joinable local posts and survive storage',
+      () {
+    final now = DateTime.now().toUtc();
+    final before = now.subtract(const Duration(hours: 1));
+    final saved = SavedSearch(
+        id: 'topic',
+        city: 'Eindhoven',
+        country: 'NL',
+        topic: 'bike',
+        createdAt: before,
+        lastCheckedAt: before);
+    final restored = SavedSearch.fromJson(saved.toJson(), id: saved.id);
+    expect(restored.sameCriteria(saved), isTrue);
+    RequestModel bike(String id,
+            {String city = ' eindhoven ',
+            String country = 'NL',
+            String owner = 'someone',
+            DateTime? date,
+            String sub = 'bike_repair',
+            bool full = false,
+            bool private = false}) =>
+        RequestModel(
+            id: id,
+            ownerId: owner,
+            title: id,
+            description: '',
+            city: city,
+            countryCode: country,
+            offerCategory: 'vehicle',
+            subcategory: sub,
+            createdAt: date ?? now,
+            expiresAt: now.add(const Duration(days: 2)),
+            participants: full ? ['third'] : [],
+            communityId: private ? 'group' : '',
+            visibility: private ? 'community' : 'public');
+    final rows = [
+      bike('ok'),
+      bike('wrong city', city: 'Helmond'),
+      bike('wrong country', country: 'DE'),
+      bike('old', date: before),
+      bike('future', date: now.add(const Duration(hours: 1))),
+      bike('mine', owner: 'me'),
+      bike('other', sub: ''),
+      bike('full', full: true),
+      bike('private', private: true)
+    ];
+    expect(savedSearchNewMatches(restored, rows, uid: 'me').map((r) => r.id),
+        ['ok']);
+    expect(
+        savedSearchNewMatches(restored.copyWith(lastCheckedAt: now), rows,
+            uid: 'me'),
+        isEmpty);
+  });
   test('Weekly matches use eligible local topics, with unread first', () {
     final now = DateTime(2026, 1, 16);
     RequestModel post(String id,
@@ -818,6 +872,8 @@ void main() {
           locale, 350);
       final t =
           AppLocalizations.of(tester.element(find.byType(ArrivalScreen)))!;
+      await tester.drag(find.byType(ListView).first, const Offset(0, -420));
+      await tester.pumpAndSettle();
       final idea = find.byKey(const ValueKey('idea-dutch_practice'));
       await tester.ensureVisible(idea);
       await tester.pumpAndSettle();
@@ -843,6 +899,47 @@ void main() {
       expect(find.text(title), findsWidgets);
       await tester.pumpWidget(const SizedBox.shrink());
     });
+    testWidgets(
+        'Follow a topic and reopen it from saved searches at 350px $locale',
+        (tester) async {
+      final store = DemoStore.instance;
+      store.demoMode = true;
+      final original = [...store.savedSearches];
+      addTearDown(() => store.savedSearches
+        ..clear()
+        ..addAll(original));
+      store.savedSearches.clear();
+      await show(tester, const ArrivalScreen(city: 'Volgstad', country: 'NL'),
+          locale, 350);
+      final t =
+          AppLocalizations.of(tester.element(find.byType(ArrivalScreen)))!;
+      Future<void> tap(String label) async {
+        final target = find.text(label);
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(t.arrivalBike);
+      expect(store.savedSearches, isEmpty);
+      await tap(t.arrivalFollow);
+      expect(store.savedSearches.single.topic, 'bike');
+      expect(store.savedSearches.single.city, 'Volgstad');
+      expect(find.text(t.arrivalFollowing), findsOneWidget);
+      await tester.drag(find.byType(ListView).first, const Offset(0, 650));
+      await tester.pumpAndSettle();
+      await tap(t.arrivalHome);
+      expect(find.text(t.arrivalFollow), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await show(tester, const SavedSearchesScreen(), locale, 350);
+      await tap(t.searchApply);
+      expect(find.byType(ArrivalScreen), findsOneWidget);
+      expect(find.text(t.arrivalFollowing), findsOneWidget);
+      await tap(t.arrivalUnfollow);
+      expect(store.savedSearches, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
     testWidgets('Empty city offers editable ideas without publishing $locale',
         (tester) async {
       final before = DemoStore.instance.requests.length;
@@ -850,6 +947,8 @@ void main() {
           locale, 350);
       final t =
           AppLocalizations.of(tester.element(find.byType(ArrivalScreen)))!;
+      await tester.drag(find.byType(ListView).first, const Offset(0, -420));
+      await tester.pumpAndSettle();
       expect(find.text(t.arrivalIdeas), findsOneWidget);
       expect(find.text(t.arrivalExamples), findsNothing);
       expect(find.text(t.arrivalReal), findsNothing);

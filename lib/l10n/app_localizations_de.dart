@@ -339,6 +339,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get arrivalRecent => 'In den letzten 48 Stunden erstellt';
 
   @override
+  String get arrivalFollow => 'Thema folgen';
+
+  @override
+  String get arrivalUnfollow => 'Nicht mehr folgen';
+
+  @override
+  String get arrivalFollowHint =>
+      'Wenn du Elver öffnest, findest du neue Anzeigen zu diesem Thema in dieser Stadt unter Benachrichtigungen.';
+
+  @override
+  String get arrivalFollowing => 'Du folgst diesem Thema';
+
+  @override
   String get arrivalNone => 'Zurzeit sind keine passenden Anzeigen zu sehen.';
 
   @override

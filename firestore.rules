@@ -297,7 +297,13 @@ service cloud.firestore {
         allow create, update: if isOwner(userId) && !isBanned()
           && request.resource.data.keys().hasOnly([
                'query', 'category', 'kind', 'radiusKm',
-               'createdAt', 'lastCheckedAt'])
+               'createdAt', 'lastCheckedAt', 'city', 'country', 'topic'])
+          && (!request.resource.data.keys().hasAny(['city', 'country', 'topic'])
+              || (request.resource.data.topic in ['language', 'home', 'bike', 'social']
+                  && isBoundedString(request.resource.data.city, 120)
+                  && request.resource.data.city.size() > 0
+                  && request.resource.data.country is string
+                  && request.resource.data.country.matches('^([A-Z]{2})?$')))
           && isBoundedString(request.resource.data.get('query', ''), 120)
           && (request.resource.data.get('category', 'all') == 'all'
               || isValidCategory(request.resource.data.get('category', '')))

@@ -663,6 +663,30 @@ abstract class AppLocalizations {
   /// **'Added in the last 48 hours'**
   String get arrivalRecent;
 
+  /// No description provided for @arrivalFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow topic'**
+  String get arrivalFollow;
+
+  /// No description provided for @arrivalUnfollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfollow'**
+  String get arrivalUnfollow;
+
+  /// No description provided for @arrivalFollowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When you open Elver, check Notifications for new listings on this topic in this city.'**
+  String get arrivalFollowHint;
+
+  /// No description provided for @arrivalFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get arrivalFollowing;
+
   /// No description provided for @arrivalNone.
   ///
   /// In en, this message translates to:
