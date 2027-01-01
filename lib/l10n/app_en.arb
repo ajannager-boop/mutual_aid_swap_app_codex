@@ -1,4 +1,9 @@
 {
+  "reviewsReceived": "Received",
+  "reviewsSent": "Given",
+  "reviewsGivenHint": "Ratings you give don’t affect your profile average. The recipient can read your comment.",
+  "reviewsNoneSent": "No ratings given yet",
+  "reviewMatchesEmpty": "No reviews match these filters.",
   "rateHelp": "Rate experience",
   "ratingOnce": "You can’t edit your rating after sending it.",
   "ratingSaved": "Rating saved",
@@ -207,7 +212,7 @@
   "joinedGroups": "My groups",
   "exploreGroups": "Explore",
   "inboxDone": "You’re all caught up",
-  "trustHeading": "Community reviews",
+  "trustHeading": "My reviews",
   "trustExplanation": "Stars reflect ratings after completed help. Leaving a rating is optional.",
   "@@locale": "en",
   "listingStepDetails": "Listing details",

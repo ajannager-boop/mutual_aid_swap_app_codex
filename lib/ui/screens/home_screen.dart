@@ -4403,18 +4403,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           const SizedBox(height: 14),
           StreamBuilder<List<RewardModel>>(
               stream: _ratingsStream,
-              builder: (ctx, snap) => ProfileActivity(
-                  listings: _loading || _feedError
-                      ? '—'
-                      : activeIds.length.toString(),
-                  helps: _appsError ? '—' : stats.helps.toString(),
-                  rating: reviewAverage(
-                      context, receivedReviews(_uid, snap.data ?? const [])),
-                  replies: _appsError ? 0 : pending,
-                  onListings: _openMyListings,
-                  onHelp: _openMyHistory,
-                  onRating: _openMyReviews,
-                  onReplies: () => _openMyListings(pending: true))),
+              builder: (ctx, snap) {
+                final received = receivedReviews(_uid, snap.data ?? const []);
+                return ProfileActivity(
+                    listings: _loading || _feedError
+                        ? '—'
+                        : activeIds.length.toString(),
+                    helps: _appsError ? '—' : stats.helps.toString(),
+                    rating: reviewAverage(context, received),
+                    ratingCount: received.length,
+                    replies: _appsError ? 0 : pending,
+                    onListings: _openMyListings,
+                    onHelp: _openMyHistory,
+                    onRating: _openMyReviews,
+                    onReplies: () => _openMyListings(pending: true));
+              }),
           if (kIsWeb && DemoStore.instance.demoMode) _buildDemoBanner(),
           if (!DemoStore.instance.demoMode)
             ProfileProgress(missing: [

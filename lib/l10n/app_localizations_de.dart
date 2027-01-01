@@ -9,6 +9,22 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get reviewsReceived => 'Erhalten';
+
+  @override
+  String get reviewsSent => 'Vergeben';
+
+  @override
+  String get reviewsGivenHint =>
+      'Deine abgegebenen Bewertungen ändern deinen Profildurchschnitt nicht. Die andere Person kann deinen Kommentar lesen.';
+
+  @override
+  String get reviewsNoneSent => 'Du hast noch niemanden bewertet';
+
+  @override
+  String get reviewMatchesEmpty => 'Keine Bewertungen für diese Filter.';
+
+  @override
   String get rateHelp => 'Bewerten';
 
   @override

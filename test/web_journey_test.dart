@@ -446,7 +446,14 @@ void main() {
         ..addAll([
           review('1', DemoStore.demoUid, 5, 'Great help'),
           review('2', DemoStore.demoUid, 2, ' '),
-          review('3', 'another', 1, 'Private')
+          review('3', 'another', 1, 'Private'),
+          RewardModel(
+              id: '4',
+              requestId: '4',
+              fromUid: DemoStore.demoUid,
+              toUid: 'neighbour',
+              stars: 3,
+              comment: 'My own review')
         ]);
       await show(tester, const MyReviewsScreen(), locale, 350);
       final ctx = tester.element(find.byType(MyReviewsScreen));
@@ -463,6 +470,26 @@ void main() {
       expect(find.byTooltip(t.report), findsOneWidget);
       expect(find.text('Great help'), findsOneWidget);
       expect(find.text('${t.reviewsLabel} · 2'), findsOneWidget);
+      final two = find.byKey(const ValueKey('review-stars-2'));
+      await tester.ensureVisible(two);
+      await tester.pumpAndSettle();
+      await tester.tap(two);
+      await tester.pumpAndSettle();
+      expect(find.text(t.reviewMatchesEmpty), findsOneWidget);
+      expect(find.text('Great help'), findsNothing);
+      await tester.tap(find.text(t.reviewsSent));
+      await tester.pumpAndSettle();
+      expect(find.text('My own review'), findsOneWidget);
+      expect(find.byTooltip(t.report), findsNothing);
+      expect(find.text('Private'), findsNothing);
+      expect(find.text('${t.reviewsLabel} · 1'), findsOneWidget);
+      await tester.tap(find.text(t.reviewsReceived));
+      await tester.pumpAndSettle();
+      // ListView builds the second review only as it enters the viewport.
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(find.text('My own review'), findsNothing);
+      expect(find.byTooltip(t.report), findsNWidgets(2));
       await tester.pumpWidget(const SizedBox.shrink());
     });
     testWidgets('Invitation QR matches chosen language $locale',

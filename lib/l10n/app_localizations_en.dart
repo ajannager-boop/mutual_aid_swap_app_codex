@@ -9,6 +9,22 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get reviewsReceived => 'Received';
+
+  @override
+  String get reviewsSent => 'Given';
+
+  @override
+  String get reviewsGivenHint =>
+      'Ratings you give don’t affect your profile average. The recipient can read your comment.';
+
+  @override
+  String get reviewsNoneSent => 'No ratings given yet';
+
+  @override
+  String get reviewMatchesEmpty => 'No reviews match these filters.';
+
+  @override
   String get rateHelp => 'Rate experience';
 
   @override
@@ -710,7 +726,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inboxDone => 'You’re all caught up';
 
   @override
-  String get trustHeading => 'Community reviews';
+  String get trustHeading => 'My reviews';
 
   @override
   String get trustExplanation =>

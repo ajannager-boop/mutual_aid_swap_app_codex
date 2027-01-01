@@ -99,6 +99,36 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @reviewsReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get reviewsReceived;
+
+  /// No description provided for @reviewsSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Given'**
+  String get reviewsSent;
+
+  /// No description provided for @reviewsGivenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratings you give don’t affect your profile average. The recipient can read your comment.'**
+  String get reviewsGivenHint;
+
+  /// No description provided for @reviewsNoneSent.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings given yet'**
+  String get reviewsNoneSent;
+
+  /// No description provided for @reviewMatchesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews match these filters.'**
+  String get reviewMatchesEmpty;
+
   /// No description provided for @rateHelp.
   ///
   /// In en, this message translates to:
@@ -1332,7 +1362,7 @@ abstract class AppLocalizations {
   /// No description provided for @trustHeading.
   ///
   /// In en, this message translates to:
-  /// **'Community reviews'**
+  /// **'My reviews'**
   String get trustHeading;
 
   /// No description provided for @trustExplanation.

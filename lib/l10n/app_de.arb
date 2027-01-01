@@ -1,4 +1,9 @@
 {
+  "reviewsReceived": "Erhalten",
+  "reviewsSent": "Vergeben",
+  "reviewsGivenHint": "Deine abgegebenen Bewertungen ändern deinen Profildurchschnitt nicht. Die andere Person kann deinen Kommentar lesen.",
+  "reviewsNoneSent": "Du hast noch niemanden bewertet",
+  "reviewMatchesEmpty": "Keine Bewertungen für diese Filter.",
   "rateHelp": "Bewerten",
   "ratingOnce": "Du kannst deine Bewertung nach dem Senden nicht ändern.",
   "ratingSaved": "Bewertung gespeichert",

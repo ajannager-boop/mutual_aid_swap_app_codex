@@ -7,12 +7,14 @@ import 'elver_feed.dart';
 class ProfileActivity extends StatelessWidget {
   final String listings, helps, rating;
   final int replies;
+  final int ratingCount;
   final VoidCallback onListings, onHelp, onRating, onReplies;
   const ProfileActivity(
       {super.key,
       required this.listings,
       required this.helps,
       required this.rating,
+      this.ratingCount = 0,
       required this.replies,
       required this.onListings,
       required this.onHelp,
@@ -40,12 +42,12 @@ class ProfileActivity extends StatelessWidget {
         t.completedHelpsLabel
       ),
       (
-        t.statRating,
+        ratingCount > 0 ? '${t.statRating} ($ratingCount)' : t.statRating,
         rating,
         Icons.star_rounded,
         AppColors.amberOf(context),
         onRating,
-        t.myReviews
+        ratingCount > 0 ? '${t.myReviews} · $ratingCount' : t.trustHeading
       ),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

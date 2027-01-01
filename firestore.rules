@@ -405,8 +405,11 @@ service cloud.firestore {
                     && appData().applicantId == userId)
                   || (appData().applicantId == actor
                     && appData().ownerId == userId))
-              && get(/databases/$(database)/documents/ratings/$(d.applicationId + '_' + actor)).data.stars
-                   == d.stars)
+              // Zero means completion without a rating. A positive
+              // score must still match the actor's saved rating.
+              && (d.stars == 0
+                  || get(/databases/$(database)/documents/ratings/$(d.applicationId + '_' + actor)).data.stars
+                       == d.stars))
             || (d.type == 'group_message'
               && d.applicationId == ''
               && listingData().status in ['open', 'closed']

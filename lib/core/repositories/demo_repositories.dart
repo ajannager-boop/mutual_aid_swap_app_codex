@@ -528,9 +528,12 @@ class DemoRatingRepository implements RatingRepository {
           .any((r) => r.applicationId == applicationId && r.fromUid == fromUid);
 
   @override
-  Stream<List<RewardModel>> watchRatingsFor(String uid) async* {
-    List<RewardModel> current() =>
-        _store.ratings.where((r) => r.toUid == uid).toList();
+  Stream<List<RewardModel>> watchRatingsFor(String uid,
+      {bool sent = false}) async* {
+    List<RewardModel> current() => _store.ratings
+        .where((r) => (sent ? r.fromUid : r.toUid) == uid)
+        .take(200)
+        .toList();
     yield current();
     await for (final _ in _store.changes) {
       yield current();

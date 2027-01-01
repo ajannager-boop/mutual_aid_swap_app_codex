@@ -9,6 +9,22 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get reviewsReceived => 'Aldıklarım';
+
+  @override
+  String get reviewsSent => 'Verdiklerim';
+
+  @override
+  String get reviewsGivenHint =>
+      'Verdiğin puanlar profil ortalamanı etkilemez. Gönderdiğin yorumları karşı taraf görebilir.';
+
+  @override
+  String get reviewsNoneSent => 'Henüz puan vermedin';
+
+  @override
+  String get reviewMatchesEmpty => 'Bu filtrelere uyan değerlendirme yok.';
+
+  @override
   String get rateHelp => 'Puan ver';
 
   @override
@@ -1943,10 +1959,10 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get reviewsLabel => 'Yorumlar';
+  String get reviewsLabel => 'Değerlendirmeler';
 
   @override
-  String get noReviewsYet => 'Henüz yorum yok';
+  String get noReviewsYet => 'Henüz puan almadın';
 
   @override
   String get activeListingsLabel => 'Aktif ilanlar';

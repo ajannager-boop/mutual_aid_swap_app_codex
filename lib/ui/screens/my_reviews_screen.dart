@@ -11,12 +11,17 @@ import '../widgets/safety_menu.dart';
 import '../widgets/section_page.dart';
 
 List<RewardModel> receivedReviews(String uid, Iterable<RewardModel> rows) =>
+    reviewHistory(uid, rows, sent: false);
+
+List<RewardModel> reviewHistory(String uid, Iterable<RewardModel> rows,
+        {required bool sent}) =>
     rows
         .where((r) =>
             uid.isNotEmpty &&
-            r.toUid == uid &&
+            (sent ? r.fromUid : r.toUid) == uid &&
             r.fromUid.isNotEmpty &&
-            r.fromUid != uid &&
+            r.toUid.isNotEmpty &&
+            r.fromUid != r.toUid &&
             r.stars >= 1 &&
             r.stars <= 5)
         .toList()
@@ -38,10 +43,22 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen> {
   String get viewer =>
       DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
   late final uid = viewer;
-  Stream<List<RewardModel>> _load() =>
-      ref.read(ratingRepositoryProvider).watchRatingsFor(uid);
-  late Stream<List<RewardModel>> stream = _load();
+  bool sent = false;
   bool written = false;
+  int? stars;
+  Stream<List<RewardModel>> _load() =>
+      ref.read(ratingRepositoryProvider).watchRatingsFor(uid, sent: sent);
+  late Stream<List<RewardModel>> stream = _load();
+
+  void _switch(bool value) {
+    if (sent == value) return;
+    setState(() {
+      sent = value;
+      written = false;
+      stars = null;
+      stream = _load();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,188 +68,270 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen> {
     final date = DateFormat.yMMMd(Localizations.localeOf(context).languageCode);
     return Scaffold(
         backgroundColor: feedSurface(context),
-        appBar: sectionBar(context, t.myReviews),
-        body: StreamBuilder<List<RewardModel>>(
-            stream: stream,
-            builder: (ctx, snap) {
-              if (uid.isEmpty || viewer != uid) return const SizedBox.shrink();
-              if (snap.hasError) {
-                return Center(
-                    child: TextButton.icon(
-                        onPressed: () => setState(() => stream = _load()),
-                        icon: const Icon(Icons.refresh),
-                        label: Text(t.commonRetry)));
-              }
-              if (!snap.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final rows = receivedReviews(uid, snap.data!);
-              final visible = written
-                  ? rows.where((r) => r.comment.trim().isNotEmpty).toList()
-                  : rows;
-              return ListView.builder(
-                  padding: sectionInsets(context),
-                  itemCount: 1 + visible.length,
-                  itemBuilder: (context, index) {
-                    if (index == 0) {
-                      return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (DemoStore.instance.demoMode)
-                              Text(t.demoMode,
-                                  style: TextStyle(
-                                      color: muted,
-                                      fontWeight: FontWeight.w700)),
-                            const SizedBox(height: 8),
-                            Container(
-                                padding: const EdgeInsets.all(18),
-                                decoration: BoxDecoration(
-                                    color: feedInk,
-                                    borderRadius: BorderRadius.circular(22)),
-                                child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      if (rows.isEmpty)
-                                        Text(t.noReviewsYet,
-                                            style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 19,
-                                                fontWeight: FontWeight.w800))
-                                      else ...[
-                                        Row(children: [
-                                          const Icon(Icons.star_rounded,
-                                              color: Color(0xffffbd62),
-                                              size: 30),
-                                          const SizedBox(width: 8),
-                                          Text(reviewAverage(context, rows),
-                                              style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 32,
-                                                  fontWeight: FontWeight.w900)),
-                                          const SizedBox(width: 14),
-                                          Expanded(
-                                              child: Text(
-                                                  '${t.reviewsLabel} · ${rows.length}',
+        appBar: sectionBar(context, t.trustHeading),
+        body: Column(children: [
+          Padding(
+              padding: sectionInsets(context, bottom: 4),
+              child: SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<bool>(
+                      showSelectedIcon: false,
+                      selected: {sent},
+                      segments: [
+                        ButtonSegment(
+                            value: false, label: Text(t.reviewsReceived)),
+                        ButtonSegment(value: true, label: Text(t.reviewsSent))
+                      ],
+                      onSelectionChanged: (v) => _switch(v.single)))),
+          Expanded(
+              child: StreamBuilder<List<RewardModel>>(
+                  key: ValueKey(sent),
+                  stream: stream,
+                  builder: (ctx, snap) {
+                    if (uid.isEmpty || viewer != uid) {
+                      return const SizedBox.shrink();
+                    }
+                    if (snap.hasError) {
+                      return Center(
+                          child: TextButton.icon(
+                              onPressed: () => setState(() => stream = _load()),
+                              icon: const Icon(Icons.refresh),
+                              label: Text(t.commonRetry)));
+                    }
+                    if (!snap.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    final rows = reviewHistory(uid, snap.data!, sent: sent);
+                    final visible = rows
+                        .where((r) =>
+                            (!written || r.comment.trim().isNotEmpty) &&
+                            (stars == null || stars == r.stars))
+                        .toList();
+                    return ListView.builder(
+                        padding: sectionInsets(context),
+                        itemCount: 1 + visible.length,
+                        itemBuilder: (context, index) {
+                          if (index == 0) {
+                            return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (DemoStore.instance.demoMode)
+                                    Padding(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 8),
+                                        child: Text(t.demoMode,
+                                            style: TextStyle(
+                                                color: muted,
+                                                fontWeight: FontWeight.w700))),
+                                  Container(
+                                      padding: const EdgeInsets.all(16),
+                                      decoration: BoxDecoration(
+                                          color: feedInk,
+                                          borderRadius:
+                                              BorderRadius.circular(22)),
+                                      child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            if (rows.isEmpty)
+                                              Text(
+                                                  sent
+                                                      ? t.reviewsNoneSent
+                                                      : t.noReviewsYet,
                                                   style: const TextStyle(
                                                       color: Colors.white,
+                                                      fontSize: 19,
                                                       fontWeight:
-                                                          FontWeight.w700))),
-                                        ]),
-                                        const SizedBox(height: 12),
-                                        for (int i = 5; i >= 1; i--)
-                                          _bar(
-                                              i,
-                                              rows
-                                                  .where((r) => r.stars == i)
-                                                  .length,
-                                              rows.length),
-                                      ],
-                                      const SizedBox(height: 12),
-                                      Text(t.trustExplanation,
-                                          style: const TextStyle(
-                                              color: Color(0xffdef5e9),
-                                              height: 1.45)),
-                                    ])),
-                            const SizedBox(height: 14),
-                            Text(t.reviewsScope,
-                                style: TextStyle(color: muted, height: 1.45)),
-                            if (rows.isNotEmpty) ...[
-                              const SizedBox(height: 12),
-                              Align(
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: FilterChip(
-                                      selected: written,
-                                      onSelected: (v) =>
-                                          setState(() => written = v),
-                                      label: Text(t.writtenOnly))),
-                              if (visible.isEmpty)
-                                Text(t.noComments,
-                                    style: TextStyle(color: muted)),
-                            ],
-                            const SizedBox(height: 12),
-                          ]);
-                    }
-                    final r = visible[index - 1];
-                    return Card(
-                        color: AppColors.surfaceOf(context),
-                        elevation: 0,
-                        margin: const EdgeInsets.only(bottom: 10),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                            side:
-                                BorderSide(color: AppColors.borderOf(context))),
-                        child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 10, 14),
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(children: [
-                                    Expanded(
-                                        child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                          Semantics(
-                                              label: '${r.stars} / 5',
-                                              child: Row(children: [
-                                                for (int j = 1; j <= 5; j++)
-                                                  Icon(
-                                                      j <= r.stars
-                                                          ? Icons.star_rounded
-                                                          : Icons
-                                                              .star_outline_rounded,
-                                                      color: AppColors.amberOf(
-                                                          context),
-                                                      size: 19)
+                                                          FontWeight.w800))
+                                            else ...[
+                                              Row(children: [
+                                                const Icon(Icons.star_rounded,
+                                                    color: Color(0xffffbd62),
+                                                    size: 30),
+                                                const SizedBox(width: 6),
+                                                Text(
+                                                    reviewAverage(
+                                                        context, rows),
+                                                    style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 30,
+                                                        fontWeight:
+                                                            FontWeight.w900)),
+                                                const SizedBox(width: 12),
+                                                Expanded(
+                                                    child: Text(
+                                                        '${t.reviewsLabel} · ${rows.length}',
+                                                        style: const TextStyle(
+                                                            color: Colors.white,
+                                                            fontWeight:
+                                                                FontWeight
+                                                                    .w700))),
+                                              ]),
+                                              const SizedBox(height: 8),
+                                              for (int i = 5; i >= 1; i--)
+                                                _bar(
+                                                    i,
+                                                    rows
+                                                        .where(
+                                                            (r) => r.stars == i)
+                                                        .length,
+                                                    rows.length),
+                                            ],
+                                            const SizedBox(height: 10),
+                                            Text(
+                                                sent
+                                                    ? t.reviewsGivenHint
+                                                    : t.trustExplanation,
+                                                style: const TextStyle(
+                                                    color: Color(0xffdef5e9),
+                                                    height: 1.35)),
+                                          ])),
+                                  const SizedBox(height: 12),
+                                  Text(t.reviewsScope,
+                                      style: TextStyle(
+                                          color: muted, height: 1.35)),
+                                  if (rows.isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Wrap(spacing: 8, children: [
+                                      FilterChip(
+                                          selected: written,
+                                          onSelected: (v) =>
+                                              setState(() => written = v),
+                                          label: Text(t.writtenOnly)),
+                                      if (stars != null)
+                                        InputChip(
+                                            label: Text('$stars ★'),
+                                            onDeleted: () =>
+                                                setState(() => stars = null)),
+                                    ]),
+                                    if (visible.isEmpty)
+                                      Text(
+                                          stars == null
+                                              ? t.noComments
+                                              : t.reviewMatchesEmpty,
+                                          style: TextStyle(color: muted)),
+                                  ],
+                                  const SizedBox(height: 12),
+                                ]);
+                          }
+                          final r = visible[index - 1];
+                          return Card(
+                              color: AppColors.surfaceOf(context),
+                              elevation: 0,
+                              margin: const EdgeInsets.only(bottom: 10),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                  side: BorderSide(
+                                      color: AppColors.borderOf(context))),
+                              child: Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 10, 10, 14),
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(children: [
+                                          Expanded(
+                                              child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                Semantics(
+                                                    label: '${r.stars} / 5',
+                                                    child: Row(children: [
+                                                      for (int j = 1;
+                                                          j <= 5;
+                                                          j++)
+                                                        Icon(
+                                                            j <= r.stars
+                                                                ? Icons
+                                                                    .star_rounded
+                                                                : Icons
+                                                                    .star_outline_rounded,
+                                                            color: AppColors
+                                                                .amberOf(
+                                                                    context),
+                                                            size: 19)
+                                                    ])),
+                                                Text(date.format(r.createdAt),
+                                                    style: TextStyle(
+                                                        color: muted,
+                                                        fontSize: 12)),
                                               ])),
-                                          Text(date.format(r.createdAt),
-                                              style: TextStyle(
-                                                  color: muted, fontSize: 12)),
-                                        ])),
-                                    IconButton(
-                                        tooltip: t.report,
-                                        icon: const Icon(Icons.flag_outlined,
-                                            size: 19),
-                                        onPressed: () => showReportDialog(
-                                            context,
-                                            listingId: r.requestId,
-                                            ownerId: r.fromUid,
-                                            reporterId: uid,
-                                            targetType: 'rating',
-                                            targetId: r.id)),
-                                  ]),
-                                  if (r.comment.trim().isNotEmpty)
-                                    Padding(
-                                        padding: const EdgeInsets.only(
-                                            top: 10, right: 6),
-                                        child: Text(r.comment.trim(),
-                                            style: TextStyle(
-                                                color: ink, height: 1.45))),
-                                ])));
-                  });
-            }));
+                                          if (!sent)
+                                            IconButton(
+                                                tooltip: t.report,
+                                                icon: const Icon(
+                                                    Icons.flag_outlined,
+                                                    size: 19),
+                                                onPressed: () =>
+                                                    showReportDialog(context,
+                                                        listingId: r.requestId,
+                                                        ownerId: r.fromUid,
+                                                        reporterId: uid,
+                                                        targetType: 'rating',
+                                                        targetId: r.id)),
+                                        ]),
+                                        if (r.comment.trim().isNotEmpty)
+                                          Padding(
+                                              padding: const EdgeInsets.only(
+                                                  top: 10, right: 6),
+                                              child: Text(r.comment.trim(),
+                                                  style: TextStyle(
+                                                      color: ink,
+                                                      height: 1.45))),
+                                      ])));
+                        });
+                  }))
+        ]));
   }
 
-  Widget _bar(int stars, int count, int total) => Semantics(
-      label: '$stars ★ · $count',
-      excludeSemantics: true,
-      child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Row(children: [
-            Text('$stars', style: const TextStyle(color: Colors.white)),
-            const SizedBox(width: 10),
-            Expanded(
-                child: LinearProgressIndicator(
-                    value: count / total,
-                    color: const Color(0xffffbd62),
-                    backgroundColor: Colors.white24,
-                    minHeight: 7,
-                    borderRadius: BorderRadius.circular(8))),
-            SizedBox(
-                width: 38,
-                child: Text('$count',
-                    textAlign: TextAlign.end,
-                    style: const TextStyle(color: Colors.white))),
-          ])));
+  Widget _bar(int value, int count, int total) {
+    final selected = stars == value;
+    final color = selected ? const Color(0xffffbd62) : Colors.white;
+    void toggle() => setState(() => stars = selected ? null : value);
+    return Semantics(
+        label: '$value / 5 · $count',
+        button: true,
+        selected: selected,
+        enabled: count > 0 || selected,
+        excludeSemantics: true,
+        onTap: count > 0 || selected ? toggle : null,
+        child: Material(
+            color: selected ? Colors.white12 : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+                key: ValueKey('review-stars-$value'),
+                borderRadius: BorderRadius.circular(10),
+                onTap: count > 0 || selected ? toggle : null,
+                child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                    child: Row(children: [
+                      Text('$value',
+                          style: TextStyle(
+                              color: color, fontWeight: FontWeight.w700)),
+                      const SizedBox(width: 4),
+                      Icon(Icons.star_rounded, size: 15, color: color),
+                      const SizedBox(width: 10),
+                      Expanded(
+                          child: LinearProgressIndicator(
+                              value: count / total,
+                              color: const Color(0xffffbd62),
+                              backgroundColor: Colors.white24,
+                              minHeight: 7,
+                              borderRadius: BorderRadius.circular(8))),
+                      const SizedBox(width: 12),
+                      Text('$count', style: TextStyle(color: color)),
+                      const SizedBox(width: 5),
+                      Icon(
+                          selected
+                              ? Icons.close_rounded
+                              : Icons.chevron_right_rounded,
+                          size: 16,
+                          color: count > 0 || selected
+                              ? color
+                              : Colors.transparent)
+                    ])))));
+  }
 }

@@ -9,6 +9,22 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get reviewsReceived => 'Ontvangen';
+
+  @override
+  String get reviewsSent => 'Gegeven';
+
+  @override
+  String get reviewsGivenHint =>
+      'Je eigen beoordelingen tellen niet mee voor je profielgemiddelde. De ontvanger kan je reactie lezen.';
+
+  @override
+  String get reviewsNoneSent => 'Je hebt nog niemand beoordeeld';
+
+  @override
+  String get reviewMatchesEmpty => 'Geen beoordelingen voor deze filters.';
+
+  @override
   String get rateHelp => 'Beoordelen';
 
   @override

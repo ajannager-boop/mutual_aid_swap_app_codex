@@ -44,11 +44,11 @@ class RatingRepositoryImpl implements RatingRepository {
   }
 
   @override
-  Stream<List<RewardModel>> watchRatingsFor(String uid) {
+  Stream<List<RewardModel>> watchRatingsFor(String uid, {bool sent = false}) {
     if (uid.isEmpty) return Stream.value(const []);
     return _db
         .collection('ratings')
-        .where('toUid', isEqualTo: uid)
+        .where(sent ? 'fromUid' : 'toUid', isEqualTo: uid)
         .limit(200)
         .snapshots()
         .map((snap) => snap.docs

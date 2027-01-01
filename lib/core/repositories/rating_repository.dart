@@ -21,7 +21,7 @@ abstract class RatingRepository {
     String comment = '',
   });
 
-  Stream<List<RewardModel>> watchRatingsFor(String uid);
+  Stream<List<RewardModel>> watchRatingsFor(String uid, {bool sent = false});
 
   /// Whether [fromUid] already rated this connection (one rating
   /// per connection per rater), so rate buttons can hide.

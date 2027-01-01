@@ -1,4 +1,9 @@
 {
+  "reviewsReceived": "Ontvangen",
+  "reviewsSent": "Gegeven",
+  "reviewsGivenHint": "Je eigen beoordelingen tellen niet mee voor je profielgemiddelde. De ontvanger kan je reactie lezen.",
+  "reviewsNoneSent": "Je hebt nog niemand beoordeeld",
+  "reviewMatchesEmpty": "Geen beoordelingen voor deze filters.",
   "rateHelp": "Beoordelen",
   "ratingOnce": "Na het versturen kun je je beoordeling niet meer wijzigen.",
   "ratingSaved": "Beoordeling opgeslagen",
