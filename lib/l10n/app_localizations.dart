@@ -99,6 +99,66 @@ abstract class AppLocalizations {
     Locale('tr')
   ];
 
+  /// No description provided for @searchWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow new listings'**
+  String get searchWatch;
+
+  /// No description provided for @searchApply.
+  ///
+  /// In en, this message translates to:
+  /// **'View results'**
+  String get searchApply;
+
+  /// No description provided for @searchRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete saved search?'**
+  String get searchRemoveTitle;
+
+  /// No description provided for @searchRemoveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ll stop receiving alerts for new listings matching this search.'**
+  String get searchRemoveNote;
+
+  /// No description provided for @searchFilterScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off favourites and community filters to save this search.'**
+  String get searchFilterScope;
+
+  /// No description provided for @searchTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorten the search to 120 characters to save it.'**
+  String get searchTooLong;
+
+  /// No description provided for @searchExists.
+  ///
+  /// In en, this message translates to:
+  /// **'This search is already saved.'**
+  String get searchExists;
+
+  /// No description provided for @searchLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have 20 saved searches. Remove one to save another.'**
+  String get searchLimit;
+
+  /// No description provided for @feedbackWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Help shape Elver'**
+  String get feedbackWelcome;
+
+  /// No description provided for @feedbackContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact details (optional)'**
+  String get feedbackContact;
+
   /// No description provided for @meetTitle.
   ///
   /// In en, this message translates to:

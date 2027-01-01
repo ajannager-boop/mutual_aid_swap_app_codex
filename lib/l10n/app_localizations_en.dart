@@ -9,6 +9,40 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get searchWatch => 'Follow new listings';
+
+  @override
+  String get searchApply => 'View results';
+
+  @override
+  String get searchRemoveTitle => 'Delete saved search?';
+
+  @override
+  String get searchRemoveNote =>
+      'You’ll stop receiving alerts for new listings matching this search.';
+
+  @override
+  String get searchFilterScope =>
+      'Turn off favourites and community filters to save this search.';
+
+  @override
+  String get searchTooLong =>
+      'Shorten the search to 120 characters to save it.';
+
+  @override
+  String get searchExists => 'This search is already saved.';
+
+  @override
+  String get searchLimit =>
+      'You have 20 saved searches. Remove one to save another.';
+
+  @override
+  String get feedbackWelcome => 'Help shape Elver';
+
+  @override
+  String get feedbackContact => 'Contact details (optional)';
+
+  @override
   String get meetTitle => 'Meeting proposal';
 
   @override

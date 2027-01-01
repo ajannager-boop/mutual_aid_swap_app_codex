@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../widgets/chat_composer.dart';
+import '../widgets/elver_feed.dart';
 import '../../core/demo_listing_copy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -389,6 +391,11 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
   Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty || _sending || !_canWrite) return;
+    if (text.length > 2000) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.meetLong)));
+      return;
+    }
     _sending = true;
     try {
       await _sendInner(text);
@@ -415,6 +422,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
           content: Text(AppLocalizations.of(context)!.rateLimitReached)));
       return;
     }
+    if (!mounted || !_canWrite || _controller.text.trim() != text) return;
     _controller.clear();
     _typing.stop();
     await ref.read(messageRepositoryProvider).sendGroupMessage(
@@ -424,21 +432,8 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
           text: text,
         );
     // In-app group message notice, at most one per member per day.
-    final day = DateTime.now();
-    final stamp =
-        '${day.year}${day.month.toString().padLeft(2, '0')}${day.day.toString().padLeft(2, '0')}';
-    for (final uid in _participants) {
-      if (uid == _uid) continue;
-      ref.read(notificationRepositoryProvider).notify(
-            recipientId: uid,
-            type: NotificationType.groupMessage,
-            actorId: _uid,
-            actorName: _myName,
-            listingId: _req.id,
-            listingTitle: _req.title,
-            dedupeKey: 'gm_${_req.id}_${uid}_$stamp',
-          );
-    }
+    if (!mounted) return;
+    unawaited(_messageNotice());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
@@ -451,6 +446,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
   }
 
   Future<void> _sendPhoto() async {
+    if (!_canWrite) return;
     if (DemoStore.instance.isBlocked(_req.ownerId) && _uid != _req.ownerId) {
       return;
     }
@@ -462,6 +458,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
           content: Text(AppLocalizations.of(context)!.rateLimitReached)));
       return;
     }
+    if (!mounted || !_canWrite) return;
     try {
       await ref.read(messageRepositoryProvider).sendGroupPhotoMessage(
             requestId: _req.id,
@@ -476,21 +473,8 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
       }
       return;
     }
-    final day = DateTime.now();
-    final stamp =
-        '${day.year}${day.month.toString().padLeft(2, '0')}${day.day.toString().padLeft(2, '0')}';
-    for (final uid in _participants) {
-      if (uid == _uid) continue;
-      ref.read(notificationRepositoryProvider).notify(
-            recipientId: uid,
-            type: NotificationType.groupMessage,
-            actorId: _uid,
-            actorName: _myName,
-            listingId: _req.id,
-            listingTitle: _req.title,
-            dedupeKey: 'gm_${_req.id}_${uid}_$stamp',
-          );
-    }
+    if (!mounted) return;
+    unawaited(_messageNotice());
   }
 
   Future<void> _sendFile() async {
@@ -506,6 +490,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
           content: Text(AppLocalizations.of(context)!.rateLimitReached)));
       return;
     }
+    if (!mounted || !_canWrite || _sending) return;
     _sending = true;
     try {
       await ref.read(messageRepositoryProvider).sendGroupFileMessage(
@@ -523,20 +508,33 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     } finally {
       _sending = false;
     }
-    final day = DateTime.now();
-    final stamp =
-        '${day.year}${day.month.toString().padLeft(2, '0')}${day.day.toString().padLeft(2, '0')}';
-    for (final uid in _participants) {
-      if (uid == _uid) continue;
-      ref.read(notificationRepositoryProvider).notify(
-            recipientId: uid,
-            type: NotificationType.groupMessage,
-            actorId: _uid,
-            actorName: _myName,
-            listingId: _req.id,
-            listingTitle: _req.title,
-            dedupeKey: 'gm_${_req.id}_${uid}_$stamp',
-          );
+    if (!mounted) return;
+    unawaited(_messageNotice());
+  }
+
+  // A notification failure must never restore a message already delivered.
+  Future<void> _messageNotice() async {
+    try {
+      final day = DateTime.now();
+      final stamp =
+          '${day.year}${day.month.toString().padLeft(2, '0')}${day.day.toString().padLeft(2, '0')}';
+      for (final uid in _participants) {
+        if (uid == _uid) continue;
+        ref
+            .read(notificationRepositoryProvider)
+            .notify(
+              recipientId: uid,
+              type: NotificationType.groupMessage,
+              actorId: _uid,
+              actorName: _myName,
+              listingId: _req.id,
+              listingTitle: _req.title,
+              dedupeKey: 'gm_${_req.id}_${uid}_$stamp',
+            )
+            .catchError((Object _) {});
+      }
+    } catch (_) {
+      // The chat stream remains the source of truth.
     }
   }
 
@@ -777,10 +775,14 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
     final l10n = AppLocalizations.of(context)!;
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
-    final surface = AppColors.surfaceOf(context);
     final req = _req;
     return Scaffold(
+      backgroundColor: feedSurface(context),
       appBar: AppBar(
+        backgroundColor: AppColors.surfaceOf(context),
+        foregroundColor: feedForeground(context),
+        centerTitle: false, titleSpacing: 0, toolbarHeight: 70,
+        surfaceTintColor: Colors.transparent,
         // Event actions live in the app bar, never above the
         // composer where a stray tap while typing could complete
         // the activity (same rule as 1:1 select). Completing
@@ -854,7 +856,8 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
           ),
         ),
       ),
-      body: Column(
+      body: ChatFrame(
+          child: Column(
         children: [
           Expanded(
             child: StreamBuilder<List<MessageModel>>(
@@ -912,13 +915,8 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 14, vertical: 10),
                                 constraints: BoxConstraints(
-                                    maxWidth:
-                                        MediaQuery.of(context).size.width *
-                                            0.78),
-                                decoration: BoxDecoration(
-                                  color: mine ? AppColors.primary : surface,
-                                  borderRadius: BorderRadius.circular(18),
-                                ),
+                                    maxWidth: chatWidth(context)),
+                                decoration: chatBubbleStyle(context, mine),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -1036,60 +1034,14 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                 ],
               ),
             ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: l10n.sendPhoto,
-                    icon: const Icon(Icons.photo_outlined),
-                    onPressed: _canWrite ? _sendPhoto : null,
-                  ),
-                  IconButton(
-                    tooltip: l10n.sendFile,
-                    icon: const Icon(Icons.attach_file_rounded),
-                    onPressed: _canWrite ? _sendFile : null,
-                  ),
-                  Expanded(
-                    child: TextField(
-                      enabled: _canWrite,
-                      controller: _controller,
-                      minLines: 1,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _send(),
-                      decoration: InputDecoration(
-                        hintText: l10n.writeMessageHint,
-                        filled: true,
-                        fillColor: surface,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide.none,
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 18, vertical: 12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Tooltip(
-                    message: l10n.sendMessage,
-                    child: FilledButton(
-                      onPressed: _canWrite ? _send : null,
-                      style: FilledButton.styleFrom(
-                        shape: const CircleBorder(),
-                        padding: const EdgeInsets.all(14),
-                      ),
-                      child: const Icon(Icons.send_rounded, size: 20),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          ChatComposer(
+              controller: _controller,
+              enabled: _canWrite,
+              send: _send,
+              photo: _sendPhoto,
+              file: _sendFile),
         ],
-      ),
+      )),
     );
   }
 }

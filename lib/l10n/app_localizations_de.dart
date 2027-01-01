@@ -9,6 +9,39 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get searchWatch => 'Neue Anzeigen verfolgen';
+
+  @override
+  String get searchApply => 'Ergebnisse ansehen';
+
+  @override
+  String get searchRemoveTitle => 'Gespeicherte Suche löschen?';
+
+  @override
+  String get searchRemoveNote =>
+      'Du erhältst keine Hinweise mehr zu neuen Treffern für diese Suche.';
+
+  @override
+  String get searchFilterScope =>
+      'Deaktiviere die Filter für Favoriten und Gruppen, um die Suche zu speichern.';
+
+  @override
+  String get searchTooLong => 'Kürze die Suche zum Speichern auf 120 Zeichen.';
+
+  @override
+  String get searchExists => 'Diese Suche ist bereits gespeichert.';
+
+  @override
+  String get searchLimit =>
+      'Du hast 20 Suchen gespeichert. Lösche eine, um eine neue hinzuzufügen.';
+
+  @override
+  String get feedbackWelcome => 'Gestalte Elver mit';
+
+  @override
+  String get feedbackContact => 'Kontaktangaben (optional)';
+
+  @override
   String get meetTitle => 'Treffvorschlag';
 
   @override

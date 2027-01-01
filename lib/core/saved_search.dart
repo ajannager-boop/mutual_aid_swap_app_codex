@@ -17,6 +17,12 @@ class SavedSearch {
   final DateTime createdAt;
   final DateTime lastCheckedAt;
 
+  bool sameCriteria(SavedSearch other) =>
+      query.trim().toLowerCase() == other.query.trim().toLowerCase() &&
+      category == other.category &&
+      kind == other.kind &&
+      radiusKm == other.radiusKm;
+
   const SavedSearch({
     required this.id,
     this.query = '',

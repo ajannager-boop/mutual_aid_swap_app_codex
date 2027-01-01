@@ -68,6 +68,7 @@ import 'profile_edit_screen.dart';
 import 'request_detail_screen.dart';
 import 'new_listing.dart';
 import 'saved_searches_screen.dart';
+import '../../core/repositories/personal_repository.dart';
 import '../widgets/install_sheet.dart';
 import 'settings_screen.dart';
 import 'signup_screen.dart';
@@ -742,7 +743,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       for (final search in searches) {
         final matches = savedSearchNewMatches(
           search,
-          list,
+          list.where((r) => !DemoStore.instance.isBlocked(r.ownerId)),
           uid: _uid,
           distanceKm: _distanceKm,
         );
@@ -756,7 +757,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 dedupeKey: 'ss_${search.id}_${r.id}',
               );
         }
-        await personal.saveSavedSearch(
+        await personal.markSearchChecked(
             _uid,
             search.copyWith(
                 lastCheckedAt: savedSearchWatermark(
@@ -773,8 +774,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  bool _savingSearch = false;
   Future<void> _saveCurrentSearch() async {
+    if (_savingSearch) return;
     final l10n = AppLocalizations.of(context)!;
+    final uid = _uid;
+    void hint(String label) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(label)));
+      }
+    }
+
+    if (_kindFilter == 'favorites' || _myCommunitiesOnly) {
+      hint(l10n.searchFilterScope);
+      return;
+    }
     final now = DateTime.now();
     final search = SavedSearch(
       id: 'ss${now.microsecondsSinceEpoch}',
@@ -787,10 +802,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       // already visible to the user.
       lastCheckedAt: now,
     );
-    await ref.read(personalRepositoryProvider).saveSavedSearch(_uid, search);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(l10n.savedSearchSaved)));
+    if (search.query.length > 120) {
+      hint(l10n.searchTooLong);
+      return;
+    }
+    if (search.query.isEmpty &&
+        search.category == 'all' &&
+        search.kind == 'all' &&
+        search.radiusKm == null) {
+      return;
+    }
+    _savingSearch = true;
+    try {
+      final personal = ref.read(personalRepositoryProvider);
+      final current = await personal.watchSavedSearches(uid).first;
+      if (!mounted || uid != _uid || uid.isEmpty) return;
+      if (current.any(search.sameCriteria)) {
+        hint(l10n.searchExists);
+      } else if (current.length >= PersonalRepository.savedSearchLimit) {
+        hint(l10n.searchLimit);
+      } else {
+        await personal.saveSavedSearch(uid, search);
+        hint(l10n.savedSearchSaved);
+      }
+    } catch (_) {
+      hint(l10n.actionFailedRetry);
+    } finally {
+      _savingSearch = false;
+    }
+  }
+
+  Future<void> _openSettings() async {
+    final picked = await Navigator.of(context).push<SavedSearch>(
+        MaterialPageRoute(builder: (_) => const SettingsScreen()));
+    if (picked != null && mounted) _applySearch(picked);
   }
 
   Future<void> _openSavedSearches() async {
@@ -798,7 +843,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       MaterialPageRoute(builder: (_) => const SavedSearchesScreen()),
     );
     if (picked == null || !mounted) return;
+    _applySearch(picked);
+  }
+
+  void _applySearch(SavedSearch picked) {
+    _debounce?.cancel();
+    _searchFocus.unfocus();
+    if (_feedScroll.hasClients) _feedScroll.jumpTo(0);
     setState(() {
+      _tab = 0;
+      _visitedTabs.add(0);
+      _myCommunitiesOnly = false;
+      _webFiltersOpen = false;
       _query = picked.query.trim().toLowerCase();
       _searchController.text = picked.query;
       _category = picked.category;
@@ -4141,8 +4197,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       foregroundColor: feedForeground(context),
                       backgroundColor: AppColors.surfaceOf(context)),
                   label: Text(t.settingsTitle),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const SettingsScreen())),
+                  onPressed: _openSettings,
                   icon: const Icon(Icons.settings_rounded, size: 20)),
             ]),
             const SizedBox(height: 8),
@@ -4421,11 +4476,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 _openNotifications),
           if (!kIsWeb)
             _profileTile(Icons.settings_rounded,
-                AppLocalizations.of(context)!.settingsTitle, () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SettingsScreen()),
-              );
-            }),
+                AppLocalizations.of(context)!.settingsTitle, _openSettings),
           _profileTile(Icons.logout_rounded,
               AppLocalizations.of(context)!.logOut, _logout),
         ],

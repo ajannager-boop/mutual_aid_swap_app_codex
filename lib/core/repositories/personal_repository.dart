@@ -10,6 +10,7 @@ import '../saved_search.dart';
 /// users/{uid}/readState/{threadKey}, both owner-only in rules.
 /// Demo mode mirrors both in the local store.
 class PersonalRepository {
+  static const savedSearchLimit = 20;
   final bool _demo;
   PersonalRepository({bool? demo})
       : _demo = demo ?? DemoStore.instance.demoMode;
@@ -113,7 +114,7 @@ class PersonalRepository {
         .collection('users')
         .doc(uid)
         .collection('savedSearches')
-        .limit(20)
+        .limit(savedSearchLimit)
         .snapshots()
         .map((snap) => snap.docs
             .map((d) => SavedSearch.fromJson(d.data(), id: d.id))
@@ -132,6 +133,28 @@ class PersonalRepository {
         .collection('savedSearches')
         .doc(search.id)
         .set(search.toJson());
+  }
+
+  // An alert check may finish after a search has been deleted. Never recreate it.
+  Future<void> markSearchChecked(String uid, SavedSearch search) async {
+    if (uid.isEmpty) return;
+    if (_demo) {
+      final store = DemoStore.instance;
+      if (store.savedSearches.any((s) => s.id == search.id)) {
+        store.upsertSavedSearch(search);
+      }
+      return;
+    }
+    try {
+      await _db
+          .collection('users')
+          .doc(uid)
+          .collection('savedSearches')
+          .doc(search.id)
+          .update({'lastCheckedAt': search.lastCheckedAt.toIso8601String()});
+    } on FirebaseException catch (e) {
+      if (e.code != 'not-found') rethrow;
+    }
   }
 
   Future<void> deleteSavedSearch(String uid, String id) async {

@@ -9,6 +9,40 @@ class AppLocalizationsNl extends AppLocalizations {
   AppLocalizationsNl([String locale = 'nl']) : super(locale);
 
   @override
+  String get searchWatch => 'Volg nieuwe advertenties';
+
+  @override
+  String get searchApply => 'Bekijk resultaten';
+
+  @override
+  String get searchRemoveTitle => 'Opgeslagen zoekopdracht verwijderen?';
+
+  @override
+  String get searchRemoveNote =>
+      'Je krijgt geen meldingen meer voor nieuwe advertenties die bij deze zoekopdracht passen.';
+
+  @override
+  String get searchFilterScope =>
+      'Schakel de filters voor favorieten en groepen uit om deze zoekopdracht op te slaan.';
+
+  @override
+  String get searchTooLong =>
+      'Kort de zoekopdracht in tot 120 tekens om deze op te slaan.';
+
+  @override
+  String get searchExists => 'Deze zoekopdracht is al opgeslagen.';
+
+  @override
+  String get searchLimit =>
+      'Je hebt 20 opgeslagen zoekopdrachten. Verwijder er een om een nieuwe op te slaan.';
+
+  @override
+  String get feedbackWelcome => 'Denk mee over Elver';
+
+  @override
+  String get feedbackContact => 'Contactgegevens (optioneel)';
+
+  @override
   String get meetTitle => 'Afspraakvoorstel';
 
   @override

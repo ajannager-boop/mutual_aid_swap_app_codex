@@ -17,6 +17,7 @@ import 'feedback_screen.dart';
 import 'invite_screen.dart';
 import 'moderation_screen.dart';
 import 'saved_searches_screen.dart';
+import '../../core/saved_search.dart';
 import '../widgets/install_sheet.dart';
 import '../widgets/live_name.dart';
 import '../widgets/translation_status_card.dart';
@@ -415,9 +416,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Icons.bookmarks_outlined,
             AppLocalizations.of(context)!.savedSearches,
             AppLocalizations.of(context)!.savedSearchAlertsHint,
-            () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SavedSearchesScreen()),
-            ),
+            () async {
+              final search = await Navigator.of(context).push<SavedSearch>(
+                  MaterialPageRoute(
+                      builder: (_) => const SavedSearchesScreen()));
+              if (search != null && context.mounted) {
+                Navigator.pop(context, search);
+              }
+            },
           ),
           _tile(
             context,

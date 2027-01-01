@@ -1,4 +1,9 @@
 import 'package:flutter/services.dart';
+import 'package:mutual_aid_swap_app/core/saved_search.dart';
+import 'package:mutual_aid_swap_app/core/repositories/personal_repository.dart';
+import 'package:mutual_aid_swap_app/ui/screens/saved_searches_screen.dart';
+import 'package:mutual_aid_swap_app/ui/screens/feedback_screen.dart';
+import 'package:mutual_aid_swap_app/ui/widgets/chat_composer.dart';
 import 'package:mutual_aid_swap_app/core/weekly_digest.dart';
 import 'package:mutual_aid_swap_app/core/models/request_model.dart';
 import 'package:mutual_aid_swap_app/core/models/application_model.dart';
@@ -326,6 +331,98 @@ void main() {
     expect(sharedHistory(rows, '', 'b'), (completed: 0, active: 0));
   });
   for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('Saved search controls and deletion at 350px $locale',
+        (tester) async {
+      final store = DemoStore.instance;
+      store.demoMode = true;
+      final original = [...store.savedSearches];
+      addTearDown(() => store.savedSearches
+        ..clear()
+        ..addAll(original));
+      final now = DateTime.now();
+      final search = SavedSearch(
+          id: 'sample',
+          query: 'Short bike rides around Eindhoven',
+          category: 'vehicle',
+          kind: 'offer',
+          radiusKm: 5,
+          createdAt: now,
+          lastCheckedAt: now);
+      store.savedSearches
+        ..clear()
+        ..add(search);
+      await show(tester, const SavedSearchesScreen(), locale, 350);
+      final t = AppLocalizations.of(
+          tester.element(find.byType(SavedSearchesScreen)))!;
+      expect(find.text(t.searchApply), findsOneWidget);
+      Future<void> tap(Finder f) async {
+        await tester.ensureVisible(f);
+        await tester.pumpAndSettle();
+        await tester.tap(f);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.byTooltip(t.commonDelete));
+      await tap(find.text(t.commonCancel));
+      expect(store.savedSearches.single.id, 'sample');
+      await tap(find.byTooltip(t.commonDelete));
+      await tap(find.text(t.commonDelete));
+      expect(find.text(t.savedSearchEmpty), findsOneWidget);
+      await PersonalRepository(demo: true)
+          .markSearchChecked(DemoStore.demoUid, search);
+      expect(store.savedSearches, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+    testWidgets('Feedback validation at 350px $locale', (tester) async {
+      await show(tester, const FeedbackScreen(), locale, 350);
+      final t =
+          AppLocalizations.of(tester.element(find.byType(FeedbackScreen)))!;
+      Future<void> tap(String label) async {
+        await tester.ensureVisible(find.text(label));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      final bug = find.widgetWithText(ChoiceChip, t.feedbackCategoryBug);
+      await tester.ensureVisible(bug);
+      await tester.pumpAndSettle();
+      await tester.tap(bug);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(bug).selected, isTrue);
+      await tap(t.feedbackSend);
+      expect(find.text(t.feedbackMessageRequired), findsOneWidget);
+      await tap(t.feedbackContact);
+      await tester.enterText(find.byType(TextField).at(1), 'invalid');
+      await tap(t.feedbackSend);
+      expect(find.text(t.validEmailError), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+    testWidgets('Narrow chat attachments do not send text $locale',
+        (tester) async {
+      final controller = TextEditingController(text: 'Draft');
+      addTearDown(controller.dispose);
+      var actions = <String>[];
+      await show(
+          tester,
+          Scaffold(
+              body: ChatComposer(
+                  controller: controller,
+                  enabled: true,
+                  send: () => actions.add('send'),
+                  file: () => actions.add('file'),
+                  photo: () => actions.add('photo'))),
+          locale,
+          320);
+      final t = AppLocalizations.of(tester.element(find.byType(ChatComposer)))!;
+      await tester.tap(find.byTooltip(t.threadMedia));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.sendFile));
+      await tester.pumpAndSettle();
+      expect(actions, ['file']);
+      expect(controller.text, 'Draft');
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
     testWidgets('Private reviews, comment filter and reporting $locale',
         (tester) async {
       final store = DemoStore.instance;

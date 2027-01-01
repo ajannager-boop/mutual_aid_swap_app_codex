@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../widgets/chat_composer.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../widgets/elver_feed.dart';
 import '../../core/chat_meeting.dart';
@@ -431,23 +432,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           senderId: _uid,
           text: text,
         );
-    final otherUid = _uid == widget.application.ownerId
-        ? widget.application.applicantId
-        : widget.application.ownerId;
-    final now = DateTime.now();
-    final day =
-        '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
-    await ref.read(notificationRepositoryProvider).notify(
-          recipientId: otherUid,
-          type: NotificationType.messageReceived,
-          actorId: _uid,
-          actorName: currentFirebaseUser()?.displayName ??
-              DemoStore.instance.profileName,
-          listingId: widget.request.id,
-          listingTitle: widget.request.title,
-          applicationId: widget.application.id,
-          dedupeKey: 'msg_${widget.application.id}_${otherUid}_$day',
-        );
+    if (!mounted) return;
+    unawaited(_messageNotice());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
@@ -469,6 +455,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           content: Text(AppLocalizations.of(context)!.rateLimitReached)));
       return;
     }
+    if (!mounted || !_canWrite) return;
     try {
       await ref.read(messageRepositoryProvider).sendPhotoMessage(
             applicationId: widget.application.id,
@@ -482,23 +469,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
       return;
     }
-    final otherUid = _uid == widget.application.ownerId
-        ? widget.application.applicantId
-        : widget.application.ownerId;
-    final now = DateTime.now();
-    final day =
-        '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
-    await ref.read(notificationRepositoryProvider).notify(
-          recipientId: otherUid,
-          type: NotificationType.messageReceived,
-          actorId: _uid,
-          actorName: currentFirebaseUser()?.displayName ??
-              DemoStore.instance.profileName,
-          listingId: widget.request.id,
-          listingTitle: widget.request.title,
-          applicationId: widget.application.id,
-          dedupeKey: 'msg_${widget.application.id}_${otherUid}_$day',
-        );
+    if (!mounted) return;
+    unawaited(_messageNotice());
   }
 
   Future<void> _sendFile() async {
@@ -511,6 +483,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           content: Text(AppLocalizations.of(context)!.rateLimitReached)));
       return;
     }
+    if (!mounted || !_canWrite || _sending) return;
     _sending = true;
     try {
       await ref.read(messageRepositoryProvider).sendFileMessage(
@@ -527,23 +500,33 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     } finally {
       _sending = false;
     }
-    final otherUid = _uid == widget.application.ownerId
-        ? widget.application.applicantId
-        : widget.application.ownerId;
-    final now = DateTime.now();
-    final day =
-        '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
-    await ref.read(notificationRepositoryProvider).notify(
-          recipientId: otherUid,
-          type: NotificationType.messageReceived,
-          actorId: _uid,
-          actorName: currentFirebaseUser()?.displayName ??
-              DemoStore.instance.profileName,
-          listingId: widget.request.id,
-          listingTitle: widget.request.title,
-          applicationId: widget.application.id,
-          dedupeKey: 'msg_${widget.application.id}_${otherUid}_$day',
-        );
+    if (!mounted) return;
+    unawaited(_messageNotice());
+  }
+
+  // A notification failure must never restore a message already delivered.
+  Future<void> _messageNotice() async {
+    try {
+      final otherUid = _uid == widget.application.ownerId
+          ? widget.application.applicantId
+          : widget.application.ownerId;
+      final now = DateTime.now();
+      final day =
+          '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+      await ref.read(notificationRepositoryProvider).notify(
+            recipientId: otherUid,
+            type: NotificationType.messageReceived,
+            actorId: _uid,
+            actorName: currentFirebaseUser()?.displayName ??
+                DemoStore.instance.profileName,
+            listingId: widget.request.id,
+            listingTitle: widget.request.title,
+            applicationId: widget.application.id,
+            dedupeKey: 'msg_${widget.application.id}_${otherUid}_$day',
+          );
+    } catch (_) {
+      // The chat stream remains the source of truth.
+    }
   }
 
   String get _myDisplayName =>
@@ -1216,36 +1199,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 14, vertical: 10),
                                         constraints: BoxConstraints(
-                                          maxWidth: kIsWeb
-                                              ? (MediaQuery.sizeOf(context)
-                                                          .width *
-                                                      .80)
-                                                  .clamp(0.0, 620.0)
-                                              : MediaQuery.of(context)
-                                                      .size
-                                                      .width *
-                                                  0.75,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: mine
-                                              ? (kIsWeb
-                                                  ? const Color(0xff105b49)
-                                                  : AppColors.primary)
-                                              : surface,
-                                          border: !mine && kIsWeb
-                                              ? Border.all(
-                                                  color: AppColors.borderOf(
-                                                      context))
-                                              : null,
-                                          borderRadius: BorderRadius.only(
-                                            topLeft: const Radius.circular(18),
-                                            topRight: const Radius.circular(18),
-                                            bottomLeft:
-                                                Radius.circular(mine ? 18 : 4),
-                                            bottomRight:
-                                                Radius.circular(mine ? 4 : 18),
-                                          ),
-                                        ),
+                                            maxWidth: chatWidth(context)),
+                                        decoration:
+                                            chatBubbleStyle(context, mine),
                                         child: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
@@ -1344,84 +1300,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                       .chatClosedNote,
                           style: TextStyle(fontSize: 12.5, color: muted)),
                     ),
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                          kIsWeb ? 4 : 16, 8, kIsWeb ? 10 : 16, 12),
-                      child: Row(
-                        children: [
-                          IconButton(
-                            tooltip: AppLocalizations.of(context)!.sendPhoto,
-                            icon: const Icon(Icons.photo_outlined),
-                            onPressed: _canWrite ? _sendPhoto : null,
-                          ),
-                          IconButton(
-                            tooltip: AppLocalizations.of(context)!.sendFile,
-                            icon: const Icon(Icons.attach_file_rounded),
-                            onPressed: _canWrite ? _sendFile : null,
-                          ),
-                          Expanded(
-                            child: TextField(
-                              enabled: _canWrite,
-                              controller: _controller,
-                              minLines: 1,
-                              maxLines: kIsWeb ? 4 : 1,
-                              textInputAction: TextInputAction.send,
-                              onSubmitted: (_) => _send(),
-                              decoration: InputDecoration(
-                                hintText: AppLocalizations.of(context)!
-                                    .writeMessageHint,
-                                hintStyle: TextStyle(color: muted),
-                                filled: kIsWeb ? true : null,
-                                fillColor: kIsWeb ? surface : null,
-                                enabledBorder: kIsWeb
-                                    ? OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(24),
-                                        borderSide: BorderSide(
-                                            color: AppColors.borderOf(context)))
-                                    : null,
-                                focusedBorder: kIsWeb
-                                    ? OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(24),
-                                        borderSide: BorderSide(
-                                            color:
-                                                AppColors.primaryOf(context)))
-                                    : null,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Opacity(
-                            // Archive (read-only): the send button must look
-                            // disabled, not just be disabled.
-                            opacity: _canWrite ? 1 : 0.35,
-                            child: Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: kIsWeb ? const Color(0xff105b49) : null,
-                                gradient:
-                                    kIsWeb ? null : AppColors.heroGradient,
-                                shape: BoxShape.circle,
-                              ),
-                              child: IconButton(
-                                tooltip:
-                                    AppLocalizations.of(context)!.sendMessage,
-                                icon: const Icon(Icons.send_rounded,
-                                    color: Colors.white, size: 20),
-                                onPressed: _canWrite ? _send : null,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  ChatComposer(
+                      controller: _controller,
+                      enabled: _canWrite,
+                      send: _send,
+                      photo: _sendPhoto,
+                      file: _sendFile),
                 ],
               ))),
     );

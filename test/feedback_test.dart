@@ -53,6 +53,8 @@ void main() {
     expect(find.text('Hata'), findsOneWidget);
     expect(find.text('Gönder'), findsOneWidget);
     // Empty message shows validation, no send attempt.
+    await tester.ensureVisible(find.text('Gönder'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Gönder'));
     await tester.pumpAndSettle();
     expect(find.text('Önce birkaç kelime yaz lütfen.'), findsOneWidget);

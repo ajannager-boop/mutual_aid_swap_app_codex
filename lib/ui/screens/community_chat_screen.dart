@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../widgets/chat_composer.dart';
+import '../widgets/elver_feed.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../widgets/thread_history.dart';
@@ -38,7 +41,7 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
   late Stream<List<MessageModel>> _messages;
-  late Stream<CommunityModel?> _communityStream;
+  late final StreamSubscription<CommunityModel?> _membership;
   CommunityModel? _community;
   bool _sending = false;
   DateTime? _readMarkedThrough;
@@ -46,7 +49,7 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
   String get _uid => communityUid();
   String get _myName => communityActorName();
   CommunityModel get _c => _community ?? widget.community;
-  bool get _member => _c.isMember(_uid);
+  bool get _member => _community?.isMember(_uid) ?? false;
   bool get _leader => _c.isLeader(_uid);
 
   Stream<List<MessageModel>> _watch() => ref
@@ -58,11 +61,16 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
     super.initState();
     _community = widget.community;
     _messages = _watch();
-    _communityStream = ref
+    _membership = ref
         .read(communityRepositoryProvider)
-        .watchCommunity(widget.community.id);
-    _communityStream.listen((c) {
-      if (mounted && c != null) setState(() => _community = c);
+        .watchCommunity(widget.community.id)
+        .listen((c) {
+      if (!mounted) return;
+      final wasMember = _member;
+      setState(() {
+        _community = c;
+        if (!wasMember && _member) _messages = _watch();
+      });
     }, onError: (_) {});
     ref
         .read(personalRepositoryProvider)
@@ -71,6 +79,7 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
 
   @override
   void dispose() {
+    _membership.cancel();
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -116,10 +125,20 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
   Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty || _sending || !_member) return;
-    if (!await _acquire()) return;
+    if (text.length > 2000) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.meetLong)));
+      return;
+    }
     _sending = true;
-    _controller.clear();
     try {
+      if (!await _acquire() ||
+          !mounted ||
+          !_member ||
+          _controller.text.trim() != text) {
+        return;
+      }
+      _controller.clear();
       await ref.read(messageRepositoryProvider).sendCommunityMessage(
             communityId: _c.id,
             senderId: _uid,
@@ -151,7 +170,7 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
     if (!_member) return;
     final bytes = await pickChatPhoto(context);
     if (bytes == null || !mounted) return;
-    if (!await _acquire()) return;
+    if (!await _acquire() || !mounted || !_member) return;
     try {
       await ref.read(messageRepositoryProvider).sendCommunityPhotoMessage(
             communityId: _c.id,
@@ -169,7 +188,7 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
     if (!_member || _sending) return;
     final file = await pickChatFileWithFeedback(context);
     if (file == null || !mounted) return;
-    if (!await _acquire()) return;
+    if (!await _acquire() || !mounted || !_member || _sending) return;
     _sending = true;
     try {
       await ref.read(messageRepositoryProvider).sendCommunityFileMessage(
@@ -209,9 +228,15 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
     final l10n = AppLocalizations.of(context)!;
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
-    final surface = AppColors.surfaceOf(context);
     return Scaffold(
+      backgroundColor: feedSurface(context),
       appBar: AppBar(
+        backgroundColor: AppColors.surfaceOf(context),
+        foregroundColor: feedForeground(context),
+        centerTitle: false,
+        titleSpacing: 0,
+        toolbarHeight: 70,
+        surfaceTintColor: Colors.transparent,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -237,7 +262,8 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                 hint: l10n.chatMembersOnly,
               ),
             )
-          : Column(
+          : ChatFrame(
+              child: Column(
               children: [
                 Expanded(
                   child: StreamBuilder<List<MessageModel>>(
@@ -316,22 +342,10 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                                             padding: const EdgeInsets.symmetric(
                                                 horizontal: 14, vertical: 10),
                                             constraints: BoxConstraints(
-                                                maxWidth: MediaQuery.of(context)
-                                                        .size
-                                                        .width *
-                                                    0.78),
-                                            decoration: BoxDecoration(
-                                              color: mine
-                                                  ? AppColors.primary
-                                                  : surface,
-                                              borderRadius:
-                                                  BorderRadius.circular(18),
-                                              border: m.pinned
-                                                  ? Border.all(
-                                                      color: AppColors.primary
-                                                          .withOpacity(0.5))
-                                                  : null,
-                                            ),
+                                                maxWidth: chatWidth(context)),
+                                            decoration: chatBubbleStyle(
+                                                context, mine,
+                                                pinned: m.pinned),
                                             child: Column(
                                               crossAxisAlignment:
                                                   CrossAxisAlignment.start,
@@ -444,59 +458,14 @@ class _CommunityChatScreenState extends ConsumerState<CommunityChatScreen> {
                     },
                   ),
                 ),
-                SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          tooltip: l10n.sendPhoto,
-                          icon: const Icon(Icons.photo_outlined),
-                          onPressed: _sendPhoto,
-                        ),
-                        IconButton(
-                          tooltip: l10n.sendFile,
-                          icon: const Icon(Icons.attach_file_rounded),
-                          onPressed: _sendFile,
-                        ),
-                        Expanded(
-                          child: TextField(
-                            controller: _controller,
-                            minLines: 1,
-                            maxLines: 4,
-                            textInputAction: TextInputAction.send,
-                            onSubmitted: (_) => _send(),
-                            decoration: InputDecoration(
-                              hintText: l10n.writeMessageHint,
-                              filled: true,
-                              fillColor: surface,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(24),
-                                borderSide: BorderSide.none,
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 18, vertical: 12),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Tooltip(
-                          message: l10n.sendMessage,
-                          child: FilledButton(
-                            onPressed: _send,
-                            style: FilledButton.styleFrom(
-                              shape: const CircleBorder(),
-                              padding: const EdgeInsets.all(14),
-                            ),
-                            child: const Icon(Icons.send_rounded, size: 20),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                ChatComposer(
+                    controller: _controller,
+                    enabled: _member,
+                    send: _send,
+                    photo: _sendPhoto,
+                    file: _sendFile),
               ],
-            ),
+            )),
     );
   }
 

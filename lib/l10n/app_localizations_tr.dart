@@ -9,6 +9,40 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get searchWatch => 'Yeni ilanları takip et';
+
+  @override
+  String get searchApply => 'Sonuçları gör';
+
+  @override
+  String get searchRemoveTitle => 'Arama silinsin mi?';
+
+  @override
+  String get searchRemoveNote =>
+      'Bu aramayla eşleşen yeni ilanlar için bildirim almayacaksın.';
+
+  @override
+  String get searchFilterScope =>
+      'Aramayı kaydetmek için favori ve topluluk filtrelerini kapat.';
+
+  @override
+  String get searchTooLong =>
+      'Aramayı kaydetmek için metni 120 karaktere kısalt.';
+
+  @override
+  String get searchExists => 'Bu arama zaten kayıtlı.';
+
+  @override
+  String get searchLimit =>
+      '20 kayıtlı araman var. Yenisini eklemek için önce birini sil.';
+
+  @override
+  String get feedbackWelcome => 'Elver’i birlikte geliştirelim';
+
+  @override
+  String get feedbackContact => 'İletişim bilgileri (isteğe bağlı)';
+
+  @override
   String get meetTitle => 'Buluşma önerisi';
 
   @override
