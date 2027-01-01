@@ -1226,8 +1226,52 @@ class AppLocalizationsTr extends AppLocalizations {
   String get helpFaqSubtitle => 'Sıkça sorulan sorular';
 
   @override
-  String get helpFaqBody =>
-      '• Nasıl ilan oluştururum? Ana sayfadaki “Yeni ilan”ı kullan.\n• “Yardım edebilirim” ne yapar? İlginı (isteğe bağlı tanıtımla) gönderir. Sahibi birkaç kişiyle sohbet edip yeri kimin alacağını seçer — durumu Bağlantılar\'dan takip et.\n• Grup dolu mu? Bekleme listesine katılmak sıranı korur; yer açılırsa sahibi seninle iletişime geçebilir.\n• Yardımı nasıl tamamlarım? Sohbette tamamla düğmesine dokun; puan vermek isteğe bağlıdır.\n• Konumum neden yaklaşık? Yalnızca mahalle bölgen herkese açıktır. Kesin adresi yalnızca istersen sohbette paylaş.\n• Demo modu nedir? Yalnızca cihazındaki örnek veriler; gerçekten bağlanmak için hesap oluştur.';
+  String get faqPost => 'Nasıl ilan veririm?';
+
+  @override
+  String get faqPostAnswer =>
+      'Ana sayfada alttaki + düğmesine dokun. Yardım isteği veya teklif seç, ayrıntıları yaz ve yayımlamadan önce önizlemeyi kontrol et.';
+
+  @override
+  String get faqApply => 'Başvurduktan sonra ne olur?';
+
+  @override
+  String get faqApplyAnswer =>
+      'İlan sahibi başvurunu görür ve seninle sohbet edebilir. Başvurunun durumunu Bağlantılar bölümünden takip edebilirsin.';
+
+  @override
+  String get faqFull => 'Grup doluysa ne yapabilirim?';
+
+  @override
+  String get faqFullAnswer =>
+      'Bekleme listesine katılabilirsin. Yer açılırsa ilan sahibi seninle iletişime geçebilir.';
+
+  @override
+  String get faqDone => 'Yardım bittiğinde ne yapmalıyım?';
+
+  @override
+  String get faqDoneAnswer =>
+      'İkiniz de işi bitirdiğinizde ilgili sohbeti aç. Tamamla seçeneğini kullanıp onayla. Değerlendirme yapmak isteğe bağlı.';
+
+  @override
+  String get faqAddress => 'Tam adresimi kimler görebilir?';
+
+  @override
+  String get faqAddressAnswer =>
+      'İlanda yaklaşık bölgen gösterilir. Başlığa, açıklamaya veya fotoğraflara açık adres ekleme. Gerekirse adresini yalnızca anlaştığın kişiyle özel sohbette paylaş.';
+
+  @override
+  String get faqDemo => 'Demoda gerçek kişilere ulaşabilir miyim?';
+
+  @override
+  String get faqDemoAnswer =>
+      'Hayır. Demo, örnek ilanlarla uygulamayı denemeni sağlar. Komşularınla iletişime geçmek için hesabına giriş yap veya kayıt ol.';
+
+  @override
+  String get privacyFull => 'Gizlilik politikasının tamamı';
+
+  @override
+  String get childStandards => 'Çocuk güvenliği standartları';
 
   @override
   String get aboutApp => 'Uygulama Hakkında';

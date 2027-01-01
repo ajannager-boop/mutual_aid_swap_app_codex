@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../widgets/google_sign_in_button.dart';
 import '../widgets/language_picker.dart';
 import 'home_screen.dart';
+import 'help_screen.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
   final bool useEntryFrame;
@@ -22,6 +23,7 @@ class SignupScreen extends ConsumerStatefulWidget {
 
 class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _name = TextEditingController();
+  final _privacyTap = TapGestureRecognizer();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _formKey = GlobalKey<FormState>();
@@ -33,6 +35,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _privacyTap.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
@@ -41,6 +44,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   @override
   void initState() {
     super.initState();
+    _privacyTap.onTap = () => showHelpPage(context, privacy: true);
     final pending = DemoStore.instance.pendingReferral;
     if (kReferralSources.contains(pending)) _referral = pending;
   }
@@ -227,24 +231,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       fontWeight: FontWeight.w700,
                       decoration: TextDecoration.underline,
                     ),
-                    recognizer: TapGestureRecognizer()
-                      ..onTap = () {
-                        final l10n = AppLocalizations.of(context)!;
-                        showDialog<void>(
-                          context: context,
-                          builder: (ctx) => AlertDialog(
-                            title: Text(l10n.privacyPolicy),
-                            content: SingleChildScrollView(
-                                child: Text(l10n.privacyBody)),
-                            actions: [
-                              FilledButton(
-                                onPressed: () => Navigator.pop(ctx),
-                                child: Text(l10n.commonOk),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                    recognizer: _privacyTap,
                   ),
                   const TextSpan(text: '.'),
                 ],

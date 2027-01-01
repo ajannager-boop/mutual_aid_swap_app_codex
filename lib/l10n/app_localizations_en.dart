@@ -1245,8 +1245,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get helpFaqSubtitle => 'Frequently asked questions';
 
   @override
-  String get helpFaqBody =>
-      '• How do I create a listing? Use “New listing” on the home screen.\n• What does “I can help” do? It sends your interest (with an optional intro). The owner can chat with a few people, then selects who gets the spot — follow the status in Connections.\n• Group full? Join the waitlist and we will let you know if a spot opens.\n• How do I complete a help? In the chat, tap the complete button; rating is optional.\n• Why is my location approximate? Only your neighbourhood area is public. Share an exact address in chat only if you choose.\n• What is demo mode? Sample data on your device only; create an account to connect for real.';
+  String get faqPost => 'How do I post a listing?';
+
+  @override
+  String get faqPostAnswer =>
+      'Tap + at the bottom of Home. Choose a request or an offer, add details and check the preview before publishing.';
+
+  @override
+  String get faqApply => 'What happens after I apply?';
+
+  @override
+  String get faqApplyAnswer =>
+      'The person who posted the listing can see your application and start a chat. Track your application in Connections.';
+
+  @override
+  String get faqFull => 'What if the group is full?';
+
+  @override
+  String get faqFullAnswer =>
+      'You can join the waitlist. The organiser may contact you if a spot opens up.';
+
+  @override
+  String get faqDone => 'What should I do when we’re done?';
+
+  @override
+  String get faqDoneAnswer =>
+      'Once you’ve both finished, open the chat, select Complete and confirm. Leaving a review is optional.';
+
+  @override
+  String get faqAddress => 'Who can see my address?';
+
+  @override
+  String get faqAddressAnswer =>
+      'Listings show the approximate area. Keep your address out of the title, description and photos. If needed, share it privately only with the person you agreed to meet.';
+
+  @override
+  String get faqDemo => 'Can I reach real neighbours in the demo?';
+
+  @override
+  String get faqDemoAnswer =>
+      'No. The demo uses sample listings so you can explore the app. Sign in or create an account to connect with neighbours.';
+
+  @override
+  String get privacyFull => 'Full privacy policy';
+
+  @override
+  String get childStandards => 'Child safety standards';
 
   @override
   String get aboutApp => 'About the app';

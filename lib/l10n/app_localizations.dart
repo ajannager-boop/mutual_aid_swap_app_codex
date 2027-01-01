@@ -2313,11 +2313,89 @@ abstract class AppLocalizations {
   /// **'Frequently asked questions'**
   String get helpFaqSubtitle;
 
-  /// No description provided for @helpFaqBody.
+  /// No description provided for @faqPost.
   ///
   /// In en, this message translates to:
-  /// **'• How do I create a listing? Use “New listing” on the home screen.\n• What does “I can help” do? It sends your interest (with an optional intro). The owner can chat with a few people, then selects who gets the spot — follow the status in Connections.\n• Group full? Join the waitlist and we will let you know if a spot opens.\n• How do I complete a help? In the chat, tap the complete button; rating is optional.\n• Why is my location approximate? Only your neighbourhood area is public. Share an exact address in chat only if you choose.\n• What is demo mode? Sample data on your device only; create an account to connect for real.'**
-  String get helpFaqBody;
+  /// **'How do I post a listing?'**
+  String get faqPost;
+
+  /// No description provided for @faqPostAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap + at the bottom of Home. Choose a request or an offer, add details and check the preview before publishing.'**
+  String get faqPostAnswer;
+
+  /// No description provided for @faqApply.
+  ///
+  /// In en, this message translates to:
+  /// **'What happens after I apply?'**
+  String get faqApply;
+
+  /// No description provided for @faqApplyAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'The person who posted the listing can see your application and start a chat. Track your application in Connections.'**
+  String get faqApplyAnswer;
+
+  /// No description provided for @faqFull.
+  ///
+  /// In en, this message translates to:
+  /// **'What if the group is full?'**
+  String get faqFull;
+
+  /// No description provided for @faqFullAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'You can join the waitlist. The organiser may contact you if a spot opens up.'**
+  String get faqFullAnswer;
+
+  /// No description provided for @faqDone.
+  ///
+  /// In en, this message translates to:
+  /// **'What should I do when we’re done?'**
+  String get faqDone;
+
+  /// No description provided for @faqDoneAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Once you’ve both finished, open the chat, select Complete and confirm. Leaving a review is optional.'**
+  String get faqDoneAnswer;
+
+  /// No description provided for @faqAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can see my address?'**
+  String get faqAddress;
+
+  /// No description provided for @faqAddressAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Listings show the approximate area. Keep your address out of the title, description and photos. If needed, share it privately only with the person you agreed to meet.'**
+  String get faqAddressAnswer;
+
+  /// No description provided for @faqDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I reach real neighbours in the demo?'**
+  String get faqDemo;
+
+  /// No description provided for @faqDemoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No. The demo uses sample listings so you can explore the app. Sign in or create an account to connect with neighbours.'**
+  String get faqDemoAnswer;
+
+  /// No description provided for @privacyFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full privacy policy'**
+  String get privacyFull;
+
+  /// No description provided for @childStandards.
+  ///
+  /// In en, this message translates to:
+  /// **'Child safety standards'**
+  String get childStandards;
 
   /// No description provided for @aboutApp.
   ///

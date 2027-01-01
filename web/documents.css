@@ -1,0 +1,45 @@
+:root {
+  color-scheme: light dark;
+  --paper: #fffcf6;
+  --ink: #17352e;
+  --link: #046453;
+  --panel: #eaf3ec;
+  --muted: #51655f;
+  --line: #d3ded7;
+  --offset: 6rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #10251f;
+    --ink: #f2f8f3;
+    --link: #91e6cc;
+    --panel: #1c392f;
+    --muted: #bed0ca;
+    --line: #37594d;
+  }
+}
+html { scroll-padding-top: var(--offset); }
+body { margin: auto; background: var(--paper); color: var(--ink); font: 1.05rem/1.65 system-ui,sans-serif; overflow-wrap: anywhere; }
+main,header { max-width: 44rem; margin: auto; padding: 1rem; }
+header,footer,.brand,nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; justify-content: space-between; }
+header { position: sticky; top: 0; background: var(--paper); border-bottom: 1px solid var(--line); }
+a,summary { color: var(--link); font-weight: 650; text-underline-offset: .2em; }
+.brand { font-size: 1.65rem; font-weight: 900; letter-spacing: -.05em; color: var(--ink); text-decoration: none; }
+nav a { font-size: .94rem; padding: .65rem .85rem; border-radius: 2rem; background: var(--panel); text-decoration: none; }
+body:has(#tr:target,[id^="tr-"]:target) [href="#tr"],
+body:not(:has(#tr:target,[id^="tr-"]:target)) [href="#en"] { background: var(--ink); color: var(--paper); }
+:focus-visible { outline: 3px solid #ee721e; outline-offset: 3px; }
+h1,h2 { line-height: 1.2; letter-spacing: -.035em; }
+h1 { font-size: clamp(1.9rem,5vw,2.6rem); margin: 1rem 0 .4rem; }
+h2 { font-size: 1.35rem; margin-top: 2rem; }
+h2:target { border-inline-start: .25rem solid #ee721e; padding-left: .6rem; }
+.meta { color: var(--muted); font-size: .95rem; margin: 0 0 .6rem; }
+details { background: var(--panel); border-radius: 1.1rem; padding: .85rem 1rem; margin: 1.5rem 0; }
+summary { cursor: pointer; }
+ol,ul { padding-left: 1.4rem; }
+li { margin-bottom: .65rem; }
+footer { border-top: 1px solid var(--line); padding: 1rem 0 3rem; }
+@media (max-width: 24rem), (max-height: 26rem), print {
+  header { position: static; }
+  :root { --offset: .5rem; }
+}

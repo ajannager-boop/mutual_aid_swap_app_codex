@@ -31,6 +31,11 @@ for (const lang of ['en','tr','nl','de']) {
     assert.equal(params.get('ref'),'invite_'+visit);
     assert.equal(element('pitch').textContent,visit==='week'?strings.inviteWeekText:strings.inviteArrivalText);
     assert.equal(element('.qr').hidden,true);
+    for (const id of ['privacyLink', 'safetyLink']) {
+      assert.equal(element(id).hash, lang === 'tr' ? 'tr' : 'en');
+      assert.ok(element(id).textContent);
+      if (lang === 'de' || lang === 'nl') assert.match(element(id).textContent, /\(EN\)/);
+    }
   }
 }
 assert.equal(openLanding('?visit=week&listing=123').params.get('visit'),null);
@@ -38,4 +43,17 @@ assert.equal(openLanding('?visit=other').params.get('visit'),null);
 const community = openLanding('?community=abc&code=123&visit=eindhoven').params;
 assert.equal(community.get('visit'),null);
 assert.equal(community.get('code'),'123');
-console.log('Landing copy and routing passed for four languages.');
+for (const name of ['privacy', 'child-safety']) {
+  const html = fs.readFileSync('web/' + name + '.html', 'utf8');
+  const other = name === 'privacy' ? 'child-safety' : 'privacy';
+  for (const lang of ['en','tr']) {
+    assert.ok(html.includes('<article lang="' + lang + '" id="' + lang + '">'));
+    assert.ok(html.includes('href="/' + other + '.html#' + lang + '"'));
+    const headings = [...html.matchAll(new RegExp('<h2[^>]*id="(' + lang + '-[0-9]+)">([^<]+)</h2>', 'g'))];
+    assert.ok(headings.length > 0);
+    for (const [,id,title] of headings) {
+      assert.ok(html.includes('href="#' + id + '">' + title + '</a>'));
+    }
+  }
+}
+console.log('Landing copy, routing and policy navigation passed for four languages.');

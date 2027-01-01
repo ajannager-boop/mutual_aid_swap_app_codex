@@ -1243,8 +1243,52 @@ class AppLocalizationsNl extends AppLocalizations {
   String get helpFaqSubtitle => 'Veelgestelde vragen';
 
   @override
-  String get helpFaqBody =>
-      '• Hoe maak ik een vermelding? Gebruik “Nieuwe vermelding” op het homescherm.\n• Wat doet “Ik kan helpen”? Het stuurt je interesse (met optionele intro). De eigenaar kan met een paar mensen chatten en kiest dan wie de plek krijgt — volg de status in Verbindingen.\n• Groep vol? Je komt op de wachtlijst; de eigenaar kan je contacteren als er plek vrijkomt.\n• Hoe rond ik hulp af? Tik in de chat op de afrondknop; beoordelen is optioneel.\n• Waarom is mijn locatie globaal? Alleen je wijkgebied is openbaar. Deel een exact adres alleen in de chat als je dat wilt.\n• Wat is de demomodus? Voorbeeldgegevens alleen op je apparaat; maak een account om echt te verbinden.';
+  String get faqPost => 'Hoe plaats ik een oproep?';
+
+  @override
+  String get faqPostAnswer =>
+      'Tik onderaan het beginscherm op +. Kies een hulpvraag of aanbod, vul de details in en bekijk het voorbeeld voordat je publiceert.';
+
+  @override
+  String get faqApply => 'Wat gebeurt er na mijn reactie?';
+
+  @override
+  String get faqApplyAnswer =>
+      'De plaatser kan je reactie zien en een chat beginnen. Volg de status onder Verbindingen.';
+
+  @override
+  String get faqFull => 'Wat als de groep vol is?';
+
+  @override
+  String get faqFullAnswer =>
+      'Je kunt op de wachtlijst gaan staan. De organisator kan contact opnemen als er een plek vrijkomt.';
+
+  @override
+  String get faqDone => 'Wat doe ik als we klaar zijn?';
+
+  @override
+  String get faqDoneAnswer =>
+      'Open de chat zodra jullie allebei klaar zijn. Kies voor afronden en bevestig. Een beoordeling geven is vrijwillig.';
+
+  @override
+  String get faqAddress => 'Wie kan mijn adres zien?';
+
+  @override
+  String get faqAddressAnswer =>
+      'Bij je oproep staat alleen de omgeving. Zet je adres niet in de titel, beschrijving of foto’s. Deel het zo nodig privé met degene met wie je hebt afgesproken.';
+
+  @override
+  String get faqDemo => 'Kan ik in de demo echte buren bereiken?';
+
+  @override
+  String get faqDemoAnswer =>
+      'Nee. In de demo verken je de app met voorbeelden. Log in of maak een account aan om buren te bereiken.';
+
+  @override
+  String get privacyFull => 'Volledig privacybeleid (EN)';
+
+  @override
+  String get childStandards => 'Kinderveiligheid (EN)';
 
   @override
   String get aboutApp => 'Over de app';

@@ -14,6 +14,7 @@ import '../../core/repositories/safety_repository.dart';
 import '../../l10n/app_localizations.dart';
 import 'login_screen.dart';
 import 'feedback_screen.dart';
+import 'help_screen.dart';
 import 'invite_screen.dart';
 import 'moderation_screen.dart';
 import 'saved_searches_screen.dart';
@@ -486,11 +487,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Icons.privacy_tip_rounded,
               AppLocalizations.of(context)!.privacyPolicy,
               AppLocalizations.of(context)!.privacySubtitle, () {
-            _showInfo(
-              context,
-              AppLocalizations.of(context)!.privacyPolicy,
-              AppLocalizations.of(context)!.privacyBody,
-            );
+            showHelpPage(context, privacy: true);
           }),
           _section(context, labels[3], _anchors[3]),
           _tile(
@@ -498,11 +495,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Icons.help_outline_rounded,
               AppLocalizations.of(context)!.helpFaq,
               AppLocalizations.of(context)!.helpFaqSubtitle, () {
-            _showInfo(
-              context,
-              AppLocalizations.of(context)!.helpFaq,
-              AppLocalizations.of(context)!.helpFaqBody,
-            );
+            showHelpPage(context);
           }),
           _tile(
               context,

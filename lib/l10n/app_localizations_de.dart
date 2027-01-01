@@ -1247,8 +1247,52 @@ class AppLocalizationsDe extends AppLocalizations {
   String get helpFaqSubtitle => 'Häufige Fragen';
 
   @override
-  String get helpFaqBody =>
-      '• Wie erstelle ich ein Angebot? Nutze „Neues Angebot“ auf dem Startbildschirm.\n• Was macht „Ich kann helfen“? Es sendet dein Interesse (mit optionaler Vorstellung). Die Eigentümerin/der Eigentümer kann mit einigen Personen chatten und wählt dann, wer den Platz bekommt — verfolge den Status unter Verbindungen.\n• Gruppe voll? Du kommst auf die Warteliste; die Organisation kann dich kontaktieren, wenn ein Platz frei wird.\n• Wie schließe ich eine Hilfe ab? Tippe im Chat auf Abschließen; Bewerten ist optional.\n• Warum ist mein Standort ungefähr? Öffentlich ist nur dein Stadtteilgebiet. Teile eine genaue Adresse nur im Chat, wenn du möchtest.\n• Was ist der Demo-Modus? Beispieldaten nur auf deinem Gerät; erstelle ein Konto, um dich wirklich zu verbinden.';
+  String get faqPost => 'Wie erstelle ich einen Eintrag?';
+
+  @override
+  String get faqPostAnswer =>
+      'Tippe unten auf der Startseite auf +. Wähle eine Anfrage oder ein Angebot, ergänze die Details und prüfe vor dem Veröffentlichen die Vorschau.';
+
+  @override
+  String get faqApply => 'Was passiert nach meiner Bewerbung?';
+
+  @override
+  String get faqApplyAnswer =>
+      'Wer den Eintrag erstellt hat, sieht deine Bewerbung und kann einen Chat starten. Unter Verbindungen siehst du den aktuellen Stand.';
+
+  @override
+  String get faqFull => 'Was ist, wenn die Gruppe voll ist?';
+
+  @override
+  String get faqFullAnswer =>
+      'Du kannst dich auf die Warteliste setzen lassen. Wenn ein Platz frei wird, kann sich die Gruppenleitung bei dir melden.';
+
+  @override
+  String get faqDone => 'Was mache ich, wenn wir fertig sind?';
+
+  @override
+  String get faqDoneAnswer =>
+      'Öffne den Chat, sobald ihr beide fertig seid. Wähle Abschließen und bestätige. Eine Bewertung ist freiwillig.';
+
+  @override
+  String get faqAddress => 'Wer sieht meine Adresse?';
+
+  @override
+  String get faqAddressAnswer =>
+      'Der Eintrag zeigt nur die ungefähre Gegend. Lass deine Adresse in Titel, Beschreibung und Fotos weg. Teile sie bei Bedarf nur im privaten Chat mit der vereinbarten Person.';
+
+  @override
+  String get faqDemo => 'Kann ich in der Demo echte Kontakte knüpfen?';
+
+  @override
+  String get faqDemoAnswer =>
+      'Nein. In der Demo kannst du die App mit Beispieleinträgen ausprobieren. Melde dich an oder registriere dich, um Menschen in deiner Nähe zu erreichen.';
+
+  @override
+  String get privacyFull => 'Vollständige Datenschutzerklärung (EN)';
+
+  @override
+  String get childStandards => 'Kinderschutz (EN)';
 
   @override
   String get aboutApp => 'Über die App';
