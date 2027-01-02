@@ -1,3 +1,4 @@
+import '../../core/pagination.dart';
 import '../widgets/elver_feed.dart';
 import '../widgets/section_page.dart';
 import '../widgets/category_art.dart';
@@ -598,6 +599,12 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
     final surface = AppColors.surfaceOf(context);
+    final ownDone = _received &&
+        !_loadError &&
+        ref.read(requestRepositoryProvider).ownComplete;
+    final appsDone = _applicationsReady &&
+        !_loadError &&
+        ref.read(applicationRepositoryProvider).activityComplete;
     final hasMore = ref.read(requestRepositoryProvider).hasMoreRequests ||
         ref.read(applicationRepositoryProvider).hasMoreApplications;
     void create() => showNewListing(context,
@@ -644,7 +651,12 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                           padding: const EdgeInsets.symmetric(
                                               horizontal: 4, vertical: 10),
                                           child: Column(children: [
-                                            Text('${b.$3}',
+                                            Text(
+                                                loadedCount(
+                                                    b.$3,
+                                                    ownDone &&
+                                                        (b.$1 != 'pending' ||
+                                                            appsDone)),
                                                 style: TextStyle(
                                                     fontSize: 23,
                                                     fontWeight: FontWeight.w900,
@@ -673,7 +685,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                             _focus = null;
                             _kind = ['all', 'request', 'offer'][v];
                           })),
-                  if (hasMore)
+                  if (!ownDone || !appsDone)
                     Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Text(t.ownerScope,
@@ -943,7 +955,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                         child: Text(t.noReviewItems))
                 ] else if (incoming.isNotEmpty)
                   Text(
-                      hasMore
+                      !appsDone
                           ? t.ownerPartialCount(filtered.length)
                           : t.incomingInterests(filtered.length),
                       style: TextStyle(

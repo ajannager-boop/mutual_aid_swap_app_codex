@@ -1,3 +1,5 @@
+import '../../core/live_pages.dart';
+import '../widgets/page_footer.dart';
 import '../widgets/section_page.dart';
 import '../widgets/elver_feed.dart';
 import '../widgets/category_art.dart';
@@ -51,6 +53,11 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final uid = communityUid();
+    final discovery = ref.watch(discoveryGroupsProvider);
+    final results = _filter == 1
+        ? ref.watch(joinedGroupsProvider(uid)).whenData(
+            (rows) => LoadedRows<CommunityModel>(rows, complete: true))
+        : discovery;
     return Scaffold(
       backgroundColor: feedSurface(context),
       appBar: sectionBar(context, l10n.communitiesTitle),
@@ -61,111 +68,139 @@ class _CommunitiesScreenState extends ConsumerState<CommunitiesScreen> {
         icon: const Icon(Icons.add_rounded),
         label: Text(l10n.createCommunity),
       ),
-      body: ref.watch(discoveryGroupsProvider).when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, __) => ErrorState(
-                onRetry: () => ref.invalidate(discoveryGroupsProvider)),
-            data: (list) {
-              final filtered =
-                  _openOnly || _localOnly || _filter != 0 || _query.isNotEmpty;
-              final groups = sortCommunitiesForDiscovery(
-                  list
-                      .where((c) =>
-                          (c.isMember(uid) ||
-                              !DemoStore.instance.isBlocked(c.ownerId)) &&
-                          (!_openOnly || !c.isApproval) &&
-                          (!_localOnly || inCommunityArea(c, widget.city)) &&
-                          (_filter == 0 || c.isMember(uid) == (_filter == 1)) &&
-                          communityMatchesQuery(c, _query))
-                      .toList(),
-                  uid);
-              return ListView(
-                padding: sectionInsets(context, bottom: 108),
-                children: [
-                  SectionIntro(
-                      l10n.neighbourTitle, l10n.neighbourHint, 'social'),
-                  const SizedBox(height: 14),
-                  TextField(
-                    key: const ValueKey('community-search'),
-                    controller: _search,
-                    onChanged: (v) => setState(() => _query = v),
-                    decoration: InputDecoration(
-                      hintText: l10n.communitySearchHint,
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: _query.isEmpty
-                          ? null
-                          : IconButton(
-                              icon: const Icon(Icons.close),
-                              tooltip: MaterialLocalizations.of(context)
-                                  .deleteButtonTooltip,
-                              onPressed: () {
-                                _search.clear();
-                                setState(() => _query = '');
-                              }),
-                      filled: true,
-                      fillColor: AppColors.surfaceOf(context),
-                      enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(28),
-                          borderSide:
-                              BorderSide(color: AppColors.borderOf(context))),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  SectionFilters(
-                      [l10n.categoryAll, l10n.joinedGroups, l10n.exploreGroups],
-                      _filter,
-                      (i) => setState(() => _filter = i)),
-                  Wrap(spacing: 8, children: [
-                    if (widget.city.trim().isNotEmpty)
-                      FilterChip(
-                          key: const ValueKey('community-local'),
-                          avatar: const Icon(Icons.place_outlined, size: 17),
-                          label: Text(widget.city.trim()),
-                          selected: _localOnly,
-                          onSelected: (v) => setState(() => _localOnly = v)),
-                    FilterChip(
-                        key: const ValueKey('community-open'),
-                        avatar: const Icon(Icons.lock_open_rounded, size: 17),
-                        label: Text(l10n.groupOpen),
-                        selected: _openOnly,
-                        onSelected: (v) => setState(() => _openOnly = v)),
-                  ]),
-                  const SizedBox(height: 10),
-                  if (groups.isEmpty)
-                    EmptyState(
-                        icon: Icons.groups_outlined,
-                        title: l10n.noCommunitiesFound,
-                        hint: l10n.noCommunitiesHint,
-                        actionLabel: filtered ? l10n.groupReset : null,
-                        onAction: filtered
-                            ? () => setState(() {
-                                  _search.clear();
-                                  _query = '';
-                                  _filter = 0;
-                                  _openOnly = false;
-                                  _localOnly = false;
-                                })
-                            : null),
-                  for (final c in groups) _communityCard(context, c, uid),
-                  if (_query.isEmpty &&
-                      _filter != 1 &&
-                      !_openOnly &&
-                      widget.city.trim().toLowerCase() == 'eindhoven')
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 8),
-                      leading: const Icon(Icons.add_home_work_outlined),
-                      title: Text(l10n.pilotTemplateTitle,
-                          style: const TextStyle(fontWeight: FontWeight.w800)),
-                      subtitle: Text(l10n.pilotTemplateHint),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () =>
-                          showCommunityForm(context, ref, pilotTemplate: true),
-                    ),
-                ],
-              );
+      body: results.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, __) => ErrorState(onRetry: () {
+          if (_filter == 1) {
+            ref.invalidate(joinedGroupsProvider(uid));
+          } else {
+            ref.invalidate(discoveryGroupsProvider);
+          }
+        }),
+        data: (page) {
+          final list = page.rows;
+          final filtered =
+              _openOnly || _localOnly || _filter != 0 || _query.isNotEmpty;
+          final groups = sortCommunitiesForDiscovery(
+              list
+                  .where((c) =>
+                      (c.isMember(uid) ||
+                          !DemoStore.instance.isBlocked(c.ownerId)) &&
+                      (!_openOnly || !c.isApproval) &&
+                      (!_localOnly || inCommunityArea(c, widget.city)) &&
+                      (_filter == 0 || c.isMember(uid) == (_filter == 1)) &&
+                      communityMatchesQuery(c, _query))
+                  .toList(),
+              uid);
+          return ListView.builder(
+            padding: sectionInsets(context, bottom: 108),
+            itemCount: groups.length + 2,
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SectionIntro(
+                          l10n.neighbourTitle, l10n.neighbourHint, 'social'),
+                      const SizedBox(height: 14),
+                      TextField(
+                        key: const ValueKey('community-search'),
+                        controller: _search,
+                        onChanged: (v) => setState(() => _query = v),
+                        decoration: InputDecoration(
+                          hintText: l10n.communitySearchHint,
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffixIcon: _query.isEmpty
+                              ? null
+                              : IconButton(
+                                  icon: const Icon(Icons.close),
+                                  tooltip: MaterialLocalizations.of(context)
+                                      .deleteButtonTooltip,
+                                  onPressed: () {
+                                    _search.clear();
+                                    setState(() => _query = '');
+                                  }),
+                          filled: true,
+                          fillColor: AppColors.surfaceOf(context),
+                          enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(28),
+                              borderSide: BorderSide(
+                                  color: AppColors.borderOf(context))),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      SectionFilters([
+                        l10n.categoryAll,
+                        l10n.joinedGroups,
+                        l10n.exploreGroups
+                      ], _filter, (i) => setState(() => _filter = i)),
+                      Wrap(spacing: 8, children: [
+                        if (widget.city.trim().isNotEmpty)
+                          FilterChip(
+                              key: const ValueKey('community-local'),
+                              avatar:
+                                  const Icon(Icons.place_outlined, size: 17),
+                              label: Text(widget.city.trim()),
+                              selected: _localOnly,
+                              onSelected: (v) =>
+                                  setState(() => _localOnly = v)),
+                        FilterChip(
+                            key: const ValueKey('community-open'),
+                            avatar:
+                                const Icon(Icons.lock_open_rounded, size: 17),
+                            label: Text(l10n.groupOpen),
+                            selected: _openOnly,
+                            onSelected: (v) => setState(() => _openOnly = v)),
+                      ]),
+                      const SizedBox(height: 10),
+                      if (groups.isEmpty && page.complete)
+                        EmptyState(
+                            icon: Icons.groups_outlined,
+                            title: l10n.noCommunitiesFound,
+                            hint: l10n.noCommunitiesHint,
+                            actionLabel: filtered ? l10n.groupReset : null,
+                            onAction: filtered
+                                ? () => setState(() {
+                                      _search.clear();
+                                      _query = '';
+                                      _filter = 0;
+                                      _openOnly = false;
+                                      _localOnly = false;
+                                    })
+                                : null),
+                    ]);
+              }
+              if (index <= groups.length) {
+                final c = groups[index - 1];
+                return KeyedSubtree(
+                    key: ValueKey(c.id),
+                    child: _communityCard(context, c, uid));
+              }
+              return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PageFooter(page, l10n.moreGroups),
+                    if (_query.isEmpty &&
+                        _filter != 1 &&
+                        !_openOnly &&
+                        widget.city.trim().toLowerCase() == 'eindhoven')
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 8),
+                        leading: const Icon(Icons.add_home_work_outlined),
+                        title: Text(l10n.pilotTemplateTitle,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w800)),
+                        subtitle: Text(l10n.pilotTemplateHint),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => showCommunityForm(context, ref,
+                            pilotTemplate: true),
+                      ),
+                  ]);
             },
-          ),
+          );
+        },
+      ),
     );
   }
 

@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'application_flow.dart';
 import 'expiry_sweep.dart';
 import 'models/application_model.dart';
@@ -110,6 +111,42 @@ class OwnerActions {
   Future<InterestResult> close(RequestModel r) async {
     await listings.setStatus(r.id, 'closed');
     return reconcile(r, InterestUpdate.close);
+  }
+
+  /// Cache only completed end checks, scoped to this account and listing
+  /// cycle. A visible pending row bypasses the cache. Recheck the next day
+  /// even if an old client wrote an unexpected application after expiry.
+  Future<InterestResult> resumeEnd(RequestModel r,
+      {required DateTime now, required bool pendingVisible}) async {
+    if (r.status != 'expired' && !r.isCancelled) return const InterestResult(0);
+    final key = 'end_checks_v1_${r.ownerId}';
+    final day =
+        now.toUtc().millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+    final stamp =
+        '$day:${r.status}:${r.createdAt.microsecondsSinceEpoch}:${expiryNoticeKey(r)}';
+    SharedPreferences? prefs;
+    try {
+      prefs = await SharedPreferences.getInstance();
+      if (!pendingVisible &&
+          (prefs.getStringList(key) ?? const []).contains(stamp)) {
+        return const InterestResult(0);
+      }
+    } catch (_) {
+      // Storage is optional. Fall through to the authoritative check.
+    }
+    final result = await reconcile(r, InterestUpdate.close);
+    if (!result.incomplete && prefs != null) {
+      try {
+        final prior = prefs.getStringList(key) ?? const <String>[];
+        await prefs.setStringList(key, [
+          stamp,
+          ...prior.where((s) => s.startsWith('$day:') && s != stamp).take(255)
+        ]);
+      } catch (_) {
+        // A storage error only means a future visit will check again.
+      }
+    }
+    return result;
   }
 
   Future<InterestResult> reconcile(

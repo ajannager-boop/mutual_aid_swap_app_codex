@@ -1,3 +1,4 @@
+import '../widgets/page_footer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -25,7 +26,10 @@ List<RewardModel> reviewHistory(String uid, Iterable<RewardModel> rows,
             r.stars >= 1 &&
             r.stars <= 5)
         .toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      ..sort((a, b) {
+        final time = b.createdAt.compareTo(a.createdAt);
+        return time != 0 ? time : b.id.compareTo(a.id);
+      });
 
 String reviewAverage(BuildContext context, List<RewardModel> rows) =>
     rows.isEmpty
@@ -46,17 +50,12 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen> {
   bool sent = false;
   bool written = false;
   int? stars;
-  Stream<List<RewardModel>> _load() =>
-      ref.read(ratingRepositoryProvider).watchRatingsFor(uid, sent: sent);
-  late Stream<List<RewardModel>> stream = _load();
-
   void _switch(bool value) {
     if (sent == value) return;
     setState(() {
       sent = value;
       written = false;
       stars = null;
-      stream = _load();
     });
   }
 
@@ -84,24 +83,26 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen> {
                       ],
                       onSelectionChanged: (v) => _switch(v.single)))),
           Expanded(
-              child: StreamBuilder<List<RewardModel>>(
+              child: Consumer(
                   key: ValueKey(sent),
-                  stream: stream,
-                  builder: (ctx, snap) {
+                  builder: (context, ref, _) {
                     if (uid.isEmpty || viewer != uid) {
                       return const SizedBox.shrink();
                     }
+                    final provider = reviewPagesProvider((uid, sent));
+                    final snap = ref.watch(provider);
                     if (snap.hasError) {
                       return Center(
                           child: TextButton.icon(
-                              onPressed: () => setState(() => stream = _load()),
+                              onPressed: () => ref.invalidate(provider),
                               icon: const Icon(Icons.refresh),
                               label: Text(t.commonRetry)));
                     }
-                    if (!snap.hasData) {
+                    final page = snap.asData?.value;
+                    if (page == null) {
                       return const Center(child: CircularProgressIndicator());
                     }
-                    final rows = reviewHistory(uid, snap.data!, sent: sent);
+                    final rows = reviewHistory(uid, page.rows, sent: sent);
                     final visible = rows
                         .where((r) =>
                             (!written || r.comment.trim().isNotEmpty) &&
@@ -109,8 +110,11 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen> {
                         .toList();
                     return ListView.builder(
                         padding: sectionInsets(context),
-                        itemCount: 1 + visible.length,
+                        itemCount: 2 + visible.length,
                         itemBuilder: (context, index) {
+                          if (index == visible.length + 1) {
+                            return PageFooter(page, t.moreReviews);
+                          }
                           if (index == 0) {
                             return Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -133,7 +137,14 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen> {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            if (rows.isEmpty)
+                                            if (!page.complete)
+                                              Text(t.loadedReviews(rows.length),
+                                                  style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 18,
+                                                      fontWeight:
+                                                          FontWeight.w800))
+                                            else if (rows.isEmpty)
                                               Text(
                                                   sent
                                                       ? t.reviewsNoneSent
@@ -187,24 +198,36 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen> {
                                                     height: 1.35)),
                                           ])),
                                   const SizedBox(height: 12),
-                                  Text(t.reviewsScope,
+                                  Text(
+                                      page.complete
+                                          ? t.reviewsScope
+                                          : t.reviewsPartialScope,
                                       style: TextStyle(
                                           color: muted, height: 1.35)),
                                   if (rows.isNotEmpty) ...[
                                     const SizedBox(height: 8),
                                     Wrap(spacing: 8, children: [
+                                      if (!page.complete)
+                                        for (var i = 5; i >= 1; i--)
+                                          FilterChip(
+                                              key: ValueKey('review-stars-$i'),
+                                              label: Text('$i ★'),
+                                              selected: stars == i,
+                                              onSelected: (yes) => setState(
+                                                  () =>
+                                                      stars = yes ? i : null)),
                                       FilterChip(
                                           selected: written,
                                           onSelected: (v) =>
                                               setState(() => written = v),
                                           label: Text(t.writtenOnly)),
-                                      if (stars != null)
+                                      if (page.complete && stars != null)
                                         InputChip(
                                             label: Text('$stars ★'),
                                             onDeleted: () =>
                                                 setState(() => stars = null)),
                                     ]),
-                                    if (visible.isEmpty)
+                                    if (visible.isEmpty && page.complete)
                                       Text(
                                           stars == null
                                               ? t.noComments

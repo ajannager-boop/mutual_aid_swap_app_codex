@@ -149,6 +149,27 @@ void main() {
     expect(apps.batches, 1);
   });
 
+  test('repeated end checks skip reads only after successful reconciliation',
+      () async {
+    seed(9);
+    final expired = listing.copyWith(status: 'expired');
+    store.requests[0] = expired;
+    final now = DateTime.utc(2027, 1, 1);
+    Future<InterestResult> run({bool pending = false, int days = 0}) =>
+        actions.resumeEnd(expired,
+            now: now.add(Duration(days: days)), pendingVisible: pending);
+    apps.failAt = 1;
+    expect((await run()).incomplete, isTrue);
+    expect((await run()).changed, 9);
+    expect(apps.reads, 2);
+    await run();
+    expect(apps.reads, 2);
+    store.applications.add(row(12, 'pending'));
+    expect((await run(pending: true)).changed, 1);
+    await run(days: 1);
+    expect(apps.reads, 4);
+  });
+
   test('expiry closes all pending pages once and keeps selected people',
       () async {
     seed(110);

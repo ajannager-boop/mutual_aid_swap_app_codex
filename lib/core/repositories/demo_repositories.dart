@@ -1,3 +1,4 @@
+import '../live_pages.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -46,6 +47,8 @@ class DemoRequestRepository implements RequestRepository {
   @override
   bool coversPublicFeed(DateTime since, {required bool includeBoundary}) =>
       true;
+  @override
+  bool get ownComplete => true;
   @override
   bool get hasMoreRequests => false;
 
@@ -209,6 +212,8 @@ class DemoApplicationRepository implements ApplicationRepository {
     return changed;
   }
 
+  @override
+  bool get activityComplete => true;
   @override
   bool get hasMoreApplications => false;
 
@@ -588,16 +593,16 @@ class DemoRatingRepository implements RatingRepository {
           .any((r) => r.applicationId == applicationId && r.fromUid == fromUid);
 
   @override
-  Stream<List<RewardModel>> watchRatingsFor(String uid,
-      {bool sent = false}) async* {
-    List<RewardModel> current() => _store.ratings
-        .where((r) => (sent ? r.fromUid : r.toUid) == uid)
-        .take(200)
-        .toList();
-    yield current();
-    await for (final _ in _store.changes) {
-      yield current();
+  Stream<LoadedRows<RewardModel>> watchRatingsFor(String uid,
+      {bool sent = false}) {
+    if (uid.isEmpty) {
+      return Stream.value(const LoadedRows<RewardModel>([], complete: true));
     }
+    return localPages<RewardModel>(
+        _store.changes,
+        () => _store.ratings.where((r) => (sent ? r.fromUid : r.toUid) == uid),
+        (r) => r.id,
+        (r) => r.createdAt);
   }
 }
 

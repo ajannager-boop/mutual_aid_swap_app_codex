@@ -30,7 +30,6 @@ import '../../core/translation_service.dart';
 import '../../core/map_discovery.dart';
 import '../../core/local_notifications.dart';
 import '../../core/models/application_model.dart';
-import '../../core/models/reward_model.dart';
 import '../../core/models/request_model.dart';
 import '../../core/models/user_model.dart';
 import '../../core/application_flow.dart';
@@ -232,7 +231,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _ownerEnds = _ownerEnds.then((_) async {
       if (!mounted || r.ownerId != _uid) return;
       final actions = ref.read(ownerActionsProvider);
-      final result = await actions.reconcile(r, InterestUpdate.close);
+      final result = await actions.resumeEnd(r,
+          now: DateTime.now(),
+          pendingVisible: _applications.any((a) =>
+              a.requestId == r.id &&
+              a.ownerId == _uid &&
+              endsOnListingClose(a.status)));
       if (mounted && result.incomplete) {
         showOwnerResult(
             context,
@@ -262,8 +266,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   // IndexedStack (scroll state preserved, map tiles not refetched
   // on every tab switch).
   final Set<int> _visitedTabs = {0};
-  // Profile ratings stream, created once in initState.
-  late final Stream<List<RewardModel>> _ratingsStream;
+
   // Filtered-feed cache: _filteredRequests() is called several
   // times per build (header count, feed, map) and sorts with a
   // match-score lookup; recompute only when inputs change.
@@ -534,10 +537,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       }
       setState(() {});
     });
-    _ratingsStream = ref.read(ratingRepositoryProvider).watchRatingsFor(_uid);
     _subscribeRequests();
     _subscribeApplications();
-    ref.listenManual(discoveryGroupsProvider, (_, next) {
+    ref.listenManual(joinedGroupsProvider(_uid), (_, next) {
       final list = next.asData?.value;
       if (!mounted || list == null) return;
       final mine = list.where((c) => c.isMember(_uid)).map((c) => c.id).toSet();
@@ -734,7 +736,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final done = await ref
         .read(requestRepositoryProvider)
         .sweepExpiredListing(r, actorId: _uid, actorName: _profile.name);
-    if (done && mounted) _resumeOwnerEnd(r);
+    if (done && mounted) _resumeOwnerEnd(r.copyWith(status: 'expired'));
   }
 
   /// My own open interest on a listing that expired (whoever
@@ -3508,7 +3510,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     Widget repliesTile() => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: PendingRepliesTile(
-            replies: pending, onReplies: () => _openMyListings(pending: true)));
+            partial:
+                !ref.read(applicationRepositoryProvider).activityComplete ||
+                    !ref.read(requestRepositoryProvider).ownComplete,
+            replies: pending,
+            onReplies: () => _openMyListings(pending: true)));
     Widget chip(String bucket, String label) {
       final selected = !searching && effectiveFilter == bucket;
       void choose() => setState(() {
@@ -3542,7 +3548,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             vertical: 9, horizontal: 3),
                         child:
                             Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text('${counts[bucket] ?? 0}',
+                          Text(
+                              loadedCount(
+                                  counts[bucket] ?? 0,
+                                  !_appsError &&
+                                      ref
+                                          .read(applicationRepositoryProvider)
+                                          .activityComplete),
                               style: TextStyle(
                                   fontSize: 19,
                                   fontWeight: FontWeight.w800,
@@ -4635,23 +4647,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ],
           ],
           const SizedBox(height: 14),
-          StreamBuilder<List<RewardModel>>(
-              stream: _ratingsStream,
-              builder: (ctx, snap) {
-                final received = receivedReviews(_uid, snap.data ?? const []);
-                return ProfileActivity(
-                    listings: _loading || _feedError
-                        ? '—'
-                        : activeIds.length.toString(),
-                    helps: _appsError ? '—' : stats.helps.toString(),
-                    rating: reviewAverage(context, received),
-                    ratingCount: received.length,
-                    replies: _appsError ? 0 : pending,
-                    onListings: _openMyListings,
-                    onHelp: _openMyHistory,
-                    onRating: _openMyReviews,
-                    onReplies: () => _openMyListings(pending: true));
-              }),
+          Consumer(builder: (ctx, ref, _) {
+            final page =
+                ref.watch(reviewPagesProvider((_uid, false))).asData?.value;
+            final received = receivedReviews(_uid, page?.rows ?? const []);
+            final listingsDone =
+                ref.read(requestRepositoryProvider).ownComplete;
+            final appsDone =
+                ref.read(applicationRepositoryProvider).activityComplete;
+            return ProfileActivity(
+                listings: _loading || _feedError
+                    ? '—'
+                    : loadedCount(activeIds.length, listingsDone),
+                helps: _appsError ? '—' : loadedCount(stats.helps, appsDone),
+                rating: page?.complete == true
+                    ? reviewAverage(context, received)
+                    : '—',
+                ratingCount: received.length,
+                partialRating: page?.complete == false,
+                replies: _appsError ? 0 : pending,
+                partialReplies: !listingsDone || !appsDone,
+                onListings: _openMyListings,
+                onHelp: _openMyHistory,
+                onRating: _openMyReviews,
+                onReplies: () => _openMyListings(pending: true));
+          }),
           if (kIsWeb && DemoStore.instance.demoMode) _buildDemoBanner(),
           if (!DemoStore.instance.demoMode)
             ProfileProgress(missing: [

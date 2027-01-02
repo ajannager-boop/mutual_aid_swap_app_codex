@@ -1,3 +1,5 @@
+import '../firestore_paging.dart';
+import '../live_pages.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/reward_model.dart';
 import 'rating_repository.dart';
@@ -44,15 +46,16 @@ class RatingRepositoryImpl implements RatingRepository {
   }
 
   @override
-  Stream<List<RewardModel>> watchRatingsFor(String uid, {bool sent = false}) {
-    if (uid.isEmpty) return Stream.value(const []);
-    return _db
-        .collection('ratings')
-        .where(sent ? 'fromUid' : 'toUid', isEqualTo: uid)
-        .limit(200)
-        .snapshots()
-        .map((snap) => snap.docs
-            .map((d) => RewardModel.fromJson(d.data(), id: d.id))
-            .toList());
+  Stream<LoadedRows<RewardModel>> watchRatingsFor(String uid,
+      {bool sent = false}) {
+    if (uid.isEmpty) {
+      return Stream.value(const LoadedRows<RewardModel>([], complete: true));
+    }
+    return firestorePages<RewardModel>(
+        _db
+            .collection('ratings')
+            .where(sent ? 'fromUid' : 'toUid', isEqualTo: uid),
+        (data, id) => RewardModel.fromJson(data, id: id),
+        (r) => r.id);
   }
 }

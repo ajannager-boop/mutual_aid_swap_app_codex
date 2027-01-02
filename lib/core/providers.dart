@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'demo/demo_store.dart';
 import 'owner_actions.dart';
 import 'models/community_model.dart';
+import 'models/reward_model.dart';
+import 'live_pages.dart';
 import 'repositories/application_repository.dart';
 import 'repositories/application_repository_impl.dart';
 import 'repositories/auth_repository.dart';
@@ -79,8 +81,17 @@ final communityRepositoryProvider = Provider<CommunityRepository>((ref) {
 });
 
 final discoveryGroupsProvider =
-    StreamProvider.autoDispose<List<CommunityModel>>(
+    StreamProvider.autoDispose<LoadedRows<CommunityModel>>(
         (ref) => ref.watch(communityRepositoryProvider).watchCommunities());
+
+final joinedGroupsProvider = StreamProvider.autoDispose
+    .family<List<CommunityModel>, String>(
+        (ref, uid) => ref.watch(communityRepositoryProvider).watchJoined(uid));
+
+final reviewPagesProvider = StreamProvider.autoDispose
+    .family<LoadedRows<RewardModel>, (String, bool)>((ref, key) => ref
+        .watch(ratingRepositoryProvider)
+        .watchRatingsFor(key.$1, sent: key.$2));
 
 final userRepositoryProvider = Provider<UserRepository>((ref) {
   final demo = ref.watch(demoModeProvider);

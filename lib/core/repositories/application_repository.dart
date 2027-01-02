@@ -24,6 +24,7 @@ abstract class ApplicationRepository {
   /// pagination.dart): [watchApplications] streams the live first
   /// page per side, [loadMoreApplications] fetches older pages
   /// into the same stream.
+  bool get activityComplete;
   bool get hasMoreApplications;
   Future<void> loadMoreApplications(String uid);
   void refreshApplications();

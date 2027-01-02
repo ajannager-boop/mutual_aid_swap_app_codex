@@ -1,3 +1,4 @@
+import '../../core/pagination.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -8,6 +9,7 @@ class ProfileActivity extends StatelessWidget {
   final String listings, helps, rating;
   final int replies;
   final int ratingCount;
+  final bool partialRating, partialReplies;
   final VoidCallback onListings, onHelp, onRating, onReplies;
   const ProfileActivity(
       {super.key,
@@ -15,6 +17,8 @@ class ProfileActivity extends StatelessWidget {
       required this.helps,
       required this.rating,
       this.ratingCount = 0,
+      this.partialRating = false,
+      this.partialReplies = false,
       required this.replies,
       required this.onListings,
       required this.onHelp,
@@ -24,6 +28,7 @@ class ProfileActivity extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
+    final count = loadedCount(ratingCount, !partialRating);
     final items = [
       (
         t.myRequests,
@@ -42,12 +47,12 @@ class ProfileActivity extends StatelessWidget {
         t.completedHelpsLabel
       ),
       (
-        ratingCount > 0 ? '${t.statRating} ($ratingCount)' : t.statRating,
+        ratingCount > 0 ? '${t.statRating} ($count)' : t.statRating,
         rating,
         Icons.star_rounded,
         AppColors.amberOf(context),
         onRating,
-        ratingCount > 0 ? '${t.myReviews} · $ratingCount' : t.trustHeading
+        ratingCount > 0 ? '${t.myReviews} · $count' : t.trustHeading
       ),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -124,7 +129,8 @@ class ProfileActivity extends StatelessWidget {
           })),
       if (replies > 0) ...[
         const SizedBox(height: 10),
-        PendingRepliesTile(replies: replies, onReplies: onReplies)
+        PendingRepliesTile(
+            replies: replies, onReplies: onReplies, partial: partialReplies)
       ],
     ]);
   }
@@ -133,8 +139,12 @@ class ProfileActivity extends StatelessWidget {
 class PendingRepliesTile extends StatelessWidget {
   final int replies;
   final VoidCallback onReplies;
+  final bool partial;
   const PendingRepliesTile(
-      {super.key, required this.replies, required this.onReplies});
+      {super.key,
+      required this.replies,
+      required this.onReplies,
+      this.partial = false});
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
@@ -153,7 +163,7 @@ class PendingRepliesTile extends StatelessWidget {
                     padding: const EdgeInsets.all(4),
                     child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text('$replies',
+                        child: Text(loadedCount(replies, !partial),
                             style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w800))))),

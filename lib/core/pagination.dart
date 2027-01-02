@@ -148,3 +148,10 @@ class FeedWindow {
             (!includeBoundary && end.isAtSameMomentAs(since)));
   }
 }
+
+/// A loaded count is a lower bound until its own query is exhausted.
+String loadedCount(int count, bool complete) => complete
+    ? '$count'
+    : count == 0
+        ? '—'
+        : '$count+';

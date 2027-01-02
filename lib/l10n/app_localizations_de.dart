@@ -394,7 +394,32 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get reviewsScope =>
-      'Kommentare erscheinen nicht im öffentlichen Profil. Durchschnitt und Verteilung basieren auf bis zu 200 geladenen Bewertungen.';
+      'Kommentare erscheinen nicht im öffentlichen Profil.';
+
+  @override
+  String get reviewsPartialScope =>
+      'Kommentare bleiben privat. Durchschnitt und Verteilung erscheinen, sobald alle Bewertungen geladen sind.';
+
+  @override
+  String loadedReviews(int count) {
+    return 'Geladene Bewertungen: $count';
+  }
+
+  @override
+  String get moreGroups => 'Weitere Gruppen laden';
+
+  @override
+  String get moreReviews => 'Ältere Bewertungen laden';
+
+  @override
+  String get pageScope => 'Filter gelten für geladene Einträge.';
+
+  @override
+  String get pageFailed => 'Laden fehlgeschlagen. Deine Liste bleibt erhalten.';
+
+  @override
+  String get pageWaiting =>
+      'Warte auf eine Verbindung, um die Ergebnisse zu bestätigen.';
 
   @override
   String get writtenOnly => 'Nur mit Kommentar';

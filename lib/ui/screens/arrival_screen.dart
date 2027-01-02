@@ -380,7 +380,7 @@ class _ArrivalState extends ConsumerState<ArrivalScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final ink = feedForeground(context);
-    final communities = ref.watch(discoveryGroupsProvider).asData?.value;
+    final communities = ref.watch(discoveryGroupsProvider).asData?.value.rows;
     return Scaffold(
         backgroundColor: feedSurface(context),
         appBar: sectionBar(context, widget.city, actions: [

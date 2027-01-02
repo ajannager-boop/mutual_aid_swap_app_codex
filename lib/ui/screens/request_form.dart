@@ -272,8 +272,8 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
           ? DemoStore.demoUid
           : currentFirebaseUid();
       if (uid.isEmpty) return;
-      final all =
-          await ref.read(communityRepositoryProvider).watchCommunities().first;
+      final all = ref.read(joinedGroupsProvider(uid)).asData?.value ??
+          await ref.read(communityRepositoryProvider).watchJoined(uid).first;
       if (!mounted) return;
       setState(() {
         _joinedCommunities = all.where((c) => c.isMember(uid)).toList();

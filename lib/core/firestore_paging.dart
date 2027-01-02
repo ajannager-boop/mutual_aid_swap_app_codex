@@ -1,4 +1,32 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'live_pages.dart';
+
+Stream<LoadedRows<T>> firestorePages<T>(Query<Map<String, dynamic>> query,
+    T Function(Map<String, dynamic>, String) decode, String Function(T) id) {
+  final ordered = query
+      .orderBy('createdAt', descending: true)
+      .orderBy(FieldPath.documentId, descending: true);
+  return livePages<T>(
+      id: id,
+      read: (cursor) {
+        final page = cursor is (Object?, String)
+            ? ordered.startAfter([cursor.$1, cursor.$2])
+            : ordered;
+        return page
+            .limit(historyPageSize)
+            .snapshots(includeMetadataChanges: true)
+            .map((snap) {
+          final docs = snap.docs;
+          return Slice(
+              [for (final doc in docs) decode(doc.data(), doc.id)],
+              docs.length < historyPageSize
+                  ? null
+                  : (docs.last.get('createdAt'), docs.last.id),
+              confirmed: !snap.metadata.isFromCache &&
+                  !snap.metadata.hasPendingWrites);
+        });
+      });
+}
 
 /// Reads every document matching [query], paging 400 at a time.
 ///

@@ -1,3 +1,4 @@
+import '../live_pages.dart';
 import '../demo/demo_store.dart';
 import '../models/reward_model.dart';
 import 'demo_repositories.dart';
@@ -21,7 +22,8 @@ abstract class RatingRepository {
     String comment = '',
   });
 
-  Stream<List<RewardModel>> watchRatingsFor(String uid, {bool sent = false});
+  Stream<LoadedRows<RewardModel>> watchRatingsFor(String uid,
+      {bool sent = false});
 
   /// Whether [fromUid] already rated this connection (one rating
   /// per connection per rater), so rate buttons can hide.

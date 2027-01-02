@@ -376,8 +376,32 @@ class AppLocalizationsTr extends AppLocalizations {
   String get myReviews => 'Aldığım değerlendirmeler';
 
   @override
-  String get reviewsScope =>
-      'Yorumlar herkese açık profilde gösterilmez. Ortalama ve dağılım, yüklenen en fazla 200 değerlendirmeye dayanır.';
+  String get reviewsScope => 'Yorumlar herkese açık profilinde görünmez.';
+
+  @override
+  String get reviewsPartialScope =>
+      'Yorumlar herkese açık profilinde görünmez. Ortalama ve yıldız dağılımı tüm değerlendirmeler yüklendiğinde gösterilir.';
+
+  @override
+  String loadedReviews(int count) {
+    return '$count değerlendirme yüklendi';
+  }
+
+  @override
+  String get moreGroups => 'Daha fazla topluluk yükle';
+
+  @override
+  String get moreReviews => 'Daha eski değerlendirmeleri yükle';
+
+  @override
+  String get pageScope => 'Filtreler yüklenen kayıtları kapsıyor.';
+
+  @override
+  String get pageFailed =>
+      'Yeni kayıtlar yüklenemedi. Listendeki kayıtlar korundu.';
+
+  @override
+  String get pageWaiting => 'Güncel kayıtlar için bağlantı bekleniyor.';
 
   @override
   String get writtenOnly => 'Yalnızca yazılı yorumlar';

@@ -750,8 +750,50 @@ abstract class AppLocalizations {
   /// No description provided for @reviewsScope.
   ///
   /// In en, this message translates to:
-  /// **'Comments stay off your public profile. The average and breakdown use up to 200 loaded reviews.'**
+  /// **'Comments stay off your public profile.'**
   String get reviewsScope;
+
+  /// No description provided for @reviewsPartialScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments stay off your public profile. The average and star breakdown appear once all reviews load.'**
+  String get reviewsPartialScope;
+
+  /// No description provided for @loadedReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} reviews loaded'**
+  String loadedReviews(int count);
+
+  /// No description provided for @moreGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more communities'**
+  String get moreGroups;
+
+  /// No description provided for @moreReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Load older reviews'**
+  String get moreReviews;
+
+  /// No description provided for @pageScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters apply to loaded records.'**
+  String get pageScope;
+
+  /// No description provided for @pageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more. Your list is still available.'**
+  String get pageFailed;
+
+  /// No description provided for @pageWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a connection to confirm these results.'**
+  String get pageWaiting;
 
   /// No description provided for @writtenOnly.
   ///

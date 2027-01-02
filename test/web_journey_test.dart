@@ -9,6 +9,7 @@ import 'package:mutual_aid_swap_app/core/weekly_digest.dart';
 import 'package:mutual_aid_swap_app/core/models/request_model.dart';
 import 'package:mutual_aid_swap_app/core/models/application_model.dart';
 import 'package:mutual_aid_swap_app/core/models/reward_model.dart';
+import 'package:mutual_aid_swap_app/core/models/community_model.dart';
 import 'package:mutual_aid_swap_app/ui/screens/my_reviews_screen.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/neighbour_history.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/listing_gallery_editor.dart';
@@ -249,6 +250,84 @@ void main() {
     expect(store.applications.last.status, 'not_selected');
     expect(store.applications[apps.length].status, 'active');
     expect(store.requests[i].status, 'expired');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('Community search keeps its query to reach record 201',
+      (tester) async {
+    final store = DemoStore.instance;
+    store.demoMode = true;
+    final old = [...store.communities];
+    addTearDown(() => store.communities
+      ..clear()
+      ..addAll(old));
+    store.communities
+      ..clear()
+      ..addAll(List.generate(
+          201,
+          (i) => CommunityModel(
+              id: 'group-${i.toString().padLeft(3, '0')}',
+              name: i == 0 ? 'Hidden orchard' : 'Other group',
+              ownerId: i == 0 ? DemoStore.demoUid : 'neighbour',
+              createdAt: DateTime.utc(2025))));
+    await show(tester, const CommunitiesScreen(), const Locale('tr'), 350);
+    final t =
+        AppLocalizations.of(tester.element(find.byType(CommunitiesScreen)))!;
+    await tester.enterText(
+        find.byKey(const ValueKey('community-search')), 'orchard');
+    await tester.pumpAndSettle();
+    expect(find.text(t.noCommunitiesFound), findsNothing);
+    for (var i = 0; i < 4; i++) {
+      final more = find.byKey(const ValueKey('next-page'));
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Hidden orchard'), findsOneWidget);
+    expect(find.byKey(const ValueKey('next-page')), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+      'Review filter survives older pages and average waits for all rows',
+      (tester) async {
+    final store = DemoStore.instance;
+    store.demoMode = true;
+    final old = [...store.ratings];
+    addTearDown(() => store.ratings
+      ..clear()
+      ..addAll(old));
+    store.ratings
+      ..clear()
+      ..addAll(List.generate(
+          51,
+          (i) => RewardModel(
+              id: 'rating-$i',
+              requestId: 'old-$i',
+              fromUid: 'guest-$i',
+              toUid: DemoStore.demoUid,
+              stars: i == 0 ? 1 : 5,
+              comment: i == 0 ? 'Oldest review' : '',
+              createdAt: DateTime.utc(2026, 1, 1, 0, i))));
+    await show(tester, const MyReviewsScreen(), const Locale('tr'), 350);
+    final t =
+        AppLocalizations.of(tester.element(find.byType(MyReviewsScreen)))!;
+    expect(find.text(t.loadedReviews(50)), findsOneWidget);
+    expect(find.text('5,0'), findsNothing);
+    final one = find.byKey(const ValueKey('review-stars-1'));
+    await tester.ensureVisible(one);
+    await tester.pumpAndSettle();
+    await tester.tap(one);
+    await tester.pumpAndSettle();
+    final more = find.byKey(const ValueKey('next-page'));
+    await tester.ensureVisible(more);
+    await tester.pumpAndSettle();
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(find.text('Oldest review'), findsOneWidget);
+    expect(find.text('4,9'), findsOneWidget);
+    expect(find.byTooltip(t.report), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

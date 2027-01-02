@@ -129,6 +129,11 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
   List<ApplicationModel> _lastEmitted = const [];
 
   @override
+  bool get activityComplete =>
+      _queries.length == 2 &&
+      _queries.values.every((q) => q.confirmed && q.exhausted);
+
+  @override
   bool get hasMoreApplications =>
       _queries.values.any((q) => q.confirmed && !q.exhausted);
 
@@ -237,6 +242,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
           _emit();
         },
         onError: (Object e) {
+          query.confirmed = false;
           query.exhausted = true;
           if (!query.answered) {
             query.answered = true;

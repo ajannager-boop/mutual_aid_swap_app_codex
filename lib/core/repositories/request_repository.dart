@@ -10,6 +10,7 @@ abstract class RequestRepository {
   bool get feedConfirmed;
   bool coversPublicFeed(DateTime since, {required bool includeBoundary});
 
+  bool get ownComplete;
   bool get hasMoreRequests;
 
   /// Fetches the next cursor page of every feed sub-query that is

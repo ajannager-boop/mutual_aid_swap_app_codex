@@ -397,8 +397,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myReviews => 'Reviews received';
 
   @override
-  String get reviewsScope =>
-      'Comments stay off your public profile. The average and breakdown use up to 200 loaded reviews.';
+  String get reviewsScope => 'Comments stay off your public profile.';
+
+  @override
+  String get reviewsPartialScope =>
+      'Comments stay off your public profile. The average and star breakdown appear once all reviews load.';
+
+  @override
+  String loadedReviews(int count) {
+    return '$count reviews loaded';
+  }
+
+  @override
+  String get moreGroups => 'Load more communities';
+
+  @override
+  String get moreReviews => 'Load older reviews';
+
+  @override
+  String get pageScope => 'Filters apply to loaded records.';
+
+  @override
+  String get pageFailed => 'Could not load more. Your list is still available.';
+
+  @override
+  String get pageWaiting =>
+      'Waiting for a connection to confirm these results.';
 
   @override
   String get writtenOnly => 'Written comments only';

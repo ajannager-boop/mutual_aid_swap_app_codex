@@ -1,3 +1,4 @@
+import '../live_pages.dart';
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -19,7 +20,8 @@ import 'notification_repository.dart';
 /// the community document itself is readable by every signed-in
 /// user and would leak it.
 abstract class CommunityRepository {
-  Stream<List<CommunityModel>> watchCommunities();
+  Stream<LoadedRows<CommunityModel>> watchCommunities();
+  Stream<List<CommunityModel>> watchJoined(String uid);
   Stream<CommunityModel?> watchCommunity(String id);
 
   Future<CommunityModel> createCommunity({
@@ -177,16 +179,21 @@ class CommunityRepositoryImpl implements CommunityRepository {
   }
 
   @override
-  Stream<List<CommunityModel>> watchCommunities() {
-    // Bounded discovery list, newest first (same pattern as the
-    // listing feed). Revisit with pagination at scale.
+  Stream<LoadedRows<CommunityModel>> watchCommunities() =>
+      firestorePages<CommunityModel>(_communities,
+          (data, id) => CommunityModel.fromJson(data, id: id), (c) => c.id);
+
+  @override
+  Stream<List<CommunityModel>> watchJoined(String uid) {
+    if (uid.isEmpty) return Stream.value(const []);
     return _communities
-        .orderBy('createdAt', descending: true)
-        .limit(200)
+        .where(Filter.or(Filter('ownerId', isEqualTo: uid),
+            Filter('memberIds', arrayContains: uid)))
         .snapshots()
-        .map((snap) => snap.docs
-            .map((d) => CommunityModel.fromJson(d.data(), id: d.id))
-            .toList());
+        .map((snap) => [
+              for (final doc in snap.docs)
+                CommunityModel.fromJson(doc.data(), id: doc.id)
+            ]);
   }
 
   @override
@@ -807,10 +814,17 @@ class DemoCommunityRepository implements CommunityRepository {
   final _store = DemoStore.instance;
 
   @override
-  Stream<List<CommunityModel>> watchCommunities() async* {
-    yield List<CommunityModel>.from(_store.communities);
+  Stream<LoadedRows<CommunityModel>> watchCommunities() =>
+      localPages<CommunityModel>(_store.changes, () => _store.communities,
+          (c) => c.id, (c) => c.createdAt);
+
+  @override
+  Stream<List<CommunityModel>> watchJoined(String uid) async* {
+    List<CommunityModel> current() =>
+        _store.communities.where((c) => c.isMember(uid)).toList();
+    yield current();
     await for (final _ in _store.changes) {
-      yield List<CommunityModel>.from(_store.communities);
+      yield current();
     }
   }
 

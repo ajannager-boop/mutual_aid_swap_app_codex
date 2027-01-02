@@ -66,6 +66,12 @@ class RequestRepositoryImpl implements RequestRepository {
   List<RequestModel> _lastEmitted = const [];
 
   @override
+  bool get ownComplete {
+    final q = _queries['own'];
+    return q != null && !q.failed && q.window.confirmed && q.window.exhausted;
+  }
+
+  @override
   bool get hasMoreRequests =>
       _queries.values.any((q) => q.window.canPage && !q.failed);
 

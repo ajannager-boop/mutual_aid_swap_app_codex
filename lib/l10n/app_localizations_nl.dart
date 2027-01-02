@@ -392,7 +392,32 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get reviewsScope =>
-      'Reacties verschijnen niet op je openbare profiel. Het gemiddelde en de verdeling zijn gebaseerd op maximaal 200 geladen beoordelingen.';
+      'Reacties verschijnen niet op je openbare profiel.';
+
+  @override
+  String get reviewsPartialScope =>
+      'Reacties blijven buiten je openbare profiel. Het gemiddelde en de verdeling verschijnen zodra alle beoordelingen zijn geladen.';
+
+  @override
+  String loadedReviews(int count) {
+    return 'Geladen beoordelingen: $count';
+  }
+
+  @override
+  String get moreGroups => 'Meer groepen laden';
+
+  @override
+  String get moreReviews => 'Oudere beoordelingen laden';
+
+  @override
+  String get pageScope => 'Filters gelden voor geladen resultaten.';
+
+  @override
+  String get pageFailed => 'Laden mislukt. Je lijst is nog beschikbaar.';
+
+  @override
+  String get pageWaiting =>
+      'Wachten op verbinding om de resultaten te bevestigen.';
 
   @override
   String get writtenOnly => 'Alleen met tekst';
