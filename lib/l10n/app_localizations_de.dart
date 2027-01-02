@@ -2255,11 +2255,25 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get cancelEventBody =>
-      'Diese Veranstaltung absagen? Alle Teilnehmer werden benachrichtigt.';
+      'Veranstaltung absagen? Wir archivieren den Gruppenchat und versuchen, die Teilnehmenden zu benachrichtigen.';
 
   @override
-  String get eventCancelledSnack =>
-      'Veranstaltung abgesagt, Teilnehmer benachrichtigt.';
+  String get cancelledLabel => 'Abgesagt';
+
+  @override
+  String get cancelledArchive =>
+      'Veranstaltung abgesagt. Der Gruppenchat ist jetzt schreibgeschützt.';
+
+  @override
+  String get expiredArchive =>
+      'Eintrag abgelaufen. Der Gruppenchat ist jetzt schreibgeschützt.';
+
+  @override
+  String get cancelNoticeIncomplete =>
+      'Einige Benachrichtigungen für Teilnehmende konnten nicht gespeichert werden.';
+
+  @override
+  String get eventCancelledSnack => 'Veranstaltung abgesagt.';
 
   @override
   String get notifGroupMessageTitle => 'Neue Gruppennachricht';

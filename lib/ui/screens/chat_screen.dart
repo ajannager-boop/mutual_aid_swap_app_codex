@@ -308,6 +308,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   String _statusLine(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    if (widget.request.isCancelled && _status != ApplicationStatus.completed) {
+      return l10n.notifEventCancelledTitle;
+    }
     final status = switch (_status) {
       ApplicationStatus.pending => l10n.statusPending,
       ApplicationStatus.chatting => l10n.statusChatting,
@@ -1242,7 +1245,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                 ),
               ),
-          if (_status == ApplicationStatus.active)
+          if (_status == ApplicationStatus.active &&
+              !widget.request.isCancelled)
             if (compact)
               IconButton.filled(
                   tooltip: l10n.completeAndRateTooltip,

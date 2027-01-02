@@ -2224,11 +2224,25 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get cancelEventBody =>
-      'Etkinlik iptal edilsin mi? Tüm katılımcılara bildirim gider.';
+      'Etkinlik iptal edilsin mi? Grup sohbeti arşivlenir ve katılımcılara bildirim gönderilmeye çalışılır.';
 
   @override
-  String get eventCancelledSnack =>
-      'Etkinlik iptal edildi, katılımcılara bildirildi.';
+  String get cancelledLabel => 'İptal edildi';
+
+  @override
+  String get cancelledArchive =>
+      'Etkinlik iptal edildi. Grup sohbeti artık salt okunur.';
+
+  @override
+  String get expiredArchive =>
+      'İlanın süresi doldu. Grup sohbeti artık salt okunur.';
+
+  @override
+  String get cancelNoticeIncomplete =>
+      'Bazı katılımcıların bildirimleri kaydedilemedi.';
+
+  @override
+  String get eventCancelledSnack => 'Etkinlik iptal edildi.';
 
   @override
   String get notifGroupMessageTitle => 'Yeni grup mesajı';

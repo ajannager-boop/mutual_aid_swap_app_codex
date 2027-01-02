@@ -4116,13 +4116,37 @@ abstract class AppLocalizations {
   /// No description provided for @cancelEventBody.
   ///
   /// In en, this message translates to:
-  /// **'Cancel this event? All participants will be notified.'**
+  /// **'Cancel this event? The group chat will be archived and we’ll try to notify participants.'**
   String get cancelEventBody;
+
+  /// No description provided for @cancelledLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get cancelledLabel;
+
+  /// No description provided for @cancelledArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Event cancelled. The group chat is now read-only.'**
+  String get cancelledArchive;
+
+  /// No description provided for @expiredArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Listing expired. The group chat is now read-only.'**
+  String get expiredArchive;
+
+  /// No description provided for @cancelNoticeIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Some participant notifications could not be saved.'**
+  String get cancelNoticeIncomplete;
 
   /// No description provided for @eventCancelledSnack.
   ///
   /// In en, this message translates to:
-  /// **'Event cancelled, participants notified.'**
+  /// **'Event cancelled.'**
   String get eventCancelledSnack;
 
   /// No description provided for @notifGroupMessageTitle.

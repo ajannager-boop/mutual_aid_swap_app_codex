@@ -218,6 +218,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   // a denied transition (legacy listing without expiresAtTs) is
   // not retried on every feed emission.
   final Set<String> _sweepTried = {};
+  final Set<String> _ownerEndTried = {};
+  Future<void> _ownerEnds = Future.value();
+
+  // A different client may have swept the listing before the owner returned.
+  // Serialize listing queries and coalesce the local sweep and its live echo.
+  void _resumeOwnerEnd(RequestModel r) {
+    if (r.ownerId != _uid ||
+        _uid.isEmpty ||
+        !_ownerEndTried.add(expiryNoticeKey(r))) {
+      return;
+    }
+    _ownerEnds = _ownerEnds.then((_) async {
+      if (!mounted || r.ownerId != _uid) return;
+      final actions = ref.read(ownerActionsProvider);
+      final result = await actions.reconcile(r, InterestUpdate.close);
+      if (mounted && result.incomplete) {
+        showOwnerResult(
+            context,
+            actions,
+            r,
+            InterestUpdate.close,
+            result,
+            r.isCancelled
+                ? AppLocalizations.of(context)!.notifEventCancelledTitle
+                : AppLocalizations.of(context)!.expired);
+      }
+    });
+  }
+
   final Set<String> _applicantEndTried = {};
   int _unread = 0;
   Set<String> _favorites = {};
@@ -659,6 +688,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _handleExpiredListings(List<RequestModel> list) {
     final now = DateTime.now();
     for (final r in list) {
+      if (r.status == 'expired' || r.isCancelled) {
+        _resumeOwnerEnd(r);
+      }
       // Weekly-recurring offers/groups republish themselves
       // instead of expiring; applicants stay attached. Only the
       // owner republishes, so others never sweep these.
@@ -699,16 +731,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _sweepOne(RequestModel r) async {
-    final actions = ref.read(ownerActionsProvider);
     final done = await ref
         .read(requestRepositoryProvider)
         .sweepExpiredListing(r, actorId: _uid, actorName: _profile.name);
-    if (!done || r.ownerId != _uid) return;
-    final result = await actions.reconcile(r, InterestUpdate.close);
-    if (mounted && result.incomplete) {
-      showOwnerResult(context, actions, r, InterestUpdate.close, result,
-          AppLocalizations.of(context)!.expired);
-    }
+    if (done && mounted) _resumeOwnerEnd(r);
   }
 
   /// My own open interest on a listing that expired (whoever
@@ -725,7 +751,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       }
       final listing = _requestById(app.requestId);
       if (listing == null) continue;
-      final ended = listing.status == 'expired' ||
+      final ended = listing.isCancelled ||
+          listing.status == 'expired' ||
           listing.status == 'closed' ||
           (listing.isOpen && listing.isExpired && !listing.repeatWeekly);
       if (!ended || !_applicantEndTried.add(app.id)) continue;
@@ -1247,7 +1274,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       MaterialPageRoute(
         builder: (_) => NotificationsScreen(
           onFocusConnection: (app) =>
-              _showConnections(connectionBucket(app.status), focus: app),
+              _showConnections(_connectionBucket(app), focus: app),
           onOpenConnections: _showConnections,
         ),
       ),
@@ -1698,11 +1725,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             // compact logo + bell + avatar bar while browsing.
             SliverAppBar(
               pinned: true,
-              // Grow with the system font scale: at 1.3 the fixed
-              // 204 hero overflowed by 20px (stats row clipped).
-              expandedHeight: 204 +
-                  ((MediaQuery.textScalerOf(context).scale(1) - 1) * 90)
-                      .clamp(0.0, 40.0),
+              expandedHeight: _headerHeight(context),
               toolbarHeight: 64,
               automaticallyImplyLeading: false,
               backgroundColor: Colors.transparent,
@@ -1949,12 +1972,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// the top of the feed; as the user scrolls it shrinks smoothly
   /// to a compact bar with logo + bell + avatar. Greeting and the
   /// stats chips exist only in the expanded state.
+  double _headerHeight(BuildContext context) =>
+      (MediaQuery.sizeOf(context).width < 480 ? 240.0 : 204.0) +
+      ((MediaQuery.textScalerOf(context).scale(1) - 1) * 90).clamp(0.0, 40.0);
+
   Widget _buildHeader() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final expanded = 204.0 +
-            ((MediaQuery.textScalerOf(context).scale(1) - 1) * 90)
-                .clamp(0.0, 40.0);
+        final expanded = _headerHeight(context);
         const collapsed = 64.0;
         final t = ((expanded - constraints.maxHeight) / (expanded - collapsed))
             .clamp(0.0, 1.0);
@@ -2937,7 +2962,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [info, const SizedBox(height: 12), cta]);
         }
-        if (MediaQuery.textScalerOf(context).scale(1) > 1.15) {
+        if (constraints.maxWidth < 620 ||
+            MediaQuery.textScalerOf(context).scale(1) > 1.15) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [body, const SizedBox(height: 10), cta],
@@ -3410,7 +3436,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             b.createdAt);
         return actB.compareTo(actA);
       });
-    final counts = statusCounts(apps, (a) => connectionBucket(a.status));
+    final counts = statusCounts(apps, _connectionBucket);
     // A just-sent interest lives in Waiting; don't open on an empty
     // Active bucket when everything is waiting.
     final effectiveFilter = (!_connFilterTouched &&
@@ -3429,7 +3455,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         return false;
       }
       if (!searching) {
-        return connectionBucket(a.status) == effectiveFilter;
+        return _connectionBucket(a) == effectiveFilter;
       }
       if (_onlyUnreadThreads && _threadUnread(_threadKeyFor(a)) == 0) {
         return false;
@@ -3721,6 +3747,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  String _connectionBucket(ApplicationModel app) =>
+      connectionBucket(app.status, listing: _requestById(app.requestId));
+
   String _statusLabel(String status) {
     final l10n = AppLocalizations.of(context)!;
     return switch (status) {
@@ -3748,6 +3777,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (app.status == ApplicationStatus.removed) {
       return l10n.connStatusRemoved;
     }
+    final req = _requestById(app.requestId);
+    if (req != null &&
+        req.isEndedGroup &&
+        app.status == ApplicationStatus.active) {
+      return req.isCancelled ? l10n.cancelledLabel : l10n.expired;
+    }
     return _statusLabel(app.status);
   }
 
@@ -3757,6 +3792,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String _connStatusHint(ApplicationModel app, RequestModel? req) {
     final l10n = AppLocalizations.of(context)!;
     final mine = app.applicantId == _uid;
+    if (req?.isCancelled == true && app.status != ApplicationStatus.completed) {
+      return app.status == ApplicationStatus.active
+          ? l10n.cancelledArchive
+          : l10n.notifEventCancelledTitle;
+    }
+    if (req?.isGroup == true &&
+        req?.status == 'expired' &&
+        app.status == ApplicationStatus.active) {
+      return l10n.expiredArchive;
+    }
     final base = switch (app.status) {
       ApplicationStatus.pending =>
         mine ? l10n.connHintPendingApplicant : l10n.connHintPendingOwner,
@@ -4087,6 +4132,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         statusLabel = app.status;
         statusColor = muted;
     }
+    if (app.status == ApplicationStatus.active &&
+        req != null &&
+        req.isEndedGroup) {
+      statusLabel = req.isCancelled
+          ? AppLocalizations.of(context)!.cancelledLabel
+          : AppLocalizations.of(context)!.expired;
+      statusColor = muted;
+    }
     final below = kIsWeb &&
         (MediaQuery.sizeOf(context).width < 700 ||
             MediaQuery.textScalerOf(context).scale(1) > 1.15);
@@ -4110,7 +4163,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ? const SizedBox.square(
                   dimension: 18,
                   child: CircularProgressIndicator(strokeWidth: 2))
-              : Text(app.status == 'completed' &&
+              : Text((app.status == 'completed' ||
+                          (app.status == ApplicationStatus.active &&
+                              req?.isEndedGroup == true)) &&
                       app.chatReopenState != ChatReopenState.open
                   ? AppLocalizations.of(context)!.chatArchiveOpen
                   : (req?.isGroup == true &&

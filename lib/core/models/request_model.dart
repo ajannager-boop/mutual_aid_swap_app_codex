@@ -110,6 +110,15 @@ class RequestModel {
       (count ?? (hasPhoto ? 1 : 0)).clamp(0, 4);
 
   bool get isOpen => status == 'open';
+  bool canCancelFrom(RequestModel source) =>
+      isOpen &&
+      isGroup &&
+      !isExpired &&
+      source.id == id &&
+      ownerId == source.ownerId &&
+      createdAt.isAtSameMomentAs(source.createdAt);
+  bool get isEndedGroup => isGroup && (isCancelled || status == 'expired');
+  bool get isCancelled => status == 'cancelled';
   bool get isCommunityOnly => visibility == 'community';
   bool get isOffer => kind == 'offer';
   bool get isGroup => groupActivity;
@@ -241,6 +250,7 @@ class RequestModel {
       status: switch (parseString(json['status'], 'open')) {
         'open' ||
         'closed' ||
+        'cancelled' ||
         'completed' ||
         'expired' =>
           parseString(json['status'], 'open'),
@@ -330,6 +340,8 @@ RequestModel detachListingFromCommunity(RequestModel listing) {
     communityId: '',
     communityName: '',
     visibility: ListingVisibility.public,
-    status: listing.isCommunityOnly ? 'closed' : listing.status,
+    status: listing.isCommunityOnly && !listing.isCancelled
+        ? 'closed'
+        : listing.status,
   );
 }

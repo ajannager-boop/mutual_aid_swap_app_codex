@@ -455,7 +455,7 @@ service cloud.firestore {
                     && appData().ownerId == userId)))
             || (d.type == 'event_cancelled'
               && listingData().ownerId == actor
-              && listingData().status == 'closed'
+              && listingData().status in ['closed', 'cancelled']
               && (userId in listingData().get('participants', [])
                   || get(/databases/$(database)/documents/applications/$(d.listingId + '_' + userId)).data.status
                        == 'active'))
@@ -478,7 +478,7 @@ service cloud.firestore {
               && appData().applicantId == actor
               && appData().requestId == d.listingId
               && appData().status == 'not_selected'
-              && (listingData().status in ['expired', 'closed']
+              && (listingData().status in ['expired', 'closed', 'cancelled']
                   || listingData().get('expiresAtTs', request.time)
                        < request.time)
               && notificationId.matches(
@@ -762,8 +762,13 @@ service cloud.firestore {
         (resource.data.ownerId == request.auth.uid && !isBanned()
           && validListing(request.resource.data)
           && request.resource.data.ownerId == resource.data.ownerId
-          && request.resource.data.status
-               in ['open', 'closed', 'completed', 'expired']
+          && (request.resource.data.status in ['open', 'closed', 'completed', 'expired']
+              || (request.resource.data.status == 'cancelled'
+                  && resource.data.status in ['open', 'cancelled']
+                  && listingIsGroup(resource.data)
+                  && listingIsGroup(request.resource.data)))
+          && (resource.data.status != 'cancelled'
+              || request.resource.data.status == 'cancelled')
           && request.resource.data.get('createdAtTs', null)
                == resource.data.get('createdAtTs', null)
           && request.resource.data.get('ownerVerified', false)
@@ -817,6 +822,7 @@ service cloud.firestore {
           && !isBanned()
           && request.resource.data.diff(resource.data)
                .affectedKeys().hasOnly(['status'])
+          && resource.data.status != 'cancelled'
           && request.resource.data.status in ['completed', 'closed'])
         // A participant giving up their spot removes only
         // themselves from participants (withdraw path, also while
@@ -845,7 +851,8 @@ service cloud.firestore {
           && request.resource.data.get('visibility', 'public')
                == 'public'
           && ((listingIsCommunityOnly(resource.data)
-                && request.resource.data.status == 'closed')
+                && request.resource.data.status ==
+                   (resource.data.status == 'cancelled' ? 'cancelled' : 'closed'))
               || (!listingIsCommunityOnly(resource.data)
                   && request.resource.data.status
                        == resource.data.status)))
@@ -1221,7 +1228,7 @@ service cloud.firestore {
         && resource.data.status in ['pending', 'chatting', 'waitlisted']
         && request.resource.data.status == 'not_selected'
         && (get(/databases/$(database)/documents/requests/$(resource.data.requestId)).data.status
-              in ['expired', 'closed']
+              in ['expired', 'closed', 'cancelled']
             || get(/databases/$(database)/documents/requests/$(resource.data.requestId)).data.get('expiresAtTs', request.time)
               < request.time);
     }

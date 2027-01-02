@@ -147,6 +147,17 @@ class DemoRequestRepository implements RequestRepository {
   Future<void> deleteRequest(String id) async => _store.deleteRequest(id);
 
   @override
+  Future<RequestModel> cancelEvent(RequestModel source) async {
+    final current = await getRequest(source.id);
+    if (current == null || !current.canCancelFrom(source)) {
+      throw StateError('event-changed');
+    }
+    final cancelled = current.copyWith(status: 'cancelled');
+    _store.updateRequest(cancelled);
+    return cancelled;
+  }
+
+  @override
   Future<void> setStatus(String id, String status) async =>
       _store.setRequestStatus(id, status);
 

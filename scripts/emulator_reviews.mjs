@@ -117,3 +117,37 @@ await updateRows(owner,reviewRows.slice(8,9),'waitlisted',403);
 await updateRows(owner,reviewRows.slice(9),'not_selected',403);
 await updateRows(owner,reviewRows.slice(0,8),'not_selected',200);
 console.log('7 owner review and batch checks passed');
+
+// Cancellation is distinct from closing recruitment. Only the owner can
+// cancel an open group, and a participant cannot turn it into a completion.
+const eventPath='requests/listing';
+const event={ownerId:owner.localId,status:'open',groupActivity:true,capacity:4,
+  title:'Meetup',description:'Group',offerCategory:'other',createdAt:'2026-12-01',
+  expiresAt:'2030-01-01'};
+async function changeEvent(actor,status,expected) {
+  const update={name:root+'/'+eventPath,fields:{status:{stringValue:status}}};
+  const res=await fetch('http://'+db+'/v1/'+root+':commit',{
+    method:'POST',headers:{Authorization:'Bearer '+actor.idToken,'Content-Type':'application/json'},
+    body:JSON.stringify({writes:[{update,updateMask:{fieldPaths:['status']}}]})
+  });
+  assert.equal(res.status,expected,status+' '+await res.text());
+}
+await write(eventPath,{...event,groupActivity:false});
+await changeEvent(owner,'cancelled',403);
+await write(eventPath,event);
+await seed('active');
+await changeEvent(other,'cancelled',403);
+await changeEvent(owner,'cancelled',200);
+await changeEvent(owner,'completed',403);
+const cancellation={type:'event_cancelled',actorId:owner.localId,actorName:'Demo',
+  listingId:'listing',applicationId:'',listingTitle:'Meetup',stars:0,read:false};
+// The review scenario above left applicant blocking the owner.
+await write('users/'+applicant.localId+'/notifications/cancelled_listing_123',cancellation,owner,403);
+const guest=await user();
+await write('applications/listing_'+guest.localId,{status:'active',ownerId:owner.localId,
+  applicantId:guest.localId,requestId:'listing'});
+const noticePath='users/'+guest.localId+'/notifications/cancelled_listing_123';
+await write(noticePath,cancellation,owner);
+await write(noticePath,cancellation,owner,403);
+await write('users/'+other.localId+'/notifications/cancelled_listing_123',cancellation,owner,403);
+console.log('8 cancellation checks passed');

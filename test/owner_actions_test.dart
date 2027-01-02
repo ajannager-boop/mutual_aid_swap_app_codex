@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mutual_aid_swap_app/core/connections_logic.dart';
 import 'package:mutual_aid_swap_app/core/application_flow.dart';
 import 'package:mutual_aid_swap_app/core/demo/demo_store.dart';
 import 'package:mutual_aid_swap_app/core/models/application_model.dart';
@@ -28,6 +29,9 @@ class _Apps extends DemoApplicationRepository {
 
 class _Notices extends DemoNotificationRepository {
   final ids = <String>[];
+  final attempts = <String>[];
+  final keys = <String?>[];
+  String? failRecipient;
   @override
   Future<void> notify(
       {required String recipientId,
@@ -39,6 +43,11 @@ class _Notices extends DemoNotificationRepository {
       String applicationId = '',
       int stars = 0,
       String? dedupeKey}) async {
+    if (type == 'event_cancelled') {
+      attempts.add(recipientId);
+      keys.add(dedupeKey);
+      if (recipientId == failRecipient) throw StateError('offline');
+    }
     ids.add(applicationId);
   }
 }
@@ -80,6 +89,64 @@ void main() {
     apps = _Apps();
     notices = _Notices();
     actions = OwnerActions(apps, DemoRequestRepository(), notices);
+  });
+
+  test('interrupted cancellation retries only missed people and pending rows',
+      () async {
+    seed(15, capacity: 6);
+    listing = listing.copyWith(
+        groupActivity: true, participants: [DemoStore.demoUid, 'guest-21']);
+    store.requests[0] =
+        listing.copyWith(participants: [DemoStore.demoUid, 'guest-21', 'last']);
+    store.applications.addAll([row(21, 'active'), row(22, 'active')]);
+    apps.failAt = 2;
+    notices.failRecipient = 'guest-21';
+    final first = await actions.cancelEvent(listing);
+    expect(first.incomplete, isTrue);
+    expect(first.changed, 8);
+    expect(first.missedParticipants, {'guest-21'});
+    expect(notices.attempts, unorderedEquals(['guest-21', 'guest-22', 'last']));
+    final cancelled = store.requests.single;
+    expect(
+        RequestModel.fromJson(cancelled.toJson(), id: listing.id).isCancelled,
+        isTrue);
+    expect(connectionBucket('active', listing: cancelled), 'finished');
+    expect(
+        connectionBucket('active', listing: listing.copyWith(status: 'closed')),
+        'active');
+    expect(
+        connectionBucket('active',
+            listing: listing.copyWith(status: 'expired')),
+        'finished');
+    notices.failRecipient = null;
+    final second = await actions.retry(listing, InterestUpdate.close, first);
+    expect(second.changed, 7);
+    expect(second.needsRetry, isFalse);
+    expect(notices.attempts.last, 'guest-21');
+    expect(notices.attempts, hasLength(4));
+    expect(notices.keys.toSet(), hasLength(1));
+    expect(store.applications.last.status, 'active');
+    expect(store.requests.single.toJson(), cancelled.toJson());
+    await expectLater(actions.cancelEvent(listing), throwsStateError);
+    expect(notices.attempts, hasLength(4));
+  });
+
+  test(
+      'a notice-only retry never repeats status updates or application queries',
+      () async {
+    seed(1, capacity: 2);
+    store.requests[0] =
+        listing.copyWith(groupActivity: true, participants: ['guest']);
+    notices.failRecipient = 'guest';
+    final first = await actions.cancelEvent(store.requests.single);
+    expect(first.incomplete, isFalse);
+    expect(first.needsRetry, isTrue);
+    final reads = apps.reads;
+    notices.failRecipient = null;
+    final result = await actions.retry(listing, InterestUpdate.close, first);
+    expect(result.needsRetry, isFalse);
+    expect(apps.reads, reads);
+    expect(apps.batches, 1);
   });
 
   test('expiry closes all pending pages once and keeps selected people',

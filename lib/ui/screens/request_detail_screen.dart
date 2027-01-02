@@ -128,13 +128,17 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     final style = categoryStyle(request.offerCategory);
     final remaining = request.expiresAt.difference(DateTime.now());
     final l10n = AppLocalizations.of(context)!;
-    final daysLabel = !request.isOpen
-        ? l10n.statusClosed
-        : remaining.isNegative
-            ? l10n.expired
-            : l10n.daysLeft((remaining.inSeconds / Duration.secondsPerDay)
-                .ceil()
-                .clamp(1, 100000));
+    final daysLabel = switch (request.status) {
+      'cancelled' => l10n.cancelledLabel,
+      'completed' => l10n.completed,
+      'expired' => l10n.expired,
+      'open' => remaining.isNegative
+          ? l10n.expired
+          : l10n.daysLeft((remaining.inSeconds / Duration.secondsPerDay)
+              .ceil()
+              .clamp(1, 100000)),
+      _ => l10n.statusClosed,
+    };
     final text = AppColors.textOf(context);
     final myUid =
         DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
@@ -1019,6 +1023,10 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
               'completed'
             ].contains(status);
         final statusText = switch (status) {
+          ApplicationStatus.active when request.isCancelled =>
+            l10n.cancelledArchive,
+          ApplicationStatus.active when request.isEndedGroup =>
+            l10n.expiredArchive,
           ApplicationStatus.pending => l10n.ownStatusPending,
           ApplicationStatus.chatting => l10n.ownStatusChatting,
           ApplicationStatus.active => l10n.ownStatusActive,
@@ -1108,7 +1116,12 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
                               },
                         icon: const Icon(Icons.favorite_rounded),
                         label: Text(closed
-                            ? l10n.statusClosed
+                            ? switch (request.status) {
+                                'cancelled' => l10n.cancelledLabel,
+                                'completed' => l10n.completed,
+                                'expired' || 'open' => l10n.expired,
+                                _ => l10n.statusClosed,
+                              }
                             : request.isFull
                                 ? l10n.joinWaitlist
                                 : request.isGroup
@@ -1122,7 +1135,9 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
                         ),
                       ),
               ),
-            if (mine != null && canWithdraw(mine.status))
+            if (mine != null &&
+                !request.isEndedGroup &&
+                canWithdraw(mine.status))
               Wrap(
                 alignment: WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,

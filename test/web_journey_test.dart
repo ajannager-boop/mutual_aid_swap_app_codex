@@ -13,6 +13,7 @@ import 'package:mutual_aid_swap_app/ui/screens/my_reviews_screen.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/neighbour_history.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/listing_gallery_editor.dart';
 import 'package:mutual_aid_swap_app/ui/screens/my_requests_screen.dart';
+import 'package:mutual_aid_swap_app/ui/screens/group_chat_screen.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/thread_history.dart';
 import 'package:mutual_aid_swap_app/ui/screens/notifications_screen.dart';
 import 'package:mutual_aid_swap_app/core/models/message_model.dart';
@@ -216,6 +217,40 @@ void main() {
     )));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Owner returns after another client swept an expired listing',
+      (tester) async {
+    final store = DemoStore.instance;
+    store.demoMode = true;
+    final translate = store.translateMessages;
+    store.translateMessages = false;
+    addTearDown(() => store.translateMessages = translate);
+    final i = store.requests.indexWhere((r) => r.id == 'demo-own');
+    final old = store.requests[i];
+    final apps = [...store.applications];
+    addTearDown(() {
+      store.requests[i] = old;
+      store.applications
+        ..clear()
+        ..addAll(apps);
+    });
+    store.requests[i] = old.copyWith(
+        status: 'expired',
+        expiresAt: DateTime.now().subtract(const Duration(hours: 2)));
+    for (var n = 0; n < 105; n++) {
+      store.applications.add(ApplicationModel(
+          id: 'older-$n',
+          requestId: old.id,
+          applicantId: 'older-guest-$n',
+          ownerId: old.ownerId,
+          status: n == 0 ? 'active' : 'waitlisted'));
+    }
+    await show(tester, const HomeScreen(), const Locale('tr'), 390);
+    expect(store.applications.last.status, 'not_selected');
+    expect(store.applications[apps.length].status, 'active');
+    expect(store.requests[i].status, 'expired');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   test('startup selects one destination from persisted choices', () {
     final store = DemoStore.instance;
@@ -1078,6 +1113,36 @@ void main() {
       expect(store.requests.singleWhere((r) => r.id == old.id), same(old));
       expect({for (final a in store.applications) a.id: a.status}, statuses);
       expect(find.text(title), findsWidgets);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+    testWidgets(
+        'Cancel a group and preserve its read-only chat at 350px $locale',
+        (tester) async {
+      final store = DemoStore.instance;
+      store.demoMode = true;
+      final i = store.requests.indexWhere((r) => r.id == 'demo-own-group');
+      final old = store.requests[i];
+      addTearDown(() => store.requests[i] = old);
+      store.requests[i] = old.copyWith(groupActivity: true);
+      await show(tester, MyRequestsScreen(focusListingId: old.id), locale, 350);
+      final t =
+          AppLocalizations.of(tester.element(find.byType(MyRequestsScreen)))!;
+      final cancel = find.byKey(ValueKey('cancel-event-${old.id}'));
+      await tester.ensureVisible(cancel);
+      await tester.pumpAndSettle();
+      await tester.tap(cancel);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, t.cancelEvent));
+      await tester.pumpAndSettle();
+      final cancelled = store.requests[i];
+      expect(cancelled.isCancelled, isTrue);
+      expect(cancelled.participants, old.participants);
+      expect(find.text(t.cancelledLabel), findsWidgets);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await show(tester, GroupChatScreen(request: cancelled), locale, 350);
+      expect(find.text(t.cancelledArchive), findsOneWidget);
+      expect(find.byTooltip(t.completeEvent), findsNothing);
+      expect(find.byTooltip(t.chatMessageAgain), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     });
     testWidgets('Publish demo idea and manage the exact listing $locale',

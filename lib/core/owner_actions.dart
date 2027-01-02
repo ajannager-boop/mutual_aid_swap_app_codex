@@ -11,7 +11,10 @@ import 'status.dart';
 class InterestResult {
   final int changed;
   final bool incomplete;
-  const InterestResult(this.changed, {this.incomplete = false});
+  final Set<String> missedParticipants;
+  bool get needsRetry => incomplete || missedParticipants.isNotEmpty;
+  const InterestResult(this.changed,
+      {this.incomplete = false, this.missedParticipants = const {}});
 }
 
 /// Primary decisions commit once. Retrying the remaining work always fetches
@@ -60,6 +63,48 @@ class OwnerActions {
     await apps.setStatus(app.id, ApplicationStatus.active);
     await notify(r, app, NotificationType.applicationAccepted);
     return reconcile(r, InterestUpdate.waitlist);
+  }
+
+  Future<InterestResult> cancelEvent(RequestModel r) async {
+    final rows = await forListing(r);
+    final cancelled = await listings.cancelEvent(r);
+    final recipients = <String>{
+      ...cancelled.participants,
+      for (final a in rows)
+        if (a.status == ApplicationStatus.active) a.applicantId,
+    }..removeAll(['', r.ownerId]);
+    return retry(cancelled, InterestUpdate.close,
+        InterestResult(0, incomplete: true, missedParticipants: recipients));
+  }
+
+  /// Never replay the cancellation. Retry just unconfirmed recipients and
+  /// re-query applications only if their status changes were interrupted.
+  Future<InterestResult> retry(
+      RequestModel r, InterestUpdate update, InterestResult previous) async {
+    final result = previous.incomplete
+        ? await reconcile(r, update)
+        : const InterestResult(0);
+    final missed = <String>{};
+    final ids = previous.missedParticipants.toList();
+    for (var i = 0; i < ids.length; i += 8) {
+      await Future.wait(ids.skip(i).take(8).map((uid) async {
+        try {
+          await notices.notify(
+              recipientId: uid,
+              type: NotificationType.eventCancelled,
+              actorId: r.ownerId,
+              actorName: r.ownerName,
+              listingId: r.id,
+              listingTitle: r.title,
+              dedupeKey:
+                  'cancelled_${r.id}_${r.createdAt.millisecondsSinceEpoch}');
+        } catch (_) {
+          missed.add(uid);
+        }
+      }));
+    }
+    return InterestResult(result.changed,
+        incomplete: result.incomplete, missedParticipants: missed);
   }
 
   Future<InterestResult> close(RequestModel r) async {

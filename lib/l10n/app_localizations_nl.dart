@@ -2247,11 +2247,25 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get cancelEventBody =>
-      'Dit evenement annuleren? Alle deelnemers krijgen bericht.';
+      'Evenement annuleren? We archiveren de groepschat en proberen de deelnemers te informeren.';
 
   @override
-  String get eventCancelledSnack =>
-      'Evenement geannuleerd, deelnemers ingelicht.';
+  String get cancelledLabel => 'Geannuleerd';
+
+  @override
+  String get cancelledArchive =>
+      'Evenement geannuleerd. Je kunt de groepschat alleen nog lezen.';
+
+  @override
+  String get expiredArchive =>
+      'Advertentie verlopen. Je kunt de groepschat alleen nog lezen.';
+
+  @override
+  String get cancelNoticeIncomplete =>
+      'Sommige meldingen voor deelnemers konden niet worden opgeslagen.';
+
+  @override
+  String get eventCancelledSnack => 'Evenement geannuleerd.';
 
   @override
   String get notifGroupMessageTitle => 'Nieuw groepsbericht';

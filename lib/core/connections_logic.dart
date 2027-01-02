@@ -91,7 +91,9 @@ DateTime republishedExpiry(RequestModel r, DateTime now) =>
 /// Waiting (interest pending or waitlisted), Finished (done or
 /// ended). Unknown statuses count as finished so they never hide
 /// in a bucket the user cannot reach.
-String connectionBucket(String status) => switch (status) {
+String connectionBucket(String status, {RequestModel? listing}) =>
+    switch (status) {
+      ApplicationStatus.active when listing?.isEndedGroup == true => 'finished',
       ApplicationStatus.chatting ||
       ApplicationStatus.active =>
         ApplicationStatus.active,

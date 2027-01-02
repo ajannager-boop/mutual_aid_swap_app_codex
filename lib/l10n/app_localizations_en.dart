@@ -2245,10 +2245,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancelEventBody =>
-      'Cancel this event? All participants will be notified.';
+      'Cancel this event? The group chat will be archived and we’ll try to notify participants.';
 
   @override
-  String get eventCancelledSnack => 'Event cancelled, participants notified.';
+  String get cancelledLabel => 'Cancelled';
+
+  @override
+  String get cancelledArchive =>
+      'Event cancelled. The group chat is now read-only.';
+
+  @override
+  String get expiredArchive =>
+      'Listing expired. The group chat is now read-only.';
+
+  @override
+  String get cancelNoticeIncomplete =>
+      'Some participant notifications could not be saved.';
+
+  @override
+  String get eventCancelledSnack => 'Event cancelled.';
 
   @override
   String get notifGroupMessageTitle => 'New group message';

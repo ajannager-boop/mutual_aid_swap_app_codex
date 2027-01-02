@@ -95,6 +95,7 @@ enum InterestUpdate {
       this == waitlist
           ? listingStatus == 'open' && full
           : listingStatus == 'closed' ||
+              listingStatus == 'cancelled' ||
               listingStatus == 'completed' ||
               listingStatus == 'expired';
 }

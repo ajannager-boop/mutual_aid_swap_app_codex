@@ -210,7 +210,10 @@ class NotificationRepositoryImpl implements NotificationRepository {
       await doc.set(data);
     } catch (_) {
       // Do not advance a saved search after failed delivery.
-      if (type == NotificationType.savedSearchMatch) rethrow;
+      if (type == NotificationType.savedSearchMatch ||
+          type == NotificationType.eventCancelled) {
+        rethrow;
+      }
       // Notification delivery must never fail the underlying action.
     }
   }

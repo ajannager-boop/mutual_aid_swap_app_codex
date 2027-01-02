@@ -70,5 +70,8 @@ abstract class RequestRepository {
   Future<bool> renewIfExpired(RequestModel source, DateTime now);
   Future<void> deleteRequest(String id);
   Future<void> setStatus(String id, String status);
+
+  /// Returns the participants at the instant the open group was cancelled.
+  Future<RequestModel> cancelEvent(RequestModel source);
   Future<void> setParticipants(String id, List<String> participants);
 }

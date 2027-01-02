@@ -598,6 +598,19 @@ class RequestRepositoryImpl implements RequestRepository {
   }
 
   @override
+  Future<RequestModel> cancelEvent(RequestModel source) async {
+    final doc = _db.collection('requests').doc(source.id);
+    return _db.runTransaction<RequestModel>((tx) async {
+      final data = (await tx.get(doc)).data();
+      if (data == null) throw StateError('missing-event');
+      final current = RequestModel.fromJson(data, id: doc.id);
+      if (!current.canCancelFrom(source)) throw StateError('event-changed');
+      tx.update(doc, {'status': 'cancelled', 'eventAt': FieldValue.delete()});
+      return current.copyWith(status: 'cancelled');
+    });
+  }
+
+  @override
   Future<void> setStatus(String id, String status) async {
     await _db
         .collection('requests')

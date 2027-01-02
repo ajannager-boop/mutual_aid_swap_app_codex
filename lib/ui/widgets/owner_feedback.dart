@@ -22,17 +22,18 @@ void showOwnerResult(
         : t.ownerEnded(count);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
-        duration: Duration(seconds: latest.incomplete ? 12 : 5),
+        duration: Duration(seconds: latest.needsRetry ? 12 : 5),
         content: Text([
           success,
           if (count > 0) summary,
-          if (latest.incomplete) t.ownerIncomplete
+          if (latest.incomplete) t.ownerIncomplete,
+          if (latest.missedParticipants.isNotEmpty) t.cancelNoticeIncomplete
         ].join(' ')),
-        action: latest.incomplete
+        action: latest.needsRetry
             ? SnackBarAction(
                 label: t.commonRetry,
                 onPressed: () async {
-                  final next = await actions.reconcile(listing, update);
+                  final next = await actions.retry(listing, update, latest);
                   report(next, count);
                 })
             : null));

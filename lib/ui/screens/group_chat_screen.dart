@@ -118,7 +118,9 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
   /// legacy ones are closed with no active participant left (or
   /// my own connection already completed).
   bool get _isArchive {
-    if (_req.status == 'completed' || _req.status == 'expired') {
+    if (_req.isCancelled ||
+        _req.status == 'completed' ||
+        _req.status == 'expired') {
       return true;
     }
     if (_req.status != 'closed') return false;
@@ -348,7 +350,9 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                           : app?.status == ApplicationStatus.active
                               ? l10n.statusActive
                               : ''),
-                      trailing: (_uid == _req.ownerId && uid != _req.ownerId)
+                      trailing: (!_isArchive &&
+                              _uid == _req.ownerId &&
+                              uid != _req.ownerId)
                           ? IconButton(
                               icon: const Icon(Icons.person_remove_rounded),
                               tooltip: l10n.removeParticipant,
@@ -798,6 +802,7 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
         // opens the attendance checklist dialog first.
         actions: [
           if (_isOrganizer &&
+              !_isArchive &&
               _listingApps.any((a) => a.status == ApplicationStatus.active))
             IconButton(
               icon: const Icon(Icons.celebration_rounded),
@@ -820,7 +825,11 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
               tooltip: l10n.rateOrganizer,
               onPressed: () => _showRatingSheet([_myApp!]),
             ),
-          if (_isArchive)
+          if (_isArchive &&
+              (_isOrganizer
+                  ? _listingApps
+                      .any((a) => a.status == ApplicationStatus.completed)
+                  : _myApp?.status == ApplicationStatus.completed))
             IconButton(
               icon: const Icon(Icons.chat_bubble_outline_rounded),
               tooltip: l10n.chatMessageAgain,
@@ -1023,7 +1032,12 @@ class _GroupChatScreenState extends ConsumerState<GroupChatScreen> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(l10n.groupChatArchiveNote,
+                  Text(
+                      _req.isCancelled
+                          ? l10n.cancelledArchive
+                          : _req.status == 'expired'
+                              ? l10n.expiredArchive
+                              : l10n.groupChatArchiveNote,
                       style: TextStyle(
                           fontSize: 12.5, height: 1.35, color: muted)),
                 ],

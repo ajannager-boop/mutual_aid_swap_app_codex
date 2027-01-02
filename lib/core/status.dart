@@ -34,6 +34,7 @@ abstract final class ChatReopenState {
 abstract final class ListingStatus {
   static const open = 'open';
   static const closed = 'closed';
+  static const cancelled = 'cancelled';
   static const completed = 'completed';
   static const expired = 'expired';
 }

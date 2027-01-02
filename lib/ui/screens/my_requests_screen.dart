@@ -304,26 +304,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     );
     if (ok != true || !mounted) return;
     await _runOwner(r, InterestUpdate.close, l10n.eventCancelledSnack,
-        (actions) async {
-      final all = await actions.forListing(r);
-      final result = await actions.close(r);
-      final recipients = <String>{
-        ...r.participants,
-        ...all
-            .where((a) => a.status == ApplicationStatus.active)
-            .map((a) => a.applicantId)
-      }..remove(r.ownerId);
-      for (final uid in recipients) {
-        await actions.notices.notify(
-            recipientId: uid,
-            type: NotificationType.eventCancelled,
-            actorId: r.ownerId,
-            actorName: r.ownerName,
-            listingId: r.id,
-            listingTitle: r.title);
-      }
-      return result;
-    });
+        (actions) => actions.cancelEvent(r));
   }
 
   bool _isExpiredListing(RequestModel r) =>
@@ -537,6 +518,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
         return AppLocalizations.of(context)!.statusOpen;
       case 'completed':
         return AppLocalizations.of(context)!.completed;
+      case 'cancelled':
+        return AppLocalizations.of(context)!.cancelledLabel;
       case 'closed':
         return AppLocalizations.of(context)!.statusClosed;
       case 'expired':
@@ -555,6 +538,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
             context, const Color(0xFF2E7D32), const Color(0xFFA5D6A7));
       case 'closed':
         return AppColors.mutedOf(context);
+      case 'cancelled':
       case 'expired':
         return AppColors.adaptive(
             context, const Color(0xFFC62828), const Color(0xFFEF9A9A));
@@ -795,7 +779,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
           final limit = complete ? _shown : 4;
           final follow = r.isFull && active(r)
               ? InterestUpdate.waitlist
-              : (r.status == 'closed' ||
+              : (r.isCancelled ||
+                      r.status == 'closed' ||
                       r.status == 'completed' ||
                       r.status == 'expired')
                   ? InterestUpdate.close
@@ -972,7 +957,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                       ApplicationStatus.pending => l10n.statusPending,
                       ApplicationStatus.chatting => l10n.statusChatting,
                       ApplicationStatus.waitlisted => l10n.waitlisted,
-                      ApplicationStatus.active => l10n.statusActive,
+                      ApplicationStatus.active =>
+                        r.isCancelled ? l10n.cancelledLabel : l10n.statusActive,
                       'completed' => l10n.completed,
                       ApplicationStatus.notSelected => l10n.statusNotSelected,
                       ApplicationStatus.rejected => l10n.statusRejected,
@@ -1143,7 +1129,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                           : () => _reject(a),
                                   child: Text(l10n.commonReject),
                                 ),
-                              if (a.status == ApplicationStatus.active)
+                              if (!r.isCancelled &&
+                                  a.status == ApplicationStatus.active)
                                 TextButton(
                                   onPressed:
                                       busy ? null : () => _removeSelected(a),
@@ -1170,6 +1157,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                   alignment: WrapAlignment.end,
                   children: [
                     if (_isExpiredListing(r) ||
+                        r.isCancelled ||
                         r.status == 'closed' ||
                         r.status == 'completed')
                       FilledButton.icon(
@@ -1186,6 +1174,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                     if (r.status == 'open' && !r.isExpired) ...[
                       if (r.isGroup)
                         TextButton.icon(
+                          key: ValueKey('cancel-event-${r.id}'),
                           onPressed: busy ? null : () => _cancelEvent(r),
                           icon: const Icon(Icons.event_busy_rounded, size: 16),
                           label:
