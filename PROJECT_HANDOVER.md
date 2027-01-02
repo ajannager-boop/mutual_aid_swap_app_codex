@@ -1,6 +1,6 @@
 # Elver geliştirme devri
 
-Bu not d9d52f2 sürümündeki durumu özetler. Yeni bir sohbette önce mevcut dalı, son commit’i ve kaydedilmemiş değişiklikleri kontrol et. Daha yeni değişiklikler varsa kodu esas al. Her büyük paketin sonunda yalnızca değişen bilgileri güncelle.
+Bu not d06b4e4 sürümündeki durumu özetler. Yeni bir sohbette önce mevcut dalı, son commit’i ve kaydedilmemiş değişiklikleri kontrol et. Daha yeni değişiklikler varsa kodu esas al. Her büyük paketin sonunda yalnızca değişen bilgileri güncelle.
 
 ## Çalışma alanı ve sınırlar
 
@@ -51,6 +51,7 @@ Flutter ve Dart, Riverpod, Firebase Auth, Cloud Firestore ve Firebase Hosting ku
 - `a2e69aa` eski bildirimlerden ve Bağlantılar’dan ilk sayfada bulunmayan kayıtları açıyor. `lib/core/focused_pages.dart` hedef kaydı yalnızca ilgili ekran için sayfalara ekliyor. Başvuru kimliği olmayan eski bildirimlerde üretimde ilan ve başvuran kimlikleri kullanılıyor. İzin kaybında veya silinmiş kayıtta geri dönüş ve yeniden deneme eklendi. Analiz temiz, toplam 520 test geçti (512 ilk turda, 8 hedefli kontrollerde). Test sitesindeki index.html ve main.dart.js derlemeyle eşleşti.
 
 - `d9d52f2` İlanlarım’a ilan bazlı canlı başvuru inceleme ve durum filtreleri ekledi. `lib/core/owner_actions.dart` sohbetten ve karttan seçimi, son yerde bekleme listesine geçişi ve kapatma sonrası kalan başvuruları yönetir. Sekizli işlemlerde durumlar yeniden kontrol edilir. Kısmi hatada yalnızca kalanlar tekrar denenebilir. 530 Flutter testi ve 34 emülatör kontrolü geçti, analiz temiz. Firestore kuralları değişmedi. Test sitesindeki index.html ve main.dart.js derlemeyle eşleşti.
+- `d06b4e4` İlanlarım’da süresi dolan, kapalı veya tamamlanan ilanı önizlemeli yeni bir ilana kopyalar. Eski başvurular, katılımcılar ve sohbetler önceki ilanda kalır. Tarih, fotoğraflar ve otomatik yenileme kopyalanmaz. Genel taslak korunur. Otomatik yenileme ise aynı ilanın güncel durumunu işlem içinde denetler ve katılımcıları korur. İlan sahibinin süre sonu işlemi tüm başvuru sayfalarını kapsar. Analiz temiz, 536 test geçti (532 ilk tur, dört dilde 4 hedefli tekrar). Test sitesinde index.html ve main.dart.js derlemeyle eşleşti.
 
 ## Bilinen sınırlar ve önerilen sıradaki paket
 
@@ -59,7 +60,8 @@ Flutter ve Dart, Riverpod, Firebase Auth, Cloud Firestore ve Firebase Hosting ku
 - Kayıtlı aramalar için herkese açık ve eski tip ilan sorgularının son kontrole kadar yüklenmesi gerekir. Ana akıştaki düğme her basışta bir sonraki sayfayı yükler. Üyelere özel ilanların tüm geçmişi garanti edilmiyor. Gerçek tarayıcıda çevrimdışı kalıp yeniden bağlanma henüz doğrulanmadı.
 - Tekil kayda erişim için sunucu bağlantısı gerekiyor. Eski bildirimde kimlik türetmek için gereken bilgi yoksa ilgili kayıt belirlenemeyebilir. Gerçek hesaplarla yetki değişimi ve çevrimdışı dönüş senaryosu doğrulanmadı.
 - İlanlarım’daki genel sayılar yüklenen sayfalara bağlı. İlan bazında inceleme ve gerekli toplu işlemler ise seçilen ilanın tüm başvurularını okur. İnceleme altışar kart gösterir. Bildirim teslimi garanti edilmez. İşlem özetleri yalnızca kaydedilen durum değişikliklerini sayar. İki hesapla canlı eşzamanlı seçim denenmedi.
-- Sıradaki paket için ilan süresi dolma, tekrar yayımlama ve etkinlik iptalinden sonra eski katılımcıların ve bekleyen başvuruların durumunu incele. Özellikle yarım kalan işlemler varken eski katılımcıların yeni döneme taşınmasını ve başvuru geçmişinin kaybolmasını önle. Mevcut arşiv ve tekrar sohbet onaylarını koru.
+- Süre sonu işlemleri hâlâ istemciye bağlı. İki sekme senaryosu demo deposunda sınandı. Canlı iki hesapla ve ağ kesintisinde doğrulanmadı.
+- Sıradaki paket için etkinlik iptalinde seçili kişilerin bildirimlerini, başkasının süresi dolmuş olarak işaretlediği ilanda bekleyen başvuruları ve Bağlantılar ekranındaki geçmiş durumlarını birlikte ele al. Bildirim hatasında tamamlanmış işlemi tekrarlama. Arşiv ve yeniden sohbet onaylarını koru.
 
 ## Kota ve teslim düzeni
 
