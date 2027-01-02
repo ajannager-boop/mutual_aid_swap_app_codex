@@ -25,17 +25,19 @@ Yeni iptaller ayrı kaydedilir. Eski kapalı ilanlar geriye dönük yorumlanmaz.
 
 Başlangıç noktaları · `my_requests_screen.dart`, `home_screen.dart`, `owner_actions.dart`, `notification_repository_impl.dart`.
 
-## 2. Eksiksiz listeler, doğru sayılar ve okuma maliyeti — Sıradaki
+## 2. Eksiksiz listeler, doğru sayılar ve okuma maliyeti — Tamamlandı (`272f391`)
 
-- [ ] Topluluk keşfinde ve alınan/verilen değerlendirmelerde 200 kaydın ötesine sayfalı erişim sağla. Filtre, sıralama ve erişim izinlerini sayfalar arasında koru.
-- [ ] İlanlarım ve profil özetlerinde gerçek toplam ile yüklenmiş kayıt sayısını ayır. Eksik veriden kesin toplam veya ortalama gösterme.
-- [ ] Eski sayfa yüklenemezse görünür sonuçları koru. Yeniden denemede aynı sayfayı çoğaltma. İlk açılış ve sonraki sayfa için okuma sayılarını karşılaştır.
+- [x] Topluluk keşfinde ve alınan/verilen değerlendirmelerde 200 kaydın ötesine sayfalı erişim sağla. Filtre, sıralama ve erişim izinlerini sayfalar arasında koru.
+- [x] İlanlarım ve profil özetlerinde gerçek toplam ile yüklenmiş kayıt sayısını ayır. Eksik veriden kesin toplam veya ortalama gösterme.
+- [x] Eski sayfa yüklenemezse görünür sonuçları koru. Yeniden denemede aynı sayfayı çoğaltma. İlk açılış ve sonraki sayfa için okuma sayılarını karşılaştır.
 
 **Bitiş ölçütü** — Yerel test verisinde 201. kayıt bulunur. Aynı tarihli kayıtlar, filtre değişimi ve ağ hatası altında atlama veya tekrar oluşmaz. İlk açılışta tüm geçmiş indirilmez.
 
 Başlangıç noktaları · `community_repository.dart`, `rating_repository_impl.dart`, `demo_repositories.dart`, `my_requests_screen.dart`.
 
-## 3. Kayıtlı aramalar ve bağlantı kesintisinden dönüş
+**Doğrulama** — Sabit sıralı 201 kayıtla testte ilk istek 50, kalan dört istek 50, 50, 50 ve 1 kayıt döndürdü. Başarısız sayfa tekrarında ilk sayfa yeniden istenmedi. Aynı tarihli 201 toplulukta filtre korundu. İlan sahibinin aynı gün ikinci başarılı kontrolde başvuru sorgusu tekrarlanmadı. Bunlar yerel test ölçümleridir. Sunucuda değişen sayfa sınırları sonraki sayfaları yeniden yükleyebilir. Gerçek Firebase fatura etkisi ölçülmedi.
+
+## 3. Kayıtlı aramalar ve bağlantı kesintisinden dönüş — Sıradaki
 
 - [ ] Mevcut sayfalama ve son kontrol mantığını herkese açık, eski tip ve üyelere özel ilanlarda sınayıp eksik kalan aralıkları gider. Üyelik kaybında erişimi yeniden denetle.
 - [ ] Bir aramada beşten fazla eşleşme olduğunda kalanları sonraki kontrolde işle. Aynı ilanı birden fazla takip bulduğunda bildirim tekrarını önle.
