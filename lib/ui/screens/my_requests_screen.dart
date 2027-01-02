@@ -13,6 +13,8 @@ import '../../core/status.dart';
 import '../../core/models/application_model.dart';
 import '../../core/models/request_model.dart';
 import '../../core/application_flow.dart';
+import '../../core/owner_actions.dart';
+import '../widgets/owner_feedback.dart';
 import '../../core/constants.dart';
 import '../../core/deleted_listings.dart';
 import '../../core/providers.dart';
@@ -58,6 +60,65 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       _applicationsReady = false;
   String? _focus;
   final _list = ScrollController();
+  String? _reviewId;
+  String _reviewFilter = 'all';
+  int _shown = 6;
+  bool _reviewError = false;
+  List<ApplicationModel>? _reviewRows;
+  StreamSubscription<List<ApplicationModel>>? _reviewSub;
+  Timer? _reviewTimer;
+  final _busy = <String>{};
+
+  void _review(String? id) {
+    _reviewSub?.cancel();
+    _reviewTimer?.cancel();
+    setState(() {
+      _reviewId = id;
+      _reviewRows = null;
+      _reviewFilter = 'all';
+      _shown = 6;
+      _reviewError = false;
+    });
+    if (id == null) return;
+    _reviewTimer = Timer(const Duration(seconds: 10), () {
+      if (mounted && _reviewId == id && _reviewRows == null) {
+        setState(() => _reviewError = true);
+      }
+    });
+    _reviewSub = ref
+        .read(applicationRepositoryProvider)
+        .watchForListing(_uid, id)
+        .listen((rows) {
+      _reviewTimer?.cancel();
+      if (!mounted || _reviewId != id) return;
+      setState(() {
+        _reviewRows = rows;
+        _reviewError = false;
+      });
+    }, onError: (_) {
+      if (mounted && _reviewId == id) setState(() => _reviewError = true);
+    });
+  }
+
+  Future<void> _runOwner(RequestModel r, InterestUpdate update, String success,
+      Future<InterestResult> Function(OwnerActions) operation) async {
+    if (_busy.contains(r.id)) return;
+    final actions = ref.read(ownerActionsProvider);
+    setState(() => _busy.add(r.id));
+    try {
+      final result = await operation(actions);
+      if (mounted) {
+        showOwnerResult(context, actions, r, update, result, success);
+      }
+    } on CapacityFullException {
+      if (mounted) _snack(AppLocalizations.of(context)!.groupFull);
+    } catch (_) {
+      if (mounted) _snack(AppLocalizations.of(context)!.actionFailedRetry);
+    } finally {
+      if (mounted) setState(() => _busy.remove(r.id));
+    }
+  }
+
   Future<void> _more() async {
     if (_loadingMore) return;
     final requests = ref.read(requestRepositoryProvider);
@@ -143,6 +204,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
 
   @override
   void dispose() {
+    _reviewTimer?.cancel();
+    _reviewSub?.cancel();
     _list.dispose();
     _reqSub.cancel();
     _appSub.cancel();
@@ -187,30 +250,25 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   }
 
   Future<void> _close(RequestModel r) async {
-    final done = await _guard(() async {
-      await ref.read(requestRepositoryProvider).setStatus(r.id, 'closed');
-      // Pending/chatting/waitlisted people get a closing note and
-      // their interest ends; selected (active) connections continue.
-      for (final app in _apps.where((a) =>
-          a.requestId == r.id &&
-          (a.status == ApplicationStatus.pending ||
-              a.status == ApplicationStatus.chatting ||
-              a.status == ApplicationStatus.waitlisted))) {
-        await ref
-            .read(applicationRepositoryProvider)
-            .setStatus(app.id, ApplicationStatus.notSelected);
-        await ref.read(notificationRepositoryProvider).notify(
-              recipientId: app.applicantId,
-              type: NotificationType.listingClosed,
-              actorId: _uid,
-              actorName: r.ownerName,
-              listingId: r.id,
-              listingTitle: r.title,
-              applicationId: app.id,
-            );
-      }
-    }, success: AppLocalizations.of(context)!.listingClosedSnack);
-    if (!done) return;
+    final t = AppLocalizations.of(context)!;
+    final confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+                scrollable: true,
+                icon: const Icon(Icons.lock_outline_rounded),
+                title: Text(t.ownerCloseTitle),
+                content: Text(t.ownerCloseBody),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: Text(t.commonCancel)),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: Text(t.commonClose))
+                ]));
+    if (confirm != true || !mounted) return;
+    await _runOwner(r, InterestUpdate.close, t.listingClosedSnack,
+        (actions) => actions.close(r));
   }
 
   Future<String> _nameOf(String uid) async {
@@ -245,27 +303,28 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
         ],
       ),
     );
-    if (ok != true) return;
-    await _guard(() async {
-      await ref.read(requestRepositoryProvider).setStatus(r.id, 'closed');
+    if (ok != true || !mounted) return;
+    await _runOwner(r, InterestUpdate.close, l10n.eventCancelledSnack,
+        (actions) async {
+      final all = await actions.forListing(r);
+      final result = await actions.close(r);
       final recipients = <String>{
         ...r.participants,
-        ..._apps
-            .where((a) =>
-                a.requestId == r.id && a.status == ApplicationStatus.active)
-            .map((a) => a.applicantId),
-      }..remove(_uid);
+        ...all
+            .where((a) => a.status == ApplicationStatus.active)
+            .map((a) => a.applicantId)
+      }..remove(r.ownerId);
       for (final uid in recipients) {
-        await ref.read(notificationRepositoryProvider).notify(
-              recipientId: uid,
-              type: NotificationType.eventCancelled,
-              actorId: _uid,
-              actorName: r.ownerName,
-              listingId: r.id,
-              listingTitle: r.title,
-            );
+        await actions.notices.notify(
+            recipientId: uid,
+            type: NotificationType.eventCancelled,
+            actorId: r.ownerId,
+            actorName: r.ownerName,
+            listingId: r.id,
+            listingTitle: r.title);
       }
-    }, success: l10n.eventCancelledSnack);
+      return result;
+    });
   }
 
   bool _isExpiredListing(RequestModel r) =>
@@ -282,8 +341,9 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
         // retain group-chat access. Their active connections end
         // as completed first (completing a 1:1 also closes the
         // listing, so this must precede reopening it).
-        for (final app in _apps.where((a) =>
-            a.requestId == r.id && a.status == ApplicationStatus.active)) {
+        final all = await ref.read(ownerActionsProvider).forListing(r);
+        for (final app
+            in all.where((a) => a.status == ApplicationStatus.active)) {
           await ref
               .read(applicationRepositoryProvider)
               .setStatus(app.id, 'completed');
@@ -366,13 +426,21 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
 
   Future<void> _openPrivateChat(ApplicationModel a) async {
     final l10n = AppLocalizations.of(context)!;
-    final chatting = _apps
-        .where((x) =>
-            x.requestId == a.requestId &&
-            x.status == ApplicationStatus.chatting)
-        .length;
     final listing0 = _listingOf(a);
-    if (chatting >= 5 && !(listing0?.isUnlimited ?? false)) {
+    if (listing0 == null) return;
+    int chatting = 0;
+    if (!listing0.isUnlimited) {
+      try {
+        final rows = await ref.read(ownerActionsProvider).forListing(listing0);
+        chatting =
+            rows.where((x) => x.status == ApplicationStatus.chatting).length;
+      } catch (_) {
+        if (mounted) _snack(l10n.actionFailedRetry);
+        return;
+      }
+    }
+    if (!mounted) return;
+    if (chatting >= 5) {
       _snack(l10n.chatLimitReached);
       return;
     }
@@ -421,40 +489,39 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     final l10n = AppLocalizations.of(context)!;
     final listing = _listingOf(a);
     if (listing == null) return;
-    final active = _apps
-        .where((x) =>
-            x.requestId == listing.id && x.status == ApplicationStatus.active)
-        .length;
-    if (listing.capacity > 0 && active >= listing.capacity) {
+    final count = listing.acceptedCount;
+    if (listing.isFull) {
       _snack(l10n.groupFull);
       return;
     }
-    final selected = await _guard(() async {
-      await ref
-          .read(applicationRepositoryProvider)
-          .setStatus(a.id, ApplicationStatus.active);
-      await _notifyApp(a, NotificationType.applicationAccepted);
-    });
-    if (!selected) return;
-    if (listing.capacity > 0 && active + 1 >= listing.capacity) {
-      final others = _apps.where((x) =>
-          x.requestId == listing.id &&
-          x.id != a.id &&
-          (x.status == ApplicationStatus.pending ||
-              x.status == ApplicationStatus.chatting));
-      for (final other in others) {
-        await _guard(() async {
-          await ref
-              .read(applicationRepositoryProvider)
-              .setStatus(other.id, ApplicationStatus.waitlisted);
-          await _notifyApp(other, NotificationType.notSelected);
-        });
-      }
-      _snack(
-          others.isEmpty ? l10n.connectionAcceptedTitle : l10n.selectedSnack);
-    } else {
-      _snack(l10n.connectionAcceptedTitle);
+    final name = _names[a.applicantId] ?? l10n.userFallback;
+    final confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+                scrollable: true,
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+                title: Text(l10n.selectPerson),
+                content: Text(listing.isUnlimited
+                    ? l10n.selectConfirmUnlimited(name)
+                    : count + 1 >= listing.capacity
+                        ? l10n.selectConfirmLastSpot(name, listing.capacity)
+                        : l10n.selectConfirmBody(
+                            name, listing.capacity, count)),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: Text(l10n.commonCancel)),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: Text(l10n.selectPerson))
+                ]));
+    if (confirm != true ||
+        !mounted ||
+        DemoStore.instance.isBlocked(a.applicantId)) {
+      return;
     }
+    await _runOwner(listing, InterestUpdate.waitlist,
+        l10n.connectionAcceptedTitle, (actions) => actions.select(listing, a));
   }
 
   Future<void> _reject(ApplicationModel a) async {
@@ -470,18 +537,26 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   /// Removing a selected person frees a spot: waitlisted people
   /// get a heads-up so the owner can pick from them.
   Future<void> _removeSelected(ApplicationModel a) async {
-    await _guard(() async {
-      await ref
-          .read(applicationRepositoryProvider)
-          .setStatus(a.id, ApplicationStatus.removed);
-      await _notifyApp(a, NotificationType.participantRemoved);
-      final waitlisted = _apps.where((x) =>
-          x.requestId == a.requestId &&
-          x.status == ApplicationStatus.waitlisted);
-      for (final w in waitlisted) {
-        await _notifyApp(w, NotificationType.spotOpened);
-      }
-    }, success: AppLocalizations.of(context)!.participantRemovedSnack);
+    final listing = _listingOf(a);
+    if (listing == null || _busy.contains(listing.id)) return;
+    final actions = ref.read(ownerActionsProvider);
+    final t = AppLocalizations.of(context)!;
+    setState(() => _busy.add(listing.id));
+    try {
+      await _guard(() async {
+        final all = await actions.forListing(listing);
+        await actions.apps.setStatus(a.id, ApplicationStatus.removed);
+        await actions.notify(listing, a, NotificationType.participantRemoved);
+        if (listing.isOpen && !listing.isExpired) {
+          for (final other
+              in all.where((a) => a.status == ApplicationStatus.waitlisted)) {
+            await actions.notify(listing, other, NotificationType.spotOpened);
+          }
+        }
+      }, success: t.participantRemovedSnack);
+    } finally {
+      if (mounted) setState(() => _busy.remove(listing.id));
+    }
   }
 
   String _statusLabel(String s) {
@@ -522,7 +597,11 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final t = AppLocalizations.of(context)!;
     final pending = <String, int>{};
-    for (final a in _apps) {
+    final reviewed = _reviewError ? null : _reviewRows;
+    final rows = reviewed == null
+        ? _apps
+        : [..._apps.where((a) => a.requestId != _reviewId), ...reviewed];
+    for (final a in rows) {
       if (a.ownerId == _uid &&
           a.status == ApplicationStatus.pending &&
           !DemoStore.instance.isBlocked(a.applicantId)) {
@@ -644,6 +723,11 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                             _focus = null;
                             _kind = ['all', 'request', 'offer'][v];
                           })),
+                  if (hasMore)
+                    Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(t.ownerScope,
+                            style: TextStyle(color: muted, height: 1.35))),
                   if (_loadError)
                     TextButton.icon(
                         onPressed: _retry,
@@ -712,7 +796,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
           final art = CategoryArt(r.offerCategory, size: 52);
           bool focused(ApplicationModel a) =>
               r.id == _focus && a.id == widget.focusApplicationId;
-          final incoming = _apps
+          final incoming = rows
               .where((a) =>
                   a.requestId == r.id &&
                   a.ownerId == _uid &&
@@ -731,6 +815,23 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
               final byRank = rank(a.status).compareTo(rank(b.status));
               return byRank != 0 ? byRank : b.createdAt.compareTo(a.createdAt);
             });
+          final reviewing = _reviewId == r.id;
+          final busy = _busy.contains(r.id);
+          final complete = reviewing && reviewed != null;
+          final filter = complete
+              ? _reviewFilter
+              : _bucket == 'pending'
+                  ? ApplicationStatus.pending
+                  : 'all';
+          final filtered = incoming
+              .where((a) => filter == 'all' || a.status == filter)
+              .toList();
+          final limit = complete ? _shown : 4;
+          final follow = r.isFull && active(r)
+              ? InterestUpdate.waitlist
+              : (r.status == 'closed' || r.status == 'completed')
+                  ? InterestUpdate.close
+                  : null;
           final listingFull = r.isFull ||
               r.capacity > 0 &&
                   incoming
@@ -808,12 +909,9 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                       Flexible(
                           child: Text(
                         r.isUnlimited
-                            ? '${incoming.where((a) => a.status == ApplicationStatus.active).length}/∞ · ${AppLocalizations.of(context)!.capacityUnlimited}'
+                            ? '${r.acceptedCount}/∞ · ${AppLocalizations.of(context)!.capacityUnlimited}'
                             : AppLocalizations.of(context)!.participantsOf(
-                                incoming
-                                    .where((a) =>
-                                        a.status == ApplicationStatus.active)
-                                    .length,
+                                r.acceptedCount,
                                 r.capacity,
                               ),
                         style: TextStyle(fontSize: 12, color: muted),
@@ -830,21 +928,77 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                     ],
                   ),
                 ],
-                if (incoming.isNotEmpty) ...[
-                  const SizedBox(height: 10),
+                const SizedBox(height: 8),
+                if (busy)
+                  Semantics(
+                      liveRegion: true,
+                      child: Column(children: [
+                        const LinearProgressIndicator(),
+                        Text(t.ownerProcessing)
+                      ])),
+                Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                        key: ValueKey('review-${r.id}'),
+                        onPressed: () => _review(reviewing ? null : r.id),
+                        icon: Icon(reviewing
+                            ? Icons.expand_less
+                            : Icons.people_outline_rounded),
+                        label:
+                            Text(reviewing ? t.ownerCollapse : t.ownerReview))),
+                if (reviewing && _reviewError)
+                  OutlinedButton.icon(
+                      onPressed: () => _review(r.id),
+                      icon: const Icon(Icons.refresh),
+                      label: Text(t.commonRetry))
+                else if (reviewing && !complete)
+                  const LinearProgressIndicator(),
+                if (complete) ...[
+                  Wrap(spacing: 6, runSpacing: 4, children: [
+                    for (final entry in {
+                      'all': t.categoryAll,
+                      ApplicationStatus.pending: t.statusPending,
+                      ApplicationStatus.chatting: t.statusChatting,
+                      ApplicationStatus.active: t.statusActive,
+                      ApplicationStatus.waitlisted: t.waitlisted
+                    }.entries)
+                      ChoiceChip(
+                          selected: filter == entry.key,
+                          showCheckmark: false,
+                          label: Text(
+                              '${entry.value} · ${entry.key == 'all' ? incoming.length : incoming.where((a) => a.status == entry.key).length}'),
+                          onSelected: (_) => setState(() {
+                                _reviewFilter = entry.key;
+                                _shown = 6;
+                              }))
+                  ]),
+                  if (follow != null &&
+                      incoming.any((a) => follow.appliesTo(a.status)))
+                    OutlinedButton.icon(
+                        onPressed: busy
+                            ? null
+                            : () => _runOwner(
+                                r,
+                                follow,
+                                t.incomingInterests(incoming.length),
+                                (actions) => actions.reconcile(r, follow)),
+                        icon: const Icon(Icons.sync),
+                        label: Text(t.ownerResume)),
+                  if (filtered.isEmpty)
+                    Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(t.noReviewItems))
+                ] else if (incoming.isNotEmpty)
                   Text(
-                    AppLocalizations.of(context)!.incomingInterests(
-                        _bucket == 'pending'
-                            ? (pending[r.id] ?? 0)
-                            : incoming.length),
-                    style: TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w700, color: text),
-                  ),
-                  ...incoming
-                      .where((a) =>
-                          _bucket != 'pending' ||
-                          a.status == ApplicationStatus.pending)
-                      .map((a) {
+                      hasMore
+                          ? t.ownerPartialCount(filtered.length)
+                          : t.incomingInterests(filtered.length),
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: text)),
+                if (filtered.isNotEmpty) ...[
+                  ...filtered.take(limit).map((a) {
                     final l10n = AppLocalizations.of(context)!;
                     final statusText = switch (a.status) {
                       ApplicationStatus.pending => l10n.statusPending,
@@ -956,11 +1110,13 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                   (a.status == ApplicationStatus.pending ||
                                       a.status == ApplicationStatus.waitlisted))
                                 TextButton.icon(
-                                  onPressed: _starting.contains(a.id) ||
-                                          DemoStore.instance
-                                              .isBlocked(a.applicantId)
+                                  onPressed: busy
                                       ? null
-                                      : () => _startChat(a),
+                                      : _starting.contains(a.id) ||
+                                              DemoStore.instance
+                                                  .isBlocked(a.applicantId)
+                                          ? null
+                                          : () => _startChat(a),
                                   icon: const Icon(
                                       Icons.chat_bubble_outline_rounded,
                                       size: 16),
@@ -970,7 +1126,8 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                   a.status == ApplicationStatus.active ||
                                   a.status == 'completed')
                                 TextButton.icon(
-                                  onPressed: () => _openAppChat(a),
+                                  onPressed:
+                                      busy ? null : () => _openAppChat(a),
                                   icon: Icon(
                                       a.status == 'completed' &&
                                               a.chatReopenState !=
@@ -996,11 +1153,13 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                         borderRadius: BorderRadius.circular(
                                             AppRadius.pill)),
                                   ),
-                                  onPressed: _starting.contains(a.id) ||
-                                          listingFull ||
-                                          !active(r)
+                                  onPressed: busy
                                       ? null
-                                      : () => _select(a),
+                                      : _starting.contains(a.id) ||
+                                              listingFull ||
+                                              !active(r)
+                                          ? null
+                                          : () => _select(a),
                                   child: Text(listingFull
                                       ? l10n.groupFull
                                       : l10n.selectPerson),
@@ -1009,14 +1168,17 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                                   a.status == ApplicationStatus.chatting ||
                                   a.status == ApplicationStatus.waitlisted)
                                 TextButton(
-                                  onPressed: _starting.contains(a.id)
+                                  onPressed: busy
                                       ? null
-                                      : () => _reject(a),
+                                      : _starting.contains(a.id)
+                                          ? null
+                                          : () => _reject(a),
                                   child: Text(l10n.commonReject),
                                 ),
                               if (a.status == ApplicationStatus.active)
                                 TextButton(
-                                  onPressed: () => _removeSelected(a),
+                                  onPressed:
+                                      busy ? null : () => _removeSelected(a),
                                   child: Text(l10n.removeSelected),
                                 ),
                             ],
@@ -1025,6 +1187,15 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                       ),
                     );
                   }),
+                  if (complete && filtered.length > limit)
+                    Center(
+                        child: TextButton.icon(
+                            onPressed:
+                                busy ? null : () => setState(() => _shown += 6),
+                            icon: const Icon(Icons.expand_more),
+                            label: Text(t.feedShowMore((filtered.length - limit)
+                                .clamp(1, 6)
+                                .toInt())))),
                 ],
                 const SizedBox(height: 8),
                 Wrap(
@@ -1032,14 +1203,14 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                   children: [
                     if (_isExpiredListing(r) || r.status == 'closed')
                       FilledButton.icon(
-                        onPressed: () => _republish(r),
+                        onPressed: busy ? null : () => _republish(r),
                         icon: const Icon(Icons.refresh_rounded, size: 16),
                         label: Text(AppLocalizations.of(context)!.republish),
                       ),
                     if (r.status == 'open' && !r.isExpired) ...[
                       if (r.isGroup)
                         TextButton.icon(
-                          onPressed: () => _cancelEvent(r),
+                          onPressed: busy ? null : () => _cancelEvent(r),
                           icon: const Icon(Icons.event_busy_rounded, size: 16),
                           label:
                               Text(AppLocalizations.of(context)!.cancelEvent),
@@ -1048,21 +1219,25 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                           ),
                         ),
                       TextButton.icon(
-                        onPressed: () => _close(r),
+                        key: ValueKey('close-${r.id}'),
+                        onPressed: busy ? null : () => _close(r),
                         icon: const Icon(Icons.lock_outline_rounded, size: 16),
                         label: Text(AppLocalizations.of(context)!.commonClose),
                       ),
                       TextButton.icon(
-                        onPressed: () => showDialog<bool>(
-                          context: context,
-                          builder: (_) => RequestFormDialog(existing: r),
-                        ),
+                        onPressed: busy
+                            ? null
+                            : () => showDialog<bool>(
+                                  context: context,
+                                  builder: (_) =>
+                                      RequestFormDialog(existing: r),
+                                ),
                         icon: const Icon(Icons.edit_rounded, size: 16),
                         label: Text(AppLocalizations.of(context)!.commonEdit),
                       ),
                     ],
                     TextButton.icon(
-                      onPressed: () => _delete(r),
+                      onPressed: busy ? null : () => _delete(r),
                       icon: const Icon(Icons.delete_outline_rounded, size: 16),
                       label: Text(AppLocalizations.of(context)!.commonDelete),
                       style: TextButton.styleFrom(

@@ -78,3 +78,21 @@ class CapacityFullException implements Exception {
   @override
   String toString() => 'CapacityFullException';
 }
+
+/// Owner follow-up transitions never affect selected or withdrawn people.
+enum InterestUpdate {
+  waitlist,
+  close;
+
+  String get status => this == waitlist
+      ? ApplicationStatus.waitlisted
+      : ApplicationStatus.notSelected;
+  bool appliesTo(String current) =>
+      current == ApplicationStatus.pending ||
+      current == ApplicationStatus.chatting ||
+      (this == close && current == ApplicationStatus.waitlisted);
+  bool allowed({required String listingStatus, required bool full}) =>
+      this == waitlist
+          ? listingStatus == 'open' && full
+          : listingStatus == 'closed' || listingStatus == 'completed';
+}

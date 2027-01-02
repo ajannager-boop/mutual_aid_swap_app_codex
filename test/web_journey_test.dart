@@ -679,6 +679,35 @@ void main() {
       expect(find.byTooltip(t.favoriteRemove), findsWidgets);
       expect(tester.takeException(), isNull);
     });
+    testWidgets(
+        'Listing review filters and close cancellation at 350px $locale',
+        (tester) async {
+      final store = DemoStore.instance;
+      store.demoMode = true;
+      await show(tester, const MyRequestsScreen(focusListingId: 'demo-own'),
+          locale, 350);
+      final t =
+          AppLocalizations.of(tester.element(find.byType(MyRequestsScreen)))!;
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.byKey(const ValueKey('review-demo-own')));
+      await tap(find.text('${t.statusChatting} · 1'));
+      expect(find.text(t.demoLadderCar), findsOneWidget);
+      expect(find.text(t.demoLadderSunday), findsNothing);
+      await tap(find.byKey(const ValueKey('close-demo-own')));
+      expect(find.text(t.ownerCloseBody), findsOneWidget);
+      await tester.tap(find.text(t.commonCancel));
+      await tester.pumpAndSettle();
+      expect(
+          store.requests.firstWhere((r) => r.id == 'demo-own').isOpen, isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
     testWidgets('A specific application comes first on owner review $locale',
         (tester) async {
       DemoStore.instance.demoMode = true;

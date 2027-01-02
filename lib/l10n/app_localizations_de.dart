@@ -148,6 +148,48 @@ class AppLocalizationsDe extends AppLocalizations {
   String get linkOpenListing => 'Anzeige öffnen';
 
   @override
+  String get ownerReview => 'Anfragen ansehen';
+
+  @override
+  String get ownerCollapse => 'Zurück zur Übersicht';
+
+  @override
+  String get ownerScope =>
+      'Die Zahlen beziehen sich auf geladene Einträge. Öffne die Anfragen einer Anzeige, um alle zu sehen.';
+
+  @override
+  String ownerPartialCount(int count) {
+    return '$count Anfragen geladen';
+  }
+
+  @override
+  String ownerWaitlisted(int count) {
+    return 'Auf die Warteliste gesetzt ($count).';
+  }
+
+  @override
+  String ownerEnded(int count) {
+    return 'Anfragen beendet ($count).';
+  }
+
+  @override
+  String get ownerIncomplete =>
+      'Einige Anfragen konnten nicht geprüft werden. Versuche es für die übrigen erneut.';
+
+  @override
+  String get ownerCloseTitle => 'Anzeige schließen?';
+
+  @override
+  String get ownerCloseBody =>
+      'Neue Anfragen sind dann nicht mehr möglich. Offene Anfragen, laufende Gespräche und die Warteliste werden beendet. Ausgewählte Kontakte bleiben aktiv.';
+
+  @override
+  String get ownerResume => 'Übrige Anfragen aktualisieren';
+
+  @override
+  String get ownerProcessing => 'Anfragen werden aktualisiert…';
+
+  @override
   String get applyNext =>
       'Wer den Eintrag erstellt hat, sieht deine Anfrage. Die Antwort findest du unter Verbindungen.';
 
@@ -3562,12 +3604,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String selectConfirmBody(String name, int capacity, int active) {
-    return '$name auswählen? Die Person nimmt einen der $capacity Plätze ($active bisher belegt). Andere Interessierte bleiben im Rennen, solange Plätze frei sind.';
+    return '$name auswählen? Bisher sind $active von $capacity Plätzen belegt. Andere Anfragen bleiben offen.';
   }
 
   @override
   String selectConfirmLastSpot(String name, int capacity) {
-    return '$name auswaehlen? Damit ist der letzte der $capacity Plaetze belegt. Alle anderen Interessierten kommen auf die Warteliste und werden benachrichtigt; wird ein Platz frei, koennen sie von dort ausgewaehlt werden.';
+    return '$name auswählen? Damit sind alle $capacity Plätze belegt. Die übrigen offenen Anfragen kommen auf die Warteliste.';
   }
 
   @override

@@ -84,3 +84,36 @@ await write(savedPath,{...local,lastCheckedId:''},owner);
 await write(savedPath,{...local,lastCheckedId:'x'.repeat(201)},owner,403);
 await write(savedPath,{...local,lastCheckedId:123},owner,403);
 console.log('13 saved search checks passed');
+
+// Owner review uses two equalities, independently of the global feed cursor.
+const room='owner-review';
+const reviewRows=Array.from({length:10},(_,i)=>room+'_guest'+i);
+await Promise.all(reviewRows.map((key,i)=>write('applications/'+key,{
+  requestId:room,ownerId:owner.localId,applicantId:'guest'+i,
+  status:i===9?'active':i===8?'withdrawn':i%2?'chatting':'pending',createdAt:date
+})));
+async function reviewList(actor,status){
+  const filters=Object.entries({ownerId:owner.localId,requestId:room}).map(([fieldPath,stringValue])=>
+    ({fieldFilter:{field:{fieldPath},op:'EQUAL',value:{stringValue}}}));
+  const res=await fetch('http://'+db+'/v1/'+root+':runQuery',{
+    method:'POST',headers:{Authorization:'Bearer '+actor.idToken,'Content-Type':'application/json'},
+    body:JSON.stringify({structuredQuery:{from:[{collectionId:'applications'}],where:{compositeFilter:{op:'AND',filters}}}})
+  });
+  assert.equal(res.status,status);
+  if(status===200) assert.equal((await res.json()).filter(row=>row.document).length,10);
+}
+async function updateRows(actor,ids,status,expected){
+  const writes=ids.map(key=>({update:{name:root+'/applications/'+key,fields:{status:{stringValue:status}}},updateMask:{fieldPaths:['status']}}));
+  const res=await fetch('http://'+db+'/v1/'+root+':commit',{
+    method:'POST',headers:{Authorization:'Bearer '+actor.idToken,'Content-Type':'application/json'},body:JSON.stringify({writes})
+  });
+  assert.equal(res.status,expected,await res.text());
+}
+await reviewList(owner,200);
+await reviewList(other,403);
+await updateRows(other,reviewRows.slice(0,8),'waitlisted',403);
+await updateRows(owner,reviewRows.slice(0,8),'waitlisted',200);
+await updateRows(owner,reviewRows.slice(8,9),'waitlisted',403);
+await updateRows(owner,reviewRows.slice(9),'not_selected',403);
+await updateRows(owner,reviewRows.slice(0,8),'not_selected',200);
+console.log('7 owner review and batch checks passed');

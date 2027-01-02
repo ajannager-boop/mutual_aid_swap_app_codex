@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'demo/demo_store.dart';
+import 'owner_actions.dart';
 import 'models/community_model.dart';
 import 'repositories/application_repository.dart';
 import 'repositories/application_repository_impl.dart';
@@ -51,6 +52,11 @@ final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
   ref.watch(demoModeProvider);
   return NotificationRepository.create();
 });
+
+final ownerActionsProvider = Provider<OwnerActions>((ref) => OwnerActions(
+    ref.watch(applicationRepositoryProvider),
+    ref.watch(requestRepositoryProvider),
+    ref.watch(notificationRepositoryProvider)));
 
 final moderationRepositoryProvider = Provider<ModerationRepository>((ref) {
   ref.watch(demoModeProvider);

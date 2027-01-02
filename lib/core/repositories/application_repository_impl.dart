@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../application_flow.dart';
 import '../status.dart';
 import '../models/application_model.dart';
+import '../models/request_model.dart';
 import '../pagination.dart';
 import 'application_repository.dart';
 
@@ -15,6 +16,7 @@ class _AppQuery {
   final Map<String, ApplicationModel> retained = {};
   DocumentSnapshot<Map<String, dynamic>>? cursor;
   bool exhausted = false;
+  bool confirmed = false;
   bool answered = false;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? sub;
 
@@ -40,6 +42,81 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
     return app.ownerId == uid || app.applicantId == uid ? app : null;
   }
 
+  @override
+  Stream<List<ApplicationModel>> watchForListing(
+      String ownerId, String listingId) {
+    if (ownerId.isEmpty || listingId.isEmpty) {
+      return Stream.error(ArgumentError('missing-owner-or-listing'));
+    }
+    return _db
+        .collection('applications')
+        .where('ownerId', isEqualTo: ownerId)
+        .where('requestId', isEqualTo: listingId)
+        .snapshots(includeMetadataChanges: true)
+        .where((snap) =>
+            !snap.metadata.isFromCache && !snap.metadata.hasPendingWrites)
+        .map((snap) => snap.docs
+            .map((d) => ApplicationModel.fromJson(d.data(), id: d.id))
+            .toList());
+  }
+
+  @override
+  Future<List<ApplicationModel>> updateInterests(RequestModel listing,
+      List<ApplicationModel> rows, InterestUpdate update) {
+    final apps = _db.collection('applications');
+    return _db.runTransaction((txn) async {
+      final doc = await txn.get(_db.collection('requests').doc(listing.id));
+      final data = doc.data();
+      if (data == null) throw StateError('missing-listing');
+      final current = RequestModel.fromJson(data, id: doc.id);
+      if (current.ownerId != listing.ownerId ||
+          !current.createdAt.isAtSameMomentAs(listing.createdAt) ||
+          !update.allowed(
+              listingStatus: current.status, full: current.isFull)) {
+        throw StateError('listing-changed');
+      }
+      final changed = <ApplicationModel>[];
+      final snapshots =
+          await Future.wait(rows.map((row) => txn.get(apps.doc(row.id))));
+      for (var i = 0; i < rows.length; i++) {
+        final row = rows[i];
+        final snap = snapshots[i];
+        final raw = snap.data();
+        if (raw == null) continue;
+        final live = ApplicationModel.fromJson(raw, id: snap.id);
+        if (live.requestId == listing.id &&
+            live.ownerId == listing.ownerId &&
+            live.applicantId == row.applicantId &&
+            update.appliesTo(live.status)) {
+          changed.add(live);
+        }
+      }
+      for (final app in changed) {
+        txn.update(apps.doc(app.id), {'status': update.status});
+      }
+      return changed;
+    }).then((changed) {
+      _reflectStatus(changed.map((a) => a.id), update.status);
+      return changed;
+    });
+  }
+
+  // The live first page updates itself. Reflect acknowledged owner writes
+  // in older cursor pages as well, so leaving review does not undo the UI.
+  void _reflectStatus(Iterable<String> ids, String status) {
+    bool changed = false;
+    for (final q in _queries.values) {
+      for (final id in ids) {
+        final row = q.retained[id];
+        if (row != null) {
+          q.retained[id] = row.copyWith(status: status);
+          changed = true;
+        }
+      }
+    }
+    if (changed) _emit();
+  }
+
   // Shared paging state, same pattern as the feed: every
   // watchApplications() caller listens to one broadcast stream so
   // load-more pages are visible to connections, chat and routing
@@ -52,7 +129,8 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
   List<ApplicationModel> _lastEmitted = const [];
 
   @override
-  bool get hasMoreApplications => _queries.values.any((q) => !q.exhausted);
+  bool get hasMoreApplications =>
+      _queries.values.any((q) => q.confirmed && !q.exhausted);
 
   void _emit() {
     final controller = _controller;
@@ -123,21 +201,33 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
       final query = _AppQuery(
           _db.collection('applications').where(field, isEqualTo: _uid));
       _queries[field] = query;
-      query.sub =
-          query._ordered.limit(PageSizes.applications).snapshots().listen(
+      query.sub = query._ordered
+          .limit(PageSizes.applications)
+          .snapshots(includeMetadataChanges: true)
+          .listen(
         (snap) {
+          if (_queries[field] != query) return;
+          final confirmed =
+              !snap.metadata.isFromCache && !snap.metadata.hasPendingWrites;
           final next = snap.docs
               .map((d) => ApplicationModel.fromJson(d.data(), id: d.id))
               .toList();
-          for (final pushed in pushedOutOfLivePage(query.live, next,
-              pageSize: PageSizes.applications, idOf: (a) => a.id)) {
-            query.retained[pushed.id] = pushed;
+          if (confirmed && query.confirmed) {
+            for (final pushed in pushedOutOfLivePage(query.live, next,
+                pageSize: PageSizes.applications, idOf: (a) => a.id)) {
+              query.retained[pushed.id] = pushed;
+            }
           }
+          if (confirmed && !query.confirmed) {
+            query.cursor = null;
+            query.exhausted = false;
+          }
+          query.confirmed = confirmed;
           query.live = next;
-          if (snap.docs.isNotEmpty && query.cursor == null) {
+          if (confirmed && snap.docs.isNotEmpty && query.cursor == null) {
             query.cursor = snap.docs.last;
           }
-          if (snap.docs.length < PageSizes.applications) {
+          if (confirmed && snap.docs.length < PageSizes.applications) {
             query.exhausted = true;
           }
           if (!query.answered) {
@@ -179,17 +269,20 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
   @override
   Future<void> loadMoreApplications(String uid) async {
     if (_loadingMore || uid != _uid || _controller == null) return;
-    final pending =
-        _queries.values.where((q) => !q.exhausted && q.cursor != null).toList();
+    final pending = _queries.values
+        .where((q) => q.confirmed && !q.exhausted && q.cursor != null)
+        .toList();
     if (pending.isEmpty) return;
     _loadingMore = true;
     try {
       await Future.wait(pending.map((q) async {
         try {
+          final cursor = q.cursor!;
           final snap = await q._ordered
-              .startAfterDocument(q.cursor!)
+              .startAfterDocument(cursor)
               .limit(PageSizes.applications)
-              .get();
+              .get(const GetOptions(source: Source.server));
+          if (!q.confirmed || !identical(cursor, q.cursor)) return;
           for (final d in snap.docs) {
             final model = ApplicationModel.fromJson(d.data(), id: d.id);
             q.retained[model.id] = model;
@@ -299,6 +392,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
     };
     if (!transactional.contains(status)) {
       await ref.update({'status': status, 'rsvp': FieldValue.delete()});
+      _reflectStatus([applicationId], status);
       return;
     }
     await _db.runTransaction((txn) async {
@@ -318,6 +412,13 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
       final capacity = (listing?['capacity'] as num?)?.toInt() ?? 1;
 
       if (status == ApplicationStatus.active) {
+        if (listing == null ||
+            listing['status'] != 'open' ||
+            app['ownerId'] != ownerId ||
+            !kOpenInterestStatuses.contains(app['status']) ||
+            RequestModel.fromJson(listing, id: requestId).isExpired) {
+          throw StateError('selection-changed');
+        }
         if (!canSelectInto(
           participants: participants,
           ownerId: ownerId,
@@ -327,7 +428,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
           throw const CapacityFullException();
         }
         txn.update(ref, {'status': status, 'rsvp': FieldValue.delete()});
-        if (listing != null && !participants.contains(applicantId)) {
+        if (!participants.contains(applicantId)) {
           txn.update(listingRef, {
             'participants': [...participants, applicantId],
           });
@@ -353,6 +454,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
         txn.update(listingRef, {'status': 'completed'});
       }
     });
+    _reflectStatus([applicationId], status);
   }
 
   @override

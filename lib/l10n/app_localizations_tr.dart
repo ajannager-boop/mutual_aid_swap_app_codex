@@ -143,6 +143,48 @@ class AppLocalizationsTr extends AppLocalizations {
   String get linkOpenListing => 'İlanı aç';
 
   @override
+  String get ownerReview => 'Başvuruları incele';
+
+  @override
+  String get ownerCollapse => 'Özete dön';
+
+  @override
+  String get ownerScope =>
+      'Sayılar yüklenen kayıtları gösteriyor. İlanın tüm başvurularını kartından inceleyebilirsin.';
+
+  @override
+  String ownerPartialCount(int count) {
+    return '$count başvuru yüklendi';
+  }
+
+  @override
+  String ownerWaitlisted(int count) {
+    return '$count kişi bekleme listesine alındı.';
+  }
+
+  @override
+  String ownerEnded(int count) {
+    return '$count başvuru sonlandırıldı.';
+  }
+
+  @override
+  String get ownerIncomplete =>
+      'Bazı başvurular kontrol edilemedi. Kalanlar için tekrar dene.';
+
+  @override
+  String get ownerCloseTitle => 'İlanı kapatmak istiyor musun?';
+
+  @override
+  String get ownerCloseBody =>
+      'Yeni başvurular duracak. Bekleyen, görüşülen ve bekleme listesindeki başvurular sona erecek. Seçtiğin kişilerle bağlantıların devam edecek.';
+
+  @override
+  String get ownerResume => 'Kalan başvuruları güncelle';
+
+  @override
+  String get ownerProcessing => 'Başvurular güncelleniyor…';
+
+  @override
   String get applyNext =>
       'Başvurunu ilan sahibi görecek. Yanıtı Bağlantılar’dan takip edebilirsin.';
 
@@ -3515,12 +3557,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String selectConfirmBody(String name, int capacity, int active) {
-    return '$name seçilsin mi? $capacity yerden birini alır (şu ana kadar $active dolu). Yer kaldıkça ilgilenen diğer kişiler yarışta kalır.';
+    return '$name seçilsin mi? $capacity yerin $active tanesi dolu. Diğer başvurular açık kalacak.';
   }
 
   @override
   String selectConfirmLastSpot(String name, int capacity) {
-    return '$name seçilsin mi? Bu, $capacity yerin sonuncusunu doldurur. İlgilenen diğer herkes bekleme listesine alınır ve bilgilendirilir; yer açılırsa oradan seçilebilirler.';
+    return '$name seçilsin mi? Bu seçimle $capacity yerin tamamı dolacak. Diğer açık başvurular bekleme listesine alınacak.';
   }
 
   @override

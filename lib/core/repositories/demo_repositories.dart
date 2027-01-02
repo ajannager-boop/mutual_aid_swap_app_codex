@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../chat_file.dart';
+import '../application_flow.dart';
 import '../chat_presence.dart';
 import '../demo/demo_store.dart';
 import '../models/application_model.dart';
@@ -153,6 +154,38 @@ class DemoApplicationRepository implements ApplicationRepository {
     return _store.applications
         .where((a) => a.id == id && (a.ownerId == uid || a.applicantId == uid))
         .firstOrNull;
+  }
+
+  @override
+  Stream<List<ApplicationModel>> watchForListing(
+          String ownerId, String listingId) =>
+      watchApplications(ownerId).map((apps) => apps
+          .where((a) => a.ownerId == ownerId && a.requestId == listingId)
+          .toList());
+
+  @override
+  Future<List<ApplicationModel>> updateInterests(RequestModel listing,
+      List<ApplicationModel> rows, InterestUpdate update) async {
+    final current = _store.requests.firstWhere((r) => r.id == listing.id);
+    if (current.ownerId != listing.ownerId ||
+        !current.createdAt.isAtSameMomentAs(listing.createdAt) ||
+        !update.allowed(listingStatus: current.status, full: current.isFull)) {
+      throw StateError('listing-changed');
+    }
+    final changed = <ApplicationModel>[];
+    for (final row in rows) {
+      final live = _store.applications.where((a) => a.id == row.id).firstOrNull;
+      if (live == null ||
+          live.ownerId != listing.ownerId ||
+          live.requestId != listing.id ||
+          live.applicantId != row.applicantId ||
+          !update.appliesTo(live.status)) {
+        continue;
+      }
+      _store.setApplicationStatus(live.id, update.status);
+      changed.add(live);
+    }
+    return changed;
   }
 
   @override

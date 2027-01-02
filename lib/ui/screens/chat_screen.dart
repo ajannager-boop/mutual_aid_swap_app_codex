@@ -17,6 +17,8 @@ import '../../core/models/request_model.dart';
 import '../../core/providers.dart';
 import '../../core/repositories/message_repository.dart';
 import '../../core/application_flow.dart';
+import '../../core/owner_actions.dart';
+import '../widgets/owner_feedback.dart';
 import '../../core/connections_logic.dart';
 import '../../core/rate_limiter.dart';
 import '../../core/theme/app_theme.dart';
@@ -87,6 +89,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   StreamSubscription<List<ApplicationModel>>? _appSub;
   String _partnerName = '';
   int _activeCount = 0;
+  bool _selecting = false;
   List<ChatPresence> _presence = const [];
   StreamSubscription<List<ChatPresence>>? _presenceSub;
   // Repository captured on first use: dispose() must not touch ref.
@@ -168,18 +171,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _confirmSelect() async {
     final l10n = AppLocalizations.of(context)!;
     final capacity = widget.request.capacity;
-    final lastSpot = capacity > 0 && _activeCount + 1 >= capacity;
+    final occupied = _activeCount > widget.request.acceptedCount
+        ? _activeCount
+        : widget.request.acceptedCount;
+    final lastSpot = capacity > 0 && occupied + 1 >= capacity;
     final name = _partnerName.isEmpty ? l10n.userFallback : _partnerName;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         icon: const Icon(Icons.person_add_alt_1_rounded),
         title: Text(l10n.selectPerson),
         content: Text(capacity == 0
             ? l10n.selectConfirmUnlimited(name)
             : lastSpot
                 ? l10n.selectConfirmLastSpot(name, capacity)
-                : l10n.selectConfirmBody(name, capacity, _activeCount)),
+                : l10n.selectConfirmBody(name, capacity, occupied)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -199,69 +206,32 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// spot moves everyone else to the waitlist with a notification.
   Future<void> _select() async {
     final l10n = AppLocalizations.of(context)!;
-    final apps = await ref
-        .read(applicationRepositoryProvider)
-        .watchApplications(_uid)
-        .first;
-    final mine = apps.where((a) => a.requestId == widget.request.id);
-    final active =
-        mine.where((a) => a.status == ApplicationStatus.active).length;
-    if (widget.request.capacity > 0 && active >= widget.request.capacity) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.groupFull)));
+    if (_selecting ||
+        _otherBlocked ||
+        _accessLost ||
+        _status != ApplicationStatus.chatting) {
       return;
     }
+    final actions = ref.read(ownerActionsProvider);
+    setState(() => _selecting = true);
     try {
-      await ref
-          .read(applicationRepositoryProvider)
-          .setStatus(widget.application.id, ApplicationStatus.active);
-    } on CapacityFullException {
-      // Lost the race for the last spot (selection is transactional).
+      final result = await actions.select(widget.request, _app);
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.groupFull)));
-      return;
-    }
-    await ref.read(notificationRepositoryProvider).notify(
-          recipientId: widget.application.applicantId,
-          type: NotificationType.applicationAccepted,
-          actorId: _uid,
-          actorName: widget.request.ownerName,
-          listingId: widget.request.id,
-          listingTitle: widget.request.title,
-          applicationId: widget.application.id,
-        );
-    var movedToWaitlist = false;
-    if (widget.request.capacity > 0 && active + 1 >= widget.request.capacity) {
-      for (final other in mine.where((a) =>
-          a.id != widget.application.id &&
-          (a.status == ApplicationStatus.pending ||
-              a.status == ApplicationStatus.chatting))) {
-        movedToWaitlist = true;
-        await ref
-            .read(applicationRepositoryProvider)
-            .setStatus(other.id, ApplicationStatus.waitlisted);
-        await ref.read(notificationRepositoryProvider).notify(
-              recipientId: other.applicantId,
-              type: NotificationType.notSelected,
-              actorId: _uid,
-              actorName: widget.request.ownerName,
-              listingId: widget.request.id,
-              listingTitle: widget.request.title,
-              applicationId: other.id,
-            );
+      showOwnerResult(context, actions, widget.request, InterestUpdate.waitlist,
+          result, l10n.connectionAcceptedTitle);
+    } on CapacityFullException {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.groupFull)));
       }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.actionFailedRetry)));
+      }
+    } finally {
+      if (mounted) setState(() => _selecting = false);
     }
-    if (!mounted) return;
-    setState(() => _status = ApplicationStatus.active);
-    // Waitlist wording only when this selection filled the last
-    // spot AND actually moved others; chatting with up to 5
-    // people keeps the listing open with no waitlist.
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(movedToWaitlist
-            ? l10n.selectedSnack
-            : l10n.connectionAcceptedTitle)));
   }
 
   @override
@@ -1070,6 +1040,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (_status != ApplicationStatus.active) return;
     setState(() => _completing = true);
     var completed = false;
+    InterestResult? followUp;
+    final ownerActions = ref.read(ownerActionsProvider);
     final actor = _uid;
     final actorName =
         currentFirebaseUser()?.displayName ?? DemoStore.instance.profileName;
@@ -1090,28 +1062,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
       // Both repositories close single-place listings with the application.
       if (listing.capacity == 1 && actor == connection.ownerId) {
-        // Everyone else gets a kind closing note, not silence.
-        try {
-          final apps = await applicationRepo.watchApplications(actor).first;
-          for (final other in apps.where((a) =>
-              a.requestId == listing.id &&
-              a.id != connection.id &&
-              (a.status == ApplicationStatus.pending ||
-                  a.status == ApplicationStatus.chatting ||
-                  a.status == ApplicationStatus.waitlisted))) {
-            await applicationRepo.setStatus(
-                other.id, ApplicationStatus.notSelected);
-            await notificationRepo.notify(
-              recipientId: other.applicantId,
-              type: NotificationType.listingClosed,
-              actorId: actor,
-              actorName: listing.ownerName,
-              listingId: listing.id,
-              listingTitle: listing.title,
-              applicationId: other.id,
-            );
-          }
-        } catch (_) {}
+        followUp = await ownerActions.reconcile(listing, InterestUpdate.close);
       }
       // Rate the other party, never yourself. stars == -1 means the
       // user explicitly skipped rating; completion still counts.
@@ -1162,11 +1113,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (mounted) setState(() => _completing = false);
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-          content:
-              Text(AppLocalizations.of(context)!.connectionCompletedThanks)),
-    );
+    final thanks = AppLocalizations.of(context)!.connectionCompletedThanks;
+    if (followUp != null) {
+      showOwnerResult(context, ownerActions, listing, InterestUpdate.close,
+          followUp, thanks);
+    } else {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(thanks)));
+    }
     if (ModalRoute.of(context)?.isCurrent == true) Navigator.of(context).pop();
   }
 
@@ -1270,13 +1224,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             if (compact)
               IconButton.filled(
                   tooltip: full ? l10n.groupFull : l10n.selectPerson,
-                  onPressed: full ? null : _confirmSelect,
+                  onPressed: full || _selecting ? null : _confirmSelect,
                   icon: const Icon(Icons.how_to_reg_rounded))
             else
               Padding(
                 padding: const EdgeInsets.only(right: 4),
                 child: FilledButton.icon(
-                  onPressed: full ? null : _confirmSelect,
+                  onPressed: full || _selecting ? null : _confirmSelect,
                   icon: const Icon(Icons.how_to_reg_rounded, size: 17),
                   label: Text(full
                       ? AppLocalizations.of(context)!.groupFull

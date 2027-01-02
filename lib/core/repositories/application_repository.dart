@@ -1,4 +1,6 @@
 import '../models/application_model.dart';
+import '../models/request_model.dart';
+import '../application_flow.dart';
 
 abstract class ApplicationRepository {
   /// Resolve a notification even when the thread predates the loaded pages.
@@ -9,6 +11,14 @@ abstract class ApplicationRepository {
   /// so an unscoped collection query would be denied outright.
   Stream<List<ApplicationModel>> watchApplications(String uid,
       {String? focusId, bool requireConfirmation = false});
+
+  /// Explicit owner review or reconciliation, independent of global pages.
+  Stream<List<ApplicationModel>> watchForListing(
+      String ownerId, String listingId);
+
+  /// Returns only the rows actually changed after rechecking the live listing.
+  Future<List<ApplicationModel>> updateInterests(
+      RequestModel listing, List<ApplicationModel> rows, InterestUpdate update);
 
   /// Cursor pagination over the two party queries (see
   /// pagination.dart): [watchApplications] streams the live first

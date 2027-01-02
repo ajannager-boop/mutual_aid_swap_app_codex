@@ -345,6 +345,72 @@ abstract class AppLocalizations {
   /// **'Open listing'**
   String get linkOpenListing;
 
+  /// No description provided for @ownerReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review applications'**
+  String get ownerReview;
+
+  /// No description provided for @ownerCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to summary'**
+  String get ownerCollapse;
+
+  /// No description provided for @ownerScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts reflect loaded records. Open a listing’s review to see all its applications.'**
+  String get ownerScope;
+
+  /// No description provided for @ownerPartialCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} applications loaded'**
+  String ownerPartialCount(int count);
+
+  /// No description provided for @ownerWaitlisted.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to the waitlist ({count}).'**
+  String ownerWaitlisted(int count);
+
+  /// No description provided for @ownerEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications ended ({count}).'**
+  String ownerEnded(int count);
+
+  /// No description provided for @ownerIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Some applications could not be checked. Retry the remaining ones.'**
+  String get ownerIncomplete;
+
+  /// No description provided for @ownerCloseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close this listing?'**
+  String get ownerCloseTitle;
+
+  /// No description provided for @ownerCloseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'New applications will stop. Pending applications, open discussions and waitlisted applications will end. Selected connections will stay active.'**
+  String get ownerCloseBody;
+
+  /// No description provided for @ownerResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Update remaining applications'**
+  String get ownerResume;
+
+  /// No description provided for @ownerProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating applications…'**
+  String get ownerProcessing;
+
   /// No description provided for @applyNext.
   ///
   /// In en, this message translates to:
@@ -6372,13 +6438,13 @@ abstract class AppLocalizations {
   /// No description provided for @selectConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'Select {name}? They take one of the {capacity} spot(s) ({active} filled so far). Other interested people stay in the running while spots remain.'**
+  /// **'Select {name}? Currently {active} of {capacity} spots are taken. Other applications will stay open.'**
   String selectConfirmBody(String name, int capacity, int active);
 
   /// No description provided for @selectConfirmLastSpot.
   ///
   /// In en, this message translates to:
-  /// **'Select {name}? This fills the last of the {capacity} spot(s). Everyone else who showed interest moves to the waitlist and is notified; if a spot opens again they can be picked from there.'**
+  /// **'Select {name}? All {capacity} spots will be taken. Other open applications will move to the waitlist.'**
   String selectConfirmLastSpot(String name, int capacity);
 
   /// No description provided for @selectConfirmUnlimited.

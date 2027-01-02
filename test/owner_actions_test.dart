@@ -1,0 +1,160 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mutual_aid_swap_app/core/application_flow.dart';
+import 'package:mutual_aid_swap_app/core/demo/demo_store.dart';
+import 'package:mutual_aid_swap_app/core/models/application_model.dart';
+import 'package:mutual_aid_swap_app/core/models/request_model.dart';
+import 'package:mutual_aid_swap_app/core/owner_actions.dart';
+import 'package:mutual_aid_swap_app/core/repositories/demo_repositories.dart';
+import 'package:mutual_aid_swap_app/core/repositories/notification_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Apps extends DemoApplicationRepository {
+  int batches = 0, failAt = 0, reads = 0;
+  @override
+  Stream<List<ApplicationModel>> watchForListing(
+      String ownerId, String listingId) {
+    reads++;
+    return super.watchForListing(ownerId, listingId);
+  }
+
+  @override
+  Future<List<ApplicationModel>> updateInterests(RequestModel listing,
+      List<ApplicationModel> rows, InterestUpdate update) {
+    expect(rows.length, lessThanOrEqualTo(8));
+    if (++batches == failAt) throw StateError('offline');
+    return super.updateInterests(listing, rows, update);
+  }
+}
+
+class _Notices extends DemoNotificationRepository {
+  final ids = <String>[];
+  @override
+  Future<void> notify(
+      {required String recipientId,
+      required String type,
+      required String actorId,
+      String actorName = '',
+      String listingId = '',
+      String listingTitle = '',
+      String applicationId = '',
+      int stars = 0,
+      String? dedupeKey}) async {
+    ids.add(applicationId);
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final store = DemoStore.instance;
+  late _Apps apps;
+  late _Notices notices;
+  late OwnerActions actions;
+  late RequestModel listing;
+  ApplicationModel row(int index, String status) => ApplicationModel(
+      id: 'row-$index',
+      ownerId: DemoStore.demoUid,
+      requestId: 'big',
+      applicantId: 'guest-$index',
+      status: status);
+  void seed(int total, {int capacity = 1}) {
+    listing = RequestModel(
+        id: 'big',
+        ownerId: DemoStore.demoUid,
+        title: 'Bikes',
+        description: '',
+        offerCategory: 'vehicle',
+        capacity: capacity,
+        expiresAt: DateTime.now().add(const Duration(days: 2)));
+    store.requests.add(listing);
+    store.applications.addAll([
+      for (var i = 0; i < total; i++) row(i, i.isEven ? 'pending' : 'chatting')
+    ]);
+  }
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await store.init();
+    store.demoMode = true;
+    store.requests.clear();
+    store.applications.clear();
+    apps = _Apps();
+    notices = _Notices();
+    actions = OwnerActions(apps, DemoRequestRepository(), notices);
+  });
+
+  test(
+      'last spot covers older pages and preserves withdrawn and unrelated rows',
+      () async {
+    seed(110);
+    store.applications.addAll([
+      row(111, 'withdrawn'),
+      row(112, 'waitlisted'),
+      ApplicationModel(
+          id: 'other',
+          applicantId: 'outside',
+          requestId: 'other',
+          ownerId: DemoStore.demoUid)
+    ]);
+    final result = await actions.select(
+        listing, store.applications.lastWhere((a) => a.status == 'chatting'));
+    expect(result.incomplete, isFalse);
+    expect(result.changed, 109);
+    expect(
+        store.applications.where((a) => a.status == 'waitlisted').length, 110);
+    expect(store.applications[110].status, 'withdrawn');
+    expect(store.applications.last.status, 'pending');
+    expect(notices.ids.toSet().length, 110);
+    expect(store.requests.single.acceptedCount, 1);
+    expect(
+        (await actions.reconcile(listing, InterestUpdate.waitlist)).changed, 0);
+    expect(notices.ids.length, 110);
+  });
+  test('close resumes after an interrupted batch without duplicate notices',
+      () async {
+    seed(19);
+    store.applications.addAll(
+        [row(20, 'waitlisted'), row(21, 'active'), row(22, 'completed')]);
+    apps.failAt = 2;
+    final result = await actions.close(listing);
+    expect(result.incomplete, isTrue);
+    expect(result.changed, 8);
+    expect(store.requests.single.status, 'closed');
+    final retry = await actions.reconcile(listing, InterestUpdate.close);
+    expect(retry.changed, 12);
+    expect(retry.incomplete, isFalse);
+    expect(notices.ids.length, 20);
+    expect(notices.ids.toSet().length, 20);
+    expect(store.applications[20].status, 'active');
+    expect(store.applications[21].status, 'completed');
+  });
+  test('a retry cannot change a newly republished listing', () async {
+    seed(4);
+    store.requests[0] = listing.copyWith(
+        status: 'closed',
+        createdAt: listing.createdAt.add(const Duration(days: 1)));
+    final result = await actions.reconcile(listing, InterestUpdate.close);
+    expect(result.incomplete, isTrue);
+    expect(apps.batches, 0);
+    expect(notices.ids, isEmpty);
+  });
+  test('rechecks live applications after a withdrawal before the write',
+      () async {
+    seed(2);
+    final old = List.of(store.applications);
+    store.setRequestStatus('big', 'closed');
+    store.setApplicationStatus(old.first.id, 'withdrawn');
+    final changed =
+        await apps.updateInterests(listing, old, InterestUpdate.close);
+    expect(changed.single.id, old.last.id);
+    expect(store.applications.first.status, 'withdrawn');
+  });
+  for (final capacity in [0, 2]) {
+    test('open capacity $capacity skips the full-list query', () async {
+      seed(12, capacity: capacity);
+      final result = await actions.select(listing, store.applications.first);
+      expect(result.changed, 0);
+      expect(apps.reads, 0);
+      expect(store.applications.last.status, 'chatting');
+    });
+  }
+}

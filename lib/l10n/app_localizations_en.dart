@@ -145,6 +145,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkOpenListing => 'Open listing';
 
   @override
+  String get ownerReview => 'Review applications';
+
+  @override
+  String get ownerCollapse => 'Back to summary';
+
+  @override
+  String get ownerScope =>
+      'Counts reflect loaded records. Open a listing’s review to see all its applications.';
+
+  @override
+  String ownerPartialCount(int count) {
+    return '$count applications loaded';
+  }
+
+  @override
+  String ownerWaitlisted(int count) {
+    return 'Moved to the waitlist ($count).';
+  }
+
+  @override
+  String ownerEnded(int count) {
+    return 'Applications ended ($count).';
+  }
+
+  @override
+  String get ownerIncomplete =>
+      'Some applications could not be checked. Retry the remaining ones.';
+
+  @override
+  String get ownerCloseTitle => 'Close this listing?';
+
+  @override
+  String get ownerCloseBody =>
+      'New applications will stop. Pending applications, open discussions and waitlisted applications will end. Selected connections will stay active.';
+
+  @override
+  String get ownerResume => 'Update remaining applications';
+
+  @override
+  String get ownerProcessing => 'Updating applications…';
+
+  @override
   String get applyNext =>
       'The person who posted this will see your application. Check Connections for a reply.';
 
@@ -3532,12 +3574,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String selectConfirmBody(String name, int capacity, int active) {
-    return 'Select $name? They take one of the $capacity spot(s) ($active filled so far). Other interested people stay in the running while spots remain.';
+    return 'Select $name? Currently $active of $capacity spots are taken. Other applications will stay open.';
   }
 
   @override
   String selectConfirmLastSpot(String name, int capacity) {
-    return 'Select $name? This fills the last of the $capacity spot(s). Everyone else who showed interest moves to the waitlist and is notified; if a spot opens again they can be picked from there.';
+    return 'Select $name? All $capacity spots will be taken. Other open applications will move to the waitlist.';
   }
 
   @override

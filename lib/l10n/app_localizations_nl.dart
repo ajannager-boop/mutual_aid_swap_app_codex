@@ -145,6 +145,48 @@ class AppLocalizationsNl extends AppLocalizations {
   String get linkOpenListing => 'Advertentie openen';
 
   @override
+  String get ownerReview => 'Aanmeldingen bekijken';
+
+  @override
+  String get ownerCollapse => 'Terug naar overzicht';
+
+  @override
+  String get ownerScope =>
+      'De aantallen zijn gebaseerd op geladen gegevens. Bekijk alle aanmeldingen per advertentie.';
+
+  @override
+  String ownerPartialCount(int count) {
+    return '$count aanmeldingen geladen';
+  }
+
+  @override
+  String ownerWaitlisted(int count) {
+    return 'Op de wachtlijst geplaatst ($count).';
+  }
+
+  @override
+  String ownerEnded(int count) {
+    return 'Aanmeldingen beëindigd ($count).';
+  }
+
+  @override
+  String get ownerIncomplete =>
+      'Niet alle aanmeldingen konden worden gecontroleerd. Probeer de rest opnieuw.';
+
+  @override
+  String get ownerCloseTitle => 'Advertentie sluiten?';
+
+  @override
+  String get ownerCloseBody =>
+      'Nieuwe aanmeldingen zijn dan niet meer mogelijk. Openstaande aanmeldingen, gesprekken en de wachtlijst worden afgesloten. Gekozen contacten blijven actief.';
+
+  @override
+  String get ownerResume => 'Overige aanmeldingen bijwerken';
+
+  @override
+  String get ownerProcessing => 'Aanmeldingen bijwerken…';
+
+  @override
   String get applyNext =>
       'De plaatser ziet je reactie. Kijk bij Verbindingen voor een antwoord.';
 
@@ -3546,12 +3588,12 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String selectConfirmBody(String name, int capacity, int active) {
-    return '$name selecteren? Diegene neemt een van de $capacity plek(ken) ($active al bezet). Andere geïnteresseerden blijven meedoen zolang er plekken over zijn.';
+    return '$name kiezen? Er zijn al $active van de $capacity plekken bezet. Andere aanmeldingen blijven open.';
   }
 
   @override
   String selectConfirmLastSpot(String name, int capacity) {
-    return '$name selecteren? Daarmee is de laatste van de $capacity plek(ken) bezet. Alle andere geinteresseerden gaan op de wachtlijst en krijgen bericht; als er weer een plek vrijkomt, kunnen ze daaruit gekozen worden.';
+    return '$name kiezen? Dan zijn alle $capacity plekken bezet. Andere openstaande aanmeldingen komen op de wachtlijst.';
   }
 
   @override
