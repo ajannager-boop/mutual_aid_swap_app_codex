@@ -1,6 +1,6 @@
 # Elver geliştirme devri
 
-Bu not a2e69aa sürümündeki durumu özetler. Yeni bir sohbette önce mevcut dalı, son commit’i ve kaydedilmemiş değişiklikleri kontrol et. Daha yeni değişiklikler varsa kodu esas al. Her büyük paketin sonunda yalnızca değişen bilgileri güncelle.
+Bu not d9d52f2 sürümündeki durumu özetler. Yeni bir sohbette önce mevcut dalı, son commit’i ve kaydedilmemiş değişiklikleri kontrol et. Daha yeni değişiklikler varsa kodu esas al. Her büyük paketin sonunda yalnızca değişen bilgileri güncelle.
 
 ## Çalışma alanı ve sınırlar
 
@@ -50,19 +50,22 @@ Flutter ve Dart, Riverpod, Firebase Auth, Cloud Firestore ve Firebase Hosting ku
 
 - `a2e69aa` eski bildirimlerden ve Bağlantılar’dan ilk sayfada bulunmayan kayıtları açıyor. `lib/core/focused_pages.dart` hedef kaydı yalnızca ilgili ekran için sayfalara ekliyor. Başvuru kimliği olmayan eski bildirimlerde üretimde ilan ve başvuran kimlikleri kullanılıyor. İzin kaybında veya silinmiş kayıtta geri dönüş ve yeniden deneme eklendi. Analiz temiz, toplam 520 test geçti (512 ilk turda, 8 hedefli kontrollerde). Test sitesindeki index.html ve main.dart.js derlemeyle eşleşti.
 
+- `d9d52f2` İlanlarım’a ilan bazlı canlı başvuru inceleme ve durum filtreleri ekledi. `lib/core/owner_actions.dart` sohbetten ve karttan seçimi, son yerde bekleme listesine geçişi ve kapatma sonrası kalan başvuruları yönetir. Sekizli işlemlerde durumlar yeniden kontrol edilir. Kısmi hatada yalnızca kalanlar tekrar denenebilir. 530 Flutter testi ve 34 emülatör kontrolü geçti, analiz temiz. Firestore kuralları değişmedi. Test sitesindeki index.html ve main.dart.js derlemeyle eşleşti.
+
 ## Bilinen sınırlar ve önerilen sıradaki paket
 
 - Topluluk keşfi en yeni 200 grubu, değerlendirme ekranı en fazla 200 kaydı kullanıyor. İlan önerileri yüklenen kayıtlarla sınırlı. Şehir eşleşmesi grup yöneticisinin yazdığı bölge etiketine dayanıyor. Bunları eksiksiz toplam veya GPS ile doğrulanmış yakınlık gibi sunma.
 - Takip, 20 kayıtlı arama sınırına dahil. Eşleşmeler uygulama açıldığında yüklenen ilanlar üzerinden kontrol ediliyor. Arama başına en fazla beş bildirim işleniyor. Arka plan bildirimi yok. İki gerçek hesapla uçtan uca doğrulama yapılmadı.
 - Kayıtlı aramalar için herkese açık ve eski tip ilan sorgularının son kontrole kadar yüklenmesi gerekir. Ana akıştaki düğme her basışta bir sonraki sayfayı yükler. Üyelere özel ilanların tüm geçmişi garanti edilmiyor. Gerçek tarayıcıda çevrimdışı kalıp yeniden bağlanma henüz doğrulanmadı.
-- Tekil kayda erişim için sunucu bağlantısı gerekiyor. Hedef ilan ve başvuru doğrudan doğrulanıyor. Aynı ilandaki diğer başvuruların tamamı yüklenmiş olmayabilir. Eski bildirimde kimlik türetmek için gereken bilgi yoksa ilgili kayıt belirlenemeyebilir. Gerçek hesaplarla yetki değişimi ve çevrimdışı dönüş senaryosu doğrulanmadı.
-- Sıradaki paket için ilan sahibinin çok başvurulu ilanları yönetmesini incele. Özellikle başvuru sayıları, seçim, bekleme listesi ve ilanı kapatma işlemlerinin yalnızca yüklenmiş sayfalara bağlı kaldığı noktaları kontrol et. Mevcut kapasite ve üyelik kurallarını koru, toplu işlemlerin sonuçlarını görünür yap.
+- Tekil kayda erişim için sunucu bağlantısı gerekiyor. Eski bildirimde kimlik türetmek için gereken bilgi yoksa ilgili kayıt belirlenemeyebilir. Gerçek hesaplarla yetki değişimi ve çevrimdışı dönüş senaryosu doğrulanmadı.
+- İlanlarım’daki genel sayılar yüklenen sayfalara bağlı. İlan bazında inceleme ve gerekli toplu işlemler ise seçilen ilanın tüm başvurularını okur. İnceleme altışar kart gösterir. Bildirim teslimi garanti edilmez. İşlem özetleri yalnızca kaydedilen durum değişikliklerini sayar. İki hesapla canlı eşzamanlı seçim denenmedi.
+- Sıradaki paket için ilan süresi dolma, tekrar yayımlama ve etkinlik iptalinden sonra eski katılımcıların ve bekleyen başvuruların durumunu incele. Özellikle yarım kalan işlemler varken eski katılımcıların yeni döneme taşınmasını ve başvuru geçmişinin kaybolmasını önle. Mevcut arşiv ve tekrar sohbet onaylarını koru.
 
 ## Kota ve teslim düzeni
 
 1. Kısa çıktı al. Önce `git status -sb`, `git log -3 --oneline` ve hedefli `rg` kullan. Tüm geçmişi, büyük dosyaları ve uzun günlükleri yeniden okuma.
 2. İlişkili işleri tek pakette topla. Her küçük değişiklikte test çalıştırma. Büyük paket sonunda değişen dosyaları biçimlendir, analiz et, toplu testleri çalıştır. Hata olursa önce yalnızca ilgili testleri tekrarla. Görsel kaliteyi koru.
 3. Yerelleştirme değiştiyse `flutter gen-l10n` çalıştır. Bağımlılıklar hazırsa `flutter test --no-pub -r expanded` ve `flutter build web --release --no-pub --no-wasm-dry-run` kullan. Yeni ortamda gerekirse önce `flutter pub get`. Günlükleri dosyaya yönlendirip yalnızca hata ve sonuçları incele.
-4. İlgili kurallar değişirse yerel test için Java ile `firebase emulators:exec --project demo-elver --only auth,firestore "node scripts/emulator_reviews.mjs"` kullan. Bu betik bildirim, değerlendirme ve kayıtlı arama senaryolarını kapsar. İlgisiz kural değişikliklerini yayımlama.
+4. İlgili kurallar değişirse yerel test için Java ile `firebase emulators:exec --project demo-elver --only auth,firestore "node scripts/emulator_reviews.mjs"` kullan. Bu betik bildirim, değerlendirme, kayıtlı arama ve ilan sahibi başvuru işlemlerini kapsar. İlgisiz kural değişikliklerini yayımlama.
 5. `git diff --check` ve dosya listesini kontrol et. Yalnızca pakete ait değişiklikleri commit et, geliştirme dalına gönder. Web paketi için `firebase deploy --only hosting:elver-codex --project elver-codex` kullan. Yayımlanan sürümü doğrula. Yalnızca belge değiştiğinde web derleme ve dağıtım gerekmez.
 6. Kullanıcıya kısa bir sonuç, test durumu, varsa sınırlamalar ve test bağlantısını ver. Kota yüzdesi veya kalan süre hakkında tahminde bulunma.
