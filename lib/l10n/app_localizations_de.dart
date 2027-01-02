@@ -127,6 +127,27 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chatHistoryOnly => 'Chatverlauf';
 
   @override
+  String get linkListingMissing =>
+      'Die Anzeige wurde möglicherweise gelöscht oder du hast keinen Zugriff mehr.';
+
+  @override
+  String get linkApplicationMissing =>
+      'Diese Anfrage ist derzeit nicht verfügbar.';
+
+  @override
+  String get linkChatMissing =>
+      'Der Chat konnte nicht geöffnet werden. Dein Zugriff oder der Status der Anfrage hat sich möglicherweise geändert.';
+
+  @override
+  String get linkDismiss => 'Zurück zu meinen Anzeigen';
+
+  @override
+  String get linkOpenFailed => 'Eintrag nicht verfügbar';
+
+  @override
+  String get linkOpenListing => 'Anzeige öffnen';
+
+  @override
   String get applyNext =>
       'Wer den Eintrag erstellt hat, sieht deine Anfrage. Die Antwort findest du unter Verbindungen.';
 

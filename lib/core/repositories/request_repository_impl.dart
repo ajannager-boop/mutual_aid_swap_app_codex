@@ -1,3 +1,4 @@
+import '../focused_pages.dart';
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -178,8 +179,25 @@ class RequestRepositoryImpl implements RequestRepository {
   /// de-duplicated, newest first, and filtered client-side as a
   /// second line of defence.
   @override
-  Stream<List<RequestModel>> watchRequests() {
+  Stream<List<RequestModel>> watchRequests({String? focusId}) {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    if (focusId != null && focusId.isNotEmpty && !focusId.contains('/')) {
+      final document = _db
+          .collection('requests')
+          .doc(focusId)
+          .snapshots(includeMetadataChanges: true)
+          .where((d) => !d.metadata.isFromCache && !d.metadata.hasPendingWrites)
+          .map((d) {
+        final data = d.data();
+        if (data == null || DeletedListings.contains(d.id)) return null;
+        return RequestModel.fromJson(data, id: d.id);
+      });
+      return focusedPages<RequestModel>(
+          pages: watchRequests(),
+          document: document,
+          id: focusId,
+          idOf: (r) => r.id);
+    }
     final existing = _controller;
     if (existing != null && !existing.isClosed && _feedUid == uid) {
       // Late listeners get the current merge immediately instead
@@ -386,9 +404,14 @@ class RequestRepositoryImpl implements RequestRepository {
 
   @override
   Future<RequestModel?> getRequest(String id) async {
-    if (id.isEmpty) return null;
+    if (id.isEmpty || id.contains('/') || DeletedListings.contains(id)) {
+      return null;
+    }
     try {
-      final doc = await _db.collection('requests').doc(id).get();
+      final doc = await _db
+          .collection('requests')
+          .doc(id)
+          .get(const GetOptions(source: Source.server));
       if (!doc.exists) return null;
       return RequestModel.fromJson(doc.data() ?? {}, id: doc.id);
     } catch (_) {

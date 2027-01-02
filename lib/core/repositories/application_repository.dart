@@ -7,7 +7,8 @@ abstract class ApplicationRepository {
   /// Applications where [uid] is a party (applicant or listing owner).
   /// Scoped queries are required: Firestore rules only allow party reads,
   /// so an unscoped collection query would be denied outright.
-  Stream<List<ApplicationModel>> watchApplications(String uid);
+  Stream<List<ApplicationModel>> watchApplications(String uid,
+      {String? focusId, bool requireConfirmation = false});
 
   /// Cursor pagination over the two party queries (see
   /// pagination.dart): [watchApplications] streams the live first

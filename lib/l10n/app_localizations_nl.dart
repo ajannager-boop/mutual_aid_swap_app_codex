@@ -124,6 +124,27 @@ class AppLocalizationsNl extends AppLocalizations {
   String get chatHistoryOnly => 'Chatgeschiedenis';
 
   @override
+  String get linkListingMissing =>
+      'De advertentie is mogelijk verwijderd of je hebt geen toegang meer.';
+
+  @override
+  String get linkApplicationMissing =>
+      'Deze aanmelding is momenteel niet beschikbaar.';
+
+  @override
+  String get linkChatMissing =>
+      'De chat kan niet worden geopend. Je toegang of de status van de aanmelding kan zijn gewijzigd.';
+
+  @override
+  String get linkDismiss => 'Terug naar mijn advertenties';
+
+  @override
+  String get linkOpenFailed => 'Kan dit niet openen';
+
+  @override
+  String get linkOpenListing => 'Advertentie openen';
+
+  @override
   String get applyNext =>
       'De plaatser ziet je reactie. Kijk bij Verbindingen voor een antwoord.';
 

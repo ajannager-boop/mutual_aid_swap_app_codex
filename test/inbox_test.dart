@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:mutual_aid_swap_app/core/focused_pages.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mutual_aid_swap_app/core/inbox.dart';
 import 'package:mutual_aid_swap_app/core/status.dart';
@@ -26,6 +28,92 @@ void main() {
   InboxTarget route(String type, ApplicationModel? app,
           {String uid = 'me', String blocked = ''}) =>
       threadTarget(event(type), listing, app, uid, (id) => id == blocked);
+  test('Legacy links derive the applicant for either side, retaining exact ids',
+      () {
+    final incoming = AppNotification(
+        id: 'n',
+        type: NotificationType.applicationReceived,
+        listingId: 'listing',
+        actorId: 'me');
+    expect(notificationApplicationId(incoming, 'owner', 'owner'), 'listing_me');
+    expect(notificationApplicationId(incoming, 'owner', 'me'), 'listing_me');
+    expect(notificationApplicationId(incoming, 'me', 'me'), isNull);
+    expect(
+        notificationApplicationId(
+            event(NotificationType.chatStarted), 'owner', 'me'),
+        'app');
+  });
+
+  test('Connection routes follow current membership, chat, archive and blocks',
+      () {
+    InboxTarget target(ApplicationModel a,
+            {RequestModel? row, String blocked = ''}) =>
+        connectionTarget(row ?? listing, a, 'me', (u) => u == blocked);
+    expect(target(active), InboxTarget.group);
+    expect(target(active, row: listing.copyWith(participants: [])),
+        InboxTarget.none);
+    expect(target(active, blocked: 'owner'), InboxTarget.none);
+    expect(target(active, row: listing.copyWith(ownerId: 'other')),
+        InboxTarget.none);
+    expect(target(active.copyWith(status: ApplicationStatus.chatting)),
+        InboxTarget.chat);
+    expect(target(active.copyWith(status: ApplicationStatus.withdrawn)),
+        InboxTarget.none);
+    expect(
+        target(active.copyWith(
+            status: ApplicationStatus.completed, archiveHiddenFor: ['me'])),
+        InboxTarget.none);
+  });
+
+  test('Focused record updates independently and revoked rows stay hidden',
+      () async {
+    final pages = StreamController<List<ApplicationModel>>();
+    final doc = StreamController<ApplicationModel?>();
+    final rows = <List<ApplicationModel>>[];
+    final sub = focusedPages<ApplicationModel>(
+        pages: pages.stream,
+        document: doc.stream,
+        id: 'app',
+        idOf: (a) => a.id).listen(rows.add);
+    Future<void> tick() => Future<void>.delayed(Duration.zero);
+    pages.add([]);
+    await tick();
+    expect(rows, isEmpty);
+    doc.add(active);
+    await tick();
+    expect(rows.last.single, active);
+    pages.add([active.copyWith(status: 'pending')]);
+    await tick();
+    expect(rows.last.single.status, 'active');
+    doc.add(active.copyWith(status: 'completed'));
+    await tick();
+    expect(rows.last.single.status, 'completed');
+    doc.addError(StateError('access changed'));
+    await tick();
+    expect(rows.last, isEmpty);
+    pages.add([active]);
+    await tick();
+    expect(rows.last, isEmpty);
+    await sub.cancel();
+    expect(doc.hasListener, isFalse);
+    expect(pages.hasListener, isFalse);
+    await pages.close();
+    await doc.close();
+  });
+  test('Timeout removes only the target and strict confirmation fails closed',
+      () async {
+    final doc = StreamController<String?>.broadcast();
+    Stream<List<String>> watch(bool strict) => focusedPages<String>(
+        pages: Stream.value(['target', 'other']),
+        document: doc.stream,
+        id: 'target',
+        idOf: (s) => s,
+        requireConfirmation: strict,
+        timeout: Duration.zero);
+    expect(await watch(false).first, ['other']);
+    await expectLater(watch(true).first, throwsA(isA<TimeoutException>()));
+    await doc.close();
+  });
   test('Inbox routes cover owner, waiting list and archived conversations', () {
     expect(inboxTarget(event(NotificationType.applicationReceived)),
         InboxTarget.manage);

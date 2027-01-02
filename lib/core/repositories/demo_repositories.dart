@@ -19,7 +19,7 @@ class DemoRequestRepository implements RequestRepository {
   final _store = DemoStore.instance;
 
   @override
-  Stream<List<RequestModel>> watchRequests() async* {
+  Stream<List<RequestModel>> watchRequests({String? focusId}) async* {
     // Mirror the Firestore feed: community-only listings render
     // only for members (and their owner).
     List<RequestModel> visible() {
@@ -165,7 +165,8 @@ class DemoApplicationRepository implements ApplicationRepository {
   void refreshApplications() {}
 
   @override
-  Stream<List<ApplicationModel>> watchApplications(String uid) async* {
+  Stream<List<ApplicationModel>> watchApplications(String uid,
+      {String? focusId, bool requireConfirmation = false}) async* {
     List<ApplicationModel> mine() => _store.applications
         .where((a) => a.applicantId == uid || a.ownerId == uid)
         .toList();

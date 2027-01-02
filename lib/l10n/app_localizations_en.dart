@@ -124,6 +124,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatHistoryOnly => 'Chat history';
 
   @override
+  String get linkListingMissing =>
+      'This listing may have been deleted or you may no longer have access.';
+
+  @override
+  String get linkApplicationMissing =>
+      'This application is currently unavailable.';
+
+  @override
+  String get linkChatMissing =>
+      'The chat could not be opened. Your access or the application status may have changed.';
+
+  @override
+  String get linkDismiss => 'Back to my listings';
+
+  @override
+  String get linkOpenFailed => 'Unable to open this item';
+
+  @override
+  String get linkOpenListing => 'Open listing';
+
+  @override
   String get applyNext =>
       'The person who posted this will see your application. Check Connections for a reply.';
 

@@ -36,6 +36,7 @@ import 'group_chat_screen.dart';
 import 'my_requests_screen.dart';
 import 'public_profile_screen.dart';
 import '../../core/providers.dart';
+import '../../core/inbox.dart';
 
 class RequestDetailScreen extends ConsumerStatefulWidget {
   final RequestModel request;
@@ -888,8 +889,12 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
   @override
   void initState() {
     super.initState();
-    _applications =
-        ref.read(applicationRepositoryProvider).watchApplications(myUid);
+    _applications = ref.read(applicationRepositoryProvider).watchApplications(
+        myUid,
+        requireConfirmation: true,
+        focusId: myUid.isEmpty || request.ownerId == myUid
+            ? null
+            : '${request.id}_$myUid');
   }
 
   Future<void> _withdraw(
@@ -939,9 +944,14 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
   }
 
   void _openChat(BuildContext context, ApplicationModel app) {
-    if (request.isGroup &&
-        app.status != ApplicationStatus.chatting &&
-        app.status != ApplicationStatus.waitlisted) {
+    final destination =
+        connectionTarget(request, app, myUid, DemoStore.instance.isBlocked);
+    if (destination == InboxTarget.none) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppLocalizations.of(context)!.linkChatMissing)));
+      return;
+    }
+    if (destination == InboxTarget.group) {
       Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => GroupChatScreen(request: request)));
     } else {
@@ -980,7 +990,11 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
               onPressed: () => setState(() {
                     final repo = ref.read(applicationRepositoryProvider);
                     repo.refreshApplications();
-                    _applications = repo.watchApplications(myUid);
+                    _applications = repo.watchApplications(myUid,
+                        requireConfirmation: true,
+                        focusId: myUid.isEmpty || request.ownerId == myUid
+                            ? null
+                            : '${request.id}_$myUid');
                   }));
         }
         if (!snap.hasData && snap.connectionState == ConnectionState.waiting) {
@@ -1058,7 +1072,10 @@ class _DetailCtaState extends ConsumerState<_DetailCta> {
               if (status != ApplicationStatus.pending)
                 const SizedBox(height: 10),
             ],
-            if (status != ApplicationStatus.pending)
+            if (status != ApplicationStatus.pending &&
+                (!live ||
+                    visibleApplication(
+                        mine!, myUid, DemoStore.instance.isBlocked)))
               ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 52),
                 child: live

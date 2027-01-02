@@ -5,7 +5,7 @@ abstract class RequestRepository {
   /// Older pages load with [loadMoreRequests] and merge into the
   /// same stream; [hasMoreRequests] says whether any sub-query
   /// still has an unfetched page.
-  Stream<List<RequestModel>> watchRequests();
+  Stream<List<RequestModel>> watchRequests({String? focusId});
 
   bool get feedConfirmed;
   bool coversPublicFeed(DateTime since, {required bool includeBoundary});

@@ -123,6 +123,26 @@ class AppLocalizationsTr extends AppLocalizations {
   String get chatHistoryOnly => 'Sohbet geçmişi';
 
   @override
+  String get linkListingMissing =>
+      'Bu ilan silinmiş olabilir veya artık ilana erişimin olmayabilir.';
+
+  @override
+  String get linkApplicationMissing => 'Bu başvuruya şu anda ulaşılamıyor.';
+
+  @override
+  String get linkChatMissing =>
+      'Sohbet açılamadı. Başvuru durumu veya erişim iznin değişmiş olabilir.';
+
+  @override
+  String get linkDismiss => 'İlanlarıma dön';
+
+  @override
+  String get linkOpenFailed => 'Kayıt açılamadı';
+
+  @override
+  String get linkOpenListing => 'İlanı aç';
+
+  @override
   String get applyNext =>
       'Başvurunu ilan sahibi görecek. Yanıtı Bağlantılar’dan takip edebilirsin.';
 

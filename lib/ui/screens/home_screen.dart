@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/deep_link.dart';
+import '../../core/inbox.dart';
+import '../../core/deleted_listings.dart';
+import '../widgets/link_failure.dart';
 import '../../core/locale_provider.dart' show languageNativeNames;
 import '../../core/expiry_sweep.dart';
 import '../../core/pagination.dart';
@@ -294,11 +297,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  String? _focusedConnection;
   void _subscribeApplications() {
-    _appSub?.cancel();
+    final previous = _appSub;
     _appSub = ref
         .read(applicationRepositoryProvider)
-        .watchApplications(_uid)
+        .watchApplications(_uid, focusId: _focusedConnection)
         .listen((list) {
       if (!mounted) return;
       setState(() {
@@ -315,6 +319,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       // hence the uid guard.
       if (mounted && _uid.isNotEmpty) setState(() => _appsError = true);
     });
+    previous?.cancel();
   }
 
   /// Opens the listing from a share deep link (?listing=<id>) once
@@ -1202,28 +1207,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             : (currentFirebaseUser()?.displayName ?? ''),
       );
 
+  void _showConnections(String bucket, {ApplicationModel? focus}) {
+    if (!mounted) return;
+    final changed = _focusedConnection != focus?.id;
+    setState(() {
+      _clearConnectionSearch();
+      _tab = 2;
+      _visitedTabs.add(2);
+      _connFilter = bucket;
+      _connFilterTouched = true;
+      _connVisibleCount = PageSizes.connectionsReveal;
+      _connAutoLoadsUsed = 0;
+      _focusedConnection = focus?.id;
+      if (focus != null) {
+        _expandedConnGroups.add(focus.requestId);
+        _applications.removeWhere((a) => a.id == focus.id);
+        _applications.insert(0, focus);
+      }
+    });
+    if (changed) _subscribeApplications();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _connScroll.hasClients) _connScroll.jumpTo(0);
+    });
+  }
+
   void _openNotifications() {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => NotificationsScreen(
-          onOpenListing: (id) async {
-            try {
-              final request = _requestById(id) ??
-                  await ref.read(requestRepositoryProvider).getRequest(id);
-              if (mounted) _openConnectionListing(request);
-            } catch (_) {
-              if (mounted) _openConnectionListing(null);
-            }
-          },
-          onOpenConnections: (bucket) => setState(() {
-            _clearConnectionSearch();
-            _tab = 2;
-            _visitedTabs.add(2);
-            _connFilter = bucket;
-            _connFilterTouched = true;
-            _connVisibleCount = PageSizes.connectionsReveal;
-            _connAutoLoadsUsed = 0;
-          }),
+          onFocusConnection: (app) =>
+              _showConnections(connectionBucket(app.status), focus: app),
+          onOpenConnections: _showConnections,
         ),
       ),
     );
@@ -1241,39 +1255,68 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  /// Connections listing title tap -> listing detail. A deleted
-  /// (or no longer visible) listing degrades to a kind message
-  /// instead of a dead tap; blocked owners stay hidden.
-  void _openConnectionListing(RequestModel? req) {
-    final l10n = AppLocalizations.of(context)!;
-    if (req == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.requestNoLongerAvailable)));
-      return;
-    }
-    if (req.ownerId != _uid && DemoStore.instance.isBlocked(req.ownerId)) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.listingLinkBlocked)));
-      return;
-    }
-    _openDetail(req);
-  }
+  String? _openingConnection;
 
-  void _openChat(ApplicationModel app) {
-    final req = _requestById(app.requestId);
-    if (req == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content:
-                Text(AppLocalizations.of(context)!.requestNoLongerAvailable)),
-      );
-      return;
+  Future<void> _openConnection(String id, {ApplicationModel? chat}) async {
+    if (_openingConnection != null) return;
+    final uid = _uid;
+    final tab = _tab;
+    bool current() =>
+        mounted &&
+        _tab == tab &&
+        uid == _uid &&
+        ModalRoute.of(context)?.isCurrent == true;
+    final t = AppLocalizations.of(context)!;
+    final blocked = DemoStore.instance.isBlocked;
+    setState(() => _openingConnection = chat?.id ?? id);
+    var reason = chat == null ? t.linkListingMissing : t.linkChatMissing;
+    try {
+      // Recheck the selected records only. A paginated row can be missing
+      // or retained from before membership or archive visibility changed.
+      final (listing, app) = await (
+        ref.read(requestRepositoryProvider).getRequest(id),
+        chat == null
+            ? Future<ApplicationModel?>.value()
+            : ref
+                .read(applicationRepositoryProvider)
+                .getApplication(chat.id, uid)
+      ).wait.timeout(const Duration(seconds: 8));
+      if (!current()) return;
+      if (listing == null || listing.id != id || DeletedListings.contains(id)) {
+        reason = t.linkListingMissing;
+      } else if (blocked(listing.ownerId)) {
+        reason = t.listingLinkBlocked;
+      } else if (chat == null) {
+        unawaited(_openDetail(listing));
+        return;
+      } else if (app != null &&
+          app.id == chat.id &&
+          app.applicantId == chat.applicantId &&
+          app.ownerId == chat.ownerId) {
+        final target = connectionTarget(listing, app, uid, blocked);
+        if (target == InboxTarget.group) {
+          Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => GroupChatScreen(request: listing)));
+          return;
+        }
+        if (target == InboxTarget.chat) {
+          Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => ChatScreen(request: listing, application: app)));
+          return;
+        }
+      }
+    } on TimeoutException {
+      reason = t.actionFailedRetry;
+    } catch (_) {
+      // Keep the connection list and its scroll position intact.
+    } finally {
+      if (mounted) setState(() => _openingConnection = null);
     }
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ChatScreen(request: req, application: app),
-      ),
-    );
+    if (!current()) return;
+    final result = await showLinkFailure(context, reason);
+    if (result == LinkAction.retry && current()) {
+      await _openConnection(id, chat: chat);
+    }
   }
 
   Future<void> _logout() async {
@@ -3041,12 +3084,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           if (app.status == ApplicationStatus.chatting ||
               app.status == ApplicationStatus.active ||
               app.status == ApplicationStatus.completed) {
-            if (r.isGroup && app.status != ApplicationStatus.chatting) {
-              Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => GroupChatScreen(request: r)));
-            } else {
-              _openChat(app);
-            }
+            _openConnection(app.requestId, chat: app);
           } else {
             _openDetail(r);
           }
@@ -3339,10 +3377,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   bool _visibleConnection(ApplicationModel a) =>
-      !(a.status == ApplicationStatus.completed &&
-          a.chatReopenState != ChatReopenState.open &&
-          a.archiveHiddenFor.contains(_uid)) &&
-      (a.applicantId == _uid || a.ownerId == _uid);
+      visibleApplication(a, _uid, DemoStore.instance.isBlocked);
 
   Widget _buildConnections() {
     final l10n = AppLocalizations.of(context)!;
@@ -3351,6 +3386,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // message activity, newest first.
     final apps = _applications.where(_visibleConnection).toList()
       ..sort((a, b) {
+        if ((a.id == _focusedConnection) != (b.id == _focusedConnection)) {
+          return a.id == _focusedConnection ? -1 : 1;
+        }
         final ka = _threadKeyFor(a);
         final kb = _threadKeyFor(b);
         final actA = connectionActivity(
@@ -3406,7 +3444,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // connections in unfetched pages; auto-load (bounded) so the
     // bucket and its chip count are not silently truncated.
     if (shouldAutoLoadMore(
-      filtersActive: true,
+      filtersActive: _focusedConnection == null || searching,
       resultCount: groupIds.length,
       revealWindow: PageSizes.connectionsReveal,
       hasMore: ref.read(applicationRepositoryProvider).hasMoreApplications,
@@ -3426,8 +3464,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             .clamp(14.0, double.infinity)
         : 20.0;
 
-    final showReplies =
-        pending > 0 && !searching && effectiveFilter != 'finished';
+    final showReplies = _focusedConnection == null &&
+        pending > 0 &&
+        !searching &&
+        effectiveFilter != 'finished';
     Widget repliesTile() => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: PendingRepliesTile(
@@ -3435,6 +3475,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     Widget chip(String bucket, String label) {
       final selected = !searching && effectiveFilter == bucket;
       void choose() => setState(() {
+            if (_focusedConnection != null) {
+              _focusedConnection = null;
+              _subscribeApplications();
+            }
             _clearConnectionSearch();
             _connFilter = bucket;
             _connFilterTouched = true;
@@ -3797,21 +3841,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         Semantics(
                           button: true,
                           label: req?.displayTitle(context) ??
-                              AppLocalizations.of(context)!.requestFallback,
+                              AppLocalizations.of(context)!.linkOpenListing,
                           child: GestureDetector(
-                            onTap: () => _openConnectionListing(req),
-                            child: Text(
-                              req?.displayTitle(context) ??
-                                  AppLocalizations.of(context)!.requestFallback,
-                              style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: text,
-                                  decoration: TextDecoration.underline,
-                                  decorationColor: AppColors.borderOf(context)),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            onTap: () => _openConnection(requestId),
+                            child: _openingConnection == requestId
+                                ? const LinearProgressIndicator()
+                                : Text(
+                                    req?.displayTitle(context) ??
+                                        AppLocalizations.of(context)!
+                                            .linkOpenListing,
+                                    style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: text,
+                                        decoration: TextDecoration.underline,
+                                        decorationColor:
+                                            AppColors.borderOf(context)),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                           ),
                         ),
                         const SizedBox(height: 3),
@@ -4044,22 +4092,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.pill)),
           ),
-          onPressed: req == null
+          onPressed: _openingConnection != null
               ? null
-              : () => (req.isGroup &&
-                      app.status != ApplicationStatus.chatting &&
-                      app.status != ApplicationStatus.waitlisted)
-                  ? Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => GroupChatScreen(request: req)))
-                  : _openChat(app),
-          child: Text(app.status == 'completed' &&
-                  app.chatReopenState != ChatReopenState.open
-              ? AppLocalizations.of(context)!.chatArchiveOpen
-              : (req?.isGroup == true &&
-                      app.status != ApplicationStatus.chatting &&
-                      app.status != ApplicationStatus.waitlisted)
-                  ? AppLocalizations.of(context)!.groupChat
-                  : AppLocalizations.of(context)!.chat),
+              : () => _openConnection(app.requestId, chat: app),
+          child: _openingConnection == app.id
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(app.status == 'completed' &&
+                      app.chatReopenState != ChatReopenState.open
+                  ? AppLocalizations.of(context)!.chatArchiveOpen
+                  : (req?.isGroup == true &&
+                          app.status != ApplicationStatus.chatting &&
+                          app.status != ApplicationStatus.waitlisted)
+                      ? AppLocalizations.of(context)!.groupChat
+                      : AppLocalizations.of(context)!.chat),
         )
       else if ((app.status == ApplicationStatus.pending ||
               app.status == ApplicationStatus.waitlisted) &&
@@ -4092,7 +4139,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: AppColors.borderOf(context)),
+        border: app.id == _focusedConnection
+            ? Border.all(color: AppColors.primaryOf(context), width: 2)
+            : Border.all(color: AppColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -4139,40 +4188,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       Semantics(
                         button: true,
                         label: req?.displayTitle(context) ??
-                            AppLocalizations.of(context)!.requestFallback,
+                            AppLocalizations.of(context)!.linkOpenListing,
                         child: GestureDetector(
-                          onTap: () => _openConnectionListing(req),
-                          child: (req != null &&
-                                  req.ownerId != _uid &&
-                                  req.sampleCopy(context) == null &&
-                                  DemoStore.instance.translateMessages)
-                              ? TranslatableText(
-                                  original: req.title,
-                                  style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: text,
-                                      decoration: TextDecoration.underline,
-                                      decorationColor:
-                                          AppColors.borderOf(context)),
-                                  mutedColor: muted,
-                                  maxLines: 2,
-                                  showLoading: false,
-                                )
-                              : Text(
-                                  req?.displayTitle(context) ??
-                                      AppLocalizations.of(context)!
-                                          .requestFallback,
-                                  style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: text,
-                                      decoration: TextDecoration.underline,
-                                      decorationColor:
-                                          AppColors.borderOf(context)),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                          onTap: () => _openConnection(app.requestId),
+                          child: _openingConnection == app.requestId
+                              ? const LinearProgressIndicator()
+                              : (req != null &&
+                                      req.ownerId != _uid &&
+                                      req.sampleCopy(context) == null &&
+                                      DemoStore.instance.translateMessages)
+                                  ? TranslatableText(
+                                      original: req.title,
+                                      style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: text,
+                                          decoration: TextDecoration.underline,
+                                          decorationColor:
+                                              AppColors.borderOf(context)),
+                                      mutedColor: muted,
+                                      maxLines: 2,
+                                      showLoading: false,
+                                    )
+                                  : Text(
+                                      req?.displayTitle(context) ??
+                                          AppLocalizations.of(context)!
+                                              .linkOpenListing,
+                                      style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: text,
+                                          decoration: TextDecoration.underline,
+                                          decorationColor:
+                                              AppColors.borderOf(context)),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                         ),
                       ),
                     const SizedBox(height: 4),

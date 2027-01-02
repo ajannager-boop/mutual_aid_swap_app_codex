@@ -795,6 +795,67 @@ void main() {
       expect(find.text('Merhaba'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+    testWidgets(
+        'Unavailable owner link offers retry and dismissal at 350px $locale',
+        (tester) async {
+      DemoStore.instance.demoMode = true;
+      await show(
+          tester,
+          const MyRequestsScreen(
+              focusListingId: 'missing-link',
+              focusApplicationId: 'missing-app'),
+          locale,
+          350);
+      final t =
+          AppLocalizations.of(tester.element(find.byType(MyRequestsScreen)))!;
+      expect(find.text(t.linkListingMissing), findsOneWidget);
+      await tester.ensureVisible(find.text(t.commonRetry));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.commonRetry));
+      await tester.pumpAndSettle();
+      expect(find.text(t.linkListingMissing), findsOneWidget);
+      await tester.ensureVisible(find.text(t.linkDismiss));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.linkDismiss));
+      await tester.pumpAndSettle();
+      expect(find.text(t.linkListingMissing), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+    testWidgets('Missing listing stays in the inbox and retries safely $locale',
+        (tester) async {
+      final store = DemoStore.instance;
+      store.demoMode = true;
+      final original = [...store.notifications];
+      addTearDown(() => store.notifications
+        ..clear()
+        ..addAll(original));
+      store.notifications
+        ..clear()
+        ..add(AppNotification(
+            id: 'old-alert',
+            actorId: DemoStore.demoUid,
+            type: NotificationType.savedSearchMatch,
+            listingId: 'missing-link',
+            listingTitle: 'Bike',
+            read: true));
+      await show(tester, const NotificationsScreen(), locale, 350);
+      final t = AppLocalizations.of(
+          tester.element(find.byType(NotificationsScreen)))!;
+      final alert = find.byKey(const ValueKey('notif-old-alert'));
+      await tester.ensureVisible(alert);
+      await tester.pumpAndSettle();
+      await tester.tap(alert);
+      await tester.pumpAndSettle();
+      expect(find.text(t.linkListingMissing), findsOneWidget);
+      await tester.tap(find.text(t.commonRetry));
+      await tester.pumpAndSettle();
+      expect(find.text(t.linkListingMissing), findsOneWidget);
+      await tester.tap(find.text(t.commonClose));
+      await tester.pumpAndSettle();
+      expect(alert, findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
     testWidgets('Inbox filters and clear cancellation at 350px $locale',
         (tester) async {
       await show(tester, const NotificationsScreen(), locale, 350);

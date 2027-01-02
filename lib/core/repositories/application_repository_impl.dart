@@ -1,3 +1,4 @@
+import '../focused_pages.dart';
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../application_flow.dart';
@@ -29,7 +30,10 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
   @override
   Future<ApplicationModel?> getApplication(String id, String uid) async {
     if (uid.isEmpty || id.isEmpty || id.contains('/')) return null;
-    final doc = await _db.collection('applications').doc(id).get();
+    final doc = await _db
+        .collection('applications')
+        .doc(id)
+        .get(const GetOptions(source: Source.server));
     final data = doc.data();
     if (data == null) return null;
     final app = ApplicationModel.fromJson(data, id: doc.id);
@@ -62,8 +66,28 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
   }
 
   @override
-  Stream<List<ApplicationModel>> watchApplications(String uid) {
+  Stream<List<ApplicationModel>> watchApplications(String uid,
+      {String? focusId, bool requireConfirmation = false}) {
     if (uid.isEmpty) return Stream.value(const []);
+    if (focusId != null && focusId.isNotEmpty && !focusId.contains('/')) {
+      final document = _db
+          .collection('applications')
+          .doc(focusId)
+          .snapshots(includeMetadataChanges: true)
+          .where((d) => !d.metadata.isFromCache && !d.metadata.hasPendingWrites)
+          .map((d) {
+        final data = d.data();
+        if (data == null) return null;
+        final app = ApplicationModel.fromJson(data, id: d.id);
+        return app.ownerId == uid || app.applicantId == uid ? app : null;
+      });
+      return focusedPages<ApplicationModel>(
+          requireConfirmation: requireConfirmation,
+          pages: watchApplications(uid),
+          document: document,
+          id: focusId,
+          idOf: (a) => a.id);
+    }
     final existing = _controller;
     if (existing != null && !existing.isClosed && _uid == uid) {
       return Stream.multi((listener) {

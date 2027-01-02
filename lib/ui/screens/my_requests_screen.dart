@@ -3,6 +3,7 @@ import '../widgets/section_page.dart';
 import '../widgets/category_art.dart';
 import '../widgets/listing_photo.dart';
 import 'dart:async';
+import '../../core/inbox.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../core/demo_listing_copy.dart';
@@ -106,8 +107,10 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   }
 
   void _listen() {
-    _reqSub =
-        ref.read(requestRepositoryProvider).watchRequests().listen((list) {
+    _reqSub = ref
+        .read(requestRepositoryProvider)
+        .watchRequests(focusId: _focus)
+        .listen((list) {
       if (mounted) {
         setState(() {
           _received = true;
@@ -121,14 +124,16 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     });
     _appSub = ref
         .read(applicationRepositoryProvider)
-        .watchApplications(_uid)
+        .watchApplications(_uid, focusId: widget.focusApplicationId)
         .listen((list) {
       if (mounted) {
         setState(() {
           _applicationsReady = true;
           _apps
             ..clear()
-            ..addAll(list);
+            ..addAll(list.where((a) =>
+                a.id != widget.focusApplicationId ||
+                (a.requestId == widget.focusListingId && a.ownerId == _uid)));
         });
       }
     }, onError: (_) {
@@ -394,7 +399,13 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   void _openAppChat(ApplicationModel a) {
     final listing = _listingOf(a);
     if (listing == null) return;
-    if (listing.isGroup && a.status != ApplicationStatus.chatting) {
+    final destination =
+        connectionTarget(listing, a, _uid, DemoStore.instance.isBlocked);
+    if (destination == InboxTarget.none) {
+      _snack(AppLocalizations.of(context)!.linkChatMissing);
+      return;
+    }
+    if (destination == InboxTarget.group) {
       Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => GroupChatScreen(request: listing)));
     } else {
@@ -539,6 +550,16 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
       final top = mine.removeAt(focusIndex);
       mine.insert(0, top);
     }
+    final missingListing = _focus != null && focusIndex < 0 && _received;
+    final missingApp = widget.focusApplicationId != null &&
+        _focus != null &&
+        _focus == widget.focusListingId &&
+        _applicationsReady &&
+        !_apps.any((a) =>
+            a.id == widget.focusApplicationId &&
+            a.requestId == _focus &&
+            a.ownerId == _uid &&
+            visibleApplication(a, _uid, DemoStore.instance.isBlocked));
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
     final surface = AppColors.surfaceOf(context);
@@ -630,14 +651,40 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                         label: Text(t.commonRetry))
                   else if (!_received || !_applicationsReady)
                     const LinearProgressIndicator(),
-                  if (_focus != null && focusIndex < 0 && _received)
-                    Text(hasMore ? t.moreActivity : t.requestNoLongerAvailable),
+                  if (!_loadError && (missingListing || missingApp))
+                    Material(
+                        color: AppColors.softOf(context),
+                        borderRadius: BorderRadius.circular(16),
+                        child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Semantics(
+                                      liveRegion: true,
+                                      child: Text(
+                                          missingListing
+                                              ? t.linkListingMissing
+                                              : t.linkApplicationMissing,
+                                          style: TextStyle(
+                                              color: text, height: 1.4))),
+                                  Wrap(alignment: WrapAlignment.end, children: [
+                                    TextButton(
+                                        onPressed: () =>
+                                            setState(() => _focus = null),
+                                        child: Text(t.linkDismiss)),
+                                    TextButton.icon(
+                                        onPressed: _retry,
+                                        icon: const Icon(Icons.refresh),
+                                        label: Text(t.commonRetry))
+                                  ])
+                                ]))),
                   const SizedBox(height: 12)
                 ]);
           }
           if (i > mine.length) {
             return Column(children: [
-              if (mine.isEmpty && _received && !_loadError)
+              if (mine.isEmpty && _received && !_loadError && !missingListing)
                 EmptyState(
                     icon: Icons.inbox_outlined,
                     title: _bucket == 'pending'
@@ -669,8 +716,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
               .where((a) =>
                   a.requestId == r.id &&
                   a.ownerId == _uid &&
-                  (a.status != ApplicationStatus.pending ||
-                      !DemoStore.instance.isBlocked(a.applicantId)))
+                  visibleApplication(a, _uid, DemoStore.instance.isBlocked))
               .toList()
             ..sort((a, b) {
               if (focused(a) != focused(b)) return focused(a) ? -1 : 1;

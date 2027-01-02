@@ -72,6 +72,52 @@ InboxTarget inboxTarget(AppNotification n) => switch (n.type) {
       _ => n.listingId.isEmpty ? InboxTarget.none : InboxTarget.listing,
     };
 
+/// Older production notifications omit the id. The applicant, not
+/// necessarily the actor, is the suffix of the deterministic document id.
+String? notificationApplicationId(
+    AppNotification n, String ownerId, String uid) {
+  if (n.applicationId.isNotEmpty) return n.applicationId;
+  final applicant = ownerId == uid ? n.actorId : uid;
+  if (uid.isEmpty ||
+      applicant.isEmpty ||
+      applicant == ownerId ||
+      n.listingId.isEmpty) {
+    return null;
+  }
+  return '${n.listingId}_$applicant';
+}
+
+bool visibleApplication(
+        ApplicationModel a, String uid, bool Function(String) blocked) =>
+    uid.isNotEmpty &&
+    (a.applicantId == uid || a.ownerId == uid) &&
+    !blocked(a.applicantId) &&
+    !blocked(a.ownerId) &&
+    !(a.status == ApplicationStatus.completed &&
+        a.chatReopenState != ChatReopenState.open &&
+        a.archiveHiddenFor.contains(uid));
+
+InboxTarget connectionTarget(RequestModel listing, ApplicationModel app,
+    String uid, bool Function(String) blocked) {
+  if (!visibleApplication(app, uid, blocked) ||
+      app.requestId != listing.id ||
+      app.ownerId != listing.ownerId) {
+    return InboxTarget.none;
+  }
+  if (app.status == ApplicationStatus.chatting ||
+      app.status == ApplicationStatus.waitlisted) {
+    return InboxTarget.chat;
+  }
+  if (app.status != ApplicationStatus.active &&
+      app.status != ApplicationStatus.completed) {
+    return InboxTarget.none;
+  }
+  if (!listing.isGroup) return InboxTarget.chat;
+  return listing.ownerId == uid || listing.participants.contains(uid)
+      ? InboxTarget.group
+      : InboxTarget.none;
+}
+
 /// A notification describes a past event. Current membership determines
 /// whether its conversation can still be opened.
 InboxTarget threadTarget(AppNotification n, RequestModel listing,
@@ -91,11 +137,7 @@ InboxTarget threadTarget(AppNotification n, RequestModel listing,
       app.requestId != listing.id ||
       app.ownerId != listing.ownerId ||
       (n.applicationId.isNotEmpty && n.applicationId != app.id) ||
-      (app.applicantId != uid && app.ownerId != uid) ||
-      blocked(app.applicantId) ||
-      (app.status == ApplicationStatus.completed &&
-          app.chatReopenState != ChatReopenState.open &&
-          app.archiveHiddenFor.contains(uid))) {
+      !visibleApplication(app, uid, blocked)) {
     return InboxTarget.none;
   }
   if (listing.isGroup && n.type == NotificationType.applicationAccepted) {

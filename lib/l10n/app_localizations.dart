@@ -309,6 +309,42 @@ abstract class AppLocalizations {
   /// **'Chat history'**
   String get chatHistoryOnly;
 
+  /// No description provided for @linkListingMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This listing may have been deleted or you may no longer have access.'**
+  String get linkListingMissing;
+
+  /// No description provided for @linkApplicationMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This application is currently unavailable.'**
+  String get linkApplicationMissing;
+
+  /// No description provided for @linkChatMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat could not be opened. Your access or the application status may have changed.'**
+  String get linkChatMissing;
+
+  /// No description provided for @linkDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to my listings'**
+  String get linkDismiss;
+
+  /// No description provided for @linkOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to open this item'**
+  String get linkOpenFailed;
+
+  /// No description provided for @linkOpenListing.
+  ///
+  /// In en, this message translates to:
+  /// **'Open listing'**
+  String get linkOpenListing;
+
   /// No description provided for @applyNext.
   ///
   /// In en, this message translates to:

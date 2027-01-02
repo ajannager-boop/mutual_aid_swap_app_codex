@@ -10,6 +10,7 @@ import '../../core/demo_listing_copy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/demo/demo_store.dart';
 import '../../core/status.dart';
+import '../../core/inbox.dart';
 import '../../core/models/application_model.dart';
 import '../../core/models/message_model.dart';
 import '../../core/models/request_model.dart';
@@ -48,6 +49,7 @@ class ChatScreen extends ConsumerStatefulWidget {
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   late String _status = widget.application.status;
   bool _completing = false;
+  bool _accessLost = false;
   bool? _rated;
   bool _checkingRating = false;
   int _retryStars = 0;
@@ -154,7 +156,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _isOwner ? widget.application.applicantId : widget.application.ownerId;
   bool get _otherBlocked => DemoStore.instance.isBlocked(_otherUid);
   bool get _canWrite =>
-      !_otherBlocked && isChatWritable(_status, _app.chatReopenState);
+      !_accessLost &&
+      !_otherBlocked &&
+      isChatWritable(_status, _app.chatReopenState);
 
   bool get _isArchive => isChatArchive(_status, _app.chatReopenState);
 
@@ -289,7 +293,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     // must disable once the listing is full.
     _appSub = ref
         .read(applicationRepositoryProvider)
-        .watchApplications(_uid)
+        .watchApplications(_uid, focusId: widget.application.id)
         .listen((apps) {
       if (!mounted) return;
       var active = 0;
@@ -301,13 +305,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
       setState(() {
         _activeCount = active;
-        if (live != null) {
+        _accessLost = live == null
+            ? !DemoStore.instance.demoMode
+            : live.ownerId != widget.request.ownerId ||
+                live.applicantId != widget.application.applicantId ||
+                !visibleApplication(live, _uid, DemoStore.instance.isBlocked);
+        if (live != null && !_accessLost) {
           _status = live.status;
           _app = live;
         }
       });
-      _checkRating();
-    }, onError: (_) {});
+      if (!_accessLost) _checkRating();
+    }, onError: (_) {
+      if (mounted) setState(() => _accessLost = true);
+    });
   }
 
   Future<void> _loadPartnerName() async {
@@ -1166,6 +1177,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
     final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    if (_accessLost) {
+      return Scaffold(
+          appBar: AppBar(title: Text(l10n.chat)),
+          body: Center(
+              child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.lock_outline_rounded, size: 40),
+                    const SizedBox(height: 14),
+                    Text(l10n.linkChatMissing, textAlign: TextAlign.center),
+                    const SizedBox(height: 14),
+                    FilledButton(
+                        onPressed: () => Navigator.maybePop(context),
+                        child: Text(l10n.commonClose))
+                  ]))));
+    }
     final compact = MediaQuery.sizeOf(context).width < 340 ||
         (scale > 1.2 && MediaQuery.sizeOf(context).width < 520);
     final full =

@@ -1,5 +1,8 @@
 import 'dart:async';
 import '../../core/inbox.dart';
+import '../../core/deleted_listings.dart';
+import '../widgets/link_failure.dart';
+import 'request_detail_screen.dart';
 import '../../core/models/application_model.dart';
 import '../../core/chat_format.dart';
 import '../../core/demo_listing_copy.dart';
@@ -22,12 +25,12 @@ import 'group_chat_screen.dart';
 import 'my_requests_screen.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
-  final ValueChanged<String>? onOpenListing;
+  final ValueChanged<ApplicationModel>? onFocusConnection;
   final void Function(String bucket)? onOpenConnections;
 
   const NotificationsScreen({
     super.key,
-    this.onOpenListing,
+    this.onFocusConnection,
     this.onOpenConnections,
   });
 
@@ -331,77 +334,122 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         InboxTarget.none => null,
       };
 
-  Future<ApplicationModel?> _application(AppNotification n, String uid) async {
-    if (n.type == NotificationType.groupMessage ||
-        n.type == NotificationType.eventCompleted) {
-      return null;
-    }
+  Future<ApplicationModel?> _application(
+      AppNotification n, String uid, String ownerId) async {
     final repo = ref.read(applicationRepositoryProvider);
-    if (n.applicationId.isNotEmpty) {
-      return repo.getApplication(n.applicationId, uid);
+    if (n.applicationId.isEmpty && DemoStore.instance.demoMode) {
+      // Seed applications predate the deterministic Firestore id convention.
+      final apps = await repo.watchApplications(uid).first;
+      return apps
+          .where((a) =>
+              a.requestId == n.listingId &&
+              (a.applicantId == uid ||
+                  (a.ownerId == uid && a.applicantId == n.actorId)))
+          .firstOrNull;
     }
-    // Older notifications can lack the application ID.
-    final apps = await repo.watchApplications(uid).first;
-    return apps
-        .where((a) =>
-            a.requestId == n.listingId &&
-            (a.applicantId == uid ||
-                (a.ownerId == uid && a.applicantId == n.actorId)))
-        .firstOrNull;
+    final id = notificationApplicationId(n, ownerId, uid);
+    return id == null ? null : await repo.getApplication(id, uid);
   }
 
-  Future<void> _open(AppNotification n) async {
+  Future<void> _open(AppNotification n, {bool retry = false}) async {
     if (_opening != null) return;
     final uid = _uid;
-    if (!n.read) {
+    if (!n.read && !retry) {
       unawaited(ref
           .read(notificationRepositoryProvider)
           .markRead(uid, n.id)
           .catchError((Object _) {}));
     }
     final target = inboxTarget(n);
-    switch (target) {
-      case InboxTarget.none:
-        return;
-      case InboxTarget.community:
-        Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => CommunityDetailScreen(communityId: n.listingId)));
-        return;
-      case InboxTarget.manage:
-        Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => MyRequestsScreen(
-                focusApplicationId:
-                    n.applicationId.isEmpty ? null : n.applicationId,
-                focusListingId: n.listingId.isEmpty ? null : n.listingId)));
-        return;
-      case InboxTarget.listing:
-        if (widget.onOpenListing != null) {
-          Navigator.of(context).pop();
-          widget.onOpenListing!(n.listingId);
-        }
-        return;
-      default:
-        break;
+    final t = AppLocalizations.of(context)!;
+    bool current() => ModalRoute.of(context)?.isCurrent == true && uid == _uid;
+    void connections() {
+      if (widget.onOpenConnections == null) return;
+      final open = widget.onOpenConnections!;
+      Navigator.of(context).pop();
+      open(switch (target) {
+        InboxTarget.archive || InboxTarget.finished => 'finished',
+        InboxTarget.waiting => 'waiting',
+        _ => ApplicationStatus.active,
+      });
     }
-    if (n.listingId.isNotEmpty &&
-        (target == InboxTarget.chat ||
-            target == InboxTarget.group ||
-            target == InboxTarget.archive)) {
-      setState(() => _opening = n.id);
-      try {
-        const limit = Duration(seconds: 8);
-        final (listing, app) = await (
-          ref.read(requestRepositoryProvider).getRequest(n.listingId),
-          _application(n, uid)
-        ).wait.timeout(limit);
-        if (!mounted ||
-            ModalRoute.of(context)?.isCurrent != true ||
-            uid != _uid) {
+
+    if (target == InboxTarget.none) return;
+    if (target == InboxTarget.community) {
+      Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => CommunityDetailScreen(communityId: n.listingId)));
+      return;
+    }
+    if (target == InboxTarget.manage) {
+      final incoming = n.type == NotificationType.applicationReceived ||
+          n.type == NotificationType.applicantWithdrawn;
+      final focus = incoming && n.listingId.isNotEmpty
+          ? (n.applicationId.isEmpty && DemoStore.instance.demoMode
+              ? DemoStore.instance.applications
+                  .where((a) =>
+                      a.ownerId == uid &&
+                      a.requestId == n.listingId &&
+                      a.applicantId == n.actorId)
+                  .firstOrNull
+                  ?.id
+              : notificationApplicationId(n, uid, uid))
+          : null;
+      Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => MyRequestsScreen(
+              focusApplicationId: focus,
+              focusListingId: n.listingId.isEmpty ? null : n.listingId)));
+      return;
+    }
+    final statusOnly =
+        target == InboxTarget.waiting || target == InboxTarget.finished;
+    if (statusOnly &&
+        (widget.onFocusConnection == null || n.listingId.isEmpty)) {
+      connections();
+      return;
+    }
+    setState(() => _opening = n.id);
+    const limit = Duration(seconds: 8);
+    final blocked = DemoStore.instance.isBlocked;
+    String reason = t.linkChatMissing;
+    try {
+      if (statusOnly) {
+        // Status notifications are addressed to the applicant, including
+        // older records with no application id.
+        final app = await _application(n, uid, n.actorId).timeout(limit);
+        if (!mounted || !current()) return;
+        if (app != null &&
+            app.requestId == n.listingId &&
+            visibleApplication(app, uid, blocked)) {
+          final focus = widget.onFocusConnection!;
+          Navigator.of(context).pop();
+          focus(app);
           return;
         }
-        if (listing != null) {
-          final destination =
-              threadTarget(n, listing, app, uid, DemoStore.instance.isBlocked);
+        reason = t.linkApplicationMissing;
+      } else {
+        final listing = await ref
+            .read(requestRepositoryProvider)
+            .getRequest(n.listingId)
+            .timeout(limit);
+        if (!mounted || !current()) return;
+        if (listing == null ||
+            listing.id != n.listingId ||
+            DeletedListings.contains(n.listingId)) {
+          reason = t.linkListingMissing;
+        } else if (blocked(listing.ownerId)) {
+          reason = t.listingLinkBlocked;
+        } else if (target == InboxTarget.listing) {
+          Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => RequestDetailScreen(request: listing)));
+          return;
+        } else {
+          final group = n.type == NotificationType.groupMessage ||
+              n.type == NotificationType.eventCompleted;
+          final app = group
+              ? null
+              : await _application(n, uid, listing.ownerId).timeout(limit);
+          if (!mounted || !current()) return;
+          final destination = threadTarget(n, listing, app, uid, blocked);
           if (destination == InboxTarget.group) {
             Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => GroupChatScreen(request: listing)));
@@ -414,24 +462,21 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             return;
           }
         }
-      } catch (_) {
-        // Deleted or inaccessible records fall back to Connections.
-      } finally {
-        if (mounted) setState(() => _opening = null);
       }
+    } on TimeoutException {
+      reason = t.actionFailedRetry;
+    } catch (_) {
+      if (statusOnly) reason = t.linkApplicationMissing;
+    } finally {
+      if (mounted) setState(() => _opening = null);
     }
-    if (!mounted ||
-        ModalRoute.of(context)?.isCurrent != true ||
-        uid != _uid ||
-        widget.onOpenConnections == null) {
-      return;
-    }
-    Navigator.of(context).pop();
-    widget.onOpenConnections!(switch (target) {
-      InboxTarget.archive || InboxTarget.finished => 'finished',
-      InboxTarget.waiting => 'waiting',
-      _ => ApplicationStatus.active,
-    });
+    if (!mounted || !current()) return;
+    final action = await showLinkFailure(context, reason,
+        connections:
+            target != InboxTarget.listing && widget.onOpenConnections != null);
+    if (!mounted || !current()) return;
+    if (action == LinkAction.retry) await _open(n, retry: true);
+    if (action == LinkAction.connections) connections();
   }
 
   @override
