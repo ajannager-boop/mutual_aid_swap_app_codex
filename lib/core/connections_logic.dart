@@ -75,6 +75,13 @@ Set<String> toggleFavorite(
 bool shouldAutoRepublish(RequestModel r, String uid, DateTime now) =>
     r.ownerId == uid && r.repeatWeekly && r.isOpen && r.expiresAt.isBefore(now);
 
+/// Reject an old snapshot if another tab already renewed or closed this cycle.
+bool canRenewCycle(RequestModel source, RequestModel current, DateTime now) =>
+    current.id == source.id &&
+    current.createdAt.isAtSameMomentAs(source.createdAt) &&
+    current.expiresAt.isAtSameMomentAs(source.expiresAt) &&
+    shouldAutoRepublish(current, source.ownerId, now);
+
 /// Fresh expiry for a republished recurring listing: same lifetime
 /// the owner picked, counted from now.
 DateTime republishedExpiry(RequestModel r, DateTime now) =>

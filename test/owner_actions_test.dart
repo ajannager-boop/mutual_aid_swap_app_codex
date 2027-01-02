@@ -82,6 +82,46 @@ void main() {
     actions = OwnerActions(apps, DemoRequestRepository(), notices);
   });
 
+  test('expiry closes all pending pages once and keeps selected people',
+      () async {
+    seed(110);
+    store.requests[0] = listing.copyWith(status: 'expired');
+    store.applications.addAll([row(111, 'active'), row(112, 'waitlisted')]);
+    final result = await actions.reconcile(listing, InterestUpdate.close);
+    expect(result.changed, 111);
+    expect(store.applications[110].status, 'active');
+    expect((await actions.reconcile(listing, InterestUpdate.close)).changed, 0);
+    expect(notices.ids.toSet(), hasLength(111));
+  });
+
+  test('a renewal reads the latest edits and runs once across tabs', () async {
+    seed(0);
+    final now = DateTime.now();
+    final source = listing.copyWith(
+        repeatWeekly: true,
+        repeatDays: 7,
+        expiresAt: now.subtract(const Duration(days: 1)));
+    store.requests[0] =
+        source.copyWith(title: 'New title', participants: ['new']);
+    expect(await actions.listings.renewIfExpired(source, now), isTrue);
+    expect(
+        await actions.listings
+            .renewIfExpired(source, now.add(const Duration(days: 8))),
+        isFalse);
+    final renewed = store.requests.single;
+    expect(renewed.title, 'New title');
+    expect(renewed.participants, ['new']);
+    expect(renewed.expiresAt, now.add(const Duration(days: 7)));
+    for (final stopped in [
+      source.copyWith(status: 'closed'),
+      source.copyWith(repeatWeekly: false)
+    ]) {
+      store.requests[0] = stopped;
+      expect(await actions.listings.renewIfExpired(source, now), isFalse);
+      expect(store.requests.single, same(stopped));
+    }
+  });
+
   test(
       'last spot covers older pages and preserves withdrawn and unrelated rows',
       () async {

@@ -1881,7 +1881,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get republish => 'Erneut veröffentlichen';
+  String get republish => 'Eintrag kopieren';
+
+  @override
+  String get republishHint =>
+      'Anfragen und Chats bleiben beim ursprünglichen Eintrag. Wähle bei Bedarf einen neuen Termin und füge Fotos hinzu.';
 
   @override
   String incomingInterests(int count) {
@@ -2586,7 +2590,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get repeatWeeklyHint =>
-      'Nach Ablauf wird das Angebot automatisch mit derselben Laufzeit erneut veröffentlicht.';
+      'Bei Ablauf verlängert sich dieser Eintrag automatisch. Anfragen und Teilnehmende bleiben erhalten.';
 
   @override
   String get notifListingRepublishedTitle => 'Angebot erneut veröffentlicht';

@@ -7,6 +7,7 @@ import '../chat_presence.dart';
 import '../demo/demo_store.dart';
 import '../models/application_model.dart';
 import '../models/message_model.dart';
+import '../connections_logic.dart';
 import '../models/request_model.dart';
 import '../models/reward_model.dart';
 import '../models/user_model.dart';
@@ -127,6 +128,15 @@ class DemoRequestRepository implements RequestRepository {
       communityName: communityName,
       visibility: visibility,
     );
+  }
+
+  @override
+  Future<bool> renewIfExpired(RequestModel source, DateTime now) async {
+    final current = _store.requests.where((r) => r.id == source.id).firstOrNull;
+    if (current == null || !canRenewCycle(source, current, now)) return false;
+    _store.updateRequest(
+        current.copyWith(expiresAt: republishedExpiry(current, now)));
+    return true;
   }
 
   @override

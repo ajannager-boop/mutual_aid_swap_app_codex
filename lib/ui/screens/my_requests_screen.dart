@@ -15,7 +15,6 @@ import '../../core/models/request_model.dart';
 import '../../core/application_flow.dart';
 import '../../core/owner_actions.dart';
 import '../widgets/owner_feedback.dart';
-import '../../core/constants.dart';
 import '../../core/deleted_listings.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
@@ -330,42 +329,15 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
   bool _isExpiredListing(RequestModel r) =>
       r.status == 'expired' || (r.isOpen && r.isExpired);
 
-  /// Expired/closed listings are never deleted automatically; one tap
-  /// republishes with a fresh lifetime for its kind.
-  Future<void> _republish(RequestModel r) async {
-    final now = DateTime.now();
-    final done = await _guard(
-      () async {
-        // A fresh cycle starts with free spots: stale participants
-        // from the previous run would keep the listing "full" and
-        // retain group-chat access. Their active connections end
-        // as completed first (completing a 1:1 also closes the
-        // listing, so this must precede reopening it).
-        final all = await ref.read(ownerActionsProvider).forListing(r);
-        for (final app
-            in all.where((a) => a.status == ApplicationStatus.active)) {
-          await ref
-              .read(applicationRepositoryProvider)
-              .setStatus(app.id, 'completed');
-        }
-        await ref.read(requestRepositoryProvider).updateRequest(r.copyWith(
-              status: 'open',
-              createdAt: now,
-              expiresAt: now.add(Duration(days: defaultValidDaysFor(r.kind))),
-            ));
-        // updateRequest deliberately strips participants, so
-        // reset the spot list explicitly.
-        if (r.participants.length > 1 ||
-            (r.participants.isNotEmpty && r.participants.first != _uid)) {
-          await ref
-              .read(requestRepositoryProvider)
-              .setParticipants(r.id, [_uid]);
-        }
-      },
-      success: AppLocalizations.of(context)!.listingRepublishedSnack,
-    );
-    if (!done || !mounted) return;
-    setState(() => _bucket = ApplicationStatus.active);
+  void _focusCreated(String id) {
+    if (!mounted) return;
+    _review(null);
+    setState(() {
+      _kind = 'all';
+      _bucket = ApplicationStatus.active;
+      _focus = id;
+    });
+    if (_list.hasClients) _list.jumpTo(0);
   }
 
   RequestModel? _listingOf(ApplicationModel a) =>
@@ -645,13 +617,7 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
     final hasMore = ref.read(requestRepositoryProvider).hasMoreRequests ||
         ref.read(applicationRepositoryProvider).hasMoreApplications;
     void create() => showNewListing(context,
-        startWithOffer: _kind == 'offer',
-        focusHere: (id) => setState(() {
-              _kind = 'all';
-              _bucket = ApplicationStatus.active;
-              _focus = id;
-              if (_list.hasClients) _list.jumpTo(0);
-            }));
+        startWithOffer: _kind == 'offer', focusHere: _focusCreated);
     final buckets = [
       (ApplicationStatus.active, t.activeTab, activeCount),
       ('pending', t.reviewQueue, replies),
@@ -829,7 +795,9 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
           final limit = complete ? _shown : 4;
           final follow = r.isFull && active(r)
               ? InterestUpdate.waitlist
-              : (r.status == 'closed' || r.status == 'completed')
+              : (r.status == 'closed' ||
+                      r.status == 'completed' ||
+                      r.status == 'expired')
                   ? InterestUpdate.close
                   : null;
           final listingFull = r.isFull ||
@@ -1201,10 +1169,18 @@ class _MyRequestsScreenState extends ConsumerState<MyRequestsScreen> {
                 Wrap(
                   alignment: WrapAlignment.end,
                   children: [
-                    if (_isExpiredListing(r) || r.status == 'closed')
+                    if (_isExpiredListing(r) ||
+                        r.status == 'closed' ||
+                        r.status == 'completed')
                       FilledButton.icon(
-                        onPressed: busy ? null : () => _republish(r),
-                        icon: const Icon(Icons.refresh_rounded, size: 16),
+                        key: ValueKey('republish-${r.id}'),
+                        onPressed: busy
+                            ? null
+                            : () => showNewListing(context,
+                                guided: true,
+                                copyFrom: r,
+                                focusHere: _focusCreated),
+                        icon: const Icon(Icons.copy_rounded, size: 16),
                         label: Text(AppLocalizations.of(context)!.republish),
                       ),
                     if (r.status == 'open' && !r.isExpired) ...[

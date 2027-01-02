@@ -7,6 +7,7 @@ import '../deleted_listings.dart';
 import '../expiry_sweep.dart';
 import '../geo.dart';
 import '../models/notification_model.dart';
+import '../connections_logic.dart';
 import '../models/request_model.dart';
 import '../pagination.dart';
 import 'listing_cascade.dart';
@@ -383,22 +384,41 @@ class RequestRepositoryImpl implements RequestRepository {
       // Status only: rules allow exactly this transition for any
       // signed-in user once expiresAtTs has passed. Touching any
       // other field (even deleting legacy eventAt) would deny.
-      await _db
-          .collection('requests')
-          .doc(listing.id)
-          .update({'status': 'expired'});
+      final doc = _db.collection('requests').doc(listing.id);
+      if (actorId == listing.ownerId) {
+        // Owner rules also allow ordinary edits. Do not expire a newer edit.
+        final changed = await _db.runTransaction<bool>((tx) async {
+          final data = (await tx.get(doc)).data();
+          if (data == null) return false;
+          final current = RequestModel.fromJson(data, id: doc.id);
+          if (current.ownerId != actorId ||
+              !current.expiresAt.isAtSameMomentAs(listing.expiresAt) ||
+              !isSweepableExpired(current, DateTime.now())) {
+            return false;
+          }
+          tx.update(doc, {'status': 'expired'});
+          return true;
+        });
+        if (!changed) return false;
+      } else {
+        await doc.update({'status': 'expired'});
+      }
     } catch (_) {
       return false;
     }
-    await NotificationRepository.create().notify(
-      recipientId: listing.ownerId,
-      type: NotificationType.listingExpired,
-      actorId: actorId,
-      actorName: actorName,
-      listingId: listing.id,
-      listingTitle: listing.title,
-      dedupeKey: expiryNoticeKey(listing),
-    );
+    try {
+      await NotificationRepository.create().notify(
+        recipientId: listing.ownerId,
+        type: NotificationType.listingExpired,
+        actorId: actorId,
+        actorName: actorName,
+        listingId: listing.id,
+        listingTitle: listing.title,
+        dedupeKey: expiryNoticeKey(listing),
+      );
+    } catch (_) {
+      // The owner still needs to finish outstanding applications.
+    }
     return true;
   }
 
@@ -518,6 +538,24 @@ class RequestRepositoryImpl implements RequestRepository {
       // is timezone-naive display/order only).
       ..['expiresAtTs'] = Timestamp.fromDate(request.expiresAt));
     return request;
+  }
+
+  @override
+  Future<bool> renewIfExpired(RequestModel source, DateTime now) async {
+    final doc = _db.collection('requests').doc(source.id);
+    return _db.runTransaction<bool>((tx) async {
+      final data = (await tx.get(doc)).data();
+      if (data == null) return false;
+      final current = RequestModel.fromJson(data, id: doc.id);
+      if (!canRenewCycle(source, current, now)) return false;
+      final expiry = republishedExpiry(current, now);
+      tx.update(doc, {
+        'expiresAt': expiry.toIso8601String(),
+        'expiresAtTs': Timestamp.fromDate(expiry),
+        'eventAt': FieldValue.delete(),
+      });
+      return true;
+    });
   }
 
   @override

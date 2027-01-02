@@ -9,6 +9,7 @@ import '../../core/deleted_listings.dart';
 import '../widgets/link_failure.dart';
 import '../../core/locale_provider.dart' show languageNativeNames;
 import '../../core/expiry_sweep.dart';
+import '../widgets/owner_feedback.dart';
 import '../../core/pagination.dart';
 import '../../core/install_prompt.dart';
 import '../../core/saved_search.dart';
@@ -664,17 +665,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (shouldAutoRepublish(r, _uid, now)) {
         final key = 'repub_${r.id}_${r.expiresAt.millisecondsSinceEpoch}';
         if (!_expiryNotified.add(key)) continue;
-        ref.read(requestRepositoryProvider).updateRequest(r.copyWith(
-              expiresAt: republishedExpiry(r, now),
-            ));
-        ref.read(notificationRepositoryProvider).notify(
-              recipientId: _uid,
-              type: NotificationType.listingRepublished,
-              actorId: _uid,
-              listingId: r.id,
-              listingTitle: r.title,
-              dedupeKey: key,
-            );
+        _renew(r, now, key);
       }
     }
     for (final r in sweepCandidates(list, now, alreadyTried: _sweepTried)) {
@@ -684,29 +675,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _endOwnExpiredInterest();
   }
 
+  Future<void> _renew(RequestModel r, DateTime now, String key) async {
+    final notices = ref.read(notificationRepositoryProvider);
+    try {
+      if (!await ref.read(requestRepositoryProvider).renewIfExpired(r, now)) {
+        return;
+      }
+    } catch (_) {
+      _expiryNotified.remove(key);
+      return;
+    }
+    try {
+      await notices.notify(
+          recipientId: r.ownerId,
+          type: NotificationType.listingRepublished,
+          actorId: r.ownerId,
+          listingId: r.id,
+          listingTitle: r.title,
+          dedupeKey: key);
+    } catch (_) {
+      // A missed notification must never repeat a committed renewal.
+    }
+  }
+
   Future<void> _sweepOne(RequestModel r) async {
+    final actions = ref.read(ownerActionsProvider);
     final done = await ref
         .read(requestRepositoryProvider)
         .sweepExpiredListing(r, actorId: _uid, actorName: _profile.name);
     if (!done || r.ownerId != _uid) return;
-    // Applicants on my expired listing must not be left hanging:
-    // end open interest and tell them once (deduped; the same id
-    // the applicant's own next-open flow uses).
-    for (final app in _applications
-        .where((a) => a.requestId == r.id && endsOnListingClose(a.status))) {
-      ref
-          .read(applicationRepositoryProvider)
-          .setStatus(app.id, ApplicationStatus.notSelected);
-      ref.read(notificationRepositoryProvider).notify(
-            recipientId: app.applicantId,
-            type: NotificationType.listingClosed,
-            actorId: _uid,
-            actorName: r.ownerName,
-            listingId: r.id,
-            listingTitle: r.title,
-            applicationId: app.id,
-            dedupeKey: expiryClosedNoticeKey(app.id, r),
-          );
+    final result = await actions.reconcile(r, InterestUpdate.close);
+    if (mounted && result.incomplete) {
+      showOwnerResult(context, actions, r, InterestUpdate.close, result,
+          AppLocalizations.of(context)!.expired);
     }
   }
 
@@ -728,19 +729,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           listing.status == 'closed' ||
           (listing.isOpen && listing.isExpired && !listing.repeatWeekly);
       if (!ended || !_applicantEndTried.add(app.id)) continue;
-      ref
+      _finishInterest(app.id, listing);
+    }
+  }
+
+  Future<void> _finishInterest(String id, RequestModel listing) async {
+    final notices = ref.read(notificationRepositoryProvider);
+    final uid = _uid;
+    try {
+      await ref
           .read(applicationRepositoryProvider)
-          .setStatus(app.id, ApplicationStatus.notSelected);
-      ref.read(notificationRepositoryProvider).notify(
-            recipientId: _uid,
-            type: NotificationType.listingClosed,
-            actorId: _uid,
-            actorName: listing.ownerName,
-            listingId: listing.id,
-            listingTitle: listing.title,
-            applicationId: app.id,
-            dedupeKey: expiryClosedNoticeKey(app.id, listing),
-          );
+          .setStatus(id, ApplicationStatus.notSelected);
+      await notices.notify(
+        recipientId: uid,
+        type: NotificationType.listingClosed,
+        actorId: uid,
+        actorName: listing.ownerName,
+        listingId: listing.id,
+        listingTitle: listing.title,
+        applicationId: id,
+        dedupeKey: expiryClosedNoticeKey(id, listing),
+      );
+    } catch (_) {
+      _applicantEndTried.remove(id);
     }
   }
 

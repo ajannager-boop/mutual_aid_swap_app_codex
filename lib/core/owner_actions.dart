@@ -1,4 +1,5 @@
 import 'application_flow.dart';
+import 'expiry_sweep.dart';
 import 'models/application_model.dart';
 import 'models/notification_model.dart';
 import 'models/request_model.dart';
@@ -40,7 +41,11 @@ class OwnerActions {
           actorName: r.ownerName,
           listingId: r.id,
           listingTitle: r.title,
-          applicationId: a.id);
+          applicationId: a.id,
+          dedupeKey:
+              r.status == 'expired' && type == NotificationType.listingClosed
+                  ? expiryClosedNoticeKey(a.id, r)
+                  : null);
     } catch (_) {
       /* Delivery is best effort, independent of the committed status. */
     }

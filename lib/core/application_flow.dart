@@ -94,5 +94,7 @@ enum InterestUpdate {
   bool allowed({required String listingStatus, required bool full}) =>
       this == waitlist
           ? listingStatus == 'open' && full
-          : listingStatus == 'closed' || listingStatus == 'completed';
+          : listingStatus == 'closed' ||
+              listingStatus == 'completed' ||
+              listingStatus == 'expired';
 }

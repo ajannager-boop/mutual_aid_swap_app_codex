@@ -1872,7 +1872,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get republish => 'Republish';
+  String get republish => 'Copy listing';
+
+  @override
+  String get republishHint =>
+      'Applications and chats stay with the original listing. Choose a new date and add photos if needed.';
 
   @override
   String incomingInterests(int count) {
@@ -2566,7 +2570,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repeatWeeklyHint =>
-      'When it expires, this listing is republished automatically with the same lifetime.';
+      'When this listing expires, its duration is extended. Applications and participants stay in place.';
 
   @override
   String get notifListingRepublishedTitle => 'Listing republished';

@@ -29,6 +29,7 @@ import '../widgets/place_picker.dart';
 
 class RequestFormDialog extends ConsumerStatefulWidget {
   final RequestModel? existing;
+  final RequestModel? copyFrom;
   final bool startWithOffer;
   final bool event;
   final String? initialSkill;
@@ -38,12 +39,14 @@ class RequestFormDialog extends ConsumerStatefulWidget {
   const RequestFormDialog(
       {super.key,
       this.existing,
+      this.copyFrom,
       this.startWithOffer = false,
       this.event = false,
       this.initialSkill,
       this.idea,
       this.onPublished,
-      this.guided = kIsWeb});
+      this.guided = kIsWeb})
+      : assert(existing == null || copyFrom == null);
   @override
   ConsumerState<RequestFormDialog> createState() => _RequestFormDialogState();
 }
@@ -191,7 +194,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
   @override
   void initState() {
     super.initState();
-    final e = widget.existing;
+    final e = widget.existing ?? widget.copyFrom;
     // Keep drafts scoped to the signed-in account, including the general form.
     final uid =
         DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
@@ -206,6 +209,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     _date = e?.isGroup == true ? eventStart(e!.description) : null;
     _desc = TextEditingController(
         text: _date == null ? e?.description ?? '' : eventBody(e!.description));
+    if (widget.copyFrom != null) _date = null;
     _reward = TextEditingController(text: e?.rewardNote ?? '');
     _category = e?.offerCategory ??
         kSkillCategory[widget.initialSkill] ??
@@ -213,13 +217,13 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     _subcategory = e?.subcategory ?? _initialSkill;
     _capacity = e?.capacity ?? (widget.event ? 6 : 1);
     _groupActivity = e?.isGroup ?? widget.event;
-    _repeatWeekly = e?.repeatWeekly ?? false;
+    _repeatWeekly = widget.existing?.repeatWeekly ?? false;
     _kind = e?.kind ?? (widget.startWithOffer ? 'offer' : 'request');
     _communityId = e?.communityId ?? '';
     _communityName = e?.communityName ?? '';
     _visibility = e?.visibility ?? 'community';
     _loadJoinedCommunities();
-    if (e != null && e.hasPhoto) _loadExistingPhoto();
+    if (widget.existing?.hasPhoto == true) _loadExistingPhoto();
     // No silent default city: a new listing starts with the
     // profile city only when one is really set (demo profile, or
     // the signed-in profile loaded below); otherwise the user
@@ -244,17 +248,17 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                 label: DemoStore.instance.profileLocation,
               )
             : null);
-    if (_isNew && !DemoStore.instance.demoMode) {
+    if (e == null && !DemoStore.instance.demoMode) {
       _loadProfilePlace();
     }
     _validDays = defaultValidDaysFor(_kind);
-    if (_isNew) {
+    if (e == null) {
       _restoreDraft();
       for (final c in [_title, _desc, _reward]) {
         c.addListener(_scheduleDraftSave);
       }
     }
-    if (e != null) {
+    if (e != null && !_isNew) {
       final remaining = e.expiresAt.difference(DateTime.now()).inDays + 1;
       final options = validDayOptionsFor(_kind);
       _validDays =
@@ -401,6 +405,7 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
   }
 
   Future<void> _clearDraft() async {
+    if (widget.copyFrom != null) return;
     _draftTimer?.cancel();
     _prefs ??= await SharedPreferences.getInstance();
     await _prefs!.remove(_draftKey);
@@ -798,7 +803,8 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
     final name = demo
         ? store.profileName
         : (fireUser?.displayName ?? AppLocalizations.of(context)!.userFallback);
-    if (!demo && uid.isEmpty) {
+    if (uid.isEmpty ||
+        (widget.copyFrom != null && widget.copyFrom!.ownerId != uid)) {
       setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.signInRequired)),
@@ -1048,6 +1054,30 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (!_guided || _step == 0) ...[
+                      if (widget.copyFrom != null)
+                        Container(
+                          margin: const EdgeInsets.only(top: 10, bottom: 6),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color:
+                                AppColors.primaryOf(context).withOpacity(.09),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(Icons.copy_rounded,
+                                    size: 18,
+                                    color: AppColors.primaryOf(context)),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                    child: Text(t.republishHint,
+                                        style: TextStyle(
+                                            fontSize: 13,
+                                            height: 1.4,
+                                            color: AppColors.textOf(context)))),
+                              ]),
+                        ),
                       if (_draftRestored) ...[
                         const SizedBox(height: 12),
                         Container(
@@ -1089,7 +1119,9 @@ class _RequestFormDialogState extends ConsumerState<RequestFormDialog> {
                       ],
                       if (_guided && widget.event && !_repeatWeekly)
                         _scheduleField(t),
-                      if (_isNew && !widget.event) ...[
+                      if (_isNew &&
+                          !widget.event &&
+                          widget.copyFrom == null) ...[
                         const SizedBox(height: 14),
                         SizedBox(
                           width: double.infinity,

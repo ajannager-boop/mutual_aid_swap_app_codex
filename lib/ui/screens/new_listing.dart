@@ -16,6 +16,7 @@ Future<void> showNewListing(
   bool guided = kIsWeb,
   String? initialSkill,
   ListingTemplate? idea,
+  RequestModel? copyFrom,
   ValueChanged<String>? focusHere,
 }) async {
   RequestModel? created;
@@ -28,6 +29,7 @@ Future<void> showNewListing(
       guided: guided,
       initialSkill: initialSkill,
       idea: idea,
+      copyFrom: copyFrom,
       onPublished: (r) => created = r,
     ),
   );

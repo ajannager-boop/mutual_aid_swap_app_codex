@@ -704,7 +704,8 @@
       }
     }
   },
-  "republish": "Republish",
+  "republish": "Copy listing",
+  "republishHint": "Applications and chats stay with the original listing. Choose a new date and add photos if needed.",
   "incomingInterests": "Incoming interests ({count})",
   "@incomingInterests": {
     "placeholders": {
@@ -1050,7 +1051,7 @@
   "noFavoritesYet": "No favorites yet",
   "noFavoritesHint": "Tap the heart on a listing to save it here.",
   "repeatWeekly": "Republish automatically when it expires",
-  "repeatWeeklyHint": "When it expires, this listing is republished automatically with the same lifetime.",
+  "repeatWeeklyHint": "When this listing expires, its duration is extended. Applications and participants stay in place.",
   "notifListingRepublishedTitle": "Listing republished",
   "previewYou": "You",
   "notifListingRepublishedBody": "\"{title}\" was republished automatically because auto-republish is on.",

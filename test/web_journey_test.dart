@@ -1031,6 +1031,55 @@ void main() {
       expect(find.text(t.eventSchedule), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     });
+    testWidgets(
+        'Copy closed listing without moving conversations at 350px $locale',
+        (tester) async {
+      final store = DemoStore.instance;
+      store.demoMode = true;
+      final before = [...store.requests];
+      addTearDown(() => store.requests
+        ..clear()
+        ..addAll(before));
+      final index = store.requests.indexWhere((r) => r.id == 'demo-own');
+      final old = store.requests[index].copyWith(
+          status: 'closed',
+          participants: [DemoStore.demoUid, 'previous'],
+          repeatWeekly: true);
+      store.requests[index] = old;
+      final statuses = {for (final a in store.applications) a.id: a.status};
+      await show(tester, const MyRequestsScreen(focusListingId: 'demo-own'),
+          locale, 350);
+      final t =
+          AppLocalizations.of(tester.element(find.byType(MyRequestsScreen)))!;
+      final copy = find.byKey(const ValueKey('republish-demo-own'));
+      await tester.ensureVisible(copy);
+      await tester.pumpAndSettle();
+      await tester.tap(copy);
+      await tester.pumpAndSettle();
+      expect(find.text(t.republishHint), findsOneWidget);
+      expect(find.text(old.title), findsWidgets);
+      final title = 'New ladder listing $locale';
+      await tester.enterText(find.byType(TextField).first, title);
+      for (final label in [
+        t.commonNext,
+        t.commonNext,
+        t.publishListing,
+        t.postManage
+      ]) {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+      final fresh = store.requests.singleWhere((r) => r.title == title);
+      expect(fresh.id, isNot(old.id));
+      expect(fresh.participants, [DemoStore.demoUid]);
+      expect(fresh.repeatWeekly, isFalse);
+      expect(fresh.city, old.city);
+      expect(fresh.description, old.description);
+      expect(store.requests.singleWhere((r) => r.id == old.id), same(old));
+      expect({for (final a in store.applications) a.id: a.status}, statuses);
+      expect(find.text(title), findsWidgets);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
     testWidgets('Publish demo idea and manage the exact listing $locale',
         (tester) async {
       DemoStore.instance.demoMode = true;

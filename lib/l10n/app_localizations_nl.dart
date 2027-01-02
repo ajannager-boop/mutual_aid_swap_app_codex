@@ -1873,7 +1873,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get republish => 'Opnieuw plaatsen';
+  String get republish => 'Advertentie kopiëren';
+
+  @override
+  String get republishHint =>
+      'Reacties en chats blijven bij de oorspronkelijke advertentie. Kies indien nodig een nieuwe datum en voeg foto’s toe.';
 
   @override
   String incomingInterests(int count) {
@@ -2576,7 +2580,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get repeatWeeklyHint =>
-      'Als de advertentie verloopt, wordt die automatisch opnieuw geplaatst met dezelfde looptijd.';
+      'Na afloop wordt deze advertentie automatisch verlengd. Reacties en deelnemers blijven behouden.';
 
   @override
   String get notifListingRepublishedTitle => 'Advertentie opnieuw geplaatst';

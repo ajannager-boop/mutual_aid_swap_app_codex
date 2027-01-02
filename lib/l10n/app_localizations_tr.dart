@@ -1851,7 +1851,11 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get republish => 'Tekrar yayınla';
+  String get republish => 'İlanı kopyala';
+
+  @override
+  String get republishHint =>
+      'Başvurular ve sohbetler eski ilanda kalır. Yeni ilan için gerekiyorsa tarih seçip fotoğraf ekle.';
 
   @override
   String incomingInterests(int count) {
@@ -2551,7 +2555,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get repeatWeeklyHint =>
-      'Süresi dolunca ilan aynı süreyle otomatik yeniden yayınlanır.';
+      'Süre dolunca aynı ilan uzatılır. Başvurular ve katılımcılar korunur.';
 
   @override
   String get notifListingRepublishedTitle => 'İlanın yeniden yayınlandı';

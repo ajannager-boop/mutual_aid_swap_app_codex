@@ -3402,8 +3402,14 @@ abstract class AppLocalizations {
   /// No description provided for @republish.
   ///
   /// In en, this message translates to:
-  /// **'Republish'**
+  /// **'Copy listing'**
   String get republish;
+
+  /// No description provided for @republishHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications and chats stay with the original listing. Choose a new date and add photos if needed.'**
+  String get republishHint;
 
   /// No description provided for @incomingInterests.
   ///
@@ -4686,7 +4692,7 @@ abstract class AppLocalizations {
   /// No description provided for @repeatWeeklyHint.
   ///
   /// In en, this message translates to:
-  /// **'When it expires, this listing is republished automatically with the same lifetime.'**
+  /// **'When this listing expires, its duration is extended. Applications and participants stay in place.'**
   String get repeatWeeklyHint;
 
   /// No description provided for @notifListingRepublishedTitle.

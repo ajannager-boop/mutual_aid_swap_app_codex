@@ -65,6 +65,9 @@ abstract class RequestRepository {
   });
 
   Future<void> updateRequest(RequestModel request);
+
+  /// Returns true only for the writer that extended the observed cycle.
+  Future<bool> renewIfExpired(RequestModel source, DateTime now);
   Future<void> deleteRequest(String id);
   Future<void> setStatus(String id, String status);
   Future<void> setParticipants(String id, List<String> participants);
