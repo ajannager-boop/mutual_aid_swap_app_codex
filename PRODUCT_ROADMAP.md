@@ -1,0 +1,64 @@
+# Elver web yol haritası
+
+Başlangıç sürümü `d06b4e4`. Hedef Eindhoven ve çevresindeki ilk kullanıcıların ilanı bulup yardımlaşmayı güvenle tamamlayabilmesi. Paketler öncelik sırasındadır. İlk üçü geliştirme, dördüncüsü pilot öncesi doğrulama ve düzeltme içerir.
+
+## Mevcut kapsam
+
+| Alan | Korunacak işlevler | Örnek Git kayıtları |
+|---|---|---|
+| Keşif | Masaüstü akış, harita, etkinlik filtreleri, takvime aktarma, topluluk ve konu keşfi | `477efe1`, `1e7653b`, `b9802ab`, `7396d1b` |
+| İlanlar | Önizleme, başvuru notu, bekleme listesi, toplu işlemler, bağımsız kopya ve otomatik yenileme | `3ba9817`, `d9d52f2`, `d06b4e4` |
+| İletişim | Sohbet arama, buluşma önerisi, arşiv, yeniden sohbet onayı, bildirim filtreleri ve yönlendirme | `cfa4b2f`, `8b2a3f4`, `99d39cf`, `a2e69aa` |
+| Profil ve takip | Karşılıklı değerlendirme, alınan ve verilen puanlar, şehir ve konu takibi, kayıtlı arama kontrolü | `e21c39b`, `352811e`, `3c5a59b` |
+
+Bu işlevleri yeniden planlamadan önce ilgili davranışı kodda ve testlerde kontrol et. Mevcut kapsamın tamamı iki gerçek hesapla doğrulanmış değil.
+
+## 1. İptal, süre sonu ve bağlantı geçmişi — Sıradaki
+
+İptal işlemi ve katılımcı bildirimi mevcut. Bildirim deposu çoğu gönderim hatasını çağırana iletmiyor. İlanın durumu kaydedildikten sonra eksik bildirimleri ayırt etmek güçleşiyor.
+
+- [ ] İptal, başvuru sonuçlandırma ve bildirim kaydının sonuçlarını ayır. Yalnızca eksik işlemleri yeniden dene. Başarıyla kaydedilmiş bildirimi tekrar okunmamış yapma.
+- [ ] Süreyi başka bir kullanıcı kapattığında ilan sahibi geri dönünce açık başvuruları güncel durumlarına göre sonuçlandır. Seçilen kişileri otomatik olarak tamamlanmış sayma.
+- [ ] Bağlantılar, sohbet ve bildirimlerde iptal, süre sonu ve başarıyla tamamlanma durumlarını tutarlı göster. Arşiv izinlerini ve karşılıklı onayı koru.
+
+**Bitiş ölçütü** — Grup iptali sırasında bir alıcının bildirimi kaydedilemezse yeniden deneme diğerlerini etkilemez. Başka kullanıcının süresini kapattığı ilanda ikinci sayfadaki bekleyen başvuru da sonuçlanır. Eski sohbet yeni ilana taşınmaz.
+
+Başlangıç noktaları · `my_requests_screen.dart`, `home_screen.dart`, `owner_actions.dart`, `notification_repository_impl.dart`.
+
+## 2. Eksiksiz listeler, doğru sayılar ve okuma maliyeti
+
+- [ ] Topluluk keşfinde ve alınan/verilen değerlendirmelerde 200 kaydın ötesine sayfalı erişim sağla. Filtre, sıralama ve erişim izinlerini sayfalar arasında koru.
+- [ ] İlanlarım ve profil özetlerinde gerçek toplam ile yüklenmiş kayıt sayısını ayır. Eksik veriden kesin toplam veya ortalama gösterme.
+- [ ] Eski sayfa yüklenemezse görünür sonuçları koru. Yeniden denemede aynı sayfayı çoğaltma. İlk açılış ve sonraki sayfa için okuma sayılarını karşılaştır.
+
+**Bitiş ölçütü** — Yerel test verisinde 201. kayıt bulunur. Aynı tarihli kayıtlar, filtre değişimi ve ağ hatası altında atlama veya tekrar oluşmaz. İlk açılışta tüm geçmiş indirilmez.
+
+Başlangıç noktaları · `community_repository.dart`, `rating_repository_impl.dart`, `demo_repositories.dart`, `my_requests_screen.dart`.
+
+## 3. Kayıtlı aramalar ve bağlantı kesintisinden dönüş
+
+- [ ] Mevcut sayfalama ve son kontrol mantığını herkese açık, eski tip ve üyelere özel ilanlarda sınayıp eksik kalan aralıkları gider. Üyelik kaybında erişimi yeniden denetle.
+- [ ] Bir aramada beşten fazla eşleşme olduğunda kalanları sonraki kontrolde işle. Aynı ilanı birden fazla takip bulduğunda bildirim tekrarını önle.
+- [ ] Çevrimdışı, eksik sonuç ve gerçekten boş liste durumlarını ayır. Bağlantı dönünce yarım kalan kontrolü sürdür. Erişilemeyen eski bildirimlerden güvenli bir dönüş sun.
+
+**Bitiş ölçütü** — Yedi eşleşme, eşit zaman damgaları, kesilen ikinci sayfa ve başarısız bildirim kaydı birlikte sınanır. Erişilebilir eşleşmeler kaybolmaz, erişimi kaldırılan özel içerik gösterilmez.
+
+Başlangıç noktaları · `saved_search.dart`, `home_screen.dart`, `focused_pages.dart`, `notification_repository_impl.dart`.
+
+## 4. İki hesapla web pilotu ve son düzeltmeler
+
+- [ ] Test ortamında izinli iki hesapla davet, ilan, başvuru, seçim, buluşma, tamamlama, karşılıklı değerlendirme ve arşiv akışını doğrula. İptal ve süre sonu yollarını ayrıca dene.
+- [ ] İki ayrı tarayıcı oturumunda ağ kesintisi, üyelik kaybı ve engelleme sonrasında eski bağlantıları kontrol et. Son kontenjan için iki aday ve bir ilan sahibi gerektiren yarışı emülatörde üç kimlikle sına.
+- [ ] 350–390 piksel mobil web ve masaüstünde dört dil, koyu tema, büyük yazı ve klavye kullanımını kritik ekranlarda denetle. Tespit edilen sorunları aynı pakette düzelt.
+- [ ] Sonuçları sürüm ve ortam bilgisiyle kaydet. Hesap erişimi nedeniyle çalıştırılamayan senaryoları açık bırak.
+
+**Bitiş ölçütü** — Kritik akışlar gerçek tarayıcıda doğrulanır. Yetkisiz görünürlük, veri kaybı, çift seçim veya akışı durduran ekran hatası kalmaz. Pilot için açık riskler yayımdan önce listelenir.
+
+## Ayrı karar gerektiren işler
+
+- Web push ve uygulama kapalıyken zamanlanmış işlemler için izin, altyapı ve maliyet kararı gerekiyor. Mevcut takip ve süre kontrolleri uygulama çalışırken devreye giriyor.
+- Android, gelir modeli ve üretim ortamına geçiş bu dört paketin dışında. Orijinal uygulama korunur.
+
+## Güncelleme düzeni
+
+Her paket sonunda [devir dosyasındaki](PROJECT_HANDOVER.md) toplu doğrulama adımlarını uygula. Bu listede yalnızca doğrulanan maddeleri işaretle, ilgili sürümü ve kalan sınırlamayı yaz. Görsel kaliteyi her pakette kontrol et. Yalnızca belge değiştiğinde web derlemesi ve dağıtım yapma.

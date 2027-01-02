@@ -61,7 +61,7 @@ Flutter ve Dart, Riverpod, Firebase Auth, Cloud Firestore ve Firebase Hosting ku
 - Tekil kayda erişim için sunucu bağlantısı gerekiyor. Eski bildirimde kimlik türetmek için gereken bilgi yoksa ilgili kayıt belirlenemeyebilir. Gerçek hesaplarla yetki değişimi ve çevrimdışı dönüş senaryosu doğrulanmadı.
 - İlanlarım’daki genel sayılar yüklenen sayfalara bağlı. İlan bazında inceleme ve gerekli toplu işlemler ise seçilen ilanın tüm başvurularını okur. İnceleme altışar kart gösterir. Bildirim teslimi garanti edilmez. İşlem özetleri yalnızca kaydedilen durum değişikliklerini sayar. İki hesapla canlı eşzamanlı seçim denenmedi.
 - Süre sonu işlemleri hâlâ istemciye bağlı. İki sekme senaryosu demo deposunda sınandı. Canlı iki hesapla ve ağ kesintisinde doğrulanmadı.
-- Sıradaki paket için etkinlik iptalinde seçili kişilerin bildirimlerini, başkasının süresi dolmuş olarak işaretlediği ilanda bekleyen başvuruları ve Bağlantılar ekranındaki geçmiş durumlarını birlikte ele al. Bildirim hatasında tamamlanmış işlemi tekrarlama. Arşiv ve yeniden sohbet onaylarını koru.
+- [Web yol haritası](PRODUCT_ROADMAP.md) mevcut özellikleri, dört büyük paketi ve bitiş ölçütlerini içerir. Sıradaki çalışma 1. paket olan iptal, süre sonu ve bağlantı geçmişidir. Her paket sonunda iki belgeyi birlikte güncelle.
 
 ## Kota ve teslim düzeni
 
