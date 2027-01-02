@@ -13,19 +13,19 @@ Başlangıç sürümü `d06b4e4`. Hedef Eindhoven ve çevresindeki ilk kullanıc
 
 Bu işlevleri yeniden planlamadan önce ilgili davranışı kodda ve testlerde kontrol et. Mevcut kapsamın tamamı iki gerçek hesapla doğrulanmış değil.
 
-## 1. İptal, süre sonu ve bağlantı geçmişi — Sıradaki
+## 1. İptal, süre sonu ve bağlantı geçmişi — Tamamlandı (`ef19ea2`)
 
-İptal işlemi ve katılımcı bildirimi mevcut. Bildirim deposu çoğu gönderim hatasını çağırana iletmiyor. İlanın durumu kaydedildikten sonra eksik bildirimleri ayırt etmek güçleşiyor.
+Yeni iptaller ayrı kaydedilir. Eski kapalı ilanlar geriye dönük yorumlanmaz. Katılımcı bildirimi kaydedilemezse sonuç mesajından yalnızca eksik alıcılar yeniden denenebilir. Bu liste sayfa yenilenince korunmaz. İlan sahibi geri döndüğünde akışa yüklenmiş, süresi dolmuş ilanların tüm başvuruları denetlenir. 105 başvurulu dönüş, dört dilde 350 piksel grup arşivi ve kısmi hata senaryoları geçti. Canlı iki hesap kontrolü 4. pakette.
 
-- [ ] İptal, başvuru sonuçlandırma ve bildirim kaydının sonuçlarını ayır. Yalnızca eksik işlemleri yeniden dene. Başarıyla kaydedilmiş bildirimi tekrar okunmamış yapma.
-- [ ] Süreyi başka bir kullanıcı kapattığında ilan sahibi geri dönünce açık başvuruları güncel durumlarına göre sonuçlandır. Seçilen kişileri otomatik olarak tamamlanmış sayma.
-- [ ] Bağlantılar, sohbet ve bildirimlerde iptal, süre sonu ve başarıyla tamamlanma durumlarını tutarlı göster. Arşiv izinlerini ve karşılıklı onayı koru.
+- [x] İptal, başvuru sonuçlandırma ve bildirim kaydının sonuçlarını ayır. Yalnızca eksik işlemleri yeniden dene. Başarıyla kaydedilmiş bildirimi tekrar okunmamış yapma.
+- [x] Süreyi başka bir kullanıcı kapattığında ilan sahibi geri dönünce açık başvuruları güncel durumlarına göre sonuçlandır. Seçilen kişileri otomatik olarak tamamlanmış sayma.
+- [x] Bağlantılar, sohbet ve bildirimlerde iptal, süre sonu ve başarıyla tamamlanma durumlarını tutarlı göster. Arşiv izinlerini ve karşılıklı onayı koru.
 
 **Bitiş ölçütü** — Grup iptali sırasında bir alıcının bildirimi kaydedilemezse yeniden deneme diğerlerini etkilemez. Başka kullanıcının süresini kapattığı ilanda ikinci sayfadaki bekleyen başvuru da sonuçlanır. Eski sohbet yeni ilana taşınmaz.
 
 Başlangıç noktaları · `my_requests_screen.dart`, `home_screen.dart`, `owner_actions.dart`, `notification_repository_impl.dart`.
 
-## 2. Eksiksiz listeler, doğru sayılar ve okuma maliyeti
+## 2. Eksiksiz listeler, doğru sayılar ve okuma maliyeti — Sıradaki
 
 - [ ] Topluluk keşfinde ve alınan/verilen değerlendirmelerde 200 kaydın ötesine sayfalı erişim sağla. Filtre, sıralama ve erişim izinlerini sayfalar arasında koru.
 - [ ] İlanlarım ve profil özetlerinde gerçek toplam ile yüklenmiş kayıt sayısını ayır. Eksik veriden kesin toplam veya ortalama gösterme.

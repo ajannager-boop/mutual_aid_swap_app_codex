@@ -1,6 +1,6 @@
 # Elver geliştirme devri
 
-Bu not d06b4e4 sürümündeki durumu özetler. Yeni bir sohbette önce mevcut dalı, son commit’i ve kaydedilmemiş değişiklikleri kontrol et. Daha yeni değişiklikler varsa kodu esas al. Her büyük paketin sonunda yalnızca değişen bilgileri güncelle.
+Bu not ef19ea2 sürümündeki durumu özetler. Yeni bir sohbette önce mevcut dalı, son commit’i ve kaydedilmemiş değişiklikleri kontrol et. Daha yeni değişiklikler varsa kodu esas al. Her büyük paketin sonunda yalnızca değişen bilgileri güncelle.
 
 ## Çalışma alanı ve sınırlar
 
@@ -52,6 +52,7 @@ Flutter ve Dart, Riverpod, Firebase Auth, Cloud Firestore ve Firebase Hosting ku
 
 - `d9d52f2` İlanlarım’a ilan bazlı canlı başvuru inceleme ve durum filtreleri ekledi. `lib/core/owner_actions.dart` sohbetten ve karttan seçimi, son yerde bekleme listesine geçişi ve kapatma sonrası kalan başvuruları yönetir. Sekizli işlemlerde durumlar yeniden kontrol edilir. Kısmi hatada yalnızca kalanlar tekrar denenebilir. 530 Flutter testi ve 34 emülatör kontrolü geçti, analiz temiz. Firestore kuralları değişmedi. Test sitesindeki index.html ve main.dart.js derlemeyle eşleşti.
 - `d06b4e4` İlanlarım’da süresi dolan, kapalı veya tamamlanan ilanı önizlemeli yeni bir ilana kopyalar. Eski başvurular, katılımcılar ve sohbetler önceki ilanda kalır. Tarih, fotoğraflar ve otomatik yenileme kopyalanmaz. Genel taslak korunur. Otomatik yenileme ise aynı ilanın güncel durumunu işlem içinde denetler ve katılımcıları korur. İlan sahibinin süre sonu işlemi tüm başvuru sayfalarını kapsar. Analiz temiz, 536 test geçti (532 ilk tur, dört dilde 4 hedefli tekrar). Test sitesinde index.html ve main.dart.js derlemeyle eşleşti.
+- `ef19ea2` yeni grup iptallerini `cancelled` olarak saklar. Eski `closed` kayıtlarını iptal sayma. Grup sohbeti salt okunur kalır. İptal bildirimi hatasında sonuç mesajından yalnızca eksik katılımcılar tekrar denenir. Liste oturumlar arasında saklanmaz. Süresi başkasınca kapatılan ilan akışa yüklenince sahibi adına bekleyen başvurular uzlaştırılır. 543 Flutter testi geçti (541 ilk turda, 2 hedefli doğrulamada), analiz temiz, 42 emülatör kontrolü geçti. Firestore kuralları ve web test projesine yayımlandı. index.html ve main.dart.js derlemeyle eşleşti.
 
 ## Bilinen sınırlar ve önerilen sıradaki paket
 
@@ -61,7 +62,7 @@ Flutter ve Dart, Riverpod, Firebase Auth, Cloud Firestore ve Firebase Hosting ku
 - Tekil kayda erişim için sunucu bağlantısı gerekiyor. Eski bildirimde kimlik türetmek için gereken bilgi yoksa ilgili kayıt belirlenemeyebilir. Gerçek hesaplarla yetki değişimi ve çevrimdışı dönüş senaryosu doğrulanmadı.
 - İlanlarım’daki genel sayılar yüklenen sayfalara bağlı. İlan bazında inceleme ve gerekli toplu işlemler ise seçilen ilanın tüm başvurularını okur. İnceleme altışar kart gösterir. Bildirim teslimi garanti edilmez. İşlem özetleri yalnızca kaydedilen durum değişikliklerini sayar. İki hesapla canlı eşzamanlı seçim denenmedi.
 - Süre sonu işlemleri hâlâ istemciye bağlı. İki sekme senaryosu demo deposunda sınandı. Canlı iki hesapla ve ağ kesintisinde doğrulanmadı.
-- [Web yol haritası](PRODUCT_ROADMAP.md) mevcut özellikleri, dört büyük paketi ve bitiş ölçütlerini içerir. Sıradaki çalışma 1. paket olan iptal, süre sonu ve bağlantı geçmişidir. Her paket sonunda iki belgeyi birlikte güncelle.
+- [Web yol haritası](PRODUCT_ROADMAP.md) mevcut özellikleri, dört büyük paketi ve bitiş ölçütlerini içerir. Sıradaki çalışma 2. paket olan liste bütünlüğü, doğru sayılar ve okuma maliyetidir. Süresi dolan ilanların başvuru kontrollerindeki okuma sayısını da incele. Her paket sonunda iki belgeyi birlikte güncelle.
 
 ## Kota ve teslim düzeni
 
